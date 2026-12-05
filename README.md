@@ -1,10 +1,10 @@
-# Mappet Enchanced (Fabric 1.20.1)
+# Mappet Enhanced (Fabric 1.20.1)
 
-[GitHub repository](https://github.com/tommy-whinston/mappet-reforged-enchanced)
+[GitHub repository](https://github.com/tommy-whinston/mappet-enhanced)
 
 Fabric port of McHorse's **Mappet** adventure map toolset for Minecraft 1.20.1,
-with the Enchanced additions (client scripts, client-local UI, docs split
-and stability fixes).
+with the Enhanced additions (client scripts, client-local UI, client states,
+docs split and stability fixes).
 
 > **AI-assisted project.** The code, documentation and build tooling in this
 > repository are developed with AI assistance. Original Mappet, Blockbuster,
