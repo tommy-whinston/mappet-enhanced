@@ -22,6 +22,7 @@ import mchorse.mappet.capabilities.character.ICharacter;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.scripts.PacketEntityRotations;
 import mchorse.mappet.network.common.scripts.PacketRunClientTrigger;
+import mchorse.mappet.network.common.scripts.PacketServerData;
 import mchorse.mappet.network.common.scripts.PacketSound;
 import mchorse.mappet.network.common.ui.PacketCloseUI;
 import mchorse.mappet.network.common.ui.PacketUI;
@@ -502,6 +503,12 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     public void runClientTrigger(String id, INBTCompound data)
     {
         Dispatcher.sendTo(new PacketRunClientTrigger(id, data == null ? null : data.getNbtCompound()), this.getMinecraftPlayer());
+    }
+
+    @Override
+    public void sendToClient(INBTCompound data)
+    {
+        Dispatcher.sendTo(new PacketServerData(data == null ? null : data.getNbtCompound()), this.getMinecraftPlayer());
     }
 
     @Override

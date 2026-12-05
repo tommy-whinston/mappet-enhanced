@@ -7748,6 +7748,22 @@
           "annotations": []
         },
         {
+          "name": "sendToClient",
+          "doc": "Send NBT data to this client. The client trigger {@code server_data}\nruns automatically.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "data",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "getUIContext",
           "doc": "Get the UI context of currently opened user UI. See {@link IMappetUIContext}\nfor code examples.",
           "returns": {

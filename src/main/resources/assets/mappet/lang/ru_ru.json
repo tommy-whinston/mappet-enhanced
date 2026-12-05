@@ -668,7 +668,10 @@
     "mappet.gui.nodes.item.give":  "Выдать %s",
     "mappet.gui.nodes.item.take":  "Забрать %s",
     "mappet.gui.trigger_types.client_script":  "Клиентский скрипт",
-    "mappet.gui.settings.triggers.client_data":  "Клиент: при получении данных от сервера",
-    "mappet.gui.settings.triggers.descriptions.client_data":  "Этот триггер выполняется на клиенте, когда сервер присылает ему данные.",
-    "mappet.gui.settings.triggers.variables.client_data":  "§6data§r — NBT-данные, отправленные сервером."
+    "mappet.gui.settings.triggers.client_data":  "Сервер: при получении данных от клиента",
+    "mappet.gui.settings.triggers.descriptions.client_data":  "Этот триггер выполняется на сервере, когда клиент присылает ему данные.",
+    "mappet.gui.settings.triggers.variables.client_data":  "§6data§r — NBT-данные, отправленные клиентом.",
+    "mappet.gui.settings.triggers.server_data":  "Клиент: при получении данных от сервера",
+    "mappet.gui.settings.triggers.descriptions.server_data":  "Этот триггер выполняется на клиенте, когда сервер присылает ему данные.",
+    "mappet.gui.settings.triggers.variables.server_data":  "§6data§r — NBT-данные, отправленные сервером."
 }

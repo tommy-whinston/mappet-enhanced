@@ -89,6 +89,8 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
 
     public final Trigger stateChanged;
 
+    public final Trigger clientData;
+
     public Trigger register(String key, Trigger trigger)
     {
         return this.register(key, null, trigger);
@@ -156,8 +158,9 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
         this.onLivingEquipmentChange = this.register("living_equipment_change", new Trigger());
         this.playerEntityLeash = this.register("player_entity_leash", new Trigger());
         this.stateChanged = this.register("state_changed", new Trigger());
+        this.clientData = this.register("client_data", new Trigger());
 
-        this.registerClient("client_data", new Trigger());
+        this.registerClient("server_data", new Trigger());
 
         Mappet.EVENT_BUS.post(new RegisterServerTriggerEvent(this));
     }
@@ -326,9 +329,17 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
             }
         }
 
+        /* Migrate the first build's client_data key to server_data. */
+        Trigger legacyClientData = this.registeredClient.remove("client_data");
+
+        if (legacyClientData != null && !this.registeredClient.containsKey("server_data"))
+        {
+            this.registeredClient.put("server_data", legacyClientData);
+        }
+
         if (this.registeredClient.isEmpty())
         {
-            this.registerClient("client_data", new Trigger());
+            this.registerClient("server_data", new Trigger());
         }
 
         if (tag.contains("Hotkeys"))

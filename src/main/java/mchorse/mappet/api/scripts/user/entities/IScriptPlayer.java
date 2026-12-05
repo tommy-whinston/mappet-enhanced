@@ -716,6 +716,12 @@ public interface IScriptPlayer extends IScriptEntity
     public void runClientTrigger(String id, INBTCompound data);
 
     /**
+     * Send NBT data to this client. The client trigger {@code server_data}
+     * runs automatically.
+     */
+    public void sendToClient(INBTCompound data);
+
+    /**
      * Get the UI context of currently opened user UI. See {@link IMappetUIContext}
      * for code examples.
      */

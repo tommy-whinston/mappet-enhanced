@@ -124,6 +124,22 @@
           "annotations": []
         },
         {
+          "name": "sendToServer",
+          "doc": "Sends NBT data to the server. The server trigger {@code client_data} runs automatically.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "data",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "runTrigger",
           "doc": "Runs a synchronized client trigger locally.",
           "returns": {

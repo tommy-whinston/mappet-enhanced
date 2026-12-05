@@ -375,6 +375,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
             case "server_load":
             case "server_tick":
+            case "client_data":
                 return "server";
 
             case "player_chat":

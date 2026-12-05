@@ -9,6 +9,8 @@ import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.Mappet;
+import mchorse.mappet.network.Dispatcher;
+import mchorse.mappet.network.common.scripts.PacketClientData;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.text.Text;
@@ -104,6 +106,12 @@ public class ClientScriptEvent implements IScriptEvent
     public INBTCompound getData()
     {
         return this.data == null ? null : new ScriptNBTCompound(this.data);
+    }
+
+    @Override
+    public void sendToServer(INBTCompound data)
+    {
+        Dispatcher.sendToServer(new PacketClientData(data == null ? null : data.getNbtCompound()));
     }
 
     @Override
