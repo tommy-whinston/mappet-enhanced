@@ -167,6 +167,11 @@ public class GuiTriggerOverlayPanel extends GuiEditorOverlayPanel<AbstractTrigge
 
     private void addBlock(String type)
     {
+        if (!this.isAllowed(type))
+        {
+            return;
+        }
+
         AbstractTriggerBlock block = CommonProxy.getTriggerBlocks().create(type);
 
         this.trigger.blocks.add(block);
@@ -187,7 +192,14 @@ public class GuiTriggerOverlayPanel extends GuiEditorOverlayPanel<AbstractTrigge
 
     private void pasteTrigger(NbtCompound tag)
     {
-        AbstractTriggerBlock block = CommonProxy.getTriggerBlocks().create(tag.getString("_TriggerType"));
+        String type = tag.getString("_TriggerType");
+
+        if (!this.isAllowed(type))
+        {
+            return;
+        }
+
+        AbstractTriggerBlock block = CommonProxy.getTriggerBlocks().create(type);
 
         block.deserializeNBT(tag);
         this.trigger.blocks.add(block);
