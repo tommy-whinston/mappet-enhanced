@@ -3,6 +3,7 @@ package mchorse.mappet.api.scripts.code.entities;
 import com.google.common.hash.Hashing;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import mchorse.aperture.network.common.PacketCameraState;
+import mchorse.mappet.api.scripts.code.ScriptFactory;
 import mchorse.mappet.api.scripts.code.items.ScriptInventory;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIBuilder;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIContext;
@@ -493,9 +494,9 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     }
 
     @Override
-    public void sendToClient(INBTCompound data)
+    public void sendToClient(Object data)
     {
-        Dispatcher.sendTo(new PacketServerData(data == null ? null : data.getNbtCompound()), this.getMinecraftPlayer());
+        Dispatcher.sendTo(new PacketServerData(ScriptFactory.toNbtCompound(data)), this.getMinecraftPlayer());
     }
 
     @Override

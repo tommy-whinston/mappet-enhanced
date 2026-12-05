@@ -7712,7 +7712,7 @@
         },
         {
           "name": "sendToClient",
-          "doc": "Send NBT data to this client. The client trigger {@code server_data}\nruns automatically.",
+          "doc": "Send data to this client. The client trigger {@code server_data} runs\nautomatically. Accepts an {@link INBTCompound} or a plain JS object,\nwhich is converted to NBT using the same rules as\n{@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.\n\n<pre>{@code\nc.sendToClient({action: \"ping\", value: 1});\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -7720,7 +7720,7 @@
           "arguments": [
             {
               "name": "data",
-              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "type": "java.lang.Object",
               "doc": ""
             }
           ],

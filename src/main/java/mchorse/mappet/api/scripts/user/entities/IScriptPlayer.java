@@ -706,10 +706,16 @@ public interface IScriptPlayer extends IScriptEntity
     public void closeUI();
 
     /**
-     * Send NBT data to this client. The client trigger {@code server_data}
-     * runs automatically.
+     * Send data to this client. The client trigger {@code server_data} runs
+     * automatically. Accepts an {@link INBTCompound} or a plain JS object,
+     * which is converted to NBT using the same rules as
+     * {@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.
+     *
+     * <pre>{@code
+     * c.sendToClient({action: "ping", value: 1});
+     * }</pre>
      */
-    public void sendToClient(INBTCompound data);
+    public void sendToClient(Object data);
 
     /**
      * Get the UI context of currently opened user UI. See {@link IMappetUIContext}

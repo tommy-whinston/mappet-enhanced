@@ -5,7 +5,6 @@ import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.scripts.code.mappet.MappetStates;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
-import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.network.ServerInfo;
@@ -66,7 +65,7 @@ public class ClientScriptClient implements IScriptClient
     }
 
     @Override
-    public void sendToServer(INBTCompound data)
+    public void sendToServer(Object data)
     {
         this.event.sendToServer(data);
     }

@@ -57,7 +57,7 @@
         },
         {
           "name": "sendToServer",
-          "doc": "Sends NBT data to the server; the server trigger client_data runs automatically.",
+          "doc": "Sends data to the server; the server trigger {@code client_data} runs\nautomatically. Accepts an {@link mchorse.mappet.api.scripts.user.nbt.INBTCompound}\nor a plain JS object.",
           "returns": {
             "type": "void",
             "doc": ""
@@ -65,7 +65,7 @@
           "arguments": [
             {
               "name": "data",
-              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "type": "java.lang.Object",
               "doc": ""
             }
           ],
@@ -218,7 +218,7 @@
         },
         {
           "name": "sendToServer",
-          "doc": "Sends NBT data to the server. The server trigger {@code client_data} runs automatically.",
+          "doc": "Sends data to the server. The server trigger {@code client_data} runs\nautomatically. Accepts an {@link INBTCompound} or a plain JS object,\nwhich is converted to NBT using the same rules as\n{@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.",
           "returns": {
             "type": "void",
             "doc": ""
@@ -226,7 +226,7 @@
           "arguments": [
             {
               "name": "data",
-              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "type": "java.lang.Object",
               "doc": ""
             }
           ],
@@ -420,7 +420,7 @@
         },
         {
           "name": "sendToServer",
-          "doc": "Sends NBT data to the server; the server trigger client_data runs automatically.",
+          "doc": "Sends data to the server; the server trigger {@code client_data} runs\nautomatically. Accepts an {@link mchorse.mappet.api.scripts.user.nbt.INBTCompound}\nor a plain JS object, which is converted to NBT using the same rules as\n{@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.\n\n<pre>{@code\nserver.sendToServer({action: \"ping\", value: 1});\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -428,7 +428,7 @@
           "arguments": [
             {
               "name": "data",
-              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "type": "java.lang.Object",
               "doc": ""
             }
           ],

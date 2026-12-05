@@ -5,6 +5,7 @@ import mchorse.mappet.api.scripts.client.user.IScriptEvent;
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptServer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
+import mchorse.mappet.api.scripts.code.ScriptFactory;
 import mchorse.mappet.api.scripts.code.mappet.MappetStates;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
@@ -123,8 +124,8 @@ public class ClientScriptEvent implements IScriptEvent
     }
 
     @Override
-    public void sendToServer(INBTCompound data)
+    public void sendToServer(Object data)
     {
-        Dispatcher.sendToServer(new PacketClientData(data == null ? null : data.getNbtCompound()));
+        Dispatcher.sendToServer(new PacketClientData(ScriptFactory.toNbtCompound(data)));
     }
 }

@@ -1,7 +1,5 @@
 package mchorse.mappet.api.scripts.client.user;
 
-import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
-
 /**
  * Client-side view of the server this client is connected to.
  */
@@ -22,8 +20,17 @@ public interface IScriptServer
     /** Maximum player count advertised by the server, or 0 if unavailable. */
     int getMaxPlayers();
 
-    /** Sends NBT data to the server; the server trigger client_data runs automatically. */
-    void sendToServer(INBTCompound data);
+    /**
+     * Sends data to the server; the server trigger {@code client_data} runs
+     * automatically. Accepts an {@link mchorse.mappet.api.scripts.user.nbt.INBTCompound}
+     * or a plain JS object, which is converted to NBT using the same rules as
+     * {@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.
+     *
+     * <pre>{@code
+     * server.sendToServer({action: "ping", value: 1});
+     * }</pre>
+     */
+    void sendToServer(Object data);
 
     boolean isSingleplayer();
 }

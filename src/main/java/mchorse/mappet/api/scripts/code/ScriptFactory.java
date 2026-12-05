@@ -125,9 +125,33 @@ public class ScriptFactory implements IScriptFactory
     @Override
     public INBTCompound createCompoundFromJS(Object jsObject)
     {
-        NbtElement base = this.convertToNBT(jsObject);
+        NbtElement base = convertToNBT(jsObject);
 
         return base instanceof NbtCompound ? new ScriptNBTCompound((NbtCompound) base) : null;
+    }
+
+    /**
+     * Converts a JS object (or an existing NBT compound) into a raw NBT
+     * compound. Returns null for unsupported values.
+     */
+    public static NbtCompound toNbtCompound(Object object)
+    {
+        if (object == null)
+        {
+            return null;
+        }
+        else if (object instanceof INBTCompound)
+        {
+            return ((INBTCompound) object).getNbtCompound();
+        }
+        else if (object instanceof NbtCompound)
+        {
+            return (NbtCompound) object;
+        }
+
+        NbtElement element = convertToNBT(object);
+
+        return element instanceof NbtCompound ? (NbtCompound) element : null;
     }
 
     @Override
@@ -152,12 +176,12 @@ public class ScriptFactory implements IScriptFactory
     @Override
     public INBTList createListFromJS(Object jsObject)
     {
-        NbtElement base = this.convertToNBT(jsObject);
+        NbtElement base = convertToNBT(jsObject);
 
         return base instanceof NbtList ? new ScriptNBTList((NbtList) base) : null;
     }
 
-    private NbtElement convertToNBT(Object object)
+    private static NbtElement convertToNBT(Object object)
     {
         if (object instanceof String)
         {
@@ -185,7 +209,7 @@ public class ScriptFactory implements IScriptFactory
 
                 for (int i = 0, c = mirror.size(); i < c; i++)
                 {
-                    NbtElement base = this.convertToNBT(mirror.getSlot(i));
+                    NbtElement base = convertToNBT(mirror.getSlot(i));
 
                     if (base != null)
                     {
@@ -201,7 +225,7 @@ public class ScriptFactory implements IScriptFactory
 
                 for (String key : mirror.keySet())
                 {
-                    NbtElement base = this.convertToNBT(mirror.get(key));
+                    NbtElement base = convertToNBT(mirror.get(key));
 
                     if (base != null)
                     {
