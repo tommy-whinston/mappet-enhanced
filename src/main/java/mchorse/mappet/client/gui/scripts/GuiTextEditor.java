@@ -589,7 +589,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
             String line = this.text.get(pair.openLine).text;
             int column = Math.min(pair.openColumn, line.length());
-            int x = nx + this.font.getWidth(line.substring(0, column)) - 3;
+            int braceX = nx + this.font.getWidth(line.substring(0, column));
+            int x = braceX - 4;
             int top = lineY[pair.openLine] + 2;
             int bottom = lineY[pair.closeLine] + this.lineHeight - 5;
 
@@ -598,8 +599,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 continue;
             }
 
-            /* Small horizontal cap makes a 90 degree corner: |- */
-            GuiDraw.drawRect(x, top, x + 5, top + 1, color);
+            /* Right-angle caps make the guide connect to both braces: |- and |_ */
+            GuiDraw.drawRect(x, top, braceX, top + 1, color);
+            GuiDraw.drawRect(x, bottom - 1, braceX, bottom, color);
             GuiDraw.drawRect(x, top, x + 1, bottom, color);
         }
     }
