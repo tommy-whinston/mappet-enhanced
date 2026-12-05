@@ -65,9 +65,9 @@ public interface IScriptEvent
     /**
      * Get a value for given key (might be a <code>null</code>).
      *
-     * <p>For {@code client_data} events, compounds from the payload become JS
-     * objects and lists become JS arrays, so nested data can be read as
-     * {@code data.id} instead of {@code data.getInt("id")}.</p>
+     * <p>For {@code client_data} events, {@code getValue("nbt")} returns the
+     * raw NBT payload and {@code getValue("obj")} returns the same payload as
+     * a real JS object.</p>
      */
     public Object getValue(String key);
 

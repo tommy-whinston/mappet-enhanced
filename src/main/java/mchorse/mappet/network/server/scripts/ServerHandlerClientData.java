@@ -29,8 +29,7 @@ public class ServerHandlerClientData extends ServerMessageHandler<PacketClientDa
 
         if (message.data != null)
         {
-            context.parse(message.data);
-            context.getValues().put("data", new ScriptNBTCompound(message.data));
+            context.getValues().put("nbt", new ScriptNBTCompound(message.data));
         }
 
         trigger.trigger(context);

@@ -218,7 +218,7 @@
         },
         {
           "name": "getValue",
-          "doc": "Get one event value. Compounds become JS objects and lists become JS\narrays, so nested data can be read as {@code data.id} instead of\n{@code data.getInt(\"id\")}.",
+          "doc": "Get one event value. For data events, {@code getValue(\"nbt\")} returns\nthe raw NBT payload and {@code getValue(\"obj\")} returns the same payload\nas a real JS object (compounds become objects, lists become arrays).",
           "returns": {
             "type": "java.lang.Object",
             "doc": ""

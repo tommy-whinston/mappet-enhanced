@@ -48,9 +48,9 @@ public interface IScriptEvent
     Map<String, Object> getValues();
 
     /**
-     * Get one event value. Compounds become JS objects and lists become JS
-     * arrays, so nested data can be read as {@code data.id} instead of
-     * {@code data.getInt("id")}.
+     * Get one event value. For data events, {@code getValue("nbt")} returns
+     * the raw NBT payload and {@code getValue("obj")} returns the same payload
+     * as a real JS object (compounds become objects, lists become arrays).
      */
     Object getValue(String key);
 

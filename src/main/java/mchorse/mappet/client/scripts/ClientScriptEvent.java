@@ -10,20 +10,14 @@ import mchorse.mappet.api.scripts.code.ScriptFactory;
 import mchorse.mappet.api.scripts.code.ScriptNbtJS;
 import mchorse.mappet.api.scripts.code.mappet.MappetStates;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
-import mchorse.mappet.api.scripts.code.nbt.ScriptNBTList;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.scripts.PacketClientData;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.nbt.AbstractNbtNumber;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
 import net.minecraft.text.Text;
-import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 
 import javax.script.ScriptEngine;
 import java.util.HashMap;
@@ -59,29 +53,7 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
 
         if (data != null)
         {
-            this.values.put("data", new ScriptNBTCompound(data));
-
-            for (String key : data.getKeys())
-            {
-                NbtElement value = data.get(key);
-
-                if (value instanceof AbstractNbtNumber)
-                {
-                    this.values.put(key, ((AbstractNbtNumber) value).doubleValue());
-                }
-                else if (value instanceof NbtString)
-                {
-                    this.values.put(key, ((NbtString) value).asString());
-                }
-                else if (value instanceof NbtCompound)
-                {
-                    this.values.put(key, new ScriptNBTCompound((NbtCompound) value));
-                }
-                else if (value instanceof NbtList)
-                {
-                    this.values.put(key, new ScriptNBTList((NbtList) value));
-                }
-            }
+            this.values.put("nbt", new ScriptNBTCompound(data));
         }
     }
 
@@ -169,16 +141,11 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
         {
             Object converted = ScriptNbtJS.toJS(engine, this.data);
 
-            if (converted instanceof ScriptObjectMirror)
+            if (converted != null)
             {
-                ScriptObjectMirror object = (ScriptObjectMirror) converted;
                 Map<String, Object> values = new HashMap<String, Object>();
 
-                for (String key : object.keySet())
-                {
-                    values.put(key, object.get(key));
-                }
-
+                values.put("obj", converted);
                 this.jsValues = values;
             }
         }

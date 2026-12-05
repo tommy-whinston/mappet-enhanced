@@ -136,7 +136,7 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
     @Override
     public void prepareJSData(ScriptEngine engine)
     {
-        Object data = this.context.getValue("data");
+        Object data = this.context.getValue("nbt");
 
         if (!(data instanceof INBTCompound))
         {
@@ -147,16 +147,11 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
         {
             Object converted = ScriptNbtJS.toJS(engine, ((INBTCompound) data).getNbtCompound());
 
-            if (converted instanceof ScriptObjectMirror)
+            if (converted != null)
             {
-                ScriptObjectMirror object = (ScriptObjectMirror) converted;
                 Map<String, Object> values = new HashMap<String, Object>();
 
-                for (String key : object.keySet())
-                {
-                    values.put(key, object.get(key));
-                }
-
+                values.put("obj", converted);
                 this.jsValues = values;
             }
         }
