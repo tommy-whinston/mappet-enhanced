@@ -9,6 +9,7 @@ import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
 import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
+import mchorse.mappet.compat.client.LegacyGlStateManager;
 import net.minecraft.client.MinecraftClient;
 import org.lwjgl.glfw.GLFW;
 
@@ -34,7 +35,7 @@ public class GuiOverlayPanel extends GuiElement
         this.content = new GuiElement(mc);
         this.icons = new GuiElement(mc);
 
-        this.title.flex().relative(this).xy(10, 10).w(0.5F);
+        this.title.flex().relative(this).xy(28, 10).w(0.5F);
         this.close.flex().wh(16, 16);
         this.icons.flex().relative(this).x(1F, -7).y(6).anchorX(1F).row(0).reverse().resize().width(16).height(16);
         this.content.flex().relative(this).xy(10, 28).w(1F, -20).h(1F, -28);
@@ -127,6 +128,12 @@ public class GuiOverlayPanel extends GuiElement
         this.drawBackground(context);
 
         super.draw(context);
+
+        boolean hover = this.area.isInside(context) && context.mouseY < this.area.y + 24 && !this.icons.area.isInside(context);
+
+        LegacyGlStateManager.color(1F, 1F, 1F, hover ? 1F : 0.45F);
+        Icons.ALL_DIRECTIONS.render(this.area.x + 6, this.area.y + 4);
+        LegacyGlStateManager.color(1F, 1F, 1F, 1F);
     }
 
     protected void drawBackground(GuiContext context)

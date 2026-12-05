@@ -22,10 +22,6 @@ import net.minecraft.nbt.NbtCompound;
 import mchorse.mappet.client.renders.tile.TileConditionModelRenderer;
 import mchorse.mappet.client.renders.tile.TileRegionRenderer;
 import mchorse.mappet.client.renders.tile.TileTriggerRenderer;
-import mchorse.mappet.client.gui.utils.GuiSliderElement;
-import mchorse.mappet.config.ValueSmoothness;
-import mchorse.mclib.client.gui.framework.elements.GuiElement;
-import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
 import mchorse.mclib.config.gui.ConfigGuiProviders;
 import mchorse.mappet.utils.ValueButtons;
 import mchorse.mappet.utils.ValueSyntaxStyle;
@@ -97,19 +93,6 @@ public class MappetClient implements ClientModInitializer
                 )
             ).tooltip(IKey.lang(value.getCommentKey()))
         ));
-        ConfigGuiProviders.register(ValueSmoothness.class, (mc, config, value) ->
-        {
-            GuiElement row = new GuiElement(mc);
-            GuiLabel label = Elements.label(IKey.lang(value.getLabelKey())).anchor(0, 0.5F);
-            GuiSliderElement slider = new GuiSliderElement(mc, value.getMin(), value.getMax(), value.get(), true, v -> value.set(v.floatValue()));
-
-            slider.flex().w(90);
-            row.flex().row(0).preferred(0).height(20);
-            row.add(label, slider);
-            row.tooltip(IKey.lang(value.getCommentKey()));
-
-            return Arrays.asList(row);
-        });
         RenderingHandler.register();
         KeyboardHandler.register();
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
