@@ -4,6 +4,8 @@ import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import net.minecraft.client.MinecraftClient;
 
+import java.util.Map;
+
 /**
  * Client-side script event passed to the script's {@code main} function as
  * the {@code c} variable.
@@ -45,6 +47,19 @@ public interface IScriptEvent
 
     /** NBT payload of a client trigger, or null for regular script execution. */
     INBTCompound getData();
+
+    /** Extra event values as a map. */
+    Map<String, Object> getValues();
+
+    /**
+     * Get one event value. Compounds become JS objects and lists become JS
+     * arrays, so nested data can be read as {@code data.id} instead of
+     * {@code data.getInt("id")}.
+     */
+    Object getValue(String key);
+
+    /** Set one event value. */
+    void setValue(String key, Object value);
 
     /**
      * Sends data to the server. The server trigger {@code client_data} runs

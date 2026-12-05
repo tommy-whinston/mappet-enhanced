@@ -165,6 +165,7 @@ public class ScriptManager extends BaseManager<Script>
     {
         ScriptEvent event = new ScriptEvent(context, "", "");
         engine.put("mappet", this.scriptFactory);
+        event.prepareJSData(engine);
         engine.put("c", event);
 
         return engine.eval(code);

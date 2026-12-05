@@ -2,6 +2,8 @@ package mchorse.mappet.api.scripts.code;
 
 import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 import mchorse.mappet.CommonProxy;
+import mchorse.mappet.Mappet;
+import mchorse.mappet.api.scripts.IJSDataEvent;
 import mchorse.mappet.api.scripts.ScriptExecutionFork;
 import mchorse.mappet.api.scripts.code.entities.ScriptEntity;
 import mchorse.mappet.api.scripts.user.IScriptEvent;
@@ -10,18 +12,22 @@ import mchorse.mappet.api.scripts.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.scripts.user.entities.IScriptNpc;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
+import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.utils.DataContext;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 
+import javax.script.ScriptEngine;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
-public class ScriptEvent implements IScriptEvent
+public class ScriptEvent implements IScriptEvent, IJSDataEvent
 {
     private DataContext context;
     private String script;
     private String function;
+    private Map<String, Object> jsValues;
 
     private IScriptEntity subject;
     private IScriptEntity object;
@@ -128,6 +134,39 @@ public class ScriptEvent implements IScriptEvent
     }
 
     @Override
+    public void prepareJSData(ScriptEngine engine)
+    {
+        Object data = this.context.getValue("data");
+
+        if (!(data instanceof INBTCompound))
+        {
+            return;
+        }
+
+        try
+        {
+            Object converted = ScriptNbtJS.toJS(engine, ((INBTCompound) data).getNbtCompound());
+
+            if (converted instanceof ScriptObjectMirror)
+            {
+                ScriptObjectMirror object = (ScriptObjectMirror) converted;
+                Map<String, Object> values = new HashMap<String, Object>();
+
+                for (String key : object.keySet())
+                {
+                    values.put(key, object.get(key));
+                }
+
+                this.jsValues = values;
+            }
+        }
+        catch (RuntimeException e)
+        {
+            Mappet.LOGGER.error("Failed to convert client_data payload to a JS object: {}", e.getMessage());
+        }
+    }
+
+    @Override
     public Map<String, Object> getValues()
     {
         return this.context.getValues();
@@ -136,6 +175,11 @@ public class ScriptEvent implements IScriptEvent
     @Override
     public Object getValue(String key)
     {
+        if (this.jsValues != null && this.jsValues.containsKey(key))
+        {
+            return this.jsValues.get(key);
+        }
+
         return this.context.getValue(key);
     }
 
@@ -143,6 +187,11 @@ public class ScriptEvent implements IScriptEvent
     public void setValue(String key, Object value)
     {
         this.context.getValues().put(key, value);
+
+        if (this.jsValues != null)
+        {
+            this.jsValues.put(key, value);
+        }
     }
 
     /* Useful methods */

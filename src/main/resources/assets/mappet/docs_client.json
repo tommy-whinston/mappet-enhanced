@@ -217,6 +217,53 @@
           "annotations": []
         },
         {
+          "name": "getValues",
+          "doc": "Extra event values as a map.",
+          "returns": {
+            "type": "java.util.Map<String,Object>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getValue",
+          "doc": "Get one event value. Compounds become JS objects and lists become JS\narrays, so nested data can be read as {@code data.id} instead of\n{@code data.getInt(\"id\")}.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setValue",
+          "doc": "Set one event value.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "sendToServer",
           "doc": "Sends data to the server. The server trigger {@code client_data} runs\nautomatically. Accepts an {@link INBTCompound} or a plain JS object,\nwhich is converted to NBT using the same rules as\n{@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.",
           "returns": {

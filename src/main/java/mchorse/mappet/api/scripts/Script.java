@@ -157,6 +157,7 @@ public class Script extends AbstractData
             this.engine.setBindings(bindings, ScriptContext.ENGINE_SCOPE);
         }
 
+        this.prepareEvents(args);
         this.engine.put("context", context);
 
         try
@@ -202,9 +203,26 @@ public class Script extends AbstractData
             this.engine.setBindings(bindings, ScriptContext.ENGINE_SCOPE);
         }
 
+        this.prepareEvent(event);
         this.engine.put("c", event);
 
         return ((Invocable) this.engine).invokeFunction(function, event);
+    }
+
+    private void prepareEvents(Object... events)
+    {
+        for (Object event : events)
+        {
+            this.prepareEvent(event);
+        }
+    }
+
+    private void prepareEvent(Object event)
+    {
+        if (event instanceof IJSDataEvent)
+        {
+            ((IJSDataEvent) event).prepareJSData(this.engine);
+        }
     }
 
     private ScriptException processScriptException(ScriptException e)

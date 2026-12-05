@@ -97,7 +97,7 @@
         },
         {
           "name": "getValue",
-          "doc": "Get a value for given key (might be a <code>null</code>).",
+          "doc": "Get a value for given key (might be a <code>null</code>).\n\n<p>For {@code client_data} events, compounds from the payload become JS\nobjects and lists become JS arrays, so nested data can be read as\n{@code data.id} instead of {@code data.getInt(\"id\")}.</p>",
           "returns": {
             "type": "java.lang.Object",
             "doc": ""
