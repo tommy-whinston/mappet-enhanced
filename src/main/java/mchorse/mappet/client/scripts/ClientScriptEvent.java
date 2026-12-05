@@ -12,7 +12,6 @@ import mchorse.mappet.api.scripts.code.mappet.MappetStates;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTList;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
-import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.network.Dispatcher;
@@ -156,12 +155,6 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
     public IMappetStates getStates()
     {
         return new MappetStates(ClientScriptManager.get().getStates());
-    }
-
-    @Override
-    public INBTCompound getData()
-    {
-        return this.data == null ? null : new ScriptNBTCompound(this.data);
     }
 
     @Override

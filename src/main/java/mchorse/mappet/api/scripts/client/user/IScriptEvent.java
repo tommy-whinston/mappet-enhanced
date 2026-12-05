@@ -1,7 +1,6 @@
 package mchorse.mappet.api.scripts.client.user;
 
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
-import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import net.minecraft.client.MinecraftClient;
 
 import java.util.Map;
@@ -45,9 +44,6 @@ public interface IScriptEvent
     /** Client-local states, stored in {@code config/mappet/client_states.json}. */
     IMappetStates getStates();
 
-    /** NBT payload of a client trigger, or null for regular script execution. */
-    INBTCompound getData();
-
     /** Extra event values as a map. */
     Map<String, Object> getValues();
 
@@ -63,7 +59,7 @@ public interface IScriptEvent
 
     /**
      * Sends data to the server. The server trigger {@code client_data} runs
-     * automatically. Accepts an {@link INBTCompound} or a plain JS object,
+     * automatically. Accepts an {@link mchorse.mappet.api.scripts.user.nbt.INBTCompound} or a plain JS object,
      * which is converted to NBT using the same rules as
      * {@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.
      */

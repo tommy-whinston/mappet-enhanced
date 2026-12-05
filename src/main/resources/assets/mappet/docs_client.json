@@ -207,16 +207,6 @@
           "annotations": []
         },
         {
-          "name": "getData",
-          "doc": "NBT payload of a client trigger, or null for regular script execution.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
           "name": "getValues",
           "doc": "Extra event values as a map.",
           "returns": {
@@ -265,7 +255,7 @@
         },
         {
           "name": "sendToServer",
-          "doc": "Sends data to the server. The server trigger {@code client_data} runs\nautomatically. Accepts an {@link INBTCompound} or a plain JS object,\nwhich is converted to NBT using the same rules as\n{@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.",
+          "doc": "Sends data to the server. The server trigger {@code client_data} runs\nautomatically. Accepts an {@link mchorse.mappet.api.scripts.user.nbt.INBTCompound} or a plain JS object,\nwhich is converted to NBT using the same rules as\n{@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.",
           "returns": {
             "type": "void",
             "doc": ""

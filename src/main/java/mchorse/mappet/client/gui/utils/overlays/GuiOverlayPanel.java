@@ -58,8 +58,17 @@ public class GuiOverlayPanel extends GuiElement
     @Override
     public boolean mouseClicked(GuiContext context)
     {
-        if (context.mouseButton == 0 && this.area.isInside(context) && context.mouseY < this.area.y + 24 && !this.icons.area.isInside(context))
+        boolean header = context.mouseButton == 0 && this.area.isInside(context) && context.mouseY < this.area.y + 24;
+
+        if (header && !this.icons.area.isInside(context))
         {
+            /* Let buttons and other header widgets consume the click
+             * before starting a drag. */
+            if (super.mouseClicked(context))
+            {
+                return true;
+            }
+
             this.dragging = true;
             this.dragOffsetX = context.mouseX - this.area.x;
             this.dragOffsetY = context.mouseY - this.area.y;
@@ -132,7 +141,7 @@ public class GuiOverlayPanel extends GuiElement
         boolean hover = this.area.isInside(context) && context.mouseY < this.area.y + 24 && !this.icons.area.isInside(context);
 
         LegacyGlStateManager.color(1F, 1F, 1F, hover ? 1F : 0.45F);
-        Icons.ALL_DIRECTIONS.render(this.area.x + (this.area.w - 16) / 2, this.area.y + 4);
+        Icons.ALL_DIRECTIONS.render(this.area.x + 6, this.area.y + 4);
         LegacyGlStateManager.color(1F, 1F, 1F, 1F);
     }
 
