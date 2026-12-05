@@ -127,7 +127,7 @@ def localPropertiesFile = rootProject.file('local.properties')
 
 if (localPropertiesFile.exists())
 {
-    localPropertiesFile.withInputStream { localProperties.load(it) }
+    localPropertiesFile.withReader('UTF-8') { localProperties.load(it) }
 }
 
 def modsDirs = ['mods_dir', 'mods_dir_extra', 'mods_dir_server'].collect { name ->
