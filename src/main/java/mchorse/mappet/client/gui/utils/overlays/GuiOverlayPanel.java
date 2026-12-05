@@ -18,6 +18,10 @@ public class GuiOverlayPanel extends GuiElement
     public GuiIconElement close;
     public GuiElement content;
 
+    private boolean dragging;
+    private int dragOffsetX;
+    private int dragOffsetY;
+
     public GuiOverlayPanel(MinecraftClient mc, IKey title)
     {
         super(mc);
@@ -50,12 +54,58 @@ public class GuiOverlayPanel extends GuiElement
     @Override
     public boolean mouseClicked(GuiContext context)
     {
+        if (context.mouseButton == 0 && this.area.isInside(context) && context.mouseY < this.content.area.y && !this.icons.area.isInside(context))
+        {
+            this.dragging = true;
+            this.dragOffsetX = context.mouseX - this.area.x;
+            this.dragOffsetY = context.mouseY - this.area.y;
+
+            return true;
+        }
+
         return super.mouseClicked(context) || this.area.isInside(context);
+    }
+
+    @Override
+    public void mouseReleased(GuiContext context)
+    {
+        this.dragging = false;
+
+        super.mouseReleased(context);
+    }
+
+    private void applyDrag(GuiContext context)
+    {
+        if (!this.dragging)
+        {
+            return;
+        }
+
+        GuiElement parent = this.getParent();
+
+        if (parent == null)
+        {
+            return;
+        }
+
+        int x = context.mouseX - this.dragOffsetX;
+        int y = context.mouseY - this.dragOffsetY;
+
+        x = Math.max(parent.area.x, Math.min(x, parent.area.ex() - this.area.w));
+        y = Math.max(parent.area.y, Math.min(y, parent.area.ey() - this.area.h));
+
+        int baseX = parent.area.x + Math.round((parent.area.w - this.area.w) * 0.5F);
+        int baseY = parent.area.y + Math.round((parent.area.h - this.area.h) * 0.5F);
+
+        this.flex().x(0.5F, x - baseX).y(0.5F, y - baseY);
+        this.resize();
     }
 
     @Override
     public void draw(GuiContext context)
     {
+        this.applyDrag(context);
+
         this.drawBackground(context);
 
         super.draw(context);

@@ -39,6 +39,14 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
 
     public ScrollArea vertical = new ScrollArea();
 
+    private int targetScrollX;
+    private int targetScrollY;
+    private boolean smoothScrollActive;
+
+    private double smoothCaretX;
+    private double smoothCaretY;
+    private boolean smoothCaretInitialized;
+
     public Consumer<String> callback;
 
     /* Visual properties */
@@ -181,6 +189,10 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
         this.selection.set(-1, 0);
         this.horizontal.scroll = 0;
         this.vertical.scroll = 0;
+        this.targetScrollX = 0;
+        this.targetScrollY = 0;
+        this.smoothScrollActive = false;
+        this.smoothCaretInitialized = false;
         this.undo = new UndoManager<GuiMultiTextElement>(100).simpleMerge();
 
         if (this.area.w > 0)
@@ -1147,17 +1159,111 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
             return true;
         }
 
-        if (mchorse.mclib.client.gui.utils.GuiUtils.isShiftKeyDown())
+        boolean shift = mchorse.mclib.client.gui.utils.GuiUtils.isShiftKeyDown();
+
+        if (!this.isSmoothScrolling())
         {
-            return this.horizontal.mouseScroll(context);
+            if (shift)
+            {
+                return this.horizontal.mouseScroll(context);
+            }
+
+            if (this.vertical.scrollSize < this.area.h)
+            {
+                return false;
+            }
+
+            return this.vertical.mouseScroll(context);
         }
 
-        if (this.vertical.scrollSize < this.area.h)
+        if (!this.area.isInside(context))
         {
             return false;
         }
 
-        return this.vertical.mouseScroll(context);
+        if (shift ? this.horizontal.scrollSize < this.area.w : this.vertical.scrollSize < this.area.h)
+        {
+            return false;
+        }
+
+        if (!this.smoothScrollActive)
+        {
+            this.targetScrollX = this.horizontal.scroll;
+            this.targetScrollY = this.vertical.scroll;
+        }
+
+        int delta = (int) Math.copySign((shift ? this.horizontal : this.vertical).scrollSpeed, context.mouseWheel);
+
+        if (shift)
+        {
+            this.targetScrollX = this.clampScroll(this.horizontal, this.targetScrollX + delta, true);
+        }
+        else
+        {
+            this.targetScrollY = this.clampScroll(this.vertical, this.targetScrollY + delta, false);
+        }
+
+        this.smoothScrollActive = true;
+
+        return true;
+    }
+
+    private boolean isSmoothScrolling()
+    {
+        return Mappet.smoothAnimations != null && Mappet.smoothAnimations.get();
+    }
+
+    private float getSmoothFactor()
+    {
+        if (Mappet.smoothness == null)
+        {
+            return 0.35F;
+        }
+
+        /* 1 = snappy, 10 = soft and slow. */
+        return 0.6F - (Mappet.smoothness.get() - 1F) * 0.045F;
+    }
+
+    private int clampScroll(ScrollArea area, int value, boolean horizontal)
+    {
+        int max = Math.max(0, area.scrollSize - (horizontal ? area.w : area.h));
+
+        return Math.max(0, Math.min(value, max));
+    }
+
+    private int interpolateScroll(int current, int target, float factor)
+    {
+        int next = (int) Math.round(current + (target - current) * factor);
+
+        return Math.abs(target - next) <= 1 ? target : next;
+    }
+
+    private void drawCursor(GuiContext context, int x, int y, int alpha)
+    {
+        if (!this.isSmoothScrolling())
+        {
+            this.smoothCaretX = x;
+            this.smoothCaretY = y;
+            this.smoothCaretInitialized = true;
+        }
+        else if (!this.smoothCaretInitialized)
+        {
+            this.smoothCaretX = x;
+            this.smoothCaretY = y;
+            this.smoothCaretInitialized = true;
+        }
+        else
+        {
+            float factor = this.getSmoothFactor();
+
+            this.smoothCaretX += (x - this.smoothCaretX) * factor;
+            this.smoothCaretY += (y - this.smoothCaretY) * factor;
+        }
+
+        int cx = (int) Math.round(this.smoothCaretX);
+        int cy = (int) Math.round(this.smoothCaretY);
+
+        GuiDraw.drawRect(cx, cy - 1, cx + 1, cy + this.font.fontHeight + 1, alpha + 0xffffff);
     }
 
     @Override
@@ -1562,7 +1668,7 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
                 {
                     if (drawCursor)
                     {
-                        GuiDraw.drawRect(newX + cursorW, newY - 1, newX + cursorW + 1, newY + this.font.fontHeight + 1, cursorA + 0xffffff);
+                        this.drawCursor(context, newX + cursorW, newY, cursorA);
                     }
 
                     this.drawTextLine(line, i, 0, newX, newY);
@@ -1579,7 +1685,7 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
 
                         if (cursorW >= wrappedW && cursorW < wrappedW + lineW || this.cursor.offset >= textLine.text.length())
                         {
-                            GuiDraw.drawRect(newX + cursorW - wrappedW, lineY - 1, newX + cursorW - wrappedW + 1, lineY + this.font.fontHeight + 1, cursorA + 0xffffff);
+                            this.drawCursor(context, newX + cursorW - wrappedW, lineY, cursorA);
                         }
 
                         this.drawTextLine(wrappedLine, i, j, newX, lineY);
@@ -1653,6 +1759,7 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
 
         if (this.dragging == 3)
         {
+            this.smoothScrollActive = false;
             this.horizontal.scroll += this.lastMX - context.mouseX;
             this.horizontal.clamp();
 
@@ -1663,8 +1770,31 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
             this.lastMY = context.mouseY;
         }
 
+        if (this.horizontal.dragging || this.vertical.dragging)
+        {
+            this.smoothScrollActive = false;
+        }
+
         this.horizontal.drag(context);
         this.vertical.drag(context);
+
+        if (this.smoothScrollActive && this.isSmoothScrolling())
+        {
+            float factor = this.getSmoothFactor();
+
+            this.horizontal.scroll = this.interpolateScroll(this.horizontal.scroll, this.targetScrollX, factor);
+            this.vertical.scroll = this.interpolateScroll(this.vertical.scroll, this.targetScrollY, factor);
+
+            if (this.horizontal.scroll == this.targetScrollX && this.vertical.scroll == this.targetScrollY)
+            {
+                this.smoothScrollActive = false;
+            }
+        }
+        else
+        {
+            this.targetScrollX = this.horizontal.scroll;
+            this.targetScrollY = this.vertical.scroll;
+        }
     }
 
     /**

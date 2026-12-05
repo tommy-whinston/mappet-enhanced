@@ -33,7 +33,9 @@ import mchorse.mclib.McLib;
 import mchorse.mclib.commands.utils.L10n;
 import mchorse.mclib.config.Config;
 import mchorse.mclib.config.ConfigBuilder;
+import mchorse.mappet.config.ValueSmoothness;
 import mchorse.mclib.config.values.ValueBoolean;
+import mchorse.mclib.config.values.ValueFloat;
 import mchorse.mclib.config.values.ValueInt;
 import mchorse.mclib.events.RegisterConfigEvent;
 import net.fabricmc.api.ModInitializer;
@@ -109,6 +111,9 @@ public final class Mappet implements ModInitializer
     public static ValueBoolean scriptUIDebug;
     public static ValueBoolean scriptDocsNewStructure;
 
+    public static ValueBoolean smoothAnimations;
+    public static ValueFloat smoothness;
+
     public static void onConfigRegister(RegisterConfigEvent event)
     {
         ConfigBuilder builder = event.createBuilder(MOD_ID);
@@ -128,6 +133,12 @@ public final class Mappet implements ModInitializer
         scriptEditorSounds = builder.getBoolean("sounds", true);
         scriptUIDebug = builder.getBoolean("ui_debug", false);
         scriptDocsNewStructure = builder.getBoolean("docs_new_structure", false);
+        builder.getCategory().markClientSide();
+
+        builder.category("smoothness");
+        smoothAnimations = builder.getBoolean("smooth_animations", true);
+        smoothness = new ValueSmoothness("smoothness", 5F, 1F, 10F);
+        builder.register(smoothness);
         builder.getCategory().markClientSide();
     }
 
