@@ -35,14 +35,23 @@ public class GuiScriptTriggerBlockPanel extends GuiDataTriggerBlockPanel<ScriptT
             this.block.inline = b.isToggled();
 
             this.updateFields();
+            this.changed();
         });
 
-        this.code = new GuiTextEditor(mc, (s) -> this.block.code = s);
+        this.code = new GuiTextEditor(mc, (s) ->
+        {
+            this.block.code = s;
+            this.changed();
+        });
         this.code.context(() -> GuiScriptPanel.createScriptContextMenu(this.mc, code));
         this.code.setText(this.block.code);
         this.code.background().flex().h(160);
 
-        this.function = new GuiTextElement(mc, 100, (text) -> this.block.function = text);
+        this.function = new GuiTextElement(mc, 100, (text) ->
+        {
+            this.block.function = text;
+            this.changed();
+        });
         this.function.setText(block.function);
         this.function.tooltip(IKey.lang("mappet.gui.triggers.script.function_tooltip"));
 

@@ -35,12 +35,19 @@ public class GuiTriggerHotkeysOverlayPanel extends GuiOverlayPanel
 
     private TriggerHotkeys hotkeys;
     private TriggerHotkey hotkey;
+    private Runnable onChange;
 
     public GuiTriggerHotkeysOverlayPanel(MinecraftClient mc, TriggerHotkeys hotkeys)
+    {
+        this(mc, hotkeys, null);
+    }
+
+    public GuiTriggerHotkeysOverlayPanel(MinecraftClient mc, TriggerHotkeys hotkeys, Runnable onChange)
     {
         super(mc, IKey.lang("mappet.gui.nodes.event.hotkeys.title"));
 
         this.hotkeys = hotkeys;
+        this.onChange = onChange;
 
         this.list = new GuiTriggerHotkeyList(mc, (l) -> this.pickHotkey(l.get(0), false));
         this.list.sorting().setList(hotkeys.hotkeys);
@@ -68,11 +75,17 @@ public class GuiTriggerHotkeysOverlayPanel extends GuiOverlayPanel
             {
                 this.hotkey.keycode = k;
             }
+
+            this.changed();
         });
-        this.toggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.nodes.event.hotkeys.toggle"), (b) -> this.hotkey.toggle = b.isToggled());
+        this.toggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.nodes.event.hotkeys.toggle"), (b) ->
+        {
+            this.hotkey.toggle = b.isToggled();
+            this.changed();
+        });
         this.toggle.tooltip(IKey.lang("mappet.gui.nodes.event.hotkeys.toggle_tooltip"));
-        this.trigger = new GuiTriggerElement(mc);
-        this.enabled = new GuiCheckerElement(mc);
+        this.trigger = new GuiTriggerElement(mc).onChange(this::changed);
+        this.enabled = new GuiCheckerElement(mc).onChange(this::changed);
 
         this.list.flex().relative(this.content).w(120).h(1F);
         this.editor.flex().relative(this.content).x(120).w(1F, -120).h(1F).column(5).vertical().stretch().scroll().padding(10);
@@ -93,6 +106,7 @@ public class GuiTriggerHotkeysOverlayPanel extends GuiOverlayPanel
         this.hotkeys.hotkeys.add(hotkey);
         this.pickHotkey(hotkey, true);
         this.list.update();
+        this.changed();
     }
 
     private void removeHotkey()
@@ -102,6 +116,15 @@ public class GuiTriggerHotkeysOverlayPanel extends GuiOverlayPanel
         this.hotkeys.hotkeys.remove(index);
         this.pickHotkey(this.hotkeys.hotkeys.isEmpty() ? null : this.hotkeys.hotkeys.get(Math.max(index - 1, 0)), true);
         this.list.update();
+        this.changed();
+    }
+
+    private void changed()
+    {
+        if (this.onChange != null)
+        {
+            this.onChange.run();
+        }
     }
 
     private void pickHotkey(TriggerHotkey hotkey, boolean select)

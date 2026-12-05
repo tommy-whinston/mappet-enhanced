@@ -16,7 +16,11 @@ public class GuiCommandTriggerBlockPanel extends GuiAbstractTriggerBlockPanel<Co
         super(mc, overlay, block);
 
         this.command = GuiMappetUtils.fullWindowContext(
-                new GuiTextElement(mc, 10000, (text) -> this.block.string = text),
+                new GuiTextElement(mc, 10000, (text) ->
+                {
+                    this.block.string = text;
+                    this.changed();
+                }),
                 IKey.lang("mappet.gui.trigger_types.command")
         );
         this.command.setText(block.string);

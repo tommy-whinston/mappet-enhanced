@@ -48,6 +48,7 @@ public class GuiTriggerOverlayPanel extends GuiEditorOverlayPanel<AbstractTrigge
 
     private Trigger trigger;
     private Runnable onClose;
+    private Runnable onChange;
 
     static
     {
@@ -120,6 +121,21 @@ public class GuiTriggerOverlayPanel extends GuiEditorOverlayPanel<AbstractTrigge
         this.pickItem(this.trigger.blocks.isEmpty() ? null : this.trigger.blocks.get(0), true);
     }
 
+    public GuiTriggerOverlayPanel onChange(Runnable onChange)
+    {
+        this.onChange = onChange;
+
+        return this;
+    }
+
+    public void changed()
+    {
+        if (this.onChange != null)
+        {
+            this.onChange.run();
+        }
+    }
+
     @Override
     protected GuiListElement<AbstractTriggerBlock> createList(MinecraftClient mc)
     {
@@ -134,6 +150,7 @@ public class GuiTriggerOverlayPanel extends GuiEditorOverlayPanel<AbstractTrigge
         this.trigger.recalculateEmpty();
         this.pickItem(block, true);
         this.list.update();
+        this.changed();
     }
 
     private void copyTrigger()
@@ -155,6 +172,7 @@ public class GuiTriggerOverlayPanel extends GuiEditorOverlayPanel<AbstractTrigge
         this.list.update();
 
         this.pickItem(block, true);
+        this.changed();
     }
 
     /**
@@ -167,6 +185,7 @@ public class GuiTriggerOverlayPanel extends GuiEditorOverlayPanel<AbstractTrigge
         super.removeItem();
 
         this.trigger.recalculateEmpty();
+        this.changed();
     }
 
     @Override

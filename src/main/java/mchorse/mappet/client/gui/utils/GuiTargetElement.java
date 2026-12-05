@@ -15,13 +15,18 @@ public class GuiTargetElement extends GuiElement
 
     private GuiCirculateElement mode;
     private GuiTextElement selector;
+    private Runnable onChange;
 
     public GuiTargetElement(MinecraftClient mc, Target target)
     {
         super(mc);
 
         this.mode = GuiMappetUtils.createTargetCirculate(mc, TargetMode.GLOBAL, this::toggleTarget);
-        this.selector = new GuiTextElement(mc, 1000, (t) -> this.target.selector = t);
+        this.selector = new GuiTextElement(mc, 1000, (t) ->
+        {
+            this.target.selector = t;
+            this.changed();
+        });
 
         this.flex().column(5).stretch().vertical();
 
@@ -41,6 +46,21 @@ public class GuiTargetElement extends GuiElement
         this.updateTarget();
     }
 
+    public GuiTargetElement onChange(Runnable onChange)
+    {
+        this.onChange = onChange;
+
+        return this;
+    }
+
+    private void changed()
+    {
+        if (this.onChange != null)
+        {
+            this.onChange.run();
+        }
+    }
+
     public GuiTargetElement skipGlobal()
     {
         return this.skip(TargetMode.GLOBAL);
@@ -58,6 +78,7 @@ public class GuiTargetElement extends GuiElement
         this.target.mode = target;
 
         this.updateTarget();
+        this.changed();
     }
 
     private void updateTarget()

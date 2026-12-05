@@ -24,7 +24,11 @@ public abstract class GuiAbstractTriggerBlockPanel <T extends AbstractTriggerBlo
         this.overlay = overlay;
         this.block = block;
 
-        this.frequency = new GuiTrackpadElement(mc, (v) -> this.block.frequency = v.intValue());
+        this.frequency = new GuiTrackpadElement(mc, (v) ->
+        {
+            this.block.frequency = v.intValue();
+            this.changed();
+        });
         this.frequency.limit(1).integer().setValue(block.frequency);
 
         GuiLabel label = Elements.label(IKey.lang("mappet.gui.trigger_types." + CommonProxy.getTriggerBlocks().getType(block)));
@@ -36,5 +40,13 @@ public abstract class GuiAbstractTriggerBlockPanel <T extends AbstractTriggerBlo
     public void addDelay()
     {
         this.add(Elements.label(IKey.lang("mappet.gui.triggers.frequency")).marginTop(12), this.frequency);
+    }
+
+    protected void changed()
+    {
+        if (this.overlay != null)
+        {
+            this.overlay.changed();
+        }
     }
 }

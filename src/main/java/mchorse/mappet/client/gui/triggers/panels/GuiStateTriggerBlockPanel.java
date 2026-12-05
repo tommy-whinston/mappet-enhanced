@@ -29,8 +29,13 @@ public class GuiStateTriggerBlockPanel extends GuiAbstractTriggerBlockPanel<Stat
     {
         super(mc, overlay, block);
 
-        this.id = new GuiTextElement(mc, 1000, (v) -> this.block.string = v);
+        this.id = new GuiTextElement(mc, 1000, (v) ->
+        {
+            this.block.string = v;
+            this.changed();
+        });
         this.target = new GuiTargetElement(mc, null);
+        this.target.onChange(this::changed);
         this.mode = new GuiCirculateElement(mc, this::toggleItemCheck);
 
         for (StateTriggerBlock.StateMode mode : StateTriggerBlock.StateMode.values())
@@ -59,6 +64,7 @@ public class GuiStateTriggerBlockPanel extends GuiAbstractTriggerBlockPanel<Stat
     {
         this.block.mode = StateTriggerBlock.StateMode.values()[b.getValue()];
         this.updateValue();
+        this.changed();
     }
 
     private void convert(GuiIconElement element)
@@ -75,6 +81,7 @@ public class GuiStateTriggerBlockPanel extends GuiAbstractTriggerBlockPanel<Stat
         }
 
         this.updateValue();
+        this.changed();
     }
 
     private void updateValue()
@@ -126,10 +133,12 @@ public class GuiStateTriggerBlockPanel extends GuiAbstractTriggerBlockPanel<Stat
     private void updateString(String s)
     {
         this.block.value = s;
+        this.changed();
     }
 
     private void updateNumber(double v)
     {
         this.block.value = v;
+        this.changed();
     }
 }

@@ -20,6 +20,7 @@ public class GuiMorphTriggerBlockPanel extends GuiAbstractTriggerBlockPanel<Morp
         super(mc, overlay, block);
 
         this.target = new GuiTargetElement(mc, block.target).skipGlobal();
+        this.target.onChange(this::changed);
         this.morph = new GuiNestedEdit(mc, (editing) ->
         {
             AbstractMorph m = MorphManager.INSTANCE.morphFromNBT(this.block.morph);
@@ -28,6 +29,7 @@ public class GuiMorphTriggerBlockPanel extends GuiAbstractTriggerBlockPanel<Morp
             {
                 this.block.morph = MorphUtils.toNBT(morph);
                 this.morph.setMorph(morph);
+                this.changed();
             });
         });
         this.morph.setMorph(MorphManager.INSTANCE.morphFromNBT(this.block.morph));

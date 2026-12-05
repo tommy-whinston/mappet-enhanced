@@ -17,7 +17,11 @@ public abstract class GuiDataTriggerBlockPanel <T extends DataTriggerBlock> exte
         super(mc, overlay, block);
 
         this.data = GuiMappetUtils.fullWindowContext(
-                new GuiTextElement(mc, 100000, (text) -> this.block.customData = text),
+                new GuiTextElement(mc, 100000, (text) ->
+                {
+                    this.block.customData = text;
+                    this.changed();
+                }),
                 IKey.lang("mappet.gui.nodes.event.data")
         );
         this.data.tooltip(IKey.lang("mappet.gui.nodes.event.data_tooltip"));

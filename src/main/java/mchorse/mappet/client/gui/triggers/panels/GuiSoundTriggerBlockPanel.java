@@ -23,7 +23,11 @@ public class GuiSoundTriggerBlockPanel extends GuiStringTriggerBlockPanel<SoundT
     {
         super(mc, overlay, block);
 
-        this.target = GuiMappetUtils.createTargetCirculate(mc, block.target, (target) -> this.block.target = target);
+        this.target = GuiMappetUtils.createTargetCirculate(mc, block.target, (target) ->
+        {
+            this.block.target = target;
+            this.changed();
+        });
 
         for (TargetMode target : TargetMode.values())
         {
@@ -61,5 +65,6 @@ public class GuiSoundTriggerBlockPanel extends GuiStringTriggerBlockPanel<SoundT
     private void setSound(Identifier location)
     {
         this.block.string = location == null ? "" : location.toString();
+        this.changed();
     }
 }

@@ -14,6 +14,7 @@ public class GuiTriggerElement extends GuiElement
 
     private Trigger trigger;
     private Runnable onOpen;
+    private Runnable onChange;
     private Runnable onClose;
 
     public GuiTriggerElement(MinecraftClient mc)
@@ -42,6 +43,13 @@ public class GuiTriggerElement extends GuiElement
         return this;
     }
 
+    public GuiTriggerElement onChange(Runnable onChange)
+    {
+        this.onChange = onChange;
+
+        return this;
+    }
+
     public GuiTriggerElement onClose(Runnable onClose)
     {
         this.onClose = onClose;
@@ -65,6 +73,11 @@ public class GuiTriggerElement extends GuiElement
                 this.onClose.run();
             }
         });
+
+        if (this.onChange != null)
+        {
+            panel.onChange(this.onChange);
+        }
 
         GuiOverlay.addOverlay(GuiBase.getCurrent(), panel, 0.55F, 0.75F);
     }

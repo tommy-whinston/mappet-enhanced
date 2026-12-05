@@ -36,5 +36,6 @@ public abstract class GuiStringTriggerBlockPanel <T extends StringTriggerBlock> 
     private void setString(String string)
     {
         this.block.string = string;
+        this.changed();
     }
 }

@@ -26,7 +26,6 @@ import mchorse.mappet.client.gui.utils.GuiCategoryLabelListElement;
 import mchorse.mappet.client.gui.utils.GuiHoverLabelListElement;
 import mchorse.mclib.client.gui.framework.elements.modals.GuiModal;
 import mchorse.mclib.client.gui.framework.elements.modals.GuiPromptModal;
-import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
 import mchorse.mclib.client.gui.mclib.GuiDashboardPanel;
 import mchorse.mclib.client.gui.utils.Elements;
@@ -88,9 +87,6 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private final Set<String> expandedCategories = new HashSet<String>();
 
-    private NbtCompound lastSyncedSettings;
-    private long lastSettingsCheck;
-    private long lastSettingsSave;
     private boolean editingTrigger;
 
     public GuiServerSettingsPanel(MinecraftClient mc, GuiMappetDashboard dashboard)
@@ -117,7 +113,10 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.triggers.setExpanded(this.expandedCategories::contains);
         this.triggers.background().flex().relative(this).x(0.5F, 10).y(35).w(0.5F, -20).h(246);
 
-        this.trigger = new GuiTriggerElement(mc).onOpen(() -> this.editingTrigger = true).onClose(this::saveTriggerChanges);
+        this.trigger = new GuiTriggerElement(mc)
+                .onOpen(() -> this.editingTrigger = true)
+                .onChange(this::triggerChanged)
+                .onClose(this::saveTriggerChanges);
         this.trigger.flex().relative(this).x(1F, -10).y(1F, -10).wh(120, 20).anchor(1F, 1F);
         this.editor = new GuiScrollElement(mc);
         this.editor.flex().relative(this).x(0.5F).y(281).w(0.5F).h(1F, -311).column(5).scroll().stretch().padding(10);
@@ -138,7 +137,10 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
                         .action(Icons.ADD, IKey.lang("mappet.gui.settings.forge.add_from_list"), this::addForgeTriggerFromList)
                         .action(Icons.REMOVE, IKey.lang("mappet.gui.settings.forge.remove"), this::removeCurrentForgeTrigger));
 
-        this.forgeTrigger = new GuiTriggerElement(mc).onOpen(() -> this.editingTrigger = true).onClose(this::saveForgeTriggerChanges);
+        this.forgeTrigger = new GuiTriggerElement(mc)
+                .onOpen(() -> this.editingTrigger = true)
+                .onChange(this::forgeTriggerChanged)
+                .onClose(this::saveForgeTriggerChanges);
         this.forgeTrigger.flex().relative(this).x(1F, -10).y(1F, -10).wh(120, 20).anchor(1F, 1F);
 
         GuiText forgeAttention = new GuiText(this.mc).text(IKey.lang("mappet.gui.settings.forge.attention"));
@@ -190,6 +192,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         }
         this.forgeTriggers.add(IKey.str(name), name);
         this.settings.registeredForgeTriggers.put(name, new Trigger());
+        this.saveSettings();
     }
 
     public void removeCurrentForgeTrigger()
@@ -206,6 +209,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.forgeTriggers.remove(current);
         this.settings.registeredForgeTriggers.remove(name);
         this.forgeTrigger.setVisible(false);
+        this.saveSettings();
     }
 
     public void addForgeTriggerFromList()
@@ -217,19 +221,29 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay.set(this.lastTarget), 0.5F, 0.6F);
     }
 
+    private void triggerChanged()
+    {
+        this.updateCurrentTrigger();
+        this.updateCategoryCount();
+        this.saveSettings();
+    }
+
     private void saveTriggerChanges()
     {
         this.editingTrigger = false;
-        this.updateCurrentTrigger();
-        this.updateCategoryCount();
+        this.triggerChanged();
+    }
+
+    private void forgeTriggerChanged()
+    {
+        this.updateCurrentForgeTrigger();
         this.saveSettings();
     }
 
     private void saveForgeTriggerChanges()
     {
         this.editingTrigger = false;
-        this.updateCurrentForgeTrigger();
-        this.saveSettings();
+        this.forgeTriggerChanged();
     }
 
     private void updateCurrentTrigger()
@@ -314,7 +328,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private void openHotkeysEditor()
     {
-        GuiTriggerHotkeysOverlayPanel overlay = new GuiTriggerHotkeysOverlayPanel(this.mc, this.settings.hotkeys);
+        GuiTriggerHotkeysOverlayPanel overlay = new GuiTriggerHotkeysOverlayPanel(this.mc, this.settings.hotkeys, this::saveSettings);
 
         GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.7F);
     }
@@ -452,8 +466,6 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         }
 
         this.refreshEditor();
-        this.lastSyncedSettings = this.settings.serializeNBT();
-        this.lastSettingsCheck = System.currentTimeMillis();
         this.resize();
     }
 
@@ -574,53 +586,11 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.lastTarget = target;
     }
 
-    @Override
-    public void draw(GuiContext context)
-    {
-        super.draw(context);
-
-        this.autoSaveSettings();
-    }
-
-    private void autoSaveSettings()
-    {
-        if (this.settings == null || this.lastSyncedSettings == null)
-        {
-            return;
-        }
-
-        long now = System.currentTimeMillis();
-
-        if (now - this.lastSettingsCheck < 250)
-        {
-            return;
-        }
-
-        this.lastSettingsCheck = now;
-
-        NbtCompound tag = this.settings.serializeNBT();
-
-        if (tag.equals(this.lastSyncedSettings))
-        {
-            return;
-        }
-
-        if (now - this.lastSettingsSave < 500)
-        {
-            return;
-        }
-
-        this.saveSettings();
-        this.updateCategoryCount();
-    }
-
     public void saveSettings()
     {
         if (this.settings != null)
         {
-            this.lastSyncedSettings = this.settings.serializeNBT();
-            this.lastSettingsSave = System.currentTimeMillis();
-            Dispatcher.sendToServer(new PacketServerSettings(this.lastSyncedSettings));
+            Dispatcher.sendToServer(new PacketServerSettings(this.settings.serializeNBT()));
         }
     }
 

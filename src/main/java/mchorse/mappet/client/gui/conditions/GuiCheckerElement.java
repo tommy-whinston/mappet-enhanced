@@ -20,6 +20,7 @@ public class GuiCheckerElement extends GuiElement
     public GuiButtonElement condition;
 
     private Checker checker;
+    private Runnable onChange;
 
     public GuiCheckerElement(MinecraftClient mc)
     {
@@ -31,7 +32,15 @@ public class GuiCheckerElement extends GuiElement
         super(mc);
 
         this.expression = GuiMappetUtils.fullWindowContext(
-                new GuiTextElement(mc, 10000, (text) -> this.checker.expression = text),
+                new GuiTextElement(mc, 10000, (text) ->
+                {
+                    if (this.checker != null)
+                    {
+                        this.checker.expression = text;
+                    }
+
+                    this.changed();
+                }),
                 IKey.lang("mappet.gui.checker.expression")
         );
         this.toggle = new GuiIconElement(mc, Icons.REFRESH, this::toggleMode);
@@ -43,11 +52,27 @@ public class GuiCheckerElement extends GuiElement
         this.set(checker);
     }
 
+    public GuiCheckerElement onChange(Runnable onChange)
+    {
+        this.onChange = onChange;
+
+        return this;
+    }
+
+    private void changed()
+    {
+        if (this.onChange != null)
+        {
+            this.onChange.run();
+        }
+    }
+
     private void toggleMode(GuiIconElement b)
     {
         this.checker.mode = this.checker.mode == Checker.Mode.CONDITION ? Checker.Mode.EXPRESSION : Checker.Mode.CONDITION;
 
         this.updateFields();
+        this.changed();
     }
 
     private void updateFields()

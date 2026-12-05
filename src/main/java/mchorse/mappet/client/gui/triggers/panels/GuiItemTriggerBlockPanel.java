@@ -29,13 +29,22 @@ public class GuiItemTriggerBlockPanel extends GuiAbstractTriggerBlockPanel<ItemT
             this.mode.addLabel(IKey.lang("mappet.gui.item_trigger.mode." + mode.name().toLowerCase()));
         }
 
-        this.slot = new GuiSlotElement(mc, 0, (stack) -> this.block.stack = stack.copy());
+        this.slot = new GuiSlotElement(mc, 0, (stack) ->
+        {
+            this.block.stack = stack.copy();
+            this.changed();
+        });
         this.slot.marginTop(-2).marginBottom(-2);
 
-        this.ignoreNBT = new GuiToggleElement(mc, IKey.lang("mappet.gui.item_trigger.ignoreNBT"), (b) -> this.block.ignoreNBT = b.isToggled());
+        this.ignoreNBT = new GuiToggleElement(mc, IKey.lang("mappet.gui.item_trigger.ignoreNBT"), (b) ->
+        {
+            this.block.ignoreNBT = b.isToggled();
+            this.changed();
+        });
         this.ignoreNBT.setVisible(this.block.mode == ItemTriggerBlock.ItemMode.TAKE);
 
         this.target.setTarget(block.target);
+        this.target.onChange(this::changed);
         this.mode.setValue(block.mode.ordinal());
         this.slot.setStack(block.stack);
         this.ignoreNBT.toggled(block.ignoreNBT);
@@ -49,5 +58,6 @@ public class GuiItemTriggerBlockPanel extends GuiAbstractTriggerBlockPanel<ItemT
     {
         this.block.mode = ItemTriggerBlock.ItemMode.values()[b.getValue()];
         this.ignoreNBT.setVisible(this.block.mode == ItemTriggerBlock.ItemMode.TAKE);
+        this.changed();
     }
 }
