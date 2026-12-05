@@ -1,6 +1,59 @@
 {
   "classes": [
     {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptClient",
+      "doc": "Client-side view of the local game client.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getPlayer",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptPlayer",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getWorld",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorld",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMinecraft",
+          "doc": "",
+          "returns": {
+            "type": "net.minecraft.client.MinecraftClient",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "sendToServer",
+          "doc": "Sends NBT data to the server; the server trigger client_data runs automatically.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "data",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptEvent",
       "doc": "Client-side script event passed to the script's {@code main} function as\nthe {@code c} variable.",
       "interfaces": [],
@@ -20,6 +73,26 @@
           "doc": "Function which is currently being executed.",
           "returns": {
             "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getClient",
+          "doc": "Local client.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptClient",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getServer",
+          "doc": "Server connection.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptServer",
             "doc": ""
           },
           "arguments": [],
@@ -273,6 +346,39 @@
           "doc": "Client-local states, stored in {@code config/mappet/client_states.json}.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptServer",
+      "doc": "Client-side view of the server this client is connected to.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "sendToServer",
+          "doc": "Sends NBT data to the server; the server trigger client_data runs automatically.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "data",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isSingleplayer",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
             "doc": ""
           },
           "arguments": [],

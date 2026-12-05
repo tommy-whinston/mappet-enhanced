@@ -16,6 +16,12 @@ public interface IScriptEvent
     /** Function which is currently being executed. */
     String getFunction();
 
+    /** Local client. */
+    IScriptClient getClient();
+
+    /** Server connection. */
+    IScriptServer getServer();
+
     /** Local player, or null if no world is loaded. */
     IScriptPlayer getPlayer();
 
