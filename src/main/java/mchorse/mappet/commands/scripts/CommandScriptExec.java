@@ -15,6 +15,18 @@ import java.util.List;
 
 public class CommandScriptExec extends CommandScriptBase
 {
+    private final String command;
+
+    public CommandScriptExec()
+    {
+        this("script");
+    }
+
+    public CommandScriptExec(String command)
+    {
+        this.command = command;
+    }
+
     @Override
     public String getName()
     {
@@ -30,7 +42,7 @@ public class CommandScriptExec extends CommandScriptBase
     @Override
     public String getSyntax()
     {
-        return "{l}{6}/{r}mp {8}script exec{r} {7}<target> <id> [function] [data]{r}";
+        return "{l}{6}/{r}mp {8}" + this.command + " exec{r} {7}<target> <id> [function] [data]{r}";
     }
     public boolean isUsernameIndex(String[] args, int index)
     {

@@ -224,7 +224,22 @@ public final class ClientScriptManager
         }
     }
 
+    public void executeCommand(String id, String function, NbtCompound data)
+    {
+        this.execute(id, function, null, data, true);
+    }
+
     public void executeInline(String code, NbtCompound data)
+    {
+        this.executeInline(code, data, false);
+    }
+
+    public void executeInlineCommand(String code)
+    {
+        this.executeInline(code, null, true);
+    }
+
+    private void executeInline(String code, NbtCompound data, boolean reportErrors)
     {
         if (code == null || code.isBlank())
         {
@@ -249,6 +264,11 @@ public final class ClientScriptManager
             Mappet.LOGGER.warn("Inline client script failed to compile");
             Mappet.logClientWarn("Inline client script failed to compile");
 
+            if (reportErrors)
+            {
+                this.reportError("mappet.error.script.empty", id, "Compilation failed, see client logs");
+            }
+
             return;
         }
 
@@ -258,12 +278,32 @@ public final class ClientScriptManager
         }
         catch (NoSuchMethodException e)
         {
-            /* Ignore. */
+            if (reportErrors)
+            {
+                this.reportError("mappet.error.script.empty", id, e.getClass().getSimpleName() + ": " + e.getMessage());
+            }
+        }
+        catch (ScriptException e)
+        {
+            Mappet.LOGGER.error("Inline client script failed: {}", e.getMessage());
+            Mappet.logClientError("Inline client script failed: " + e.getMessage());
+
+            if (reportErrors)
+            {
+                String fileName = e.getFileName() == null ? id : e.getFileName();
+
+                this.reportError("mappet.error.script.error", id, fileName, e.getLineNumber(), e.getColumnNumber(), e.getMessage());
+            }
         }
         catch (Exception e)
         {
             Mappet.LOGGER.error("Inline client script failed: {}", e.getMessage());
             Mappet.logClientError("Inline client script failed: " + e.getMessage());
+
+            if (reportErrors)
+            {
+                this.reportError("mappet.error.script.empty", id, e.getClass().getSimpleName() + ": " + e.getMessage());
+            }
         }
         finally
         {

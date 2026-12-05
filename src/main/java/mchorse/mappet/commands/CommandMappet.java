@@ -7,6 +7,8 @@ import mchorse.mappet.commands.huds.CommandHud;
 import mchorse.mappet.commands.morphs.CommandMorph;
 import mchorse.mappet.commands.npc.CommandNpc;
 import mchorse.mappet.commands.scripts.CommandScript;
+import mchorse.mappet.commands.scripts.CommandScriptClient;
+import mchorse.mappet.commands.scripts.CommandScriptServer;
 import mchorse.mappet.commands.sounds.CommandCustomPlaySound;
 import mchorse.mappet.commands.states.CommandState;
 import mchorse.mclib.commands.utils.CommandException;
@@ -69,6 +71,8 @@ public class CommandMappet extends MappetSubCommandBase
         this.add(new CommandMorph());
         this.add(new CommandNpc());
         this.add(new CommandScript());
+        this.add(new CommandScriptServer());
+        this.add(new CommandScriptClient());
         this.add(new CommandState());
         this.add(new CommandCustomPlaySound());
     }

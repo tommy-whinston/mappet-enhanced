@@ -7,8 +7,13 @@ public class CommandScript extends MappetSubCommandBase
 {
     public CommandScript()
     {
-        this.add(new CommandScriptEval());
-        this.add(new CommandScriptExec());
+        this("script");
+    }
+
+    protected CommandScript(String command)
+    {
+        this.add(new CommandScriptEval(command));
+        this.add(new CommandScriptExec(command));
     }
 
     @Override

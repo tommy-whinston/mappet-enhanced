@@ -12,6 +12,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 public abstract class MappetCommandBase extends McCommandBase
@@ -44,6 +46,36 @@ public abstract class MappetCommandBase extends McCommandBase
         }
 
         return player;
+    }
+
+    public static List<ServerPlayerEntity> getPlayers(MinecraftServer server, ServerCommandSource source, String selector) throws CommandException
+    {
+        if (selector.startsWith("@"))
+        {
+            try
+            {
+                return new EntitySelectorReader(new StringReader(selector), true).read().getPlayers(source);
+            }
+            catch (CommandSyntaxException e)
+            {
+                throw new CommandException("commands.generic.player.notFound", selector);
+            }
+        }
+
+        ServerPlayerEntity player = server.getPlayerManager().getPlayer(selector);
+
+        if (player == null)
+        {
+            try { player = server.getPlayerManager().getPlayer(UUID.fromString(selector)); }
+            catch (IllegalArgumentException ignored) {}
+        }
+
+        if (player == null)
+        {
+            throw new CommandException("commands.generic.player.notFound", selector);
+        }
+
+        return Collections.singletonList(player);
     }
 
     public static Entity getEntity(MinecraftServer server, ServerCommandSource source, String selector) throws CommandException

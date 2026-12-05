@@ -61,6 +61,7 @@ import mchorse.mappet.network.common.npc.PacketNpcStateChange;
 import mchorse.mappet.network.common.npc.PacketNpcTool;
 import mchorse.mappet.network.common.scripts.PacketClick;
 import mchorse.mappet.network.common.scripts.PacketClientData;
+import mchorse.mappet.network.common.scripts.PacketClientScriptExec;
 import mchorse.mappet.network.common.scripts.PacketClientScripts;
 import mchorse.mappet.network.common.scripts.PacketClientTriggers;
 import mchorse.mappet.network.common.scripts.PacketServerData;
@@ -196,6 +197,7 @@ public class Dispatcher
             this.register(PacketOpenScriptProposal.class, "mchorse.mappet.network.client.scripts.ClientHandlerOpenScriptProposal", Side.CLIENT);
             this.register(PacketScriptProposal.class, ServerHandlerScriptProposal.class, Side.SERVER);
             this.register(PacketClientScripts.class, "mchorse.mappet.network.client.scripts.ClientHandlerClientScripts", Side.CLIENT);
+            this.register(PacketClientScriptExec.class, "mchorse.mappet.network.client.scripts.ClientHandlerClientScriptExec", Side.CLIENT);
             this.register(PacketClientTriggers.class, "mchorse.mappet.network.client.scripts.ClientHandlerClientTriggers", Side.CLIENT);
             this.register(PacketClientData.class, ServerHandlerClientData.class, Side.SERVER);
             this.register(PacketServerData.class, "mchorse.mappet.network.client.scripts.ClientHandlerServerData", Side.CLIENT);

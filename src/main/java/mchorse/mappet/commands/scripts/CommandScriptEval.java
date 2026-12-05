@@ -10,6 +10,18 @@ import javax.script.ScriptException;
 
 public class CommandScriptEval extends CommandScriptBase
 {
+    private final String command;
+
+    public CommandScriptEval()
+    {
+        this("script");
+    }
+
+    public CommandScriptEval(String command)
+    {
+        this.command = command;
+    }
+
     @Override
     public String getName()
     {
@@ -25,7 +37,7 @@ public class CommandScriptEval extends CommandScriptBase
     @Override
     public String getSyntax()
     {
-        return "{l}{6}/{r}mp {8}script eval{r} {7}<code...>{r}";
+        return "{l}{6}/{r}mp {8}" + this.command + " eval{r} {7}<code...>{r}";
     }
 
     @Override
