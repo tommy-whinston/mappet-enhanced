@@ -3,7 +3,7 @@
 [GitHub repository](https://github.com/tommy-whinston/mappet-reforged-enchanced)
 
 Fabric port of McHorse's **Mappet** adventure map toolset for Minecraft 1.20.1,
-with the Reforged Enchanced additions (client scripts, client-local UI, docs split
+with the Enchanced additions (client scripts, client-local UI, docs split
 and stability fixes).
 
 > **AI-assisted project.** The code, documentation and build tooling in this
