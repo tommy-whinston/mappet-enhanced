@@ -288,6 +288,29 @@ public class GuiStringFolderList extends GuiStringListElement
         return this.hierarchy.contains(path);
     }
 
+    public boolean hasFolder(String path)
+    {
+        if (path.isEmpty())
+        {
+            return true;
+        }
+
+        for (String entry : this.hierarchy)
+        {
+            if (entry.equals(path) || entry.startsWith(path + "/"))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public void setFolder(String path)
+    {
+        this.goTo(path);
+    }
+
     /**
      * Add file path to this hierarchy.
      */

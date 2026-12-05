@@ -88,6 +88,8 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     private final Set<String> expandedCategories = new HashSet<String>();
 
     private boolean editingTrigger;
+    private boolean editingForgeTrigger;
+    private NbtCompound pendingSettings;
 
     public GuiServerSettingsPanel(MinecraftClient mc, GuiMappetDashboard dashboard)
     {
@@ -114,7 +116,11 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.triggers.background().flex().relative(this).x(0.5F, 10).y(35).w(0.5F, -20).h(246);
 
         this.trigger = new GuiTriggerElement(mc)
-                .onOpen(() -> this.editingTrigger = true)
+                .onOpen(() ->
+                {
+                    this.editingTrigger = true;
+                    this.editingForgeTrigger = false;
+                })
                 .onChange(this::triggerChanged)
                 .onClose(this::saveTriggerChanges);
         this.trigger.flex().relative(this).x(1F, -10).y(1F, -10).wh(120, 20).anchor(1F, 1F);
@@ -138,7 +144,11 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
                         .action(Icons.REMOVE, IKey.lang("mappet.gui.settings.forge.remove"), this::removeCurrentForgeTrigger));
 
         this.forgeTrigger = new GuiTriggerElement(mc)
-                .onOpen(() -> this.editingTrigger = true)
+                .onOpen(() ->
+                {
+                    this.editingTrigger = true;
+                    this.editingForgeTrigger = true;
+                })
                 .onChange(this::forgeTriggerChanged)
                 .onClose(this::saveForgeTriggerChanges);
         this.forgeTrigger.flex().relative(this).x(1F, -10).y(1F, -10).wh(120, 20).anchor(1F, 1F);
@@ -231,6 +241,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     private void saveTriggerChanges()
     {
         this.editingTrigger = false;
+        this.mergePendingSettings(false);
         this.triggerChanged();
     }
 
@@ -243,7 +254,56 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     private void saveForgeTriggerChanges()
     {
         this.editingTrigger = false;
+        this.mergePendingSettings(true);
         this.forgeTriggerChanged();
+    }
+
+    private ServerSettings createMergedSettings(boolean forge)
+    {
+        ServerSettings remote = new ServerSettings(null);
+
+        remote.deserializeNBT(this.pendingSettings);
+
+        if (forge)
+        {
+            Trigger local = this.settings.registeredForgeTriggers.get(this.lastForgeTrigger);
+
+            if (local != null)
+            {
+                remote.registeredForgeTriggers.put(this.lastForgeTrigger, local);
+            }
+        }
+        else
+        {
+            Trigger local = this.getTriggerMap(this.lastTrigger).get(this.lastTrigger);
+
+            if (local != null)
+            {
+                if (remote.registeredClient.containsKey(this.lastTrigger))
+                {
+                    remote.registeredClient.put(this.lastTrigger, local);
+                }
+                else
+                {
+                    remote.registered.put(this.lastTrigger, local);
+                }
+            }
+        }
+
+        return remote;
+    }
+
+    private void mergePendingSettings(boolean forge)
+    {
+        if (this.pendingSettings == null)
+        {
+            return;
+        }
+
+        ServerSettings remote = this.createMergedSettings(forge);
+
+        this.pendingSettings = null;
+        this.applySettings(remote);
     }
 
     private void updateCurrentTrigger()
@@ -440,11 +500,21 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     {
         if (this.editingTrigger)
         {
+            this.pendingSettings = tag.copy();
+
             return;
         }
 
-        this.settings = new ServerSettings(null);
-        this.settings.deserializeNBT(tag);
+        ServerSettings settings = new ServerSettings(null);
+
+        settings.deserializeNBT(tag);
+        this.pendingSettings = null;
+        this.applySettings(settings);
+    }
+
+    private void applySettings(ServerSettings settings)
+    {
+        this.settings = settings;
 
         this.rebuildTriggers();
 
@@ -593,7 +663,11 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     {
         if (this.settings != null)
         {
-            Dispatcher.sendToServer(new PacketServerSettings(this.settings.serializeNBT()));
+            NbtCompound tag = this.pendingSettings != null && this.editingTrigger
+                ? this.createMergedSettings(this.editingForgeTrigger).serializeNBT()
+                : this.settings.serializeNBT();
+
+            Dispatcher.sendToServer(new PacketServerSettings(tag));
         }
     }
 

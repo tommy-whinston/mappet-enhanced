@@ -1,5 +1,6 @@
 package mchorse.mappet.network.server.content;
 
+import mchorse.mappet.api.utils.AbstractData;
 import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketContentData;
@@ -37,7 +38,14 @@ public class ServerHandlerContentExit extends ServerMessageHandler<PacketContent
             {
                 if (data == null)
                 {
-                    data = session.type.getManager().load(session.id).serializeNBT();
+                    AbstractData loaded = session.type.getManager().load(session.id);
+
+                    if (loaded == null)
+                    {
+                        return;
+                    }
+
+                    data = loaded.serializeNBT();
                 }
 
                 PacketContentData packet = new PacketContentData(session.type, session.id, data);

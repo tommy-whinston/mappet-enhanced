@@ -1,11 +1,15 @@
 package mchorse.mappet.network.server.content;
 
 import mchorse.mappet.api.scripts.ScriptManager;
+import mchorse.mappet.api.utils.manager.FolderManager;
 import mchorse.mappet.api.utils.manager.IManager;
+import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.network.ClientScriptSync;
 import mchorse.mappet.network.Dispatcher;
+import mchorse.mappet.network.common.content.PacketContentData;
 import mchorse.mappet.network.common.content.PacketContentFolder;
 import mchorse.mappet.network.common.content.PacketContentNames;
+import mchorse.mappet.utils.CurrentSession;
 import mchorse.mclib.network.ServerMessageHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
 
@@ -40,13 +44,47 @@ public class ServerHandlerContentFolder extends ServerMessageHandler<PacketConte
     @Override
     public void run(ServerPlayerEntity player, PacketContentFolder message)
     {
-        IManager manager = message.type.getManager();
+        IManager<?> manager = message.type.getManager();
         Path folder = manager.getFolder().toPath();
+        List<String> affected = new ArrayList<String>();
+
+        if (message.delete || message.rename != null)
+        {
+            String prefix = message.path + "/";
+
+            for (String key : manager.getKeys())
+            {
+                if (key.equals(message.path) || key.startsWith(prefix))
+                {
+                    affected.add(key);
+                }
+            }
+
+            for (ServerPlayerEntity otherPlayer : player.getServer().getPlayerManager().getPlayerList())
+            {
+                if (otherPlayer == player)
+                {
+                    continue;
+                }
+
+                CurrentSession session = Character.get(otherPlayer).getCurrentSession();
+
+                if (session.type == message.type && (session.id.equals(message.path) || session.id.startsWith(prefix)))
+                {
+                    Dispatcher.sendTo(new PacketContentNames(message.type, new ArrayList<String>(manager.getKeys())), player);
+                    player.sendMessage(net.minecraft.text.Text.translatable("mappet.info.content.folder_busy"), false);
+
+                    return;
+                }
+            }
+        }
+
+        String newPath = null;
 
         if (message.rename != null && !message.path.isEmpty())
         {
             int lastIndex = message.path.lastIndexOf('/');
-            String newPath = lastIndex == -1 ? "" + message.rename : message.path.substring(0, lastIndex + 1) + message.rename;
+            newPath = lastIndex == -1 ? "" + message.rename : message.path.substring(0, lastIndex + 1) + message.rename;
 
             folder.resolve(message.path).toFile().renameTo(folder.resolve(newPath).toFile());
         }
@@ -57,6 +95,22 @@ public class ServerHandlerContentFolder extends ServerMessageHandler<PacketConte
         else
         {
             folder.resolve(message.path + message.name).toFile().mkdirs();
+        }
+
+        if (manager instanceof FolderManager<?> folderManager)
+        {
+            for (String id : affected)
+            {
+                folderManager.invalidate(id);
+            }
+
+            if (message.rename != null && newPath != null)
+            {
+                for (String id : affected)
+                {
+                    folderManager.invalidate(newPath + id.substring(message.path.length()));
+                }
+            }
         }
 
         if ((message.delete || message.rename != null) && manager instanceof ScriptManager scripts)
@@ -77,12 +131,53 @@ public class ServerHandlerContentFolder extends ServerMessageHandler<PacketConte
             ClientScriptSync.broadcast();
         }
 
+        CurrentSession senderSession = Character.get(player).getCurrentSession();
+
+        if (senderSession.type == message.type && affected.contains(senderSession.id))
+        {
+            if (message.rename != null && newPath != null)
+            {
+                String newId = newPath + senderSession.id.substring(message.path.length());
+
+                senderSession.set(message.type, newId);
+
+                if (senderSession.activeType == message.type && affected.contains(senderSession.activeId))
+                {
+                    senderSession.setActive(message.type, newPath + senderSession.activeId.substring(message.path.length()));
+                }
+            }
+            else
+            {
+                senderSession.reset();
+            }
+        }
+
         /* Synchronize names to players */
         List<String> names = new ArrayList<String>(message.type.getManager().getKeys());
 
         for (ServerPlayerEntity otherPlayer : player.getServer().getPlayerManager().getPlayerList())
         {
+            if (otherPlayer == player)
+            {
+                continue;
+            }
+
             Dispatcher.sendTo(new PacketContentNames(message.type, names), otherPlayer);
+
+            if (!affected.isEmpty())
+            {
+                CurrentSession session = Character.get(otherPlayer).getCurrentSession();
+
+                if (session.type == message.type && affected.contains(session.id))
+                {
+                    session.reset();
+                }
+
+                for (String id : affected)
+                {
+                    Dispatcher.sendTo(new PacketContentData(message.type, id, null).disallow(), otherPlayer);
+                }
+            }
         }
     }
 }

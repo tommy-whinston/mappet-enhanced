@@ -8,6 +8,7 @@ import mchorse.mappet.client.gui.utils.GuiStringFolderList;
 import mchorse.mappet.client.gui.utils.GuiStringFolderSearchListElement;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketContentData;
+import mchorse.mappet.network.common.content.PacketContentExit;
 import mchorse.mappet.network.common.content.PacketContentFolder;
 import mchorse.mappet.network.common.content.PacketContentRequestData;
 import mchorse.mappet.network.common.content.PacketContentRequestNames;
@@ -179,15 +180,17 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
                 return;
             }
 
+            if (this.data != null && id.equals(this.data.getId()))
+            {
+                this.save = false;
+                this.fill(null);
+                Dispatcher.sendToServer(new PacketContentExit());
+            }
+
             this.save();
             Dispatcher.sendToServer(new PacketContentData(this.getType(), id, null).rename(newId));
             this.namesList.removeFile(id);
             this.namesList.addFile(newId);
-
-            if (this.data != null && id.equals(this.data.getId()))
-            {
-                this.data.setId(newId);
-            }
         }).filename().setValue(name));
     }
 
@@ -221,15 +224,14 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
                 return;
             }
 
-            Dispatcher.sendToServer(new PacketContentFolder(this.getType(), "", path).rename(value));
-
             if (this.data != null && (this.data.getId().equals(path) || this.data.getId().startsWith(path + "/")))
             {
-                String parent = path.lastIndexOf('/') == -1 ? "" : path.substring(0, path.lastIndexOf('/') + 1);
-                String newPath = parent + value + this.data.getId().substring(path.length());
-
-                this.data.setId(newPath);
+                this.save = false;
+                this.fill(null);
+                Dispatcher.sendToServer(new PacketContentExit());
             }
+
+            Dispatcher.sendToServer(new PacketContentFolder(this.getType(), "", path).rename(value));
         }).filename().setValue(name));
     }
 
@@ -239,13 +241,14 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         {
             if (confirm)
             {
-                Dispatcher.sendToServer(new PacketContentFolder(this.getType(), "", path).delete());
-
                 if (this.data != null && (this.data.getId().equals(path) || this.data.getId().startsWith(path + "/")))
                 {
                     this.save = false;
                     this.fill(null);
+                    Dispatcher.sendToServer(new PacketContentExit());
                 }
+
+                Dispatcher.sendToServer(new PacketContentFolder(this.getType(), "", path).delete());
             }
         }));
     }
@@ -523,20 +526,73 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         this.fill(data, true);
     }
 
+    public T getData()
+    {
+        return this.data;
+    }
+
     public void fill(T data, boolean allowed)
     {
         this.data = data;
         this.allowed = allowed;
         this.editor.setEnabled(allowed);
+        this.save = data != null && allowed;
+    }
+
+    /**
+     * Applies data coming from the server. A local editor that already owns
+     * the editing lock must not be overwritten by a stale broadcast.
+     */
+    public void receive(T data, boolean allowed)
+    {
+        if (allowed && this.allowed && this.data != null && data != null && this.data.getId().equals(data.getId()))
+        {
+            return;
+        }
+
+        this.fill(data, allowed);
     }
 
     public void fillNames(List<String> names)
     {
         String value = this.data == null ? null : this.data.getId();
+        String folder = this.namesList.getPath();
+        String selected = this.namesList.getCurrentFirst();
+
+        if (value != null && !this.allowed && !names.contains(value))
+        {
+            this.save = false;
+            this.fill(null);
+            value = null;
+        }
 
         this.namesList.fill(names);
         this.namesList.sort();
-        this.namesList.setCurrentFile(value);
+
+        if (!folder.isEmpty() && this.namesList.hasFolder(folder))
+        {
+            this.namesList.setFolder(folder);
+
+            if (selected != null && this.namesList.getList().contains(selected))
+            {
+                this.namesList.setCurrentScroll(selected);
+            }
+            else if (value != null && parentFolder(value).equals(folder))
+            {
+                this.namesList.setCurrentFile(value);
+            }
+        }
+        else if (value != null)
+        {
+            this.namesList.setCurrentFile(value);
+        }
+    }
+
+    private static String parentFolder(String id)
+    {
+        int index = id.lastIndexOf('/');
+
+        return index == -1 ? "" : id.substring(0, index);
     }
 
     protected GuiScrollElement createScrollEditor()
@@ -589,6 +645,9 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         {
             this.save();
         }
+
+        this.allowed = false;
+        Dispatcher.sendToServer(new PacketContentExit());
     }
 
     @Override

@@ -1,5 +1,6 @@
 package mchorse.mappet.network.server.content;
 
+import mchorse.mappet.api.utils.AbstractData;
 import mchorse.mappet.api.utils.manager.IManager;
 import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.network.ClientScriptSync;
@@ -19,8 +20,9 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
     @Override
     public void run(ServerPlayerEntity player, PacketContentData message)
     {
+        IManager manager = message.type.getManager();
         boolean isEditing = !Character.get(player).getCurrentSession().isEditing(message.type, message.name);
-        boolean exists = message.type.getManager().exists(message.name);
+        boolean exists = manager.exists(message.name);
         boolean renameOrDelete = message.rename != null || message.data == null;
         boolean editingByOther = false;
 
@@ -39,10 +41,24 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
 
         if (!OpHelper.isPlayerOp(player) || editingByOther || (isEditing && exists && !renameOrDelete))
         {
+            if (renameOrDelete)
+            {
+                Dispatcher.sendTo(new PacketContentNames(message.type, new ArrayList<String>(manager.getKeys())), player);
+            }
+            else if (exists)
+            {
+                Object current = manager.load(message.name);
+
+                if (current instanceof AbstractData data)
+                {
+                    Dispatcher.sendTo(new PacketContentData(message.type, message.name, data.serializeNBT()).disallow(), player);
+                }
+            }
+
             return;
         }
 
-        IManager manager = message.type.getManager();
+        boolean detached = message.rename != null;
 
         if (message.rename != null)
         {
@@ -55,19 +71,33 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
         }
         else if (message.data == null)
         {
-            manager.delete(message.name);
+            detached = manager.delete(message.name);
         }
         else
         {
             manager.save(message.name, message.data);
         }
 
+        CurrentSession current = Character.get(player).getCurrentSession();
+
+        if (message.rename != null && current.type == message.type && current.id.equals(message.name))
+        {
+            current.set(message.type, message.rename);
+
+            if (current.activeType == message.type && current.activeId.equals(message.name))
+            {
+                current.setActive(message.type, message.rename);
+            }
+        }
+        else if (detached && current.type == message.type && current.id.equals(message.name))
+        {
+            current.reset();
+        }
+
         if (!exists && manager.exists(message.name))
         {
-            CurrentSession session = Character.get(player).getCurrentSession();
-
-            session.set(message.type, message.name);
-            session.setActive(message.type, message.name);
+            current.set(message.type, message.name);
+            current.setActive(message.type, message.name);
         }
 
         if (ClientScriptSync.isClientScripts(message.type))
@@ -75,13 +105,18 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
             ClientScriptSync.broadcast();
         }
 
-        /* Synchronize names to other players */
-        List<String> names = new ArrayList<String>(message.type.getManager().getKeys());
+        /* Synchronize names to other players (and to the sender after rename/delete). */
+        List<String> names = new ArrayList<String>(manager.getKeys());
 
         for (ServerPlayerEntity otherPlayer : player.getServer().getPlayerManager().getPlayerList())
         {
             if (otherPlayer == player)
             {
+                if (detached)
+                {
+                    Dispatcher.sendTo(new PacketContentNames(message.type, names), player);
+                }
+
                 continue;
             }
 
@@ -89,7 +124,16 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
 
             Dispatcher.sendTo(new PacketContentNames(message.type, names), otherPlayer);
 
-            if (session.isActive(message.type, message.name))
+            if (detached)
+            {
+                if (session.type == message.type && session.id.equals(message.name))
+                {
+                    session.reset();
+                }
+
+                Dispatcher.sendTo(new PacketContentData(message.type, message.name, null).disallow(), otherPlayer);
+            }
+            else if (session.isActive(message.type, message.name))
             {
                 Dispatcher.sendTo(message.disallow(), otherPlayer);
             }

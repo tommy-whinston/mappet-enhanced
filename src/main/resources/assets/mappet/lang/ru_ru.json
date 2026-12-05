@@ -26,6 +26,7 @@
     "mappet.info.factions.changed":  "§fОчки фракции с ID §7%s§f были §7%s§r, теперь стали §7%s§r.",
     "mappet.info.data.cleared":  "§fГлобальные состояния и состояния игроков были очищены.",
     "mappet.info.data.cleared_inventory":  "§fГлобальные состояния, состояния игроков и инвентари были очищены.",
+    "mappet.info.content.folder_busy":  "§fЭту папку сейчас редактирует другой игрок.",
     "mappet.success.data.saved":  "§fДанные с ID §7%s§f были сохранены.",
     "mappet.success.data.loaded":  "§fДанные с ID §7%s§f были загружены.",
     "mappet.commands.mp.help":  "Главная команда Маппета, предоставляющая подкоманды для работы с возможностями Маппета.",

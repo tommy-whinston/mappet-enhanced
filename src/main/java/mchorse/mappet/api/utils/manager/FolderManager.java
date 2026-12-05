@@ -28,6 +28,12 @@ public abstract class FolderManager <T extends AbstractData> implements IManager
         }
     }
 
+    /** Drops a cached entry after files were changed outside of the manager. */
+    public void invalidate(String id)
+    {
+        this.cache.remove(id);
+    }
+
     protected void doExpirationCheck()
     {
         final int threshold = 1000 * 30;

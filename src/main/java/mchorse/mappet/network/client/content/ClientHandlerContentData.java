@@ -26,7 +26,17 @@ public class ClientHandlerContentData extends ClientMessageHandler<PacketContent
 
             if (panel != null)
             {
-                panel.fill(ContentFactory.create(message.type, message.name, message.data), message.allowed);
+                if (message.data == null)
+                {
+                    if (panel.getData() != null && message.name.equals(panel.getData().getId()))
+                    {
+                        panel.fill(null, false);
+                    }
+                }
+                else
+                {
+                    panel.receive(ContentFactory.create(message.type, message.name, message.data), message.allowed);
+                }
             }
         }
     }
