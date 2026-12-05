@@ -1,0 +1,223 @@
+package mchorse.mappet;
+
+import mchorse.mappet.api.data.DataManager;
+import mchorse.mappet.api.expressions.ExpressionManager;
+import mchorse.mappet.api.factions.FactionManager;
+import mchorse.mappet.api.huds.HUDManager;
+import mchorse.mappet.api.misc.ServerSettings;
+import mchorse.mappet.api.npcs.NpcManager;
+import mchorse.mappet.api.schematics.SchematicManager;
+import mchorse.mappet.api.scripts.ScriptManager;
+import mchorse.mappet.api.states.States;
+import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.api.utils.logs.MappetLogger;
+import mchorse.mappet.blocks.BlockConditionModel;
+import mchorse.mappet.blocks.BlockEmitter;
+import mchorse.mappet.blocks.BlockFacade;
+import mchorse.mappet.blocks.BlockRegion;
+import mchorse.mappet.blocks.BlockTrigger;
+import mchorse.mappet.commands.CommandMappet;
+import mchorse.mappet.commands.scripts.ScriptProposalCommands;
+import mchorse.mappet.utils.ScriptProposalManager;
+import mchorse.mappet.compat.events.EventBus;
+import mchorse.mappet.entities.EntityNpc;
+import mchorse.mappet.tile.TileConditionModel;
+import mchorse.mappet.tile.TileEmitter;
+import mchorse.mappet.tile.TileFacade;
+import mchorse.mappet.tile.TileRegion;
+import mchorse.mappet.tile.TileTrigger;
+import mchorse.mappet.utils.ScriptUtils;
+import mchorse.mappet.utils.MappetNpcSelector;
+import mchorse.mappet.utils.ValueSyntaxStyle;
+import mchorse.mclib.McLib;
+import mchorse.mclib.commands.utils.L10n;
+import mchorse.mclib.config.Config;
+import mchorse.mclib.config.ConfigBuilder;
+import mchorse.mclib.config.values.ValueBoolean;
+import mchorse.mclib.config.values.ValueInt;
+import mchorse.mclib.events.RegisterConfigEvent;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.api.EnvType;
+import net.minecraft.block.entity.BlockEntityType;
+import net.minecraft.entity.EntityType;
+import net.minecraft.item.Item;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.WorldSavePath;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.File;
+import java.util.logging.Handler;
+
+/** Mappet's Fabric 1.20.1 entry point. */
+public final class Mappet implements ModInitializer
+{
+    public static final String MOD_ID = "mappet";
+    public static final String VERSION = FabricLoader.getInstance()
+        .getModContainer(MOD_ID)
+        .map(container -> container.getMetadata().getVersion().getFriendlyString())
+        .orElse("dev");
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    public static Mappet instance;
+    public static CommonProxy proxy;
+    public static final L10n l10n = new L10n(MOD_ID);
+    public static final EventBus EVENT_BUS = new EventBus();
+    public static MappetLogger logger;
+    public static MinecraftServer server;
+
+    public static Item npcTool;
+    public static Item facadeTool;
+    public static BlockEmitter emitterBlock;
+    public static BlockFacade facadeBlock;
+    public static BlockTrigger triggerBlock;
+    public static BlockRegion regionBlock;
+    public static BlockConditionModel conditionModelBlock;
+    public static EntityType<EntityNpc> npcEntity;
+    public static BlockEntityType<TileEmitter> emitterTile;
+    public static BlockEntityType<TileFacade> facadeTile;
+    public static BlockEntityType<TileTrigger> triggerTile;
+    public static BlockEntityType<TileRegion> regionTile;
+    public static BlockEntityType<TileConditionModel> conditionModelTile;
+
+    public static ServerSettings settings;
+    public static States states;
+    public static SchematicManager schematics;
+    public static ExpressionManager expressions;
+    public static NpcManager npcs;
+    public static FactionManager factions;
+    public static DataManager data;
+    public static ScriptManager scripts;
+    public static ScriptManager clientScripts;
+    public static HUDManager huds;
+
+    public static ValueBoolean generalDataCaching;
+    public static ValueBoolean loadCustomSoundsOnLogin;
+    public static ValueBoolean npcsPeacefulDamage;
+    public static ValueBoolean npcsToolOnlyOP;
+    public static ValueBoolean npcsToolOnlyCreative;
+    public static ValueBoolean dashboardOnlyCreative;
+    public static ValueBoolean eventUseServerForCommands;
+    public static ValueBoolean enableForgeTriggers;
+    public static ValueInt journalButtonX;
+    public static ValueInt journalButtonY;
+    public static ValueSyntaxStyle scriptEditorSyntaxStyle;
+    public static ValueBoolean scriptEditorSounds;
+    public static ValueBoolean scriptUIDebug;
+    public static ValueBoolean scriptDocsNewStructure;
+
+    public static void onConfigRegister(RegisterConfigEvent event)
+    {
+        ConfigBuilder builder = event.createBuilder(MOD_ID);
+        builder.category("general");
+        generalDataCaching = builder.getBoolean("data_caching", true);
+        enableForgeTriggers = builder.getBoolean("enable_forge_triggers", false);
+        loadCustomSoundsOnLogin = builder.getBoolean("load_custom_sounds_on_login", true);
+        npcsPeacefulDamage = builder.category("npc").getBoolean("peaceful_damage", true);
+        npcsToolOnlyOP = builder.getBoolean("tool_only_op", true);
+        npcsToolOnlyCreative = builder.getBoolean("tool_only_creative", false);
+        dashboardOnlyCreative = builder.getBoolean("dashboard_only_creative", false);
+        eventUseServerForCommands = builder.category("events").getBoolean("use_server_for_commands", false);
+        journalButtonX = builder.category("gui").getInt("journal_button_x", 0, 0, 300);
+        journalButtonY = builder.getInt("journal_button_y", 0, 0, 300);
+        builder.getCategory().markClientSide();
+        builder.category("script_editor").register(scriptEditorSyntaxStyle = new ValueSyntaxStyle("syntax_style"));
+        scriptEditorSounds = builder.getBoolean("sounds", true);
+        scriptUIDebug = builder.getBoolean("ui_debug", false);
+        scriptDocsNewStructure = builder.getBoolean("docs_new_structure", false);
+        builder.getCategory().markClientSide();
+    }
+
+    private static void registerConfig()
+    {
+        RegisterConfigEvent event = new RegisterConfigEvent(FabricLoader.getInstance().getConfigDir().toFile());
+        onConfigRegister(event);
+
+        for (Config module : event.modules)
+        {
+            if (MOD_ID.equals(module.id))
+            {
+                McLib.proxy.configs.modules.put(module.id, module);
+            }
+        }
+
+        McLib.proxy.configs.reload();
+    }
+
+    @Override
+    public void onInitialize()
+    {
+        instance = this;
+        proxy = new CommonProxy();
+        registerConfig();
+        RegisterHandler.registerContent();
+        proxy.preInit();
+        proxy.init();
+        proxy.postInit();
+        MappetNpcSelector.register();
+
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            new CommandMappet().register(dispatcher);
+            ScriptProposalCommands.register(dispatcher);
+        });
+        ServerLifecycleEvents.SERVER_STARTED.register(Mappet::serverStarted);
+        ServerLifecycleEvents.SERVER_STOPPED.register(Mappet::serverStopped);
+        LOGGER.info("Mappet {} initialized", VERSION);
+    }
+
+    private static void serverStarted(MinecraftServer server)
+    {
+        Mappet.server = server;
+        File root = server.getSavePath(WorldSavePath.ROOT).resolve(MOD_ID).toFile();
+        root.mkdirs();
+        closeLogger();
+        logger = new MappetLogger(MOD_ID, root);
+        settings = new ServerSettings(new File(root, "settings.json")); settings.load();
+        states = new States(new File(root, "states.json")); states.load();
+        schematics = new SchematicManager(new File(root, "schematics"));
+        expressions = new ExpressionManager();
+        npcs = new NpcManager(new File(root, "npcs"));
+        factions = new FactionManager(new File(root, "factions"));
+        data = new DataManager(new File(root, "data"));
+        scripts = new ScriptManager(new File(root, "scripts"));
+        clientScripts = new ScriptManager(new File(root, "client_scripts"), false, false);
+        huds = new HUDManager(new File(root, "huds"));
+
+        ScriptUtils.initiateScriptEngine();
+        scripts.initiateAllScripts();
+        clientScripts.loadDefinitions();
+        if (!settings.serverLoad.isEmpty()) settings.serverLoad.trigger(new DataContext(server));
+        EventHandler.getRegisteredEvents();
+    }
+
+    private static void serverStopped(MinecraftServer server)
+    {
+        if (settings != null)
+        {
+            settings.save();
+            states.save();
+        }
+
+        settings = null; states = null; schematics = null;
+        expressions = null; npcs = null; factions = null;
+        data = null; scripts = null; clientScripts = null; huds = null;
+        if (CommonProxy.eventHandler != null) CommonProxy.eventHandler.reset();
+        ScriptProposalManager.clear();
+        closeLogger();
+        Mappet.server = null;
+    }
+
+    private static void closeLogger()
+    {
+        if (logger == null) return;
+        for (Handler handler : logger.getHandlers())
+        {
+            handler.close();
+            logger.removeHandler(handler);
+        }
+        logger = null;
+    }
+}

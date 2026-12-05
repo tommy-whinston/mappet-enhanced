@@ -1,0 +1,25 @@
+package mchorse.mappet.commands.scripts;
+
+import mchorse.mappet.commands.MappetSubCommandBase;
+import net.minecraft.server.command.ServerCommandSource;
+
+public class CommandScript extends MappetSubCommandBase
+{
+    public CommandScript()
+    {
+        this.add(new CommandScriptEval());
+        this.add(new CommandScriptExec());
+    }
+
+    @Override
+    public String getName()
+    {
+        return "script";
+    }
+
+    @Override
+    public String getUsage(ServerCommandSource sender)
+    {
+        return "mappet.commands.mp.script.help";
+    }
+}

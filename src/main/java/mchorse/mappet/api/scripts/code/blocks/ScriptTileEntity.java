@@ -1,0 +1,57 @@
+package mchorse.mappet.api.scripts.code.blocks;
+
+import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
+import mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity;
+import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.util.Identifier;
+import net.minecraft.registry.Registries;
+
+public class ScriptTileEntity implements IScriptTileEntity
+{
+    private BlockEntity tile;
+
+    public ScriptTileEntity(BlockEntity tile)
+    {
+        this.tile = tile;
+    }
+
+    @Override
+    public BlockEntity getMinecraftBlockEntity()
+    {
+        return this.tile;
+    }
+
+    @Override
+    public String getId()
+    {
+        Identifier key = Registries.BLOCK_ENTITY_TYPE.getId(this.tile.getType());
+
+        return key == null ? "" : key.toString();
+    }
+
+    @Override
+    public boolean isInvalid()
+    {
+        return this.tile.isRemoved();
+    }
+
+    @Override
+    public INBTCompound getData()
+    {
+        return new ScriptNBTCompound(mchorse.mappet.compat.NbtCompat.write(this.tile));
+    }
+
+    @Override
+    public void setData(INBTCompound compound)
+    {
+        this.tile.readNbt(compound.getNbtCompound());
+        this.tile.markDirty();
+    }
+
+    @Override
+    public INBTCompound getTileData()
+    {
+        return new ScriptNBTCompound(mchorse.mappet.compat.BlockEntityData.get(this.tile));
+    }
+}

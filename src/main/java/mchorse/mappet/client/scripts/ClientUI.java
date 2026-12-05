@@ -1,0 +1,56 @@
+package mchorse.mappet.client.scripts;
+
+import mchorse.mappet.api.scripts.code.mappet.MappetUIBuilder;
+import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
+import mchorse.mappet.api.ui.UI;
+import mchorse.mappet.client.gui.GuiUserInterface;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+
+/** Opens and closes Mappet UIs entirely on the client. */
+public final class ClientUI
+{
+    private ClientUI() {}
+
+    public static void open(ClientPlayerEntity player, IMappetUIBuilder builder, String defaultScript, String defaultFunction)
+    {
+        if (!(builder instanceof MappetUIBuilder) || player == null)
+        {
+            return;
+        }
+
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.world == null)
+        {
+            return;
+        }
+
+        MappetUIBuilder mappetBuilder = (MappetUIBuilder) builder;
+        UI ui = mappetBuilder.getUI();
+        String script = mappetBuilder.getScript().isEmpty() ? defaultScript : mappetBuilder.getScript();
+        String function = mappetBuilder.getFunction().isEmpty() ? defaultFunction : mappetBuilder.getFunction();
+
+        if (function == null || function.isEmpty())
+        {
+            function = "main";
+        }
+
+        ClientUIContext context = new ClientUIContext(ui, player, script == null ? "" : script, function);
+
+        context.populateDefaultData();
+        context.clearChanges();
+
+        client.setScreen(new GuiUserInterface(client, ui, context, true));
+    }
+
+    public static void close()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.currentScreen instanceof GuiUserInterface screen && screen.isLocal())
+        {
+            client.setScreen(null);
+        }
+    }
+}

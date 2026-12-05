@@ -1,0 +1,173 @@
+package mchorse.mappet.client.renders.block;
+
+import mchorse.mappet.tile.TileFacade;
+import net.fabricmc.fabric.api.blockview.v2.FabricBlockView;
+import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView;
+import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
+import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel;
+import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
+import net.minecraft.block.BlockState;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.model.BakedModel;
+import net.minecraft.client.render.model.BakedQuad;
+import net.minecraft.client.render.model.json.ModelOverrideList;
+import net.minecraft.client.render.model.json.ModelTransformation;
+import net.minecraft.client.texture.Sprite;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.random.Random;
+import net.minecraft.world.BlockRenderView;
+
+import java.util.List;
+import java.util.function.Supplier;
+
+/** Chunk-baked facade model: no block entity renderer and no per-frame work. */
+public class FacadeBakedModel implements BakedModel, FabricBakedModel
+{
+    private final BakedModel fallback;
+
+    public FacadeBakedModel(BakedModel fallback)
+    {
+        this.fallback = fallback;
+    }
+
+    @Override
+    public boolean isVanillaAdapter()
+    {
+        return false;
+    }
+
+    @Override
+    public void emitBlockQuads(BlockRenderView view, BlockState state, BlockPos pos, Supplier<Random> randomSupplier, RenderContext context)
+    {
+        Object renderData = ((FabricBlockView) view).getBlockEntityRenderData(pos);
+
+        if (!(renderData instanceof TileFacade.FacadeRenderData facadeData))
+        {
+            context.fallbackConsumer().accept(this.fallback);
+            return;
+        }
+
+        QuadEmitter emitter = context.getEmitter();
+
+        for (Direction targetFace : Direction.values())
+        {
+            if (context.isFaceCulled(targetFace))
+            {
+                continue;
+            }
+
+            TileFacade.FaceRenderData faceData = facadeData.faces()[targetFace.getId()];
+            BlockState material = faceData.state();
+
+            if (material == null || material.isAir())
+            {
+                continue;
+            }
+
+            Sprite sprite = resolveFaceSprite(material, faceData.sourceFace(), randomSupplier.get());
+
+            emitter.square(targetFace, 0, 0, 1, 1, 0)
+                .spriteBake(sprite, MutableQuadView.BAKE_LOCK_UV)
+                .color(-1, -1, -1, -1)
+                .colorIndex(-1)
+                .emit();
+        }
+    }
+
+    /** Sprite painted on a facade face rendered out of given material and its source face. */
+    public static Sprite resolveFaceSprite(BlockState material, Direction sourceFace, Random random)
+    {
+        BakedModel sourceModel = MinecraftClient.getInstance().getBlockRenderManager().getModel(material);
+        BakedQuad sourceQuad = firstQuad(sourceModel, material, sourceFace, random);
+
+        return sourceQuad == null ? sourceModel.getParticleSprite() : sourceQuad.getSprite();
+    }
+
+    /** Sprite used by step/break particles on a facade: the texture of requested side's material. */
+    public static Sprite getFacadeSideSprite(TileFacade tile, Direction side)
+    {
+        BlockState material = tile.getMaterial(side);
+
+        if (material == null || material.isAir())
+        {
+            return null;
+        }
+
+        return resolveFaceSprite(material, tile.getSourceFace(side), Random.create());
+    }
+
+    private static BakedQuad firstQuad(BakedModel model, BlockState state, Direction face, Random random)
+    {
+        List<BakedQuad> quads = model.getQuads(state, face, random);
+
+        if (!quads.isEmpty())
+        {
+            return quads.get(0);
+        }
+
+        for (BakedQuad quad : model.getQuads(state, null, random))
+        {
+            if (quad.getFace() == face)
+            {
+                return quad;
+            }
+        }
+
+        return null;
+    }
+
+    @Override
+    public void emitItemQuads(ItemStack stack, Supplier<Random> randomSupplier, RenderContext context)
+    {
+        net.minecraft.nbt.NbtCompound tag = net.minecraft.item.BlockItem.getBlockEntityNbt(stack);
+
+        if (tag == null)
+        {
+            context.fallbackConsumer().accept(this.fallback);
+            return;
+        }
+
+        QuadEmitter emitter = context.getEmitter();
+        int emitted = 0;
+
+        for (Direction targetFace : Direction.values())
+        {
+            net.minecraft.nbt.NbtCompound face = tag.getCompound(targetFace.getName());
+            BlockState material = net.minecraft.nbt.NbtHelper.toBlockState(
+                net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(), face.getCompound("State"));
+
+            if (material.isAir()) continue;
+            Direction sourceFace = Direction.byId(face.getInt("SourceFace"));
+            BakedModel sourceModel = MinecraftClient.getInstance().getBlockRenderManager().getModel(material);
+            BakedQuad sourceQuad = firstQuad(sourceModel, material, sourceFace, randomSupplier.get());
+            Sprite sprite = sourceQuad == null ? sourceModel.getParticleSprite() : sourceQuad.getSprite();
+            emitter.square(targetFace, 0, 0, 1, 1, 0)
+                .spriteBake(sprite, MutableQuadView.BAKE_LOCK_UV)
+                .color(-1, -1, -1, -1)
+                .colorIndex(-1)
+                .emit();
+            emitted++;
+        }
+
+        /*
+         * Picking a pristine facade copies its NBT with all six faces air,
+         * so nothing above produced any geometry. Render such stacks with
+         * the plain facade skin instead of turning the item invisible.
+         */
+        if (emitted == 0)
+        {
+            context.fallbackConsumer().accept(this.fallback);
+        }
+    }
+
+    @Override public List<BakedQuad> getQuads(BlockState state, Direction face, Random random) { return this.fallback.getQuads(state, face, random); }
+    @Override public boolean useAmbientOcclusion() { return this.fallback.useAmbientOcclusion(); }
+    @Override public boolean hasDepth() { return this.fallback.hasDepth(); }
+    @Override public boolean isSideLit() { return this.fallback.isSideLit(); }
+    @Override public boolean isBuiltin() { return this.fallback.isBuiltin(); }
+    @Override public Sprite getParticleSprite() { return this.fallback.getParticleSprite(); }
+    @Override public ModelTransformation getTransformation() { return this.fallback.getTransformation(); }
+    @Override public ModelOverrideList getOverrides() { return this.fallback.getOverrides(); }
+}

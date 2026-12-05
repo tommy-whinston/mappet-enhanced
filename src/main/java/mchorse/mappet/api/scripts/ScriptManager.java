@@ -1,0 +1,561 @@
+package mchorse.mappet.api.scripts;
+
+import mchorse.mappet.api.scripts.code.ScriptEvent;
+import mchorse.mappet.Mappet;
+import mchorse.mappet.api.scripts.code.ScriptFactory;
+import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.api.utils.manager.BaseManager;
+import mchorse.mappet.utils.ScriptUtils;
+import mchorse.mappet.utils.Utils;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.Formatting;
+import org.apache.commons.io.FileUtils;
+
+import javax.script.ScriptEngine;
+import javax.script.ScriptException;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+public class ScriptManager extends BaseManager<Script>
+{
+    private final boolean compileEnabled;
+    private final boolean restrictJavaTypes;
+
+    public final Map<String, Object> objects = new HashMap<String, Object>();
+
+    /** Definitions and JavaScript source loaded from disk once per reload/save. */
+    private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
+    /** Only successfully compiled scripts are published here. */
+    private final Map<String, Script> compiledScripts = new HashMap<String, Script>();
+    /** Stable startup order for global library composition. */
+    public final Map<String, Script> globalLibraries = new LinkedHashMap<String, Script>();
+    /**
+     * REPL engines, keyed by the UUID of whoever opened the REPL rather than by
+     * the entity itself: keying by entity kept the whole player object (and its
+     * world and connection) alive for as long as the server ran.
+     */
+    private final Map<UUID, ScriptEngine> repls = new HashMap<UUID, ScriptEngine>();
+    private String replOutput = "";
+
+    /** Stands in for the console/server REPL, which has no player UUID. */
+    private static final UUID SERVER_REPL = new UUID(0L, 0L);
+
+    /** Safety valve so a busy server cannot accumulate engines without bound. */
+    private static final int MAX_REPLS = 32;
+
+    /* Single shared factory: ScriptFactory is stateless apart from a Random,
+     * so there is no need to allocate one per eval()/REPL call. */
+    private final ScriptFactory scriptFactory;
+
+    public ScriptManager(File folder)
+    {
+        this(folder, true, false);
+    }
+
+    public ScriptManager(File folder, boolean compileEnabled, boolean restrictJavaTypes)
+    {
+        this(folder, compileEnabled, restrictJavaTypes, new ScriptFactory());
+    }
+
+    public ScriptManager(File folder, boolean compileEnabled, boolean restrictJavaTypes, ScriptFactory scriptFactory)
+    {
+        super(folder);
+
+        this.compileEnabled = compileEnabled;
+        this.restrictJavaTypes = restrictJavaTypes;
+        this.scriptFactory = scriptFactory == null ? new ScriptFactory() : scriptFactory;
+    }
+
+    /** Creates the Nashorn engine used for this manager's scripts. */
+    public ScriptEngine createEngine()
+    {
+        return this.restrictJavaTypes ? ScriptUtils.createClientEngine() : ScriptUtils.createEngine();
+    }
+
+    /** Factory bound to scripts as the {@code mappet} variable. */
+    public ScriptFactory createScriptFactory()
+    {
+        return this.scriptFactory;
+    }
+
+    /**
+     * Execute a REPL code that came from a player
+     */
+    public String executeRepl(Object key, String code) throws ScriptException
+    {
+        UUID id = replKey(key);
+        ScriptEngine engine = this.repls.get(id);
+
+        this.replOutput = "";
+
+        if (engine == null)
+        {
+            if (this.repls.size() >= MAX_REPLS)
+            {
+                this.repls.clear();
+            }
+
+            engine = ScriptUtils.createEngine();
+
+            engine.put("____manager____", this);
+            engine.put("mappet", this.scriptFactory);
+
+            ScriptEvent event = new ScriptEvent(this.prepareContext(key), "", "");
+            engine.put("c", event);
+            engine.put("s", event.getSubject());
+
+            engine.eval("var __p__ = print; print = function(message) { ____manager____.replPrint(message); __p__(message); };");
+
+            this.repls.put(id, engine);
+        }
+
+        Object object = engine.eval(code);
+
+        if (this.replOutput.isEmpty())
+        {
+            this.replPrint(object);
+        }
+
+        return this.replOutput;
+    }
+
+    /**
+     * Map a REPL owner to a stable identity that does not hold on to game
+     * objects.
+     */
+    private static UUID replKey(Object key)
+    {
+        return key instanceof Entity ? ((Entity) key).getUuid() : SERVER_REPL;
+    }
+
+    /**
+     * Drops the REPL engine of a player, which must happen when they leave:
+     * otherwise the engine and everything it captured stay in memory until the
+     * server restarts.
+     */
+    public void removeRepl(UUID id)
+    {
+        if (id != null)
+        {
+            this.repls.remove(id);
+        }
+    }
+
+    public void clearRepls()
+    {
+        this.repls.clear();
+    }
+
+    public Object eval(ScriptEngine engine, String code, DataContext context) throws ScriptException
+    {
+        ScriptEvent event = new ScriptEvent(context, "", "");
+        engine.put("mappet", this.scriptFactory);
+        engine.put("c", event);
+
+        return engine.eval(code);
+    }
+
+    public DataContext prepareContext(Object key)
+    {
+        DataContext context;
+
+        if (key instanceof ServerPlayerEntity)
+        {
+            context = new DataContext((ServerPlayerEntity) key);
+        }
+        else if (key instanceof MinecraftServer)
+        {
+            context = new DataContext((MinecraftServer) key);
+        }
+        else if (key instanceof MobEntity)
+        {
+            context = new DataContext((MobEntity) key);
+        }
+        else
+        {
+            MinecraftServer server = Mappet.server;
+            context = new DataContext(server);
+        }
+
+        return context;
+    }
+
+    public void replPrint(Object object)
+    {
+        if (object == null)
+        {
+            object = Formatting.GRAY + "undefined";
+        }
+
+        this.replOutput += object.toString() + "\n";
+    }
+
+    /**
+     * Execute given script
+     */
+    public Object execute(String id, String function, DataContext context) throws ScriptException, NoSuchMethodException
+    {
+        Script script = this.getScript(id);
+
+        return script == null ? null : script.execute(function, context);
+    }
+
+    public Object execute(String id, String function, DataContext context, Object... args) throws ScriptException, NoSuchMethodException
+    {
+        Script script = this.getScript(id);
+
+        return script == null ? null : script.execute(function, context, args);
+    }
+
+    private Script getScript(String id)
+    {
+        return this.compiledScripts.get(id);
+    }
+
+    /** Returns a definition whose source is already cached in memory. */
+    public Script getCachedScript(String id)
+    {
+        return this.scripts.get(id);
+    }
+
+    /** Adds a definition received from the server without touching disks. */
+    public void putInMemory(String id, Script script)
+    {
+        this.scripts.put(id, script);
+    }
+
+    /** Recompiles all in-memory definitions (used by the client runtime). */
+    public void compileInMemory()
+    {
+        this.rebuildCompiledScripts();
+    }
+
+    /** Returns a successfully compiled script, or null if compilation failed. */
+    public Script getCompiledScript(String id)
+    {
+        return this.compiledScripts.get(id);
+    }
+
+    /** Snapshot of all loaded definitions for synchronization. */
+    public Collection<Script> getDefinitions()
+    {
+        return new ArrayList<Script>(this.scripts.values());
+    }
+
+    @Override
+    public Collection<String> getKeys()
+    {
+        if (this.folder == null)
+        {
+            return Collections.emptySet();
+        }
+
+        Set<String> set = new LinkedHashSet<String>();
+
+        this.recursiveFind(set, this.folder, "");
+        this.recursiveFindJavaScript(set, this.folder, "");
+
+        return set;
+    }
+
+    @Override
+    protected Script createData(String id, NbtCompound tag)
+    {
+        Script script = new Script();
+
+        if (tag != null)
+        {
+            script.deserializeNBT(tag);
+        }
+
+        return script;
+    }
+
+    /* Custom implementation of base manager to support .js files */
+
+    @Override
+    public Script load(String id)
+    {
+        Script cached = this.scripts.get(id);
+
+        if (cached != null)
+        {
+            return cached;
+        }
+
+        Script script = this.loadFromDisk(id);
+
+        if (script != null)
+        {
+            this.scripts.put(id, script);
+        }
+
+        return script;
+    }
+
+    private Script loadFromDisk(String id)
+    {
+        Script script = super.load(id);
+        File scriptFile = this.getScriptFile(id);
+
+        if (scriptFile != null && scriptFile.isFile())
+        {
+            try
+            {
+                String code = FileUtils.readFileToString(scriptFile, Utils.getCharset());
+
+                if (script == null)
+                {
+                    script = new Script();
+                    script.setId(id);
+                }
+
+                script.code = normalizeCode(code);
+            }
+            catch (Exception e)
+            {
+                Mappet.LOGGER.error("Failed to read Mappet script {}", id, e);
+                return null;
+            }
+        }
+
+        return script;
+    }
+
+    private static String normalizeCode(String code)
+    {
+        return code.replace("\t", "    ").replace("\r", "");
+    }
+
+    @Override
+    public boolean save(String id, NbtCompound tag)
+    {
+        NbtCompound definitionTag = tag.copy();
+        String code = normalizeCode(new String(definitionTag.getByteArray("Code"), StandardCharsets.UTF_8));
+        NbtCompound metadataTag = definitionTag.copy();
+        metadataTag.remove("Code");
+
+        boolean metadataSaved = super.save(id, metadataTag);
+        boolean sourceSaved = false;
+
+        try
+        {
+            FileUtils.writeStringToFile(this.getScriptFile(id), code, Utils.getCharset());
+            sourceSaved = true;
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.error("Failed to write Mappet script {}", id, e);
+        }
+
+        if (!metadataSaved || !sourceSaved)
+        {
+            return false;
+        }
+
+        Script script = this.create(id, definitionTag);
+        script.code = code;
+        this.scripts.put(id, script);
+
+        if (this.compileEnabled)
+        {
+            this.rebuildCompiledScripts();
+        }
+
+        return true;
+    }
+
+    /* Custom implementation of folder manager to support .js files */
+
+    @Override
+    public boolean exists(String name)
+    {
+        File scriptFile = this.getScriptFile(name);
+
+        return super.exists(name) || (scriptFile != null && scriptFile.exists());
+    }
+
+    @Override
+    public boolean rename(String id, String newId)
+    {
+        File scriptFile = this.getScriptFile(id);
+        boolean result = super.rename(id, newId);
+
+        if (scriptFile != null && scriptFile.exists())
+        {
+            result = scriptFile.renameTo(this.getScriptFile(newId)) || result;
+        }
+
+        if (result)
+        {
+            Script script = this.scripts.remove(id);
+
+            if (script != null)
+            {
+                script.setId(newId);
+                script.clearCompiled();
+                this.scripts.put(newId, script);
+            }
+
+            if (this.compileEnabled)
+            {
+                this.rebuildCompiledScripts();
+            }
+        }
+
+        return result;
+    }
+
+    @Override
+    public boolean delete(String name)
+    {
+        boolean result = super.delete(name);
+        File scriptFile = this.getScriptFile(name);
+        result = (scriptFile != null && scriptFile.delete()) || result;
+
+        if (result)
+        {
+            this.scripts.remove(name);
+
+            if (this.compileEnabled)
+            {
+                this.rebuildCompiledScripts();
+            }
+        }
+
+        return result;
+    }
+
+    private void recursiveFindJavaScript(Set<String> set, File folder, String prefix)
+    {
+        File[] files = folder.listFiles();
+
+        if (files == null)
+        {
+            return;
+        }
+
+        for (File file : files)
+        {
+            String name = file.getName();
+
+            if (file.isFile() && name.endsWith(".js"))
+            {
+                set.add(prefix + name.substring(0, name.length() - 3));
+            }
+            else if (file.isDirectory())
+            {
+                this.recursiveFindJavaScript(set, file, prefix + name + "/");
+            }
+        }
+    }
+
+    @Override
+    protected boolean isData(File file)
+    {
+        return file.getName().endsWith(".json") || file.getName().endsWith(".js");
+    }
+
+    public File getScriptFile(String id)
+    {
+        if (this.folder == null)
+        {
+            return null;
+        }
+
+        String normalized = id.endsWith(".js") ? id.substring(0, id.length() - 3) : id;
+
+        return new File(this.folder, normalized + ".js");
+    }
+
+    public void initiateAllScripts()
+    {
+        this.scripts.clear();
+
+        for (String id : this.getKeys())
+        {
+            Script script = this.loadFromDisk(id);
+
+            if (script != null)
+            {
+                this.scripts.put(id, script);
+            }
+        }
+
+        if (this.compileEnabled)
+        {
+            this.rebuildCompiledScripts();
+        }
+    }
+
+    /**
+     * Loads script definitions without compiling or executing them. Used by the
+     * server-side storage for client scripts: the server only distributes the
+     * source, while the client does the compilation and execution.
+     */
+    public void loadDefinitions()
+    {
+        this.scripts.clear();
+
+        for (String id : this.getKeys())
+        {
+            Script script = this.loadFromDisk(id);
+
+            if (script != null)
+            {
+                this.scripts.put(id, script);
+            }
+        }
+    }
+
+    /**
+     * Rebuilds the executable cache entirely from in-memory definitions.
+     * Scripts with syntax/library errors are logged and deliberately omitted.
+     */
+    private void rebuildCompiledScripts()
+    {
+        this.globalLibraries.clear();
+
+        for (Map.Entry<String, Script> entry : this.scripts.entrySet())
+        {
+            if (entry.getValue().globalLibrary)
+            {
+                this.globalLibraries.put(entry.getKey(), entry.getValue());
+            }
+        }
+
+        Map<String, Script> nextCompiled = new HashMap<String, Script>();
+
+        for (Map.Entry<String, Script> entry : this.scripts.entrySet())
+        {
+            Script script = entry.getValue();
+            script.clearCompiled();
+
+            try
+            {
+                script.compile(this);
+                nextCompiled.put(entry.getKey(), script);
+            }
+            catch (Exception e)
+            {
+                Mappet.LOGGER.error("Mappet script '{}' was not compiled: {}", entry.getKey(), e.getMessage());
+            }
+        }
+
+        this.compiledScripts.clear();
+        this.compiledScripts.putAll(nextCompiled);
+    }
+}

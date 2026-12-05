@@ -1,0 +1,21 @@
+# Gradle
+.gradle/
+build/
+out/
+
+# Loom decompiled sources cache
+.mcsrc/
+run/
+
+# Local machine paths
+local.properties
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS / logs
+.DS_Store
+Thumbs.db
+*.log

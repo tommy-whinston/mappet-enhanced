@@ -1,0 +1,50 @@
+package mchorse.mappet.api.expressions.functions.entity;
+
+import mchorse.mappet.Mappet;
+import mchorse.mclib.math.IValue;
+import mchorse.mclib.math.functions.SNFunction;
+import mchorse.mappet.compat.CommandBase;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.MinecraftServer;
+
+import java.util.List;
+
+public class PlayerIsAlive extends SNFunction
+{
+    public PlayerIsAlive(IValue[] values, String name) throws Exception
+    {
+        super(values, name);
+    }
+
+    @Override
+    public int getRequiredArguments()
+    {
+        return 1;
+    }
+
+    @Override
+    public double doubleValue()
+    {
+        try
+        {
+            String target = this.getArg(0).stringValue();
+
+            MinecraftServer server = Mappet.expressions.getServer();
+            List<ServerPlayerEntity> players = CommandBase.getPlayers(server, server, target);
+
+            for (ServerPlayerEntity player : players)
+            {
+                if (!player.isAlive())
+                {
+                    return 0;
+                }
+            }
+
+            return 1;
+        }
+        catch (Exception e)
+        {}
+
+        return 0;
+    }
+}

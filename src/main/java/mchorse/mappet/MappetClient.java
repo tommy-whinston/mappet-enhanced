@@ -1,0 +1,145 @@
+package mchorse.mappet;
+
+import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
+import mchorse.mappet.client.scripts.ClientScriptManager;
+import mchorse.mappet.client.gui.scripts.themes.Themes;
+import mchorse.mappet.client.renders.entity.RenderNpc;
+import mchorse.mappet.client.RenderingHandler;
+import mchorse.mappet.client.KeyboardHandler;
+import mchorse.mappet.network.Dispatcher;
+import mchorse.mappet.network.common.PacketHandshake;
+import mchorse.mclib.network.ClientDispatcherHooks;
+import mchorse.mclib.McLib;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import mchorse.mappet.client.renders.tile.TileConditionModelRenderer;
+import mchorse.mappet.client.renders.tile.TileRegionRenderer;
+import mchorse.mappet.client.renders.tile.TileTriggerRenderer;
+import mchorse.mclib.config.gui.ConfigGuiProviders;
+import mchorse.mappet.utils.ValueButtons;
+import mchorse.mappet.utils.ValueSyntaxStyle;
+import mchorse.mappet.utils.MPIcons;
+import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
+import mchorse.mclib.client.gui.utils.Elements;
+import mchorse.mclib.client.gui.utils.GuiUtils;
+import mchorse.mclib.client.gui.utils.keys.IKey;
+import net.minecraft.client.resource.language.I18n;
+import java.util.Arrays;
+import mchorse.mappet.client.SoundPack;
+import mchorse.mappet.mixins.ResourcePackManagerAccessor;
+import net.minecraft.resource.ResourcePackProfile;
+import net.minecraft.resource.ResourcePackSource;
+import net.minecraft.resource.ResourceType;
+import net.minecraft.resource.featuretoggle.FeatureSet;
+import net.minecraft.text.Text;
+
+import java.io.File;
+
+public class MappetClient implements ClientModInitializer
+{
+    private static boolean handshakePending;
+
+    @Override
+    public void onInitializeClient()
+    {
+        ClientDispatcherHooks.install();
+        ClientDispatcherHooks.registerClientReceivers(Dispatcher.DISPATCHER);
+        ModelLoadingPlugin.register(context -> context.modifyModelAfterBake().register((model, modelContext) ->
+            (modelContext.id().equals(new net.minecraft.util.Identifier(Mappet.MOD_ID, "block/facade"))
+                || modelContext.id().equals(new net.minecraft.util.Identifier(Mappet.MOD_ID, "item/facade"))
+                || (modelContext.id() instanceof net.minecraft.client.util.ModelIdentifier modelId
+                    && modelId.getNamespace().equals(Mappet.MOD_ID) && modelId.getPath().equals("facade")
+                    && modelId.getVariant().equals("inventory")))
+                ? new mchorse.mappet.client.renders.block.FacadeBakedModel(model)
+                : model));
+        EntityRendererRegistry.register(Mappet.npcEntity, RenderNpc::new);
+        BlockEntityRendererRegistry.register(Mappet.conditionModelTile, context -> new TileConditionModelRenderer());
+        BlockEntityRendererRegistry.register(Mappet.regionTile, context -> new TileRegionRenderer());
+        BlockEntityRendererRegistry.register(Mappet.triggerTile, context -> new TileTriggerRenderer());
+        mchorse.mclib.config.Config mappetConfig = McLib.proxy.configs.modules.get(Mappet.MOD_ID);
+        if (mappetConfig != null)
+        {
+            mchorse.mclib.config.values.Value general = mappetConfig.values.get("general");
+            if (general != null && general.getSubValue("buttons") == null)
+            {
+                ValueButtons buttons = new ValueButtons("buttons");
+                buttons.clientSide();
+                buttons.setConfig(mappetConfig);
+                general.addSubValue(buttons);
+            }
+        }
+        ConfigGuiProviders.register(ValueButtons.class, (mc, config, value) -> Arrays.asList(
+            Elements.column(mc, 5,
+                new mchorse.mappet.client.gui.utils.text.GuiText(mc).text(IKey.lang("mappet.translation.credit")),
+                Elements.row(mc, 5,
+                    new GuiButtonElement(mc, IKey.lang("mappet.translation.wiki"), b -> GuiUtils.openWebLink(I18n.translate("mappet.translation.wiki_url"))),
+                    new GuiButtonElement(mc, IKey.lang("mappet.translation.community"), b -> GuiUtils.openWebLink(I18n.translate("mappet.translation.community_url")))
+                ),
+                new GuiButtonElement(mc, IKey.lang("mappet.translation.sounds"), b -> GuiUtils.openWebLink(ClientProxy.sounds.toURI()))
+            ).marginTop(6)
+        ));
+        ConfigGuiProviders.register(ValueSyntaxStyle.class, (mc, config, value) -> Arrays.asList(
+            new GuiButtonElement(mc, IKey.lang("mappet.gui.syntax_theme.edit"), b ->
+                mchorse.mappet.client.gui.utils.overlays.GuiOverlay.addOverlay(
+                    mchorse.mclib.client.gui.framework.GuiBase.getCurrent(),
+                    new mchorse.mappet.client.gui.scripts.themes.GuiThemeEditorOverlayPanel(mc), 0.6F, 0.95F
+                )
+            ).tooltip(IKey.lang(value.getCommentKey()))
+        ));
+        RenderingHandler.register();
+        KeyboardHandler.register();
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+        {
+            resetServerBoundClientState();
+            handshakePending = true;
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+        {
+            resetServerBoundClientState();
+            ClientScriptManager.get().reset();
+            handshakePending = false;
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(client ->
+        {
+            if (handshakePending && client.player != null)
+            {
+                handshakePending = false;
+
+                try
+                {
+                    Dispatcher.sendToServer(new PacketHandshake(Dispatcher.PROTOCOL_VERSION, Mappet.VERSION));
+                }
+                catch (Exception e)
+                {
+                    Mappet.LOGGER.warn("Failed to send Mappet handshake to server", e);
+                }
+            }
+        });
+        ClientProxy.sounds = new File(CommonProxy.configFolder, "sounds");
+        net.minecraft.resource.ResourcePackManager packs = net.minecraft.client.MinecraftClient.getInstance().getResourcePackManager();
+        ((ResourcePackManagerAccessor) packs).mappet$getProviders().add(consumer -> consumer.accept(
+            ResourcePackProfile.of("mappet_custom_sounds", Text.literal("Mappet custom sounds"), true,
+                name -> new SoundPack(ClientProxy.sounds),
+                new ResourcePackProfile.Metadata(Text.literal("Mappet custom OGG files"), 15, FeatureSet.empty()),
+                ResourceType.CLIENT_RESOURCES, ResourcePackProfile.InsertionPosition.TOP, true, ResourcePackSource.BUILTIN)
+        ));
+        packs.scanPacks();
+        packs.enable("mappet_custom_sounds");
+        Themes.initiate();
+        Highlighters.initiate();
+        MPIcons.register();
+    }
+
+    private static void resetServerBoundClientState()
+    {
+        ClientProxy.resetRequests();
+        mchorse.mappet.client.gui.GuiMappetDashboard.dashboard = null;
+        KeyboardHandler.hotkeys.clear();
+        KeyboardHandler.held.clear();
+        RenderingHandler.reset();
+    }
+}

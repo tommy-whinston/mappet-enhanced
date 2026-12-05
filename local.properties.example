@@ -1,0 +1,4 @@
+# Copy this file to local.properties and set your own paths.
+# Use forward slashes, because Gradle reads the file as Java properties.
+mods_dir=C:/path/to/.minecraft/mods
+# mods_dir_extra=C:/path/to/another/instance/mods

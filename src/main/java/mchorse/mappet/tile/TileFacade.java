@@ -1,0 +1,234 @@
+package mchorse.mappet.tile;
+
+import mchorse.mappet.Mappet;
+import net.fabricmc.fabric.api.blockview.v2.RenderDataBlockEntity;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.listener.ClientPlayPacketListener;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class TileFacade extends BlockEntity implements RenderDataBlockEntity
+{
+    public record FaceRenderData(BlockState state, Direction sourceFace) {}
+    public record FacadeRenderData(FaceRenderData[] faces) {}
+
+    private final BlockState[] materials = new BlockState[6];
+    private final Direction[] sourceFaces = new Direction[6];
+    private BlockState dominantMaterial = Blocks.AIR.getDefaultState();
+
+    public TileFacade(BlockPos pos, BlockState state)
+    {
+        super(Mappet.facadeTile, pos, state);
+
+        for (Direction side : Direction.values())
+        {
+            this.materials[side.getId()] = Blocks.AIR.getDefaultState();
+            this.sourceFaces[side.getId()] = side;
+        }
+    }
+
+    public BlockState getMaterial(Direction side)
+    {
+        return this.materials[side.getId()];
+    }
+
+    public Direction getSourceFace(Direction side)
+    {
+        return this.sourceFaces[side.getId()];
+    }
+
+    /** Returns the cached material used by most facade sides. */
+    public BlockState getDominantMaterial()
+    {
+        return this.dominantMaterial;
+    }
+
+    public static BlockState getDominantMaterial(NbtCompound tag)
+    {
+        BlockState[] materials = new BlockState[Direction.values().length];
+
+        for (Direction side : Direction.values())
+        {
+            NbtCompound face = tag.getCompound(side.getName());
+            materials[side.getId()] = sanitizeStatic(net.minecraft.nbt.NbtHelper.toBlockState(
+                net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(), face.getCompound("State")));
+        }
+
+        return dominantMaterial(materials);
+    }
+
+    private void recalculateDominantMaterial()
+    {
+        this.dominantMaterial = dominantMaterial(this.materials);
+    }
+
+    private static BlockState dominantMaterial(BlockState[] materials)
+    {
+        BlockState dominant = Blocks.AIR.getDefaultState();
+        int maximum = 0;
+
+        /* Six sides are small enough for a fixed comparison without allocations. */
+        for (int i = 0; i < materials.length; i++)
+        {
+            BlockState material = materials[i];
+            if (material == null || material.isAir()) continue;
+
+            int count = 1;
+            for (int j = i + 1; j < materials.length; j++)
+            {
+                if (material.equals(materials[j])) count++;
+            }
+
+            if (count > maximum)
+            {
+                dominant = material;
+                maximum = count;
+            }
+        }
+
+        return dominant;
+    }
+
+    private static BlockState sanitizeStatic(BlockState state)
+    {
+        return state == null || state.getBlock() == Mappet.facadeBlock ? Blocks.AIR.getDefaultState() : state;
+    }
+
+    public void setFace(Direction side, BlockState material, Direction sourceFace)
+    {
+        this.materials[side.getId()] = sanitize(material);
+        this.sourceFaces[side.getId()] = sourceFace == null ? side : sourceFace;
+        this.recalculateDominantMaterial();
+        this.markDirtyAndUpdate();
+    }
+
+    public void apply(NbtCompound tag)
+    {
+        this.readFacadeNbt(tag);
+        this.recalculateDominantMaterial();
+        this.markDirtyAndUpdate();
+    }
+
+    private BlockState sanitize(BlockState state)
+    {
+        return state == null || state.getBlock() == Mappet.facadeBlock ? Blocks.AIR.getDefaultState() : state;
+    }
+
+    private void markDirtyAndUpdate()
+    {
+        this.markDirty();
+
+        if (this.world != null)
+        {
+            BlockState state = this.getCachedState();
+            this.world.updateListeners(this.pos, state, state, net.minecraft.block.Block.NOTIFY_ALL | net.minecraft.block.Block.REDRAW_ON_MAIN_THREAD);
+        }
+    }
+
+    public NbtCompound writeFacadeNbt(NbtCompound tag)
+    {
+        for (Direction side : Direction.values())
+        {
+            NbtCompound face = new NbtCompound();
+            face.put("State", net.minecraft.nbt.NbtHelper.fromBlockState(this.getMaterial(side)));
+            face.putInt("SourceFace", this.getSourceFace(side).getId());
+            tag.put(side.getName(), face);
+        }
+
+        return tag;
+    }
+
+    private void readFacadeNbt(NbtCompound tag)
+    {
+        for (Direction side : Direction.values())
+        {
+            if (!tag.contains(side.getName()))
+            {
+                continue;
+            }
+
+            NbtCompound face = tag.getCompound(side.getName());
+            this.materials[side.getId()] = sanitize(net.minecraft.nbt.NbtHelper.toBlockState(
+                net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(), face.getCompound("State")));
+            this.sourceFaces[side.getId()] = Direction.byId(face.getInt("SourceFace"));
+        }
+
+        this.recalculateDominantMaterial();
+    }
+
+    @Override
+    protected void writeNbt(NbtCompound tag)
+    {
+        super.writeNbt(tag);
+        this.writeFacadeNbt(tag);
+    }
+
+    @Override
+    public void readNbt(NbtCompound tag)
+    {
+        super.readNbt(tag);
+        this.readFacadeNbt(tag);
+
+        /*
+         * Facade textures are emitted from Fabric block-entity render data while
+         * the chunk is being rebuilt.  A block-entity update packet changes that
+         * data, but does not always invalidate the already baked chunk on the
+         * client.  Vanilla then appears to update only after a neighbouring
+         * block causes another rebuild.
+         */
+        if (this.world != null && this.world.isClient)
+        {
+            net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
+            if (client.worldRenderer != null)
+            {
+                client.worldRenderer.scheduleBlockRender(this.pos.getX(), this.pos.getY(), this.pos.getZ());
+
+                /*
+                 * The placement packet can rebuild the chunk before the block
+                 * entity NBT packet is processed. Queue one more rebuild after
+                 * the packet/update-listener sequence has finished, otherwise
+                 * the old empty render data may remain until a chunk reload.
+                 */
+                client.execute(() -> {
+                    if (client.world != null && client.world.getBlockEntity(this.pos) == this)
+                    {
+                        client.worldRenderer.scheduleBlockRender(this.pos.getX(), this.pos.getY(), this.pos.getZ());
+                    }
+                });
+            }
+        }
+    }
+
+    @Override
+    public Object getRenderData()
+    {
+        FaceRenderData[] faces = new FaceRenderData[6];
+
+        for (Direction side : Direction.values())
+        {
+            faces[side.getId()] = new FaceRenderData(this.getMaterial(side), this.getSourceFace(side));
+        }
+
+        return new FacadeRenderData(faces);
+    }
+
+    @Override
+    public NbtCompound toInitialChunkDataNbt()
+    {
+        return this.createNbt();
+    }
+
+    @Override
+    public Packet<ClientPlayPacketListener> toUpdatePacket()
+    {
+        return BlockEntityUpdateS2CPacket.create(this);
+    }
+}

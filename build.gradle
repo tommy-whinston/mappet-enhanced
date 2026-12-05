@@ -1,0 +1,221 @@
+plugins {
+    id 'fabric-loom' version '1.17.17'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+    flatDir { dirs 'libs' }
+}
+
+loom {
+    runs {
+        client {
+            programArgs '--username', 'bay4lly'
+        }
+    }
+}
+
+sourceSets {
+    docgen {
+        java.srcDir('src/docgen/java')
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    /* Blockbuster bundles the 1.20.1 McLib, Metamorph, Aperture and
+       Chameleon compatibility layers Mappet is built against. */
+    modImplementation files('libs/blockbuster-2.7.2-1.20.1.jar')
+    implementation 'javax.vecmath:vecmath:1.5.2'
+    /* These are runtime libraries, so nest them in the distributable Fabric
+       mod instead of exposing them only on Loom's development classpath. */
+    include implementation('org.reflections:reflections:0.10.2')
+    include implementation('org.javassist:javassist:3.28.0-GA')
+    include implementation('org.openjdk.nashorn:nashorn-core:15.4')
+
+    docgenImplementation 'com.github.javaparser:javaparser-core:3.26.2'
+    docgenImplementation 'com.google.code.gson:gson:2.10.1'
+}
+
+def generatedDocsFile = file('src/main/resources/assets/mappet/docs.json')
+def generatedClientDocsFile = file('src/main/resources/assets/mappet/docs_client.json')
+
+tasks.register('generateScriptDocs', JavaExec) {
+    group = 'documentation'
+    description = 'Regenerates in-game scripting documentation from Java sources and Javadocs.'
+    dependsOn tasks.named('compileDocgenJava')
+    classpath = sourceSets.docgen.runtimeClasspath
+    mainClass = 'mchorse.mappet.docgen.ScriptDocsGenerator'
+    outputs.file generatedDocsFile
+    outputs.upToDateWhen { false }
+
+    doFirst {
+        def sourceRoots = [
+            file('src/main/java/mchorse/mappet/api/scripts/user'),
+            file('src/main/java/mchorse/mappet/api/ui/components'),
+            file('src/main/java/mchorse/mappet/client/gui/utils/graphics')
+        ]
+
+        setArgs([generatedDocsFile.absolutePath] + sourceRoots.collect { it.absolutePath })
+    }
+}
+
+tasks.register('generateClientScriptDocs', JavaExec) {
+    group = 'documentation'
+    description = 'Regenerates client-side scripting documentation from Java sources and Javadocs.'
+    dependsOn tasks.named('compileDocgenJava')
+    classpath = sourceSets.docgen.runtimeClasspath
+    mainClass = 'mchorse.mappet.docgen.ScriptDocsGenerator'
+    outputs.file generatedClientDocsFile
+    outputs.upToDateWhen { false }
+
+    doFirst {
+        setArgs([
+            generatedClientDocsFile.absolutePath,
+            file('src/main/java/mchorse/mappet/api/scripts/client/user').absolutePath,
+            file('src/main/java/mchorse/mappet/api/ui/components').absolutePath,
+            file('src/main/java/mchorse/mappet/client/gui/utils/graphics').absolutePath,
+            file('src/main/java/mchorse/mappet/api/scripts/user/mappet').absolutePath
+        ])
+    }
+}
+
+processResources {
+    dependsOn tasks.named('generateScriptDocs')
+    dependsOn tasks.named('generateClientScriptDocs')
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+    options.compilerArgs += ['-Xmaxerrs', '10000']
+}
+
+java {
+    withSourcesJar()
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+jar {
+    from('LICENSE.md') {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}
+
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+
+if (localPropertiesFile.exists())
+{
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+
+def modsDirs = ['mods_dir', 'mods_dir_extra'].collect { name ->
+    def provider = providers.gradleProperty(name)
+
+    if (provider.isPresent())
+    {
+        return file(provider.get())
+    }
+
+    def local = localProperties.getProperty(name)
+
+    return local != null && !local.trim().isEmpty() ? file(local.trim()) : null
+}.findAll { it != null }.unique()
+
+tasks.register('verifyClientHandlers') {
+    group = 'verification'
+    description = 'Checks that every client network handler named in Dispatcher exists.'
+    dependsOn tasks.named('compileJava')
+
+    doLast {
+        def source = file('src/main/java/mchorse/mappet/network/Dispatcher.java').getText('UTF-8')
+        def matcher = source =~ /this\.register\([^,]+\.class,\s*"([^"]+)",\s*Side\.CLIENT\)/
+        def names = []
+
+        matcher.each { m -> names << m[1] }
+
+        names = names.unique()
+
+        def urls = sourceSets.main.runtimeClasspath.files.collect { it.toURI().toURL() } as URL[]
+        def loader = new URLClassLoader(urls, ClassLoader.getPlatformClassLoader())
+        def missing = []
+
+        names.each { name ->
+            try
+            {
+                Class.forName(name, false, loader)
+            }
+            catch (Throwable e)
+            {
+                missing << "${name} (${e.getClass().simpleName}: ${e.message})"
+            }
+        }
+
+        loader.close()
+
+        if (!missing.isEmpty())
+        {
+            throw new GradleException("Missing Mappet client network handlers:\n" + missing.join('\n'))
+        }
+
+        logger.lifecycle("Verified ${names.size()} Mappet client network handlers")
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('verifyClientHandlers')
+}
+
+tasks.register('deployMod') {
+    group = 'build'
+    description = 'Copies the remapped jar into every configured mods folder.'
+    dependsOn 'remapJar'
+
+    doLast {
+        def jar = remapJar.archiveFile.get().asFile
+
+        modsDirs.each { dir ->
+            if (!dir.exists())
+            {
+                logger.lifecycle("Skipping deployMod: ${dir} does not exist")
+
+                return
+            }
+
+            project.copy {
+                from jar
+                into dir
+            }
+
+            logger.lifecycle("Deployed ${jar.name} to ${dir}")
+        }
+    }
+}
+
+tasks.named('sourcesJar') {
+    dependsOn tasks.named('generateScriptDocs')
+    dependsOn tasks.named('generateClientScriptDocs')
+}
+
+tasks.named('build') {
+    finalizedBy 'deployMod'
+}
