@@ -22,6 +22,7 @@ import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.context.GuiSimpleContextMenu;
+import mchorse.mappet.client.gui.utils.GuiCategoryLabelListElement;
 import mchorse.mappet.client.gui.utils.GuiHoverLabelListElement;
 import mchorse.mclib.client.gui.framework.elements.modals.GuiModal;
 import mchorse.mclib.client.gui.framework.elements.modals.GuiPromptModal;
@@ -37,7 +38,9 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -53,7 +56,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     public GuiIconElement statesAdd;
 
-    public GuiHoverLabelListElement<String> triggers;
+    public GuiCategoryLabelListElement triggers;
 
     public GuiTriggerElement trigger;
 
@@ -100,7 +103,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.globalTriggersLayout = new GuiElement(mc);
         this.globalTriggersLayout.flex().relative(this).wh(0.5F, 0.5F);
 
-        this.triggers = new GuiHoverLabelListElement<String>(mc, (l) -> this.fillTrigger(l.get(0), false));
+        this.triggers = new GuiCategoryLabelListElement(mc, (l) -> this.fillTrigger(l.get(0), false));
         this.triggers.background().flex().relative(this).x(0.5F, 10).y(35).w(0.5F, -20).h(246);
 
         this.trigger = new GuiTriggerElement(mc).onClose(this::updateCurrentTrigger);
@@ -205,9 +208,16 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private void updateCurrentTrigger()
     {
+        Label<String> current = this.triggers.getCurrentFirst();
+
+        if (current == null || this.triggers.isCategory(current.value))
+        {
+            return;
+        }
+
         Trigger trigger = this.settings.registered.get(this.lastTrigger);
 
-        this.triggers.getCurrentFirst().title = this.createTooltip(this.lastTrigger, trigger);
+        current.title = this.createTooltip(this.lastTrigger, trigger);
     }
 
     private void updateCurrentForgeTrigger()
@@ -290,12 +300,30 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
         this.triggers.clear();
 
+        Map<String, List<String>> groups = new LinkedHashMap<String, List<String>>();
+
         for (String key : this.settings.registered.keySet())
         {
-            this.triggers.add(this.createTooltip(key, this.settings.registered.get(key)), key);
+            groups.computeIfAbsent(this.getTriggerCategory(key), (k) -> new ArrayList<String>()).add(key);
         }
 
-        this.triggers.sort();
+        for (String category : new String[] {"blocks", "server", "world", "player", "entities", "other"})
+        {
+            List<String> keys = groups.get(category);
+
+            if (keys == null || keys.isEmpty())
+            {
+                continue;
+            }
+
+            this.triggers.addCategory("mappet.gui.settings.categories." + category, category);
+
+            for (String key : keys)
+            {
+                this.triggers.add(this.createTooltip(key, this.settings.registered.get(key)), key);
+            }
+        }
+
         this.triggers.setCurrentValue(this.lastTrigger);
 
         this.forgeTriggers.clear();
@@ -313,8 +341,60 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.resize();
     }
 
+    private String getTriggerCategory(String key)
+    {
+        switch (key)
+        {
+            case "block_break":
+            case "block_place":
+            case "block_interact":
+            case "block_click":
+                return "blocks";
+
+            case "server_load":
+            case "server_tick":
+                return "server";
+
+            case "player_chat":
+            case "player_login":
+            case "player_logout":
+            case "player_lmb":
+            case "player_rmb":
+            case "player_respawn":
+            case "player_death":
+            case "player_item_pickup":
+            case "player_item_toss":
+            case "player_item_interact":
+            case "player_entity_interact":
+            case "player_close_container":
+            case "player_open_container":
+            case "player_journal":
+            case "player_entity_leash":
+                return "player";
+
+            case "entity_damaged":
+            case "entity_attacked":
+            case "entity_death":
+            case "living_knockback":
+            case "living_equipment_change":
+            case "projectile_impact":
+                return "entities";
+
+            case "state_changed":
+                return "world";
+
+            default:
+                return "other";
+        }
+    }
+
     private void fillTrigger(Label<String> trigger, boolean select)
     {
+        if (this.triggers.isCategory(trigger.value))
+        {
+            return;
+        }
+
         this.editor.removeAll();
         this.editor.add(new GuiText(this.mc).text(IKey.lang("mappet.gui.settings.triggers.descriptions." + trigger.value))); //THIS
         this.editor.add(Elements.label(IKey.lang("mappet.gui.settings.variables")).background().marginTop(16).marginBottom(8));
