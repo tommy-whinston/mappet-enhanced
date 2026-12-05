@@ -130,7 +130,7 @@ if (localPropertiesFile.exists())
     localPropertiesFile.withInputStream { localProperties.load(it) }
 }
 
-def modsDirs = ['mods_dir', 'mods_dir_extra'].collect { name ->
+def modsDirs = ['mods_dir', 'mods_dir_extra', 'mods_dir_server'].collect { name ->
     def provider = providers.gradleProperty(name)
 
     if (provider.isPresent())

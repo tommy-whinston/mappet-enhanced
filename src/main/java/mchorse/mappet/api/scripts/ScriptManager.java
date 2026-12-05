@@ -314,6 +314,11 @@ public class ScriptManager extends BaseManager<Script>
 
     private Script loadFromDisk(String id)
     {
+        if (id == null || id.endsWith("/"))
+        {
+            return null;
+        }
+
         Script script = super.load(id);
         File scriptFile = this.getScriptFile(id);
 
@@ -561,6 +566,12 @@ public class ScriptManager extends BaseManager<Script>
 
         for (String id : this.getKeys())
         {
+            /* Empty folders are exposed as folder markers by getKeys(). */
+            if (id.endsWith("/"))
+            {
+                continue;
+            }
+
             Script script = this.loadFromDisk(id);
 
             if (script != null)
@@ -586,6 +597,12 @@ public class ScriptManager extends BaseManager<Script>
 
         for (String id : this.getKeys())
         {
+            /* Empty folders are exposed as folder markers by getKeys(). */
+            if (id.endsWith("/"))
+            {
+                continue;
+            }
+
             Script script = this.loadFromDisk(id);
 
             if (script != null)
