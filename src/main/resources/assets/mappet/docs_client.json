@@ -511,7 +511,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
-      "doc": "This interface represents client-local Mappet states. They are stored in\nconfig/mappet/client_states.json on the client and are not synchronized with\nthe server.\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getClient().getStates();\n\n       // Do something with client states...\n   }\n}</pre>",
+      "doc": "This interface represents Mappet states.\n\n<p>Depending on the side, states can belong to the server, a player, an NPC,\nor the local client. Client states are stored locally in\n{@code config/mappet/client_states.json} and aren't synchronized with the\nserver.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getClient().getStates();\n\n       // Do something with client states...\n   }\n}</pre>",
       "interfaces": [],
       "methods": [
         {

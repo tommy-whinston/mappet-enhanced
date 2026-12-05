@@ -8781,12 +8781,12 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
-      "doc": "This interface represents Mappet states. Server ({@link mchorse.mappet.api.scripts.user.IScriptServer}),\nplayers ({@link mchorse.mappet.api.scripts.user.entities.IScriptPlayer})\nand NPCs ({@link mchorse.mappet.api.scripts.user.entities.IScriptNpc}) can have states.\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getServer().getStates();\n\n       // Do something with global states...\n   }\n}</pre>",
+      "doc": "This interface represents Mappet states.\n\n<p>Depending on the side, states can belong to the server, a player, an NPC,\nor the local client. Client states are stored locally in\n{@code config/mappet/client_states.json} and aren't synchronized with the\nserver.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getServer().getStates();\n\n       // Do something with global states...\n   }\n}</pre>",
       "interfaces": [],
       "methods": [
         {
           "name": "add",
-          "doc": "Add some value to existing state by ID.\n\n<pre>{@code\n   var states = c.getServer().getStates();\n\n   states.add(\"total_spending\", 20);\n   c.send(\"Total spending is now \" + states.getNumber(\"total_spending\"));\n}</pre>\n\n@return original value plus the provided value",
+          "doc": "Add some value to existing state by ID.\n\n<pre>{@code\n   var states = c.getServer().getStates();\n\n   states.add(\"total_spending\", 20);\n   c.send(\"Total spending is now \" + states.getNumber(\"total_spending\"));\n}</pre>\n@return original value plus the provided value",
           "returns": {
             "type": "double",
             "doc": "original value plus the provided value"
@@ -8849,7 +8849,7 @@
         },
         {
           "name": "getNumber",
-          "doc": "Get a numeric value of a state by given ID.\n\n<pre>{@code\n   var states = c.getServer().getStates();\n\n   c.send(\"Total spending is \" + states.getNumber(\"total_spending\"));\n}</pre>\n\n@return state value, or 0 if no state found",
+          "doc": "Get a numeric value of a state by given ID.\n\n<pre>{@code\n   var states = c.getServer().getStates();\n\n   c.send(\"Total spending is \" + states.getNumber(\"total_spending\"));\n}</pre>\n@return state value, or 0 if no state found",
           "returns": {
             "type": "double",
             "doc": "state value, or 0 if no state found"
@@ -8881,7 +8881,7 @@
         },
         {
           "name": "getString",
-          "doc": "Get a string value of a state by given ID.\n\n<pre>{@code\n   var states = c.getSubject().getStates();\n\n   c.send(\"Your RPG class is: \" + states.getString(\"class\"));\n}</pre>\n\n@return state value, or empty string if no state found",
+          "doc": "Get a string value of a state by given ID.\n\n<pre>{@code\n   var states = c.getSubject().getStates();\n\n   c.send(\"Your RPG class is: \" + states.getString(\"class\"));\n}</pre>\n@return state value, or empty string if no state found",
           "returns": {
             "type": "java.lang.String",
             "doc": "state value, or empty string if no state found"

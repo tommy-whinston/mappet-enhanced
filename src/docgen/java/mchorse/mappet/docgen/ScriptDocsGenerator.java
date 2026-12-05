@@ -71,16 +71,11 @@ public final class ScriptDocsGenerator
             }
         }
 
-        Documentation docs = generate(roots);
+        Documentation docs = generate(roots, client);
 
         if (!excludes.isEmpty())
         {
             docs.classes.removeIf(docClass -> excludes.stream().anyMatch(docClass.name::endsWith));
-        }
-
-        if (client)
-        {
-            applyClientOverrides(docs);
         }
 
         Path parent = output.toAbsolutePath().getParent();
@@ -123,42 +118,7 @@ public final class ScriptDocsGenerator
             + undocumented + " methods without Javadoc descriptions)");
     }
 
-    /**
-     * Shared interfaces (like IMappetStates) are documented once with server
-     * examples. Client docs need client-side examples instead.
-     */
-    private static void applyClientOverrides(Documentation docs)
-    {
-        for (DocClass docClass : docs.classes)
-        {
-            if (!docClass.name.endsWith("IMappetStates"))
-            {
-                continue;
-            }
-
-            docClass.doc = "This interface represents client-local Mappet states. They are stored in\n"
-                + "config/mappet/client_states.json on the client and are not synchronized with\n"
-                + "the server.\n\n"
-                + "<pre>{@code\n"
-                + "   function main(c)\n"
-                + "   {\n"
-                + "       var states = c.getClient().getStates();\n\n"
-                + "       // Do something with client states...\n"
-                + "   }\n"
-                + "}</pre>";
-
-            for (DocMethod method : docClass.methods)
-            {
-                method.doc = method.doc
-                    .replace("c.getServer().getStates()", "c.getClient().getStates()")
-                    .replace("c.getSubject().getStates()", "c.getClient().getStates()")
-                    .replace("c.getSubject().send(", "c.send(")
-                    .replace("Server has state:", "Client has state:");
-            }
-        }
-    }
-
-    public static Documentation generate(List<Path> roots) throws IOException
+    public static Documentation generate(List<Path> roots, boolean client) throws IOException
     {
         JavaParser parser = new JavaParser();
         Documentation docs = new Documentation();
@@ -216,7 +176,7 @@ public final class ScriptDocsGenerator
                     continue;
                 }
 
-                docs.classes.add(compileClass(packageName, declaration, resolver));
+                docs.classes.add(compileClass(packageName, declaration, resolver, client));
             }
         }
 
@@ -229,11 +189,11 @@ public final class ScriptDocsGenerator
         return docs;
     }
 
-    private static DocClass compileClass(String packageName, ClassOrInterfaceDeclaration declaration, TypeResolver resolver)
+    private static DocClass compileClass(String packageName, ClassOrInterfaceDeclaration declaration, TypeResolver resolver, boolean client)
     {
         DocClass docClass = new DocClass();
         docClass.name = packageName.isBlank() ? declaration.getNameAsString() : packageName + "." + declaration.getNameAsString();
-        docClass.doc = declaration.getComment().map(ScriptDocsGenerator::commentText).orElse("");
+        docClass.doc = selectSide(declaration.getComment().map(ScriptDocsGenerator::commentText).orElse(""), client);
         docClass.superclass = declaration.getExtendedTypes().isEmpty()
             ? null
             : resolver.resolve(declaration.getExtendedTypes().get(0));
@@ -260,18 +220,18 @@ public final class ScriptDocsGenerator
                 continue;
             }
 
-            docClass.methods.add(compileMethod(method, resolver));
+            docClass.methods.add(compileMethod(method, resolver, client));
         }
 
         return docClass;
     }
 
-    private static DocMethod compileMethod(MethodDeclaration method, TypeResolver resolver)
+    private static DocMethod compileMethod(MethodDeclaration method, TypeResolver resolver, boolean client)
     {
         DocMethod result = new DocMethod();
         Optional<Javadoc> parsedJavadoc = method.getJavadoc();
         result.name = method.getNameAsString();
-        result.doc = method.getComment().map(ScriptDocsGenerator::commentText).orElse("");
+        result.doc = selectSide(method.getComment().map(ScriptDocsGenerator::commentText).orElse(""), client);
         result.returns = new DocType(resolver.resolve(method.getType()), tagText(parsedJavadoc, JavadocBlockTag.Type.RETURN));
 
         for (Parameter parameter : method.getParameters())
@@ -299,6 +259,29 @@ public final class ScriptDocsGenerator
         }
 
         return normalize(comment.getContent());
+    }
+
+    /**
+     * Picks the requested side's example block from Javadoc comments marked
+     * with {@code <!-- SERVER --> ... <!-- /SERVER -->} or
+     * {@code <!-- CLIENT --> ... <!-- /CLIENT -->}. This keeps side-specific
+     * examples in a single source file instead of hardcoding replacements in
+     * the generator.
+     */
+    private static String selectSide(String doc, boolean client)
+    {
+        if (doc == null || doc.isEmpty())
+        {
+            return "";
+        }
+
+        String drop = client ? "SERVER" : "CLIENT";
+        String keep = client ? "CLIENT" : "SERVER";
+
+        doc = doc.replaceAll("(?s)<!--\\s*" + drop + "\\s*-->.*?<!--\\s*/" + drop + "\\s*-->\\s*", "");
+        doc = doc.replaceAll("(?m)^[ \\t]*<!--\\s*/?" + keep + "\\s*-->[ \\t]*\\r?\\n?", "");
+
+        return doc.trim();
     }
 
     private static String normalize(String content)
