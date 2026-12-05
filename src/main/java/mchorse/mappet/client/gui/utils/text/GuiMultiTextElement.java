@@ -1609,6 +1609,8 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
 
             if (newY + this.font.fontHeight + lines * this.lineHeight >= this.area.y)
             {
+                this.drawLineBackground(line, i, newX, newY, textLine.getLines() * this.lineHeight);
+
                 int cursorW = 0;
                 int cursorA = 0;
 
@@ -1668,6 +1670,9 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
     {
         return w + this.padding * 2 + this.getShiftX();
     }
+
+    protected void drawLineBackground(String line, int i, int nx, int ny, int height)
+    {}
 
     protected void drawTextLine(String line, int i, int j, int nx, int ny)
     {

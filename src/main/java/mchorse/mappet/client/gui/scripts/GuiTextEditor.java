@@ -3,6 +3,7 @@ package mchorse.mappet.client.gui.scripts;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
 import mchorse.mappet.client.gui.scripts.utils.HighlightedTextLine;
 import mchorse.mappet.client.gui.scripts.utils.SyntaxHighlighter;
+import mchorse.mappet.client.gui.scripts.utils.SyntaxStyle;
 import mchorse.mappet.client.gui.scripts.utils.TextLineNumber;
 import mchorse.mappet.client.gui.scripts.utils.TextSegment;
 import mchorse.mappet.client.gui.utils.text.GuiMultiTextElement;
@@ -326,6 +327,57 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     }
 
     /* Replacing rendering */
+
+    @Override
+    protected void drawLineBackground(String line, int i, int nx, int ny, int height)
+    {
+        SyntaxStyle style = this.highlighter.getStyle();
+
+        if (this.isFocused() && this.cursor.line == i)
+        {
+            int background = style.background & 0xFFFFFF;
+            int r = background >> 16 & 0xFF;
+            int g = background >> 8 & 0xFF;
+            int b = background & 0xFF;
+            int luminance = (r * 299 + g * 587 + b * 114) / 1000;
+            int color = luminance < 128 ? 0x14FFFFFF : 0x12000000;
+
+            GuiDraw.drawRect(this.area.x + this.getShiftX(), ny - 1, this.area.ex(), ny + height - 1, color);
+        }
+
+        int indent = 0;
+
+        for (int c = 0; c < line.length(); c++)
+        {
+            char character = line.charAt(c);
+
+            if (character == ' ')
+            {
+                indent += 1;
+            }
+            else if (character == '\t')
+            {
+                indent += 4;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        if (indent > 0)
+        {
+            int space = this.font.getWidth(" ");
+            int color = 0x45000000 | (style.lineNumbers & 0xFFFFFF);
+
+            for (int column = 4; column <= indent; column += 4)
+            {
+                int x = nx + column * space - 2;
+
+                GuiDraw.drawRect(x, ny, x + 1, ny + height, color);
+            }
+        }
+    }
 
     @Override
     protected void drawTextLine(String line, int i, int j, int nx, int ny)
