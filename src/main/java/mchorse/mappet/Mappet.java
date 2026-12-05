@@ -34,7 +34,9 @@ import mchorse.mclib.commands.utils.L10n;
 import mchorse.mclib.config.Config;
 import mchorse.mclib.config.ConfigBuilder;
 import mchorse.mclib.config.values.ValueBoolean;
+import mchorse.mclib.config.values.ValueFloat;
 import mchorse.mclib.config.values.ValueInt;
+import mchorse.mclib.config.values.ValueString;
 import mchorse.mclib.events.RegisterConfigEvent;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -106,6 +108,8 @@ public final class Mappet implements ModInitializer
     public static ValueInt journalButtonY;
     public static ValueSyntaxStyle scriptEditorSyntaxStyle;
     public static ValueBoolean scriptEditorSounds;
+    public static ValueFloat scriptEditorVolume;
+    public static ValueString scriptEditorTypingSound;
     public static ValueBoolean scriptUIDebug;
     public static ValueBoolean scriptDocsNewStructure;
 
@@ -129,6 +133,8 @@ public final class Mappet implements ModInitializer
         builder.getCategory().markClientSide();
         builder.category("script_editor").register(scriptEditorSyntaxStyle = new ValueSyntaxStyle("syntax_style"));
         scriptEditorSounds = builder.getBoolean("sounds", true);
+        scriptEditorVolume = builder.getFloat("volume", 0.5F, 0.1F, 1F);
+        scriptEditorTypingSound = builder.getString("typing_sound", "");
         scriptUIDebug = builder.getBoolean("ui_debug", false);
         scriptDocsNewStructure = builder.getBoolean("docs_new_structure", false);
         builder.getCategory().markClientSide();

@@ -1,0 +1,42 @@
+{
+    "key1": {
+        "sounds": [
+            {
+                "name": "mappet:key1",
+                "stream": false
+            }
+        ]
+    },
+    "key2": {
+        "sounds": [
+            {
+                "name": "mappet:key2",
+                "stream": false
+            }
+        ]
+    },
+    "key3": {
+        "sounds": [
+            {
+                "name": "mappet:key3",
+                "stream": false
+            }
+        ]
+    },
+    "key_delete": {
+        "sounds": [
+            {
+                "name": "mappet:key_delete",
+                "stream": false
+            }
+        ]
+    },
+    "key_enter": {
+        "sounds": [
+            {
+                "name": "mappet:key_enter",
+                "stream": false
+            }
+        ]
+    }
+}

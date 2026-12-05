@@ -2,7 +2,6 @@ package mchorse.mappet.client.gui.utils.text;
 
 import com.google.common.collect.ImmutableList;
 import mchorse.mappet.Mappet;
-import mchorse.mappet.client.gui.utils.GuiMappetUtils;
 import mchorse.mappet.client.gui.utils.text.undo.TextEditUndo;
 import mchorse.mappet.client.gui.utils.text.utils.Cursor;
 import mchorse.mappet.client.gui.utils.text.utils.StringGroup;
@@ -18,17 +17,20 @@ import mchorse.mclib.utils.ColorUtils;
 import mchorse.mclib.utils.MathUtils;
 import mchorse.mclib.utils.undo.UndoManager;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.sound.PositionedSoundInstance;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.SharedConstants;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.Identifier;
 import org.lwjgl.input.Keyboard;
 
 import javax.vecmath.Vector2d;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 import java.util.StringJoiner;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -46,6 +48,8 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
     private double smoothCaretX;
     private double smoothCaretY;
     private boolean smoothCaretInitialized;
+
+    private final Random soundRandom = new Random();
 
     public Consumer<String> callback;
 
@@ -1574,10 +1578,48 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
 
     protected void playSound(SoundEvent event)
     {
-        if (Mappet.scriptEditorSounds.get())
+        if (Mappet.scriptEditorSounds == null || !Mappet.scriptEditorSounds.get())
         {
-            GuiMappetUtils.playSound(event);
+            return;
         }
+
+        SoundEvent sound = this.getEditorSound(event);
+        float pitch = 0.96F + this.soundRandom.nextFloat() * 0.08F;
+        float volume = Mappet.scriptEditorVolume == null ? 0.5F : Mappet.scriptEditorVolume.get();
+
+        MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(sound, pitch, volume));
+    }
+
+    private SoundEvent getEditorSound(SoundEvent original)
+    {
+        String custom = Mappet.scriptEditorTypingSound == null ? "" : Mappet.scriptEditorTypingSound.get();
+
+        if (custom != null && !custom.isEmpty())
+        {
+            Identifier id = Identifier.tryParse(custom);
+
+            if (id != null)
+            {
+                return SoundEvent.of(id);
+            }
+        }
+
+        String path;
+
+        if (original == SoundEvents.BLOCK_STONE_BREAK)
+        {
+            path = "key_delete";
+        }
+        else if (original == SoundEvents.ENTITY_ENDERMAN_TELEPORT)
+        {
+            path = "key_enter";
+        }
+        else
+        {
+            path = "key" + (1 + this.soundRandom.nextInt(3));
+        }
+
+        return SoundEvent.of(new Identifier(Mappet.MOD_ID, path));
     }
 
     protected String getFromChar(char typedChar)
