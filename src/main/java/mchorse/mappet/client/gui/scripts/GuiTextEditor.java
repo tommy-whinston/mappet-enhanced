@@ -14,7 +14,6 @@ import mchorse.mclib.utils.ColorUtils;
 import net.minecraft.client.MinecraftClient;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.sound.SoundEvents;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -130,7 +129,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         )
         {
             this.moveCursor(1, 0);
-            this.playSound(SoundEvents.BLOCK_STONE_PLACE);
 
             return "";
         }

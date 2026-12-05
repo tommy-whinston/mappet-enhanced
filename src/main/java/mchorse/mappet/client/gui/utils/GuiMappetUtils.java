@@ -21,10 +21,8 @@ import mchorse.mclib.utils.ColorUtils;
 import mchorse.mclib.utils.Interpolation;
 import mchorse.mclib.utils.Interpolations;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.PositionedSoundInstance;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import net.minecraft.client.resource.language.I18n;
-import net.minecraft.sound.SoundEvent;
 
 import java.util.function.Consumer;
 
@@ -102,10 +100,5 @@ public class GuiMappetUtils
         button.setValue(defaultTarget.ordinal());
 
         return button;
-    }
-
-    public static void playSound(SoundEvent event)
-    {
-        MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(event, 1.0F));
     }
 }

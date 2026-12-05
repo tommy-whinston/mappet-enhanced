@@ -106,8 +106,6 @@ public final class Mappet implements ModInitializer
     public static ValueInt journalButtonX;
     public static ValueInt journalButtonY;
     public static ValueSyntaxStyle scriptEditorSyntaxStyle;
-    public static ValueBoolean scriptEditorSounds;
-    public static ValueFloat scriptEditorVolume;
     public static ValueBoolean scriptUIDebug;
     public static ValueBoolean scriptDocsNewStructure;
 
@@ -130,8 +128,6 @@ public final class Mappet implements ModInitializer
         journalButtonY = builder.getInt("journal_button_y", 0, 0, 300);
         builder.getCategory().markClientSide();
         builder.category("script_editor").register(scriptEditorSyntaxStyle = new ValueSyntaxStyle("syntax_style"));
-        scriptEditorSounds = builder.getBoolean("sounds", true);
-        scriptEditorVolume = builder.getFloat("volume", 0.5F, 0.1F, 1F);
         scriptUIDebug = builder.getBoolean("ui_debug", false);
         scriptDocsNewStructure = builder.getBoolean("docs_new_structure", false);
         builder.getCategory().markClientSide();

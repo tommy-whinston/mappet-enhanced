@@ -17,20 +17,15 @@ import mchorse.mclib.utils.ColorUtils;
 import mchorse.mclib.utils.MathUtils;
 import mchorse.mclib.utils.undo.UndoManager;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.PositionedSoundInstance;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.SharedConstants;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Identifier;
 import org.lwjgl.input.Keyboard;
 
 import javax.vecmath.Vector2d;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Random;
 import java.util.StringJoiner;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -48,8 +43,6 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
     private double smoothCaretX;
     private double smoothCaretY;
     private boolean smoothCaretInitialized;
-
-    private final Random soundRandom = new Random();
 
     public Consumer<String> callback;
 
@@ -1331,25 +1324,11 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
         /* Undo/redo */
         if (ctrl && context.keyCode == Keyboard.KEY_Z)
         {
-            boolean result = this.undo.undo(this);
-
-            if (result)
-            {
-                this.playSound(SoundEvents.BLOCK_CHEST_CLOSE);
-            }
-
-            return result;
+            return this.undo.undo(this);
         }
         else if (ctrl && context.keyCode == Keyboard.KEY_Y)
         {
-            boolean result = this.undo.redo(this);
-
-            if (result)
-            {
-                this.playSound(SoundEvents.BLOCK_CHEST_OPEN);
-            }
-
-            return result;
+            return this.undo.redo(this);
         }
         /* Select all */
         else if (ctrl && context.keyCode == Keyboard.KEY_A)
@@ -1376,8 +1355,6 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
                 this.moveCursor(x, y);
             }
 
-            this.playSound(SoundEvents.BLOCK_WOOL_STEP);
-
             return true;
         }
         else if (context.keyCode == Keyboard.KEY_HOME)
@@ -1385,16 +1362,12 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
             this.checkSelection(shift);
             this.moveCursorToLineStart();
 
-            this.playSound(SoundEvents.ENTITY_ARROW_SHOOT);
-
             return true;
         }
         else if (context.keyCode == Keyboard.KEY_END)
         {
             this.checkSelection(shift);
             this.moveCursorToLineEnd();
-
-            this.playSound(SoundEvents.ENTITY_ARROW_HIT);
 
             return true;
         }
@@ -1409,11 +1382,6 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
                 this.deselect();
 
                 undo.ready().post("", this.cursor, this.selection);
-                this.playSound(SoundEvents.BLOCK_ANVIL_USE);
-            }
-            else
-            {
-                this.playSound(SoundEvents.ENTITY_ITEM_PICKUP);
             }
 
             return context.keyCode == Keyboard.KEY_X;
@@ -1427,7 +1395,6 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
             this.writeString(pasted);
 
             undo.ready().post(pasted, this.cursor, this.selection);
-            this.playSound(SoundEvents.ENTITY_GENERIC_EXPLODE);
 
             return true;
         }
@@ -1442,7 +1409,6 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
             this.writeString(copy);
 
             undo.ready().post(copy + "\n" + copy, this.cursor, this.selection);
-            this.playSound(SoundEvents.ENTITY_GENERIC_EXPLODE);
 
             return true;
         }
@@ -1451,7 +1417,6 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
         {
             this.keyTab(undo.ready());
             undo.post(undo.postText, this.cursor, this.selection);
-            this.playSound(mchorse.mclib.client.gui.utils.GuiUtils.isShiftKeyDown() ? SoundEvents.BLOCK_PISTON_CONTRACT : SoundEvents.BLOCK_PISTON_EXTEND);
 
             return true;
         }
@@ -1508,7 +1473,6 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
 
             undo.ready().post("", this.cursor, this.selection);
             this.changedLineAfter(min.line); // Recalculate line sizes after modifying lines
-            this.playSound(SoundEvents.BLOCK_CHEST_LOCKED);
 
             return true;
         }
@@ -1516,7 +1480,6 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
         {
             this.keyNewLine(undo.ready());
             undo.post(undo.postText, this.cursor, this.selection);
-            this.playSound(SoundEvents.ENTITY_ENDERMAN_TELEPORT);
 
             return true;
         }
@@ -1528,8 +1491,6 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
             {
                 this.deleteSelection();
                 this.deselect();
-
-                this.playSound(SoundEvents.ENTITY_GENERIC_EXPLODE);
             }
             else
             {
@@ -1547,8 +1508,6 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
                 {
                     this.keyBackspace(undo, ctrl);
                 }
-
-                this.playSound(SoundEvents.BLOCK_STONE_BREAK);
             }
 
             undo.ready().post("", this.cursor, this.selection);
@@ -1567,47 +1526,12 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
                 this.moveCursor(1, 0);
 
                 undo.ready().post(character, this.cursor, this.selection);
-                this.playSound(SoundEvents.BLOCK_STONE_PLACE);
             }
 
             return true;
         }
 
         return false;
-    }
-
-    protected void playSound(SoundEvent event)
-    {
-        if (Mappet.scriptEditorSounds == null || !Mappet.scriptEditorSounds.get())
-        {
-            return;
-        }
-
-        SoundEvent sound = this.getEditorSound(event);
-        float pitch = 0.96F + this.soundRandom.nextFloat() * 0.08F;
-        float volume = Mappet.scriptEditorVolume == null ? 0.5F : Mappet.scriptEditorVolume.get();
-
-        MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(sound, pitch, volume));
-    }
-
-    private SoundEvent getEditorSound(SoundEvent original)
-    {
-        String path;
-
-        if (original == SoundEvents.BLOCK_STONE_BREAK)
-        {
-            path = "key_delete";
-        }
-        else if (original == SoundEvents.ENTITY_ENDERMAN_TELEPORT)
-        {
-            path = "key_enter";
-        }
-        else
-        {
-            path = "key" + (1 + this.soundRandom.nextInt(5));
-        }
-
-        return SoundEvent.of(new Identifier(Mappet.MOD_ID, path));
     }
 
     protected String getFromChar(char typedChar)
