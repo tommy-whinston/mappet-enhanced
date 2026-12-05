@@ -9,6 +9,10 @@ and stability fixes).
 > **AI-assisted project.** The code, documentation and build tooling in this
 > repository are developed with AI assistance. Original Mappet, Blockbuster,
 > McLib, Metamorph and Aperture assets remain the property of their authors.
+>
+> **Проект разрабатывается с помощью ИИ.** Код, документация и сборка создаются
+> с использованием ИИ. Оригинальные Mappet, Blockbuster, McLib, Metamorph и
+> Aperture принадлежат их авторам.
 
 ## Requirements
 
