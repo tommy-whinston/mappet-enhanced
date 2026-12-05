@@ -1,76 +1,91 @@
-# Changelog
+# Список изменений
 
-## v1.2-1.20.1 — First Mappet Enhanced release
+## v1.0-1.20.1 — первый релиз Mappet Enhanced
 
-First public release of **Mappet Enhanced**, a Fabric 1.20.1 port/fork of
-McHorse's Mappet adventure map toolset.
+Первый публичный релиз **Mappet Enhanced** — Fabric-порта/форка Mappet для
+Minecraft 1.20.1.
 
-### Client scripts
+### Клиентские скрипты
 
-- Separate **Client scripts** dashboard tab; scripts are stored on the server in
-  `<world>/mappet/client_scripts` and synchronized to every client on join and
-  after changes.
-- Client scripts are compiled and executed locally on the client via Nashorn.
-- `Java.type`, `Packages` and `JavaImporter` are restricted to `net.minecraft.*`
-  and `com.mojang.*` in client scripts.
-- Client-local states stored in `config/mappet/client_states.json`.
-- Client-local Mappet UI: `mappet.createUI(c, "handler")`, `c.getPlayer().openUI(ui)`,
-  `c.getPlayer().getUIContext()`, `c.getPlayer().closeUI()` — no UI packets to the
-  server.
-- `F6` runs the active client script locally or the server script via command,
-  depending on the open dashboard tab.
-- Client scripting API uses server-style names: `IScriptEvent`, `IScriptPlayer`,
-  `IScriptWorld`, `send`, `getPosition()`, `getUUID()`, `getGameMode()`,
-  `getDimensionId()`, `getStates()`.
+- Отдельная вкладка **Client scripts**; скрипты хранятся на сервере в
+  `<мир>/mappet/client_scripts` и синхронизируются всем игрокам при входе и после
+  изменений.
+- Компиляция и выполнение клиентских скриптов — только на клиенте.
+- В клиентских скриптах `Java.type`, `Packages` и `JavaImporter` ограничены
+  классами `net.minecraft.*` и `com.mojang.*`.
+- Клиентские states хранятся локально в `config/mappet/client_states.json`.
+- Клиентский UI работает без пакетов на сервер:
+  `mappet.createUI(c, "handler")`, `c.getPlayer().openUI(ui)`,
+  `c.getPlayer().getUIContext()`, `c.getPlayer().closeUI()`.
+- Клиентское API в серверном стиле: `IScriptEvent`, `IScriptClient`,
+  `IScriptServer`, `IScriptPlayer`, `IScriptWorld`, а также `send`,
+  `sendToServer`, `getPosition()`, `getUUID()`, `getPing()` и другие.
 
-### UI and visuals
+### Клиентские триггеры
 
-- Hover highlighting for dashboard list rows (global triggers, content lists,
-  regions, condition models, HUD morphs, scripted-item triggers).
-- New mod icon.
-- In-game documentation split into **server** and **client** docs:
-  - server: `docs.json` (Scripting API + UI API);
-  - client: `docs_client.json` (client Scripting API + full UI API).
-- Client docs exclude server-only schematics.
+- Хранятся на сервере и синхронизируются клиенту при входе.
+- Работают автоматически, как серверные глобальные триггеры:
+  - **Client: tick** — каждый клиентский тик;
+  - **Client: join world** — после синхронизации при входе;
+  - **Client: leave world** — при выходе из мира;
+  - **Client: chat message** — при получении чата/системного сообщения;
+  - **Client: on data from server** — при данных от сервера.
+- Серверный триггер **Server: on data from client** срабатывает автоматически
+  при данных от клиента.
+- Поддерживаются блоки **Client script**, **Script** и **Sound**; серверные
+  command/item/state/morph на клиенте игнорируются с предупреждением.
 
-### Regions and NPC
+### Интерфейс и визуал
 
-- Restored `SphereShape` and `CylinderShape` region shapes with 1.12-compatible
-  `Horizontal`/`Vertical` NBT keys.
-- GUI shape switcher (box / sphere / cylinder) and sphere/cylinder wireframe rendering.
-- Fixed NPC `@r` follow (the old comparison against `ValueString` always failed).
-- Fixed random-player selection bias for `@r`.
-- Removed dead `writeSpawnData`/`readSpawnData`.
+- Глобальные триггеры разложены по папкам: **Блоки, Сервер, Мир, Игрок,
+  Сущности, Клиент, Прочее**.
+- Подсветка строк списков при наведении.
+- Новая иконка мода.
+- Документация разделена на серверную и клиентскую:
+  - `docs.json` — серверное API (Scripting API + UI API);
+  - `docs_client.json` — клиентское Scripting API + полный UI API.
+- Серверные schematics исключены из клиентской документации.
 
-### Stability and localization
+### Регионы и NPC
 
-- Network handshake with protocol version (`PROTOCOL_VERSION = 2`); mismatched
-  clients/servers disconnect with a clear message.
-- Build-time verification for all 30 client network handlers.
-- Fixed offline-player NPE in the states handler.
-- Fixed `IScriptNpc` cast in `ScriptEvent.getNPC()`.
-- Fixed literal `\n` in JSON localization values (67 occurrences per locale).
-- Added missing RU localization keys, including trigger hotkeys and event data.
-- Removed all remaining quest localization keys (`quests`, quest conditions,
-  commands, chains, config entries).
-- RU locale: 660 keys, no missing keys.
+- Возвращены формы регионов **Sphere** и **Cylinder** с совместимыми с 1.12
+  ключами NBT (`Horizontal`/`Vertical`).
+- В GUI регионов добавлен переключатель Box / Sphere / Cylinder; добавлен
+  wireframe-рендер сферы и цилиндра.
+- Исправлен NPC-фоллоу `@r` (раньше сравнение с `ValueString` всегда давало
+  `false`).
+- Исправлен смещённый выбор случайного игрока для `@r`.
+- Удалены мёртвые `writeSpawnData`/`readSpawnData`.
 
-### Build
+### Стабильность и локализация
 
-- `deployMod` supports multiple mods folders via `local.properties`
-  (`mods_dir`, `mods_dir_extra`) or `-P` properties.
-- GitHub Actions build workflow and artifact upload.
-- `local.properties` is gitignored; use `local.properties.example`.
+- Сетевой handshake с версией протокола; при несовпадении клиент и сервер
+  отключаются с понятным сообщением.
+- Проверка всех клиентских сетевых хендлеров при сборке.
+- Исправлен NPE в обработчике states для офлайн-игрока.
+- Исправлен неверный каст `IScriptNpc` в `ScriptEvent.getNPC()`.
+- Исправлены литеральные `\n` в JSON-локализации (67 вхождений в каждой локали).
+- Добавлены недостающие ключи RU-локализации: триггеры, hotkeys, event data.
+- Удалены все оставшиеся квестовые ключи: квесты, условия, команды, цепочки,
+  конфиг.
+- RU-локаль: 687 ключей, без пропусков.
 
-### Requirements
+### Сборка
+
+- `deployMod` поддерживает несколько папок модов через `local.properties`
+  (`mods_dir`, `mods_dir_extra`) или `-P`-параметры.
+- GitHub Actions собирает мод и загружает артефакт.
+- `local.properties` не попадает в git; пример — `local.properties.example`.
+
+### Требования
 
 - Minecraft **1.20.1**
 - Fabric Loader **0.16.14+**
-- Fabric API **0.92.6+** (tested with 0.92.6 and 0.92.12)
-- Blockbuster **2.7.2-1.20.1+** (tested with 2.7.3)
+- Fabric API **0.92.6+** (проверено с 0.92.6 и 0.92.12)
+- Blockbuster **2.7.2-1.20.1+** (проверено с 2.7.3)
 
-### Notes
+### Примечания
 
-- Server-side scripting and server-driven UI behavior are unchanged.
-- This project is **AI-assisted**; original Mappet, Blockbuster, McLib,
-  Metamorph and Aperture assets remain the property of their authors.
+- Серверные скрипты и серверный UI работают как раньше.
+- Проект разрабатывается с помощью ИИ. Оригинальные Mappet, Blockbuster, McLib,
+  Metamorph и Aperture принадлежат их авторам.
