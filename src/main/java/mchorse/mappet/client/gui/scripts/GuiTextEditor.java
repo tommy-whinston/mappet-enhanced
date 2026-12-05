@@ -370,7 +370,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             int space = this.font.getWidth(" ");
             int color = 0x45000000 | (style.lineNumbers & 0xFFFFFF);
 
-            for (int column = 4; column <= indent; column += 4)
+            for (int column = 0; column < indent; column += 4)
             {
                 int x = nx + column * space - 2;
 
