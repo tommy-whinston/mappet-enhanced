@@ -34,6 +34,7 @@ import mchorse.mclib.client.gui.utils.Label;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.utils.Direction;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.resource.language.I18n;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 
@@ -618,7 +619,13 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.editor.removeAll();
         this.editor.add(new GuiText(this.mc).text(IKey.lang("mappet.gui.settings.triggers.descriptions." + trigger.value))); //THIS
         this.editor.add(Elements.label(IKey.lang("mappet.gui.settings.variables")).background().marginTop(16).marginBottom(8));
-        this.editor.add(new GuiText(this.mc).text(IKey.lang("mappet.gui.settings.triggers.variables." + trigger.value)));
+
+        String variables = I18n.translate("mappet.gui.settings.triggers.variables." + trigger.value);
+
+        for (String line : variables.split("\\n"))
+        {
+            this.editor.add(new GuiText(this.mc).text(IKey.str(line)));
+        }
 
         this.trigger.set(this.getTriggerMap(trigger.value).get(trigger.value));
         this.trigger.clientOnly(this.settings.registeredClient.containsKey(trigger.value));
