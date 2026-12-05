@@ -3,6 +3,8 @@ package mchorse.mappet.client.scripts;
 import mchorse.mappet.api.scripts.client.user.IScriptEvent;
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
+import mchorse.mappet.api.scripts.code.mappet.MappetStates;
+import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.Mappet;
 import net.minecraft.client.MinecraftClient;
@@ -80,5 +82,11 @@ public class ClientScriptEvent implements IScriptEvent
     public void log(String message)
     {
         Mappet.LOGGER.info("[ClientScript/{}] {}", this.getScript(), message);
+    }
+
+    @Override
+    public IMappetStates getStates()
+    {
+        return new MappetStates(ClientScriptManager.get().getStates());
     }
 }

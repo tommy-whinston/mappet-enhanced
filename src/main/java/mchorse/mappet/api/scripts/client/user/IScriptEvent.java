@@ -1,5 +1,6 @@
 package mchorse.mappet.api.scripts.client.user;
 
+import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import net.minecraft.client.MinecraftClient;
 
 /**
@@ -31,4 +32,7 @@ public interface IScriptEvent
 
     /** Writes a message to the game log. */
     void log(String message);
+
+    /** Client-local states, stored in {@code config/mappet/client_states.json}. */
+    IMappetStates getStates();
 }

@@ -1,6 +1,7 @@
 package mchorse.mappet.api.scripts.client.user;
 
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 
@@ -45,4 +46,7 @@ public interface IScriptPlayer
 
     /** Closes the locally opened Mappet UI, if there is one. */
     void closeUI();
+
+    /** Client-local states, stored in {@code config/mappet/client_states.json}. */
+    IMappetStates getStates();
 }

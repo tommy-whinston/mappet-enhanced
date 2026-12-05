@@ -1,14 +1,17 @@
 package mchorse.mappet.client.scripts;
 
+import mchorse.mappet.CommonProxy;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.api.scripts.ScriptManager;
+import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.ui.UIContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -25,12 +28,33 @@ public final class ClientScriptManager
 
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
     private ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
+    private States states;
 
     private ClientScriptManager() {}
 
     public static ClientScriptManager get()
     {
         return INSTANCE;
+    }
+
+    /** Client-local states, stored in config/mappet/client_states.json. */
+    public States getStates()
+    {
+        if (this.states == null)
+        {
+            this.states = new States(new File(CommonProxy.configFolder, "client_states.json"));
+            this.states.load();
+        }
+
+        return this.states;
+    }
+
+    public void saveStates()
+    {
+        if (this.states != null)
+        {
+            this.states.save();
+        }
     }
 
     public void receive(NbtCompound data)
@@ -129,6 +153,11 @@ public final class ClientScriptManager
         {
             Mappet.LOGGER.error("Client script '{}' failed in {}: {}", id, function, e.getMessage());
         }
+        finally
+        {
+            /* States are cheap to persist; this also covers UI handlers. */
+            this.saveStates();
+        }
     }
 
     public void runAll()
@@ -151,6 +180,7 @@ public final class ClientScriptManager
 
     public void reset()
     {
+        this.saveStates();
         this.scripts.clear();
         this.compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     }

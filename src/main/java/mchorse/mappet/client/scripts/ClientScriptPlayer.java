@@ -2,7 +2,9 @@ package mchorse.mappet.client.scripts;
 
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
+import mchorse.mappet.api.scripts.code.mappet.MappetStates;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIContext;
@@ -95,5 +97,11 @@ public class ClientScriptPlayer implements IScriptPlayer
     public void closeUI()
     {
         ClientUI.close();
+    }
+
+    @Override
+    public IMappetStates getStates()
+    {
+        return new MappetStates(ClientScriptManager.get().getStates());
     }
 }

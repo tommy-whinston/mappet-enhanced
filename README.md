@@ -40,6 +40,12 @@ mods_dir_extra=C:/path/to/another/instance/mods
 Copy `local.properties.example` to `local.properties` and edit the paths. Use
 forward slashes. Missing folders are skipped instead of failing the build.
 
+## Client scripts
+
+Client scripts are stored on the server in the world's `mappet/client_scripts`
+folder and sent to every client on join. Their local states are stored only on
+the client in `config/mappet/client_states.json`.
+
 ## Run the client
 
 ```bat

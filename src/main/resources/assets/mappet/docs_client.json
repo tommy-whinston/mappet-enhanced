@@ -102,6 +102,16 @@
             }
           ],
           "annotations": []
+        },
+        {
+          "name": "getStates",
+          "doc": "Client-local states, stored in {@code config/mappet/client_states.json}.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
         }
       ]
     },
@@ -227,6 +237,16 @@
           "doc": "Closes the locally opened Mappet UI, if there is one.",
           "returns": {
             "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getStates",
+          "doc": "Client-local states, stored in {@code config/mappet/client_states.json}.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
             "doc": ""
           },
           "arguments": [],
