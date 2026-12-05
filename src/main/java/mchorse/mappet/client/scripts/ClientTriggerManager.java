@@ -11,6 +11,9 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.integrated.IntegratedServer;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 
@@ -21,8 +24,8 @@ import java.util.Map;
 /**
  * Client-side registry of server-stored client triggers.
  *
- * <p>Only client-safe blocks are executed: scripts and sounds. Server-only
- * blocks are ignored with a log message.</p>
+ * <p>Only client-safe actions are executed: client scripts, sounds and
+ * commands. Server actions are ignored with a log message.</p>
  */
 public final class ClientTriggerManager
 {
@@ -117,7 +120,7 @@ public final class ClientTriggerManager
 
             this.counters.put(block, 0);
 
-            if (block instanceof ScriptTriggerBlock script)
+            if (block instanceof ClientScriptTriggerBlock script)
             {
                 if (script.inline)
                 {
@@ -130,6 +133,10 @@ public final class ClientTriggerManager
                 {
                     ClientScriptManager.get().execute(script.string, script.function, data);
                 }
+            }
+            else if (block instanceof ScriptTriggerBlock)
+            {
+                Mappet.LOGGER.warn("Client trigger '{}' contains a server script action; ignored", id);
             }
             else if (block instanceof SoundTriggerBlock sound)
             {
@@ -148,17 +155,40 @@ public final class ClientTriggerManager
 
     private void runCommand(String command)
     {
-        if (command == null || command.isEmpty() || MinecraftClient.getInstance().player == null)
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (command == null || command.isEmpty() || client.player == null)
         {
             return;
         }
 
         String value = command.startsWith("/") ? command.substring(1) : command;
 
-        if (!value.isEmpty())
+        if (value.isEmpty())
         {
-            MinecraftClient.getInstance().player.networkHandler.sendCommand(value);
+            return;
         }
+
+        /* In singleplayer the client owns the integrated server, so client
+         * actions can execute commands with full permissions regardless of
+         * whether cheats are enabled. In multiplayer keep vanilla behaviour
+         * and let the server check the player's permissions. */
+        if (client.isInSingleplayer())
+        {
+            IntegratedServer server = client.getServer();
+            ServerPlayerEntity serverPlayer = server == null ? null : server.getPlayerManager().getPlayer(client.player.getUuid());
+
+            if (serverPlayer != null)
+            {
+                ServerCommandSource source = serverPlayer.getCommandSource().withLevel(4);
+
+                server.execute(() -> server.getCommandManager().executeWithPrefix(source, value));
+
+                return;
+            }
+        }
+
+        client.player.networkHandler.sendCommand(value);
     }
 
     private void playSound(String sound)

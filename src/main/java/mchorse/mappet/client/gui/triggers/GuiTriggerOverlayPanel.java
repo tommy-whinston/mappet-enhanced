@@ -49,6 +49,7 @@ public class GuiTriggerOverlayPanel extends GuiEditorOverlayPanel<AbstractTrigge
     private Trigger trigger;
     private Runnable onClose;
     private Runnable onChange;
+    private boolean clientOnly;
 
     static
     {
@@ -84,6 +85,11 @@ public class GuiTriggerOverlayPanel extends GuiEditorOverlayPanel<AbstractTrigge
 
                 for (String key : CommonProxy.getTriggerBlocks().getKeys())
                 {
+                    if (!this.isAllowed(key))
+                    {
+                        continue;
+                    }
+
                     IKey label = IKey.format("mappet.gui.triggers.context.add_trigger", IKey.lang("mappet.gui.trigger_types." + key));
                     int color = CommonProxy.getTriggerBlocks().getColor(key);
 
@@ -126,6 +132,23 @@ public class GuiTriggerOverlayPanel extends GuiEditorOverlayPanel<AbstractTrigge
         this.onChange = onChange;
 
         return this;
+    }
+
+    public GuiTriggerOverlayPanel clientOnly(boolean clientOnly)
+    {
+        this.clientOnly = clientOnly;
+
+        return this;
+    }
+
+    private boolean isAllowed(String key)
+    {
+        if (this.clientOnly)
+        {
+            return key.equals("client_script") || key.equals("sound") || key.equals("command");
+        }
+
+        return !key.equals("client_script");
     }
 
     public void changed()

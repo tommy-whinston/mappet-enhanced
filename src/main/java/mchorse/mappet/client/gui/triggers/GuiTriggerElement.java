@@ -16,6 +16,7 @@ public class GuiTriggerElement extends GuiElement
     private Runnable onOpen;
     private Runnable onChange;
     private Runnable onClose;
+    private boolean clientOnly;
 
     public GuiTriggerElement(MinecraftClient mc)
     {
@@ -50,6 +51,13 @@ public class GuiTriggerElement extends GuiElement
         return this;
     }
 
+    public GuiTriggerElement clientOnly(boolean clientOnly)
+    {
+        this.clientOnly = clientOnly;
+
+        return this;
+    }
+
     public GuiTriggerElement onClose(Runnable onClose)
     {
         this.onClose = onClose;
@@ -73,6 +81,8 @@ public class GuiTriggerElement extends GuiElement
                 this.onClose.run();
             }
         });
+
+        panel.clientOnly(this.clientOnly);
 
         if (this.onChange != null)
         {

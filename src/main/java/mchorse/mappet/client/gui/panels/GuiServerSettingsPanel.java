@@ -477,6 +477,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         }
 
         this.trigger.set(this.getTriggerMap(this.lastTrigger).get(this.lastTrigger));
+        this.trigger.clientOnly(this.settings.registeredClient.containsKey(this.lastTrigger));
     }
 
     private Map<String, Trigger> getTriggerMap(String key)
@@ -550,6 +551,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.editor.add(new GuiText(this.mc).text(IKey.lang("mappet.gui.settings.triggers.variables." + trigger.value)));
 
         this.trigger.set(this.getTriggerMap(trigger.value).get(trigger.value));
+        this.trigger.clientOnly(this.settings.registeredClient.containsKey(trigger.value));
 
         if (select)
         {
@@ -564,6 +566,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     private void fillForgeTrigger(Label<String> trigger, boolean select)
     {
         this.forgeTrigger.set(this.settings.registeredForgeTriggers.get(trigger.value));
+        this.forgeTrigger.clientOnly(false);
         this.forgeTrigger.setVisible(true);
 
         if (select)
