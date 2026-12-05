@@ -42,10 +42,4 @@ public interface IScriptEvent
 
     /** Sends NBT data to the server. The server trigger {@code client_data} runs automatically. */
     void sendToServer(INBTCompound data);
-
-    /** Runs a synchronized client trigger locally. */
-    void runTrigger(String id);
-
-    /** Runs a synchronized client trigger locally with an NBT payload. */
-    void runTrigger(String id, INBTCompound data);
 }

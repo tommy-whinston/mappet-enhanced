@@ -160,6 +160,10 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
         this.stateChanged = this.register("state_changed", new Trigger());
         this.clientData = this.register("client_data", new Trigger());
 
+        this.registerClient("client_tick", new Trigger());
+        this.registerClient("client_join", new Trigger());
+        this.registerClient("client_leave", new Trigger());
+        this.registerClient("client_chat", new Trigger());
         this.registerClient("server_data", new Trigger());
 
         Mappet.EVENT_BUS.post(new RegisterServerTriggerEvent(this));
@@ -337,14 +341,22 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
             this.registeredClient.put("server_data", legacyClientData);
         }
 
-        if (this.registeredClient.isEmpty())
-        {
-            this.registerClient("server_data", new Trigger());
-        }
+        this.ensureClientTriggers();
 
         if (tag.contains("Hotkeys"))
         {
             this.hotkeys.deserializeNBT(tag.getCompound("Hotkeys"));
+        }
+    }
+
+    private void ensureClientTriggers()
+    {
+        for (String key : new String[] {"client_tick", "client_join", "client_leave", "client_chat", "server_data"})
+        {
+            if (!this.registeredClient.containsKey(key))
+            {
+                this.registeredClient.put(key, new Trigger());
+            }
         }
     }
 

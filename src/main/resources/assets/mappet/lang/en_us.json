@@ -673,5 +673,17 @@
     "mappet.gui.settings.triggers.variables.client_data":  "§6data§r — the NBT payload sent by the client.",
     "mappet.gui.settings.triggers.server_data":  "Client: on data from server",
     "mappet.gui.settings.triggers.descriptions.server_data":  "This trigger runs on the client when the server sends it data.",
-    "mappet.gui.settings.triggers.variables.server_data":  "§6data§r — the NBT payload sent by the server."
+    "mappet.gui.settings.triggers.variables.server_data":  "§6data§r — the NBT payload sent by the server.",
+    "mappet.gui.settings.triggers.client_tick":  "Client: tick",
+    "mappet.gui.settings.triggers.descriptions.client_tick":  "This trigger runs every client tick.",
+    "mappet.gui.settings.triggers.variables.client_tick":  "No variables.",
+    "mappet.gui.settings.triggers.client_join":  "Client: join world",
+    "mappet.gui.settings.triggers.descriptions.client_join":  "This trigger runs after client triggers are synchronized on join.",
+    "mappet.gui.settings.triggers.variables.client_join":  "No variables.",
+    "mappet.gui.settings.triggers.client_leave":  "Client: leave world",
+    "mappet.gui.settings.triggers.descriptions.client_leave":  "This trigger runs when the client disconnects from a world.",
+    "mappet.gui.settings.triggers.variables.client_leave":  "No variables.",
+    "mappet.gui.settings.triggers.client_chat":  "Client: chat message",
+    "mappet.gui.settings.triggers.descriptions.client_chat":  "This trigger runs when the client receives a chat or game message.",
+    "mappet.gui.settings.triggers.variables.client_chat":  "§6message§r — the message text. §6sender§r — the sender name for chat messages."
 }

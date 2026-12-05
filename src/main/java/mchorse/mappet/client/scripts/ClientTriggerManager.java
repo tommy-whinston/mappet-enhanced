@@ -27,6 +27,7 @@ public final class ClientTriggerManager
     private static final ClientTriggerManager INSTANCE = new ClientTriggerManager();
 
     private final Map<String, Trigger> triggers = new LinkedHashMap<String, Trigger>();
+    private boolean joinPending;
 
     private ClientTriggerManager() {}
 
@@ -51,6 +52,30 @@ public final class ClientTriggerManager
         }
 
         Mappet.LOGGER.info("Received {} Mappet client trigger(s)", this.triggers.size());
+
+        if (this.joinPending)
+        {
+            this.joinPending = false;
+            this.run("client_join", null);
+        }
+    }
+
+    public void markJoin()
+    {
+        if (!this.triggers.isEmpty())
+        {
+            this.run("client_join", null);
+        }
+        else
+        {
+            this.joinPending = true;
+        }
+    }
+
+    public void leave()
+    {
+        this.run("client_leave", null);
+        this.reset();
     }
 
     public void run(String id, NbtCompound data)
@@ -59,8 +84,6 @@ public final class ClientTriggerManager
 
         if (trigger == null)
         {
-            Mappet.LOGGER.warn("Client trigger '{}' is not synchronized", id);
-
             return;
         }
 

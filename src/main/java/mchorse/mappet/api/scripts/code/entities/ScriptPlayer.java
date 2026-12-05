@@ -21,7 +21,6 @@ import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.capabilities.character.ICharacter;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.scripts.PacketEntityRotations;
-import mchorse.mappet.network.common.scripts.PacketRunClientTrigger;
 import mchorse.mappet.network.common.scripts.PacketServerData;
 import mchorse.mappet.network.common.scripts.PacketSound;
 import mchorse.mappet.network.common.ui.PacketCloseUI;
@@ -491,18 +490,6 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     public void closeUI()
     {
         Dispatcher.sendTo(new PacketCloseUI(), this.getMinecraftPlayer());
-    }
-
-    @Override
-    public void runClientTrigger(String id)
-    {
-        this.runClientTrigger(id, null);
-    }
-
-    @Override
-    public void runClientTrigger(String id, INBTCompound data)
-    {
-        Dispatcher.sendTo(new PacketRunClientTrigger(id, data == null ? null : data.getNbtCompound()), this.getMinecraftPlayer());
     }
 
     @Override

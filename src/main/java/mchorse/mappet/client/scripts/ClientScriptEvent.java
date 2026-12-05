@@ -113,16 +113,4 @@ public class ClientScriptEvent implements IScriptEvent
     {
         Dispatcher.sendToServer(new PacketClientData(data == null ? null : data.getNbtCompound()));
     }
-
-    @Override
-    public void runTrigger(String id)
-    {
-        this.runTrigger(id, null);
-    }
-
-    @Override
-    public void runTrigger(String id, INBTCompound data)
-    {
-        ClientTriggerManager.get().run(id, data == null ? null : data.getNbtCompound());
-    }
 }

@@ -16,7 +16,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.minecraft.nbt.NbtCompound;
 import mchorse.mappet.client.renders.tile.TileConditionModelRenderer;
 import mchorse.mappet.client.renders.tile.TileRegionRenderer;
 import mchorse.mappet.client.renders.tile.TileTriggerRenderer;
@@ -96,14 +98,32 @@ public class MappetClient implements ClientModInitializer
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
         {
             resetServerBoundClientState();
+            ClientTriggerManager.get().markJoin();
             handshakePending = true;
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
         {
             resetServerBoundClientState();
             ClientScriptManager.get().reset();
-            ClientTriggerManager.get().reset();
+            ClientTriggerManager.get().leave();
             handshakePending = false;
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> ClientTriggerManager.get().run("client_tick", null));
+        ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) ->
+        {
+            NbtCompound data = new NbtCompound();
+
+            data.putString("message", message.getString());
+            data.putString("sender", sender == null ? "" : sender.getName());
+            ClientTriggerManager.get().run("client_chat", data);
+        });
+        ClientReceiveMessageEvents.GAME.register((message, overlay) ->
+        {
+            NbtCompound data = new NbtCompound();
+
+            data.putString("message", message.getString());
+            data.putBoolean("overlay", overlay);
+            ClientTriggerManager.get().run("client_chat", data);
         });
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {

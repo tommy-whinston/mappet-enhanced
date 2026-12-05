@@ -138,43 +138,6 @@
             }
           ],
           "annotations": []
-        },
-        {
-          "name": "runTrigger",
-          "doc": "Runs a synchronized client trigger locally.",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "id",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "runTrigger",
-          "doc": "Runs a synchronized client trigger locally with an NBT payload.",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "id",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "data",
-              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": []
         }
       ]
     },
