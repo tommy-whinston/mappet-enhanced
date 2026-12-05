@@ -111,7 +111,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.triggers.setExpanded(this.expandedCategories::contains);
         this.triggers.background().flex().relative(this).x(0.5F, 10).y(35).w(0.5F, -20).h(246);
 
-        this.trigger = new GuiTriggerElement(mc).onClose(this::updateCurrentTrigger);
+        this.trigger = new GuiTriggerElement(mc).onClose(this::saveTriggerChanges);
         this.trigger.flex().relative(this).x(1F, -10).y(1F, -10).wh(120, 20).anchor(1F, 1F);
         this.editor = new GuiScrollElement(mc);
         this.editor.flex().relative(this).x(0.5F).y(281).w(0.5F).h(1F, -311).column(5).scroll().stretch().padding(10);
@@ -209,6 +209,12 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc, IKey.lang("mappet.gui.forge.pick"), false, events, this::addForgeTrigger);
 
         GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay.set(this.lastTarget), 0.5F, 0.6F);
+    }
+
+    private void saveTriggerChanges()
+    {
+        this.updateCurrentTrigger();
+        this.saveSettings();
     }
 
     private void updateCurrentTrigger()
@@ -500,12 +506,17 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.lastTarget = target;
     }
 
-    public void save()
+    public void saveSettings()
     {
         if (this.settings != null)
         {
             Dispatcher.sendToServer(new PacketServerSettings(this.settings.serializeNBT()));
         }
+    }
+
+    public void save()
+    {
+        this.saveSettings();
 
         if (this.statesEditor.get() != null)
         {

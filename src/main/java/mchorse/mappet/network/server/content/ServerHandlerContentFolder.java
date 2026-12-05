@@ -1,5 +1,6 @@
 package mchorse.mappet.network.server.content;
 
+import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.utils.manager.IManager;
 import mchorse.mappet.network.ClientScriptSync;
 import mchorse.mappet.network.Dispatcher;
@@ -47,6 +48,7 @@ public class ServerHandlerContentFolder extends ServerMessageHandler<PacketConte
 
         if (ClientScriptSync.isClientScripts(message.type))
         {
+            ((ScriptManager) message.type.getManager()).loadDefinitions();
             ClientScriptSync.broadcast();
         }
 
