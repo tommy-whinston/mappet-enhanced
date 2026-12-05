@@ -4,6 +4,7 @@ import mchorse.mappet.Mappet;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.api.triggers.blocks.AbstractTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.ClientScriptTriggerBlock;
+import mchorse.mappet.api.triggers.blocks.CommandTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.ScriptTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.SoundTriggerBlock;
 import net.minecraft.client.MinecraftClient;
@@ -13,6 +14,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -27,6 +29,7 @@ public final class ClientTriggerManager
     private static final ClientTriggerManager INSTANCE = new ClientTriggerManager();
 
     private final Map<String, Trigger> triggers = new LinkedHashMap<String, Trigger>();
+    private final Map<AbstractTriggerBlock, Integer> counters = new HashMap<AbstractTriggerBlock, Integer>();
     private boolean joinPending;
 
     private ClientTriggerManager() {}
@@ -39,6 +42,7 @@ public final class ClientTriggerManager
     public void receive(NbtCompound data)
     {
         this.triggers.clear();
+        this.counters.clear();
 
         if (data != null)
         {
@@ -89,6 +93,18 @@ public final class ClientTriggerManager
 
         for (AbstractTriggerBlock block : trigger.blocks)
         {
+            int frequency = Math.max(block.frequency, 1);
+            int counter = this.counters.getOrDefault(block, 0) + 1;
+
+            if (counter < frequency)
+            {
+                this.counters.put(block, counter);
+
+                continue;
+            }
+
+            this.counters.put(block, 0);
+
             if (block instanceof ScriptTriggerBlock script)
             {
                 if (script.inline)
@@ -107,10 +123,29 @@ public final class ClientTriggerManager
             {
                 this.playSound(sound.string);
             }
+            else if (block instanceof CommandTriggerBlock command)
+            {
+                this.runCommand(command.string);
+            }
             else
             {
                 Mappet.LOGGER.warn("Client trigger '{}' contains a server-only block {}; ignored", id, block.getClass().getSimpleName());
             }
+        }
+    }
+
+    private void runCommand(String command)
+    {
+        if (command == null || command.isEmpty() || MinecraftClient.getInstance().player == null)
+        {
+            return;
+        }
+
+        String value = command.startsWith("/") ? command.substring(1) : command;
+
+        if (!value.isEmpty())
+        {
+            MinecraftClient.getInstance().player.networkHandler.sendCommand(value);
         }
     }
 
@@ -139,5 +174,6 @@ public final class ClientTriggerManager
     public void reset()
     {
         this.triggers.clear();
+        this.counters.clear();
     }
 }
