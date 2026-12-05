@@ -71,6 +71,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     public void setText(String text)
     {
         super.setText(text);
+        this.invalidateBracketPairs();
 
         /* It will be null before when it will get called from parent's constructor */
         this.resetHighlight();
@@ -90,6 +91,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     @Override
     protected void changedLine(int i)
     {
+        this.invalidateBracketPairs();
+
         String line = this.text.get(i).text;
 
         if (line.contains("/*") || line.contains("*/"))
@@ -106,6 +109,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     @Override
     protected void changedLineAfter(int i)
     {
+        this.invalidateBracketPairs();
         super.changedLineAfter(i);
 
         while (i < this.text.size())
@@ -345,37 +349,151 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             GuiDraw.drawRect(this.area.x + this.getShiftX(), ny - 1, this.area.ex(), ny + height - 1, color);
         }
 
-        int indent = 0;
+    }
 
-        for (int c = 0; c < line.length(); c++)
+    private static class BracketPair
+    {
+        private final int openLine;
+        private final int openColumn;
+        private final int closeLine;
+
+        private BracketPair(int openLine, int openColumn, int closeLine)
         {
-            char character = line.charAt(c);
+            this.openLine = openLine;
+            this.openColumn = openColumn;
+            this.closeLine = closeLine;
+        }
+    }
 
-            if (character == ' ')
-            {
-                indent += 1;
-            }
-            else if (character == '\t')
-            {
-                indent += 4;
-            }
-            else
-            {
-                break;
-            }
+    private static class Bracket
+    {
+        private final int line;
+        private final int column;
+        private final char character;
+
+        private Bracket(int line, int column, char character)
+        {
+            this.line = line;
+            this.column = column;
+            this.character = character;
+        }
+    }
+
+    private List<BracketPair> bracketPairs;
+
+    private void invalidateBracketPairs()
+    {
+        this.bracketPairs = null;
+    }
+
+    private void ensureBracketPairs()
+    {
+        if (this.bracketPairs != null)
+        {
+            return;
         }
 
-        if (indent > 0)
+        this.bracketPairs = new ArrayList<BracketPair>();
+
+        List<Bracket> stack = new ArrayList<Bracket>();
+        boolean blockComment = false;
+        char string = '\0';
+        boolean escape = false;
+
+        for (int i = 0; i < this.text.size(); i++)
         {
-            int space = this.font.getWidth(" ");
-            int color = 0x45000000 | (style.lineNumbers & 0xFFFFFF);
+            String line = this.text.get(i).text;
 
-            for (int column = 0; column < indent; column += 4)
+            for (int c = 0; c < line.length(); c++)
             {
-                int x = nx + column * space - 2;
+                char character = line.charAt(c);
+                char next = c + 1 < line.length() ? line.charAt(c + 1) : '\0';
 
-                GuiDraw.drawRect(x, ny, x + 1, ny + height, color);
+                if (blockComment)
+                {
+                    if (character == '*' && next == '/')
+                    {
+                        blockComment = false;
+                        c += 1;
+                    }
+
+                    continue;
+                }
+
+                if (string != '\0')
+                {
+                    if (escape)
+                    {
+                        escape = false;
+                    }
+                    else if (character == '\\')
+                    {
+                        escape = true;
+                    }
+                    else if (character == string)
+                    {
+                        string = '\0';
+                    }
+
+                    continue;
+                }
+
+                if (character == '/' && next == '/')
+                {
+                    break;
+                }
+
+                if (character == '/' && next == '*')
+                {
+                    blockComment = true;
+                    c += 1;
+
+                    continue;
+                }
+
+                if (character == '\'' || character == '"' || character == '`')
+                {
+                    string = character;
+
+                    continue;
+                }
+
+                if (character == '{' || character == '[' || character == '(')
+                {
+                    stack.add(new Bracket(i, c, character));
+                }
+                else if (character == '}' || character == ']' || character == ')')
+                {
+                    if (stack.isEmpty())
+                    {
+                        continue;
+                    }
+
+                    Bracket bracket = stack.get(stack.size() - 1);
+                    boolean matches = bracket.character == '{' && character == '}'
+                        || bracket.character == '[' && character == ']'
+                        || bracket.character == '(' && character == ')';
+
+                    if (!matches)
+                    {
+                        continue;
+                    }
+
+                    stack.remove(stack.size() - 1);
+
+                    if (bracket.line != i)
+                    {
+                        this.bracketPairs.add(new BracketPair(bracket.line, bracket.column, i));
+                    }
+                }
             }
+
+            if (string != '`')
+            {
+                string = '\0';
+            }
+
+            escape = false;
         }
     }
 
@@ -441,9 +559,56 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.area.draw(0xff000000 + ColorUtils.multiplyColor(this.highlighter.getStyle().background, 0.8F));
     }
 
+    private void drawBracketGuides()
+    {
+        this.ensureBracketPairs();
+
+        if (this.bracketPairs.isEmpty() || this.text.isEmpty())
+        {
+            return;
+        }
+
+        int nx = this.area.x + this.padding - this.horizontal.scroll + this.getShiftX();
+        int[] lineY = new int[this.text.size()];
+        int y = this.area.y + this.padding - this.vertical.scroll;
+
+        for (int i = 0; i < this.text.size(); i++)
+        {
+            lineY[i] = y;
+            y += this.text.get(i).getLines() * this.lineHeight;
+        }
+
+        int color = 0x55000000 | (this.highlighter.getStyle().lineNumbers & 0xFFFFFF);
+
+        for (BracketPair pair : this.bracketPairs)
+        {
+            if (pair.openLine >= this.text.size() || pair.closeLine >= this.text.size())
+            {
+                continue;
+            }
+
+            String line = this.text.get(pair.openLine).text;
+            int column = Math.min(pair.openColumn, line.length());
+            int x = nx + this.font.getWidth(line.substring(0, column)) - 3;
+            int top = lineY[pair.openLine] + 2;
+            int bottom = lineY[pair.closeLine] + this.lineHeight - 5;
+
+            if (bottom <= top)
+            {
+                continue;
+            }
+
+            /* Small horizontal cap makes a 90 degree corner: |- */
+            GuiDraw.drawRect(x, top, x + 5, top + 1, color);
+            GuiDraw.drawRect(x, top, x + 1, bottom, color);
+        }
+    }
+
     @Override
     protected void drawForeground(GuiContext context)
     {
+        this.drawBracketGuides();
+
         if (this.lines)
         {
             /* Draw line numbers background */
