@@ -1,6 +1,8 @@
 package mchorse.mappet.client.gui.utils;
 
 import mchorse.mclib.client.gui.framework.elements.list.GuiStringListElement;
+import mchorse.mclib.client.gui.framework.elements.context.GuiContextMenu;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.utils.Icon;
 import mchorse.mclib.client.gui.utils.Icons;
 import net.minecraft.client.MinecraftClient;
@@ -37,6 +39,9 @@ public class GuiStringFolderList extends GuiStringListElement
      * Icon that is used to render "files."
      */
     private Icon fileIcon = Icons.FILE;
+
+    /** Current search filter, used to map the display index back to the list. */
+    private String contextFilter = "";
 
     private void fileCallback(Consumer<List<String>> callback, List<String> strings)
     {
@@ -154,6 +159,60 @@ public class GuiStringFolderList extends GuiStringListElement
 
         this.sort();
         this.update();
+    }
+
+    @Override
+    public void filter(String filter)
+    {
+        this.contextFilter = filter == null ? "" : filter.toLowerCase();
+
+        super.filter(filter);
+    }
+
+    @Override
+    public GuiContextMenu createContextMenu(GuiContext context)
+    {
+        int display = this.scroll.isInside(context) ? this.scroll.getIndex(context.mouseX, context.mouseY) : -1;
+
+        this.setIndex(this.resolveIndex(display));
+
+        return super.createContextMenu(context);
+    }
+
+    private int resolveIndex(int display)
+    {
+        if (display < 0)
+        {
+            return -1;
+        }
+
+        int current = 0;
+
+        for (int i = 0; i < this.list.size(); i++)
+        {
+            String value = this.list.get(i);
+
+            if (this.contextFilter.isEmpty() || this.elementToString(value).toLowerCase().contains(this.contextFilter))
+            {
+                if (current == display)
+                {
+                    return i;
+                }
+
+                current++;
+            }
+        }
+
+        return -1;
+    }
+
+    /**
+     * Enters a folder (or goes up for {@code ../}) selected in the list.
+     */
+    public void openFolder(String name)
+    {
+        this.setCurrentScroll(name);
+        this.callback.accept(this.getCurrent());
     }
 
     public boolean hasInHierarchy(String path)

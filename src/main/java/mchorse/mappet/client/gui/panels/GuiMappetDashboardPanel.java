@@ -11,6 +11,7 @@ import mchorse.mappet.network.common.content.PacketContentData;
 import mchorse.mappet.network.common.content.PacketContentFolder;
 import mchorse.mappet.network.common.content.PacketContentRequestData;
 import mchorse.mappet.network.common.content.PacketContentRequestNames;
+import mchorse.mappet.utils.Colors;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
@@ -34,6 +35,7 @@ import net.minecraft.nbt.NbtCompound;
 import org.apache.commons.io.FilenameUtils;
 import org.lwjgl.input.Keyboard;
 
+import java.io.File;
 import java.util.List;
 
 public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends GuiDashboardPanel<GuiMappetDashboard>
@@ -44,11 +46,6 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     public GuiIconElement toggleSidebar;
     public GuiElement sidebar;
 
-    public GuiElement buttons;
-    public GuiIconElement add;
-    public GuiIconElement dupe;
-    public GuiIconElement rename;
-    public GuiIconElement remove;
     public GuiStringFolderSearchListElement names;
     public GuiStringFolderList namesList;
 
@@ -62,8 +59,6 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     {
         super(mc, dashboard);
 
-        this.buttons = new GuiElement(mc);
-
         this.sidebar = new GuiElement(mc);
         this.sidebar.flex().relative(this).x(1F).w(200).h(1F).anchorX(1F);
         this.iconBar = new GuiElement(mc);
@@ -71,45 +66,6 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
 
         this.toggleSidebar = new GuiIconElement(mc, Icons.RIGHTLOAD, (element) -> this.toggleSidebar());
         this.iconBar.add(this.toggleSidebar);
-
-        this.add = new GuiIconElement(mc, Icons.ADD, this::addNewData);
-        this.add.context(() ->
-        {
-            GuiSimpleContextMenu menu = new GuiSimpleContextMenu(mc);
-
-            menu.action(Icons.ADD, IKey.lang("mappet.gui.panels.context.add_folder"), this::addFolder);
-
-            return menu.shadow();
-        });
-        this.dupe = new GuiIconElement(mc, Icons.DUPE, this::dupeData);
-        this.rename = new GuiIconElement(mc, Icons.EDIT, this::renameData);
-        this.rename.context(() ->
-        {
-            if (this.namesList.getPath().isEmpty())
-            {
-                return null;
-            }
-
-            GuiSimpleContextMenu menu = new GuiSimpleContextMenu(mc);
-
-            menu.action(Icons.EDIT, IKey.lang("mappet.gui.panels.context.rename_folder"), this::renameFolder);
-
-            return menu.shadow();
-        });
-        this.remove = new GuiIconElement(mc, Icons.REMOVE, this::removeData);
-        this.remove.context(() ->
-        {
-            if (this.namesList.getPath().isEmpty())
-            {
-                return null;
-            }
-
-            GuiSimpleContextMenu menu = new GuiSimpleContextMenu(mc);
-
-            menu.action(Icons.REMOVE, IKey.lang("mappet.gui.panels.context.remove_folder"), this::removeFolder);
-
-            return menu.shadow();
-        });
 
         GuiDrawable drawable = new GuiDrawable((context) -> mchorse.mclib.client.gui.framework.elements.utils.GuiDraw.drawStringWithShadow(this.font, I18n.translate(this.getTitle()), this.names.area.x, this.area.y + 10, 0xffffff));
 
@@ -120,43 +76,67 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         this.names.list.context(() ->
         {
             GuiSimpleContextMenu menu = new GuiSimpleContextMenu(mc);
+            String selected = this.namesList.getCurrentFirst();
+            String path = this.namesList.getPath();
+            boolean parent = "../".equals(selected);
+            boolean folder = selected != null && selected.endsWith("/") && !parent;
+            boolean file = selected != null && !folder && !parent;
+            String fullPath = selected == null || parent ? null : this.namesList.getPath(selected);
+            String folderPath = folder ? fullPath.substring(0, fullPath.length() - 1) : path;
 
-            if (this.data != null)
+            if (file)
             {
-                menu.action(Icons.COPY, IKey.lang("mappet.gui.panels.context.copy"), this::copy);
-            }
+                String id = fullPath;
 
-            try
-            {
-                NbtCompound tag = StringNbtReader.parse(mchorse.mclib.client.gui.utils.GuiUtils.getClipboardString());
+                menu.action(Icons.EDIT, IKey.lang("mappet.gui.panels.context.edit"), () -> this.pickData(id));
 
-                if (tag.getString("_ContentType").equals(this.getType().getName()))
+                if (this.data != null && id.equals(this.data.getId()))
                 {
-                    menu.action(Icons.PASTE, IKey.lang("mappet.gui.panels.context.paste"), () -> this.paste(tag));
+                    menu.action(Icons.DUPE, IKey.lang("mappet.gui.panels.context.duplicate"), () -> this.dupeData((GuiIconElement) null));
                 }
+
+                menu.action(Icons.EDIT, IKey.lang("mappet.gui.panels.context.rename"), () -> this.renameSelected(id));
+                menu.action(Icons.REMOVE, IKey.lang("mappet.gui.panels.context.remove"), () -> this.removeSelected(id), Colors.NEGATIVE);
             }
-            catch (Exception e)
-            {}
-
-            if (mc.isInSingleplayer())
+            else if (folder)
             {
-                menu.action(Icons.FOLDER, IKey.lang("mappet.gui.panels.context.open_folder"), () ->
-                {
-                    String path = this.getType().getManager().getFolder().getAbsolutePath() + "/" + this.namesList.getPath();
+                menu.action(Icons.FOLDER, IKey.lang("mappet.gui.panels.context.open"), () -> this.namesList.openFolder(selected));
+                menu.action(Icons.EDIT, IKey.lang("mappet.gui.panels.context.rename"), () -> this.renameSelectedFolder(folderPath));
+                menu.action(Icons.REMOVE, IKey.lang("mappet.gui.panels.context.remove"), () -> this.removeSelectedFolder(folderPath), Colors.NEGATIVE);
+            }
+            else if (parent)
+            {
+                menu.action(Icons.FOLDER, IKey.lang("mappet.gui.panels.context.open"), () -> this.namesList.openFolder("../"));
+            }
+            else
+            {
+                menu.action(Icons.ADD, IKey.lang("mappet.gui.panels.context.create"), () -> this.addNewData((GuiIconElement) null, null));
+                menu.action(Icons.ADD, IKey.lang("mappet.gui.panels.context.add_folder"), this::addFolder);
 
-                    GuiUtils.openFolder(path);
-                });
+                try
+                {
+                    NbtCompound tag = StringNbtReader.parse(mchorse.mclib.client.gui.utils.GuiUtils.getClipboardString());
+
+                    if (tag.getString("_ContentType").equals(this.getType().getName()))
+                    {
+                        menu.action(Icons.PASTE, IKey.lang("mappet.gui.panels.context.paste"), () -> this.paste(tag));
+                    }
+                }
+                catch (Exception e)
+                {}
+            }
+
+            if (mc.isInSingleplayer() && (file || folder || selected == null))
+            {
+                menu.action(Icons.FOLDER, IKey.lang("mappet.gui.panels.context.open_folder"), () -> this.openFolderOnDisk(folderPath));
             }
 
             return menu.actions.getList().isEmpty() ? null : menu.shadow();
         });
-        this.sidebar.add(drawable, this.names, this.buttons);
+        this.sidebar.add(drawable, this.names);
 
         this.editor = new GuiElement(mc);
         this.editor.flex().relative(this).wTo(this.iconBar.area).h(1F);
-
-        this.buttons.flex().relative(this.names).x(1F).y(-20).anchorX(1F).row(0).resize();
-        this.buttons.add(this.add, this.dupe, this.rename, this.remove);
 
         this.markContainer();
         this.add(this.sidebar, this.iconBar, this.editor);
@@ -176,7 +156,110 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     {
         T data = (T) ContentFactory.create(this.getType(), "", tag);
 
-        this.addNewData(this.add, data);
+        this.addNewData((GuiIconElement) null, data);
+    }
+
+    private void renameSelected(String id)
+    {
+        String name = fileName(id);
+
+        GuiModal.addFullModal(this.sidebar, () -> new GuiPromptModal(this.mc, IKey.lang("mappet.gui.panels.modals.rename"), (value) ->
+        {
+            value = this.normalizeName(value);
+
+            if (value.isEmpty())
+            {
+                return;
+            }
+
+            String newId = parentPath(id) + value;
+
+            if (this.namesList.hasInHierarchy(newId))
+            {
+                return;
+            }
+
+            this.save();
+            Dispatcher.sendToServer(new PacketContentData(this.getType(), id, null).rename(newId));
+            this.namesList.removeFile(id);
+            this.namesList.addFile(newId);
+
+            if (this.data != null && id.equals(this.data.getId()))
+            {
+                this.data.setId(newId);
+            }
+        }).filename().setValue(name));
+    }
+
+    private void removeSelected(String id)
+    {
+        GuiModal.addFullModal(this.sidebar, () -> new GuiConfirmModal(this.mc, IKey.lang("mappet.gui.panels.modals.remove"), (confirm) ->
+        {
+            if (!confirm)
+            {
+                return;
+            }
+
+            Dispatcher.sendToServer(new PacketContentData(this.getType(), id, null));
+            this.namesList.removeFile(id);
+
+            if (this.data != null && id.equals(this.data.getId()))
+            {
+                this.fill(null);
+            }
+        }));
+    }
+
+    private void renameSelectedFolder(String path)
+    {
+        String name = fileName(path);
+
+        GuiModal.addFullModal(this.sidebar, () -> new GuiPromptModal(this.mc, IKey.lang("mappet.gui.panels.modals.rename_folder"), (value) ->
+        {
+            if (value.isEmpty())
+            {
+                return;
+            }
+
+            Dispatcher.sendToServer(new PacketContentFolder(this.getType(), "", path).rename(value));
+        }).filename().setValue(name));
+    }
+
+    private void removeSelectedFolder(String path)
+    {
+        GuiModal.addFullModal(this.sidebar, () -> new GuiConfirmModal(this.mc, IKey.lang("mappet.gui.panels.modals.remove_folder"), (confirm) ->
+        {
+            if (confirm)
+            {
+                Dispatcher.sendToServer(new PacketContentFolder(this.getType(), "", path).delete());
+            }
+        }));
+    }
+
+    private void openFolderOnDisk(String path)
+    {
+        File folder = this.getType().getManager().getFolder();
+
+        if (folder == null)
+        {
+            return;
+        }
+
+        GuiUtils.openFolder(path.isEmpty() ? folder.getAbsolutePath() : new File(folder, path).getAbsolutePath());
+    }
+
+    private static String fileName(String id)
+    {
+        int index = id.lastIndexOf('/');
+
+        return index == -1 ? id : id.substring(index + 1);
+    }
+
+    private static String parentPath(String id)
+    {
+        int index = id.lastIndexOf('/');
+
+        return index == -1 ? "" : id.substring(0, index + 1);
     }
 
     private void toggleSidebar()
@@ -431,8 +514,6 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         this.data = data;
         this.allowed = allowed;
         this.editor.setEnabled(allowed);
-        this.remove.setEnabled(allowed);
-        this.rename.setEnabled(allowed);
     }
 
     public void fillNames(List<String> names)

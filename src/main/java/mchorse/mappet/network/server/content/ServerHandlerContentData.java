@@ -21,8 +21,23 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
     {
         boolean isEditing = !Character.get(player).getCurrentSession().isEditing(message.type, message.name);
         boolean exists = message.type.getManager().exists(message.name);
+        boolean renameOrDelete = message.rename != null || message.data == null;
+        boolean editingByOther = false;
 
-        if (!OpHelper.isPlayerOp(player) || (isEditing && exists))
+        if (exists && player.getServer() != null)
+        {
+            for (ServerPlayerEntity otherPlayer : player.getServer().getPlayerManager().getPlayerList())
+            {
+                if (otherPlayer != player && Character.get(otherPlayer).getCurrentSession().isEditing(message.type, message.name))
+                {
+                    editingByOther = true;
+
+                    break;
+                }
+            }
+        }
+
+        if (!OpHelper.isPlayerOp(player) || editingByOther || (isEditing && exists && !renameOrDelete))
         {
             return;
         }
