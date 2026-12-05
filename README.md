@@ -1,4 +1,4 @@
-# Mappet: Reforged Enchanced (Fabric 1.20.1)
+# Mappet Enchanced (Fabric 1.20.1)
 
 [GitHub repository](https://github.com/tommy-whinston/mappet-reforged-enchanced)
 
