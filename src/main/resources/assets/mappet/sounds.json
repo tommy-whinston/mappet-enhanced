@@ -23,6 +23,22 @@
             }
         ]
     },
+    "key4": {
+        "sounds": [
+            {
+                "name": "mappet:key4",
+                "stream": false
+            }
+        ]
+    },
+    "key5": {
+        "sounds": [
+            {
+                "name": "mappet:key5",
+                "stream": false
+            }
+        ]
+    },
     "key_delete": {
         "sounds": [
             {

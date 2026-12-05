@@ -26,7 +26,6 @@
     "mappet.info.factions.changed":  "§fFaction score by ID §7%s§f was §7%s§r, and it became §7%s§r.",
     "mappet.info.data.cleared":  "§fGlobal states and player states were cleared.",
     "mappet.info.data.cleared_inventory":  "§fGlobal states, player states and inventories were cleared.",
-    "mappet.info.content.folder_busy":  "§fThis folder is being edited by another player.",
     "mappet.success.data.saved":  "§fData by ID §7%s§f was saved.",
     "mappet.success.data.loaded":  "§fData by ID §7%s§f was loaded.",
     "mappet.commands.mp.help":  "Main Mappet command that provides subcommands for working with Mappet\u0027s features.",

@@ -1604,7 +1604,7 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
         }
         else
         {
-            path = "key" + (1 + this.soundRandom.nextInt(3));
+            path = "key" + (1 + this.soundRandom.nextInt(5));
         }
 
         return SoundEvent.of(new Identifier(Mappet.MOD_ID, path));

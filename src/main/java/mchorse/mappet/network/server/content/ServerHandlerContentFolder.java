@@ -72,7 +72,6 @@ public class ServerHandlerContentFolder extends ServerMessageHandler<PacketConte
                 if (session.type == message.type && (session.id.equals(message.path) || session.id.startsWith(prefix)))
                 {
                     Dispatcher.sendTo(new PacketContentNames(message.type, new ArrayList<String>(manager.getKeys())), player);
-                    player.sendMessage(net.minecraft.text.Text.translatable("mappet.info.content.folder_busy"), false);
 
                     return;
                 }
