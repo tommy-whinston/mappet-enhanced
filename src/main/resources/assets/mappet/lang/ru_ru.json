@@ -574,6 +574,7 @@
     "mappet.gui.huds.context.copy":  "Копировать этот HUD морф",
     "mappet.gui.huds.context.paste":  "Вставить скопированный HUD морф",
     "mappet.gui.huds.context.remove":  "Удалить этот HUD морф",
+    "mappet.gui.logs.client":  "Клиентские логи",
     "mappet.gui.logs.context.update":  "Обновить",
     "mappet.gui.logs.context.copy":  "Копировать сообщение",
     "mappet.gui.logs.toggle.ignore_case":  "Игнорировать регистр",

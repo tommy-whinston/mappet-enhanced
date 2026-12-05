@@ -143,6 +143,7 @@ public final class ClientTriggerManager
             else if (block instanceof ScriptTriggerBlock)
             {
                 Mappet.LOGGER.warn("Client trigger '{}' contains a server script action; ignored", id);
+                Mappet.logClientWarn("Client trigger '" + id + "' contains a server script action; ignored");
             }
             else if (block instanceof SoundTriggerBlock sound)
             {
@@ -163,6 +164,7 @@ public final class ClientTriggerManager
             else
             {
                 Mappet.LOGGER.warn("Client trigger '{}' contains a server-only block {}; ignored", id, block.getClass().getSimpleName());
+                Mappet.logClientWarn("Client trigger '" + id + "' contains a server-only block " + block.getClass().getSimpleName() + "; ignored");
             }
         }
     }
@@ -250,7 +252,10 @@ public final class ClientTriggerManager
             }
         }
 
-        client.player.networkHandler.sendCommand(value);
+        if (!client.player.networkHandler.sendCommand(value))
+        {
+            Mappet.logClientWarn("Client command failed to parse: " + value);
+        }
     }
 
     private void playSound(String sound)

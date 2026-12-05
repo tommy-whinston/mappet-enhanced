@@ -14,6 +14,6 @@ public class ClientHandlerLogs extends ClientMessageHandler<PacketLogs>
     @Environment(EnvType.CLIENT)
     public void run(ClientPlayerEntity player, PacketLogs message)
     {
-        GuiMappetDashboard.get(MinecraftClient.getInstance()).logs.update(message.text);
+        GuiMappetDashboard.get(MinecraftClient.getInstance()).logs.receiveServerLogs(message.text);
     }
 }

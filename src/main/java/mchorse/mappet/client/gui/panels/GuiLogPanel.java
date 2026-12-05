@@ -1,5 +1,6 @@
 package mchorse.mappet.client.gui.panels;
 
+import mchorse.mappet.Mappet;
 import mchorse.mappet.api.utils.logs.LoggerLevel;
 import mchorse.mappet.api.utils.logs.MappetLogger;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
@@ -17,6 +18,10 @@ import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +36,9 @@ public class GuiLogPanel extends GuiDashboardPanel<GuiMappetDashboard>
     GuiScrollLogsElement text;
     GuiLoggingLevelList levelFlags;
     GuiTextLabeledElement searchBar;
+    GuiToggleElement toggleClient;
 
+    boolean clientLogs = false;
     boolean searchIgnoreCase = false;
     boolean searchRegex = false;
     boolean searchOnlyMessage = false;
@@ -49,15 +56,20 @@ public class GuiLogPanel extends GuiDashboardPanel<GuiMappetDashboard>
         {
             GuiSimpleContextMenu menu = new GuiSimpleContextMenu(mc);
 
-            menu.action(Icons.REFRESH, IKey.lang("mappet.gui.logs.context.update"), this::sendRequestPacket);
+            menu.action(Icons.REFRESH, IKey.lang("mappet.gui.logs.context.update"), this::refresh);
 
             return menu.shadow();
         });
 
+        /* Source */
+
+        this.toggleClient = new GuiToggleElement(mc, IKey.lang("mappet.gui.logs.client"), (b) -> this.switchSource(b.isToggled()));
+        this.toggleClient.flex().relative(this).xy(10, 10).w(0.75F, -10).h(20);
+
         /* Lines */
 
         this.text = new GuiScrollLogsElement(mc);
-        this.text.background().flex().relative(this).xy(10, 10).w(0.75F, -10).h(1F, -50).column(5).vertical().stretch().scroll().padding(10);
+        this.text.background().flex().relative(this).xy(10, 35).w(0.75F, -10).h(1F, -75).column(5).vertical().stretch().scroll().padding(10);
 
         /* Search */
 
@@ -101,6 +113,7 @@ public class GuiLogPanel extends GuiDashboardPanel<GuiMappetDashboard>
                 .column(10).vertical().stretch().scroll().padding(10);
         this.levelFlags.resize();
 
+        this.add(this.toggleClient);
         this.add(this.text);
         this.add(this.levelFlags);
         this.add(this.searchBar);
@@ -116,7 +129,86 @@ public class GuiLogPanel extends GuiDashboardPanel<GuiMappetDashboard>
     {
         super.appear();
 
-        this.sendRequestPacket();
+        this.refresh();
+    }
+
+    private void switchSource(boolean client)
+    {
+        this.clientLogs = client;
+        this.logLines.clear();
+        this.lastLogTime = LocalDateTime.of(1, 1, 1, 0, 0, 0).format(MappetLogger.dtf);
+        this.createTextElements();
+        this.refresh();
+    }
+
+    private void refresh()
+    {
+        if (this.clientLogs)
+        {
+            this.readClientLogs();
+        }
+        else
+        {
+            this.sendRequestPacket();
+        }
+    }
+
+    private void readClientLogs()
+    {
+        if (Mappet.clientLogger == null)
+        {
+            return;
+        }
+
+        File file = Mappet.clientLogger.getFile();
+
+        if (file == null || !file.isFile())
+        {
+            return;
+        }
+
+        try
+        {
+            List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+            LocalDateTime date = LocalDateTime.parse(this.lastLogTime, MappetLogger.dtf);
+            boolean previousIsNew = false;
+            StringBuilder data = new StringBuilder();
+
+            for (String line : lines)
+            {
+                if (MappetLogger.isNewLine(date, line, previousIsNew))
+                {
+                    data.append(line).append('\r');
+                    previousIsNew = true;
+                }
+                else
+                {
+                    previousIsNew = false;
+                }
+            }
+
+            if (data.length() > 0)
+            {
+                this.update(data.toString());
+            }
+        }
+        catch (IOException e)
+        {
+            Mappet.logClientWarn("Failed to read client logs: " + e.getMessage());
+        }
+    }
+
+    public boolean isClientLogs()
+    {
+        return this.clientLogs;
+    }
+
+    public void receiveServerLogs(String data)
+    {
+        if (!this.clientLogs)
+        {
+            this.update(data);
+        }
     }
 
     public void update(String data)
@@ -178,6 +270,11 @@ public class GuiLogPanel extends GuiDashboardPanel<GuiMappetDashboard>
 
     public void updateLastTime()
     {
+        if (this.logLines.isEmpty())
+        {
+            return;
+        }
+
         String last = this.logLines.get(this.logLines.size() - 1);
 
         this.lastLogTime = last.substring(1, last.indexOf("]"));

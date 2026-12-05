@@ -121,6 +121,7 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
     public void log(String message)
     {
         Mappet.LOGGER.info("[ClientScript/{}] {}", this.getScript(), message);
+        Mappet.logClientInfo("[ClientScript/" + this.getScript() + "] " + message);
     }
 
     @Override
@@ -152,6 +153,7 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
         catch (RuntimeException e)
         {
             Mappet.LOGGER.error("Failed to convert server_data payload to a JS object: {}", e.getMessage());
+            Mappet.logClientError("Failed to convert server_data payload to a JS object: " + e.getMessage());
         }
     }
 

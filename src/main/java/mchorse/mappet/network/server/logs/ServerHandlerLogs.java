@@ -44,7 +44,7 @@ public class ServerHandlerLogs extends ServerMessageHandler<PacketRequestLogs>
             boolean isPreviousLineNew = false;
             while ((line = reader.readLine()) != null)
             {
-                if (!isNewLine(lastLogTime, line, isPreviousLineNew))
+                if (!MappetLogger.isNewLine(lastLogTime, line, isPreviousLineNew))
                 {
                     isPreviousLineNew = false;
                     continue;
@@ -70,25 +70,5 @@ public class ServerHandlerLogs extends ServerMessageHandler<PacketRequestLogs>
             }
         }
         catch (IOException e) {}
-    }
-
-    public boolean isNewLine(LocalDateTime date, String line, boolean isPreviousLineNew)
-    {
-        if (date.equals(LocalDateTime.of(1, 1, 1, 0, 0, 0)))
-        {
-            return true;
-        }
-        int bracketIndex = line.indexOf("]");
-
-        if (bracketIndex == -1)
-        {
-            return isPreviousLineNew;
-        }
-
-        String logDateString = line.substring(1, bracketIndex);
-
-        LocalDateTime logDate = LocalDateTime.parse(logDateString, MappetLogger.dtf);
-
-        return logDate.isAfter(date);
     }
 }

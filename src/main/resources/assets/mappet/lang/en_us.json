@@ -585,6 +585,7 @@
     "mappet.gui.huds.context.copy":  "Copy this HUD morph",
     "mappet.gui.huds.context.paste":  "Paste copied HUD morph",
     "mappet.gui.huds.context.remove":  "Remove this HUD morph",
+    "mappet.gui.logs.client":  "Client logs",
     "mappet.gui.logs.context.update":  "Update",
     "mappet.gui.logs.context.copy":  "Copy message",
     "mappet.gui.logs.toggle.ignore_case":  "Ignore case",

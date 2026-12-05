@@ -71,6 +71,7 @@ public class ClientUIContext extends UIContext
         catch (Exception e)
         {
             Mappet.LOGGER.error("Client UI script '{}' failed in {}: {}", this.script, this.function, e.getMessage());
+            Mappet.logClientError("Client UI script '" + this.script + "' failed in " + this.function + ": " + e.getMessage());
 
             return false;
         }

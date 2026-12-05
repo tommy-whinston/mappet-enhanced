@@ -68,6 +68,7 @@ public final class Mappet implements ModInitializer
     public static final L10n l10n = new L10n(MOD_ID);
     public static final EventBus EVENT_BUS = new EventBus();
     public static MappetLogger logger;
+    public static MappetLogger clientLogger;
     public static MinecraftServer server;
 
     public static Item npcTool;
@@ -219,12 +220,47 @@ public final class Mappet implements ModInitializer
 
     private static void closeLogger()
     {
-        if (logger == null) return;
-        for (Handler handler : logger.getHandlers())
+        closeLogger(logger);
+        logger = null;
+    }
+
+    private static void closeLogger(MappetLogger target)
+    {
+        if (target == null) return;
+        for (Handler handler : target.getHandlers())
         {
             handler.close();
-            logger.removeHandler(handler);
+            target.removeHandler(handler);
         }
-        logger = null;
+    }
+
+    public static void closeClientLogger()
+    {
+        closeLogger(clientLogger);
+        clientLogger = null;
+    }
+
+    public static void logClientInfo(String message)
+    {
+        if (clientLogger != null)
+        {
+            clientLogger.info(message);
+        }
+    }
+
+    public static void logClientWarn(String message)
+    {
+        if (clientLogger != null)
+        {
+            clientLogger.warning(message);
+        }
+    }
+
+    public static void logClientError(String message)
+    {
+        if (clientLogger != null)
+        {
+            clientLogger.error(message);
+        }
     }
 }

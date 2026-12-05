@@ -20,6 +20,8 @@ public class MappetLogger extends Logger implements IMappetLogger
 {
     public static DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy_MM_dd HH:mm:ss");
 
+    private File file;
+
     public MappetLogger(String name, File worldFile)
     {
         super(name, null);
@@ -30,6 +32,7 @@ public class MappetLogger extends Logger implements IMappetLogger
             logsFolder.mkdirs();
 
             File file = new File(logsFolder, "latest.log");
+            this.file = file;
             if (file.exists())
             {
                 DateTimeFormatter dateFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd");
@@ -77,6 +80,35 @@ public class MappetLogger extends Logger implements IMappetLogger
     public void debug(String message)
     {
         log(LoggerLevel.DEBUG.value, message);
+    }
+
+    public File getFile()
+    {
+        return this.file;
+    }
+
+    /**
+     * Whether the given log line happened after the supplied timestamp.
+     * Multi-line messages are kept with the line that started them.
+     */
+    public static boolean isNewLine(LocalDateTime date, String line, boolean isPreviousLineNew)
+    {
+        if (date.equals(LocalDateTime.of(1, 1, 1, 0, 0, 0)))
+        {
+            return true;
+        }
+
+        int bracketIndex = line.indexOf("]");
+
+        if (bracketIndex == -1)
+        {
+            return isPreviousLineNew;
+        }
+
+        String logDateString = line.substring(1, bracketIndex);
+        LocalDateTime logDate = LocalDateTime.parse(logDateString, dtf);
+
+        return logDate.isAfter(date);
     }
 }
 

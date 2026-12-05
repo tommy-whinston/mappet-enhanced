@@ -1,5 +1,6 @@
 package mchorse.mappet;
 
+import mchorse.mappet.api.utils.logs.MappetLogger;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
 import mchorse.mappet.client.scripts.ClientScriptManager;
 import mchorse.mappet.client.scripts.ClientTriggerManager;
@@ -15,6 +16,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -49,6 +51,12 @@ public class MappetClient implements ClientModInitializer
     @Override
     public void onInitializeClient()
     {
+        File configFolder = CommonProxy.configFolder != null ? CommonProxy.configFolder : new File("config", Mappet.MOD_ID);
+
+        Mappet.clientLogger = new MappetLogger("mappet-client", new File(configFolder, "client"));
+
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Mappet.closeClientLogger());
+
         ClientDispatcherHooks.install();
         ClientDispatcherHooks.registerClientReceivers(Dispatcher.DISPATCHER);
         ModelLoadingPlugin.register(context -> context.modifyModelAfterBake().register((model, modelContext) ->

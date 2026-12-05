@@ -155,6 +155,7 @@ public final class ClientScriptManager
         if (script == null)
         {
             Mappet.LOGGER.warn("Client script '{}' is missing or failed to compile", id);
+            Mappet.logClientWarn("Client script '" + id + "' is missing or failed to compile");
             return;
         }
 
@@ -169,6 +170,7 @@ public final class ClientScriptManager
         catch (Exception e)
         {
             Mappet.LOGGER.error("Client script '{}' failed in {}: {}", id, function, e.getMessage());
+            Mappet.logClientError("Client script '" + id + "' failed in " + function + ": " + e.getMessage());
         }
         finally
         {
@@ -200,6 +202,7 @@ public final class ClientScriptManager
         if (compiled == null)
         {
             Mappet.LOGGER.warn("Inline client script failed to compile");
+            Mappet.logClientWarn("Inline client script failed to compile");
 
             return;
         }
@@ -215,6 +218,7 @@ public final class ClientScriptManager
         catch (Exception e)
         {
             Mappet.LOGGER.error("Inline client script failed: {}", e.getMessage());
+            Mappet.logClientError("Inline client script failed: " + e.getMessage());
         }
         finally
         {
