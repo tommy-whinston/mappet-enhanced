@@ -26,6 +26,7 @@ import mchorse.mappet.client.gui.utils.GuiCategoryLabelListElement;
 import mchorse.mappet.client.gui.utils.GuiHoverLabelListElement;
 import mchorse.mclib.client.gui.framework.elements.modals.GuiModal;
 import mchorse.mclib.client.gui.framework.elements.modals.GuiPromptModal;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
 import mchorse.mclib.client.gui.mclib.GuiDashboardPanel;
 import mchorse.mclib.client.gui.utils.Elements;
@@ -87,6 +88,11 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private final Set<String> expandedCategories = new HashSet<String>();
 
+    private NbtCompound lastSyncedSettings;
+    private long lastSettingsCheck;
+    private long lastSettingsSave;
+    private boolean editingTrigger;
+
     public GuiServerSettingsPanel(MinecraftClient mc, GuiMappetDashboard dashboard)
     {
         super(mc, dashboard);
@@ -111,7 +117,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.triggers.setExpanded(this.expandedCategories::contains);
         this.triggers.background().flex().relative(this).x(0.5F, 10).y(35).w(0.5F, -20).h(246);
 
-        this.trigger = new GuiTriggerElement(mc).onClose(this::saveTriggerChanges);
+        this.trigger = new GuiTriggerElement(mc).onOpen(() -> this.editingTrigger = true).onClose(this::saveTriggerChanges);
         this.trigger.flex().relative(this).x(1F, -10).y(1F, -10).wh(120, 20).anchor(1F, 1F);
         this.editor = new GuiScrollElement(mc);
         this.editor.flex().relative(this).x(0.5F).y(281).w(0.5F).h(1F, -311).column(5).scroll().stretch().padding(10);
@@ -132,7 +138,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
                         .action(Icons.ADD, IKey.lang("mappet.gui.settings.forge.add_from_list"), this::addForgeTriggerFromList)
                         .action(Icons.REMOVE, IKey.lang("mappet.gui.settings.forge.remove"), this::removeCurrentForgeTrigger));
 
-        this.forgeTrigger = new GuiTriggerElement(mc).onClose(this::updateCurrentForgeTrigger);
+        this.forgeTrigger = new GuiTriggerElement(mc).onOpen(() -> this.editingTrigger = true).onClose(this::saveForgeTriggerChanges);
         this.forgeTrigger.flex().relative(this).x(1F, -10).y(1F, -10).wh(120, 20).anchor(1F, 1F);
 
         GuiText forgeAttention = new GuiText(this.mc).text(IKey.lang("mappet.gui.settings.forge.attention"));
@@ -213,7 +219,16 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private void saveTriggerChanges()
     {
+        this.editingTrigger = false;
         this.updateCurrentTrigger();
+        this.updateCategoryCount();
+        this.saveSettings();
+    }
+
+    private void saveForgeTriggerChanges()
+    {
+        this.editingTrigger = false;
+        this.updateCurrentForgeTrigger();
         this.saveSettings();
     }
 
@@ -340,14 +355,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
                 continue;
             }
 
-            IKey title = IKey.lang("mappet.gui.settings.categories." + category);
-
-            if (keys != null && !keys.isEmpty())
-            {
-                title = IKey.comp(title, IKey.str(" §7(" + keys.size() + ")"));
-            }
-
-            this.triggers.addCategory(title, category);
+            this.triggers.addCategory(this.createCategoryTitle(category), category);
 
             boolean expanded = this.expandedCategories.contains(category);
 
@@ -372,8 +380,55 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.triggers.setCurrentValue(this.lastTrigger);
     }
 
+    private IKey createCategoryTitle(String category)
+    {
+        int blocks = 0;
+
+        if (category.equals("client"))
+        {
+            for (Trigger trigger : this.settings.registeredClient.values())
+            {
+                if (trigger != null)
+                {
+                    blocks += trigger.blocks.size();
+                }
+            }
+        }
+        else
+        {
+            for (Map.Entry<String, Trigger> entry : this.settings.registered.entrySet())
+            {
+                if (entry.getValue() != null && this.getTriggerCategory(entry.getKey()).equals(category))
+                {
+                    blocks += entry.getValue().blocks.size();
+                }
+            }
+        }
+
+        IKey title = IKey.lang("mappet.gui.settings.categories." + category);
+
+        return IKey.comp(title, IKey.str(" §7(" + blocks + ")"));
+    }
+
+    private void updateCategoryCount()
+    {
+        if (this.settings == null || this.lastTrigger == null || this.lastTrigger.isEmpty())
+        {
+            return;
+        }
+
+        String category = this.settings.registeredClient.containsKey(this.lastTrigger) ? "client" : this.getTriggerCategory(this.lastTrigger);
+
+        this.triggers.updateCategory(this.createCategoryTitle(category), category);
+    }
+
     public void fill(NbtCompound tag)
     {
+        if (this.editingTrigger)
+        {
+            return;
+        }
+
         this.settings = new ServerSettings(null);
         this.settings.deserializeNBT(tag);
 
@@ -396,7 +451,20 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             this.fillTrigger(first, true);
         }
 
+        this.refreshEditor();
+        this.lastSyncedSettings = this.settings.serializeNBT();
+        this.lastSettingsCheck = System.currentTimeMillis();
         this.resize();
+    }
+
+    private void refreshEditor()
+    {
+        if (this.lastTrigger == null || this.lastTrigger.isEmpty())
+        {
+            return;
+        }
+
+        this.trigger.set(this.getTriggerMap(this.lastTrigger).get(this.lastTrigger));
     }
 
     private Map<String, Trigger> getTriggerMap(String key)
@@ -506,11 +574,53 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.lastTarget = target;
     }
 
+    @Override
+    public void draw(GuiContext context)
+    {
+        super.draw(context);
+
+        this.autoSaveSettings();
+    }
+
+    private void autoSaveSettings()
+    {
+        if (this.settings == null || this.lastSyncedSettings == null)
+        {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+
+        if (now - this.lastSettingsCheck < 250)
+        {
+            return;
+        }
+
+        this.lastSettingsCheck = now;
+
+        NbtCompound tag = this.settings.serializeNBT();
+
+        if (tag.equals(this.lastSyncedSettings))
+        {
+            return;
+        }
+
+        if (now - this.lastSettingsSave < 500)
+        {
+            return;
+        }
+
+        this.saveSettings();
+        this.updateCategoryCount();
+    }
+
     public void saveSettings()
     {
         if (this.settings != null)
         {
-            Dispatcher.sendToServer(new PacketServerSettings(this.settings.serializeNBT()));
+            this.lastSyncedSettings = this.settings.serializeNBT();
+            this.lastSettingsSave = System.currentTimeMillis();
+            Dispatcher.sendToServer(new PacketServerSettings(this.lastSyncedSettings));
         }
     }
 
@@ -528,6 +638,8 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     public void appear()
     {
         super.appear();
+
+        this.editingTrigger = false;
 
         Dispatcher.sendToServer(new PacketRequestServerSettings());
         Dispatcher.sendToServer(new PacketRequestStates(this.lastStates));

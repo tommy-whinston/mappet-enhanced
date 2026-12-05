@@ -49,6 +49,19 @@ public class GuiCategoryLabelListElement extends GuiHoverLabelListElement<String
         this.expanded = expanded;
     }
 
+    public void updateCategory(IKey title, String id)
+    {
+        for (Label<String> label : this.getList())
+        {
+            if (this.isCategory(label.value) && this.getCategoryId(label.value).equals(id))
+            {
+                label.title = title;
+
+                return;
+            }
+        }
+    }
+
     private String getCategoryId(String value)
     {
         return value.substring(PREFIX.length());

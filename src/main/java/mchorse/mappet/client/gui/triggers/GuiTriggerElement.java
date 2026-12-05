@@ -13,6 +13,7 @@ public class GuiTriggerElement extends GuiElement
     public GuiButtonElement open;
 
     private Trigger trigger;
+    private Runnable onOpen;
     private Runnable onClose;
 
     public GuiTriggerElement(MinecraftClient mc)
@@ -34,6 +35,13 @@ public class GuiTriggerElement extends GuiElement
         this.set(trigger);
     }
 
+    public GuiTriggerElement onOpen(Runnable onOpen)
+    {
+        this.onOpen = onOpen;
+
+        return this;
+    }
+
     public GuiTriggerElement onClose(Runnable onClose)
     {
         this.onClose = onClose;
@@ -43,6 +51,11 @@ public class GuiTriggerElement extends GuiElement
 
     private void openTriggerEditor()
     {
+        if (this.onOpen != null)
+        {
+            this.onOpen.run();
+        }
+
         GuiTriggerOverlayPanel panel = new GuiTriggerOverlayPanel(this.mc, this.trigger, () ->
         {
             this.updateTooltip();

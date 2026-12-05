@@ -7,6 +7,7 @@ import mchorse.mappet.network.common.content.PacketServerSettings;
 import mchorse.mappet.network.common.events.PacketEventHotkeys;
 import mchorse.mclib.network.ServerMessageHandler;
 import mchorse.mclib.utils.OpHelper;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 public class ServerHandlerServerSettings extends ServerMessageHandler<PacketServerSettings>
@@ -23,9 +24,16 @@ public class ServerHandlerServerSettings extends ServerMessageHandler<PacketServ
         Mappet.settings.save();
         ClientTriggerSync.broadcast();
 
+        NbtCompound tag = Mappet.settings.serializeNBT();
+
         for (ServerPlayerEntity p : player.getServer().getPlayerManager().getPlayerList())
         {
             Dispatcher.sendTo(new PacketEventHotkeys(Mappet.settings), p);
+
+            if (p != player && OpHelper.isPlayerOp(p))
+            {
+                Dispatcher.sendTo(new PacketServerSettings(tag.copy()), p);
+            }
         }
     }
 }
