@@ -7,6 +7,7 @@ import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.client.gui.GuiJournalScreen;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.scripts.scriptedItem.GuiScriptedItemScreen;
+import mchorse.mappet.mixins.ScreenAccessor;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.events.PacketEventHotkey;
 import mchorse.mappet.network.common.events.PacketPlayerJournal;
@@ -19,8 +20,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -32,7 +31,6 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.input.Keyboard;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -85,29 +83,9 @@ public final class KeyboardHandler
                     ))
                     .build();
 
-                addDrawableChild(screen, button);
+                ((ScreenAccessor) screen).mappet$addDrawableChild(button);
             }
         });
-    }
-
-    private static void addDrawableChild(Screen screen, ButtonWidget button)
-    {
-        /* Screen#addDrawableChild is protected in 1.20.1 Yarn mappings,
-         * so it must be reached reflectively from outside Screen. */
-        try
-        {
-            Method method = Screen.class.getDeclaredMethod(
-                "addDrawableChild",
-                Element.class
-            );
-
-            method.setAccessible(true);
-            method.invoke(screen, button);
-        }
-        catch (Throwable e)
-        {
-            Mappet.LOGGER.error("Couldn't add journal button to screen", e);
-        }
     }
 
     private static KeyBinding key(String id, int code, String category)
