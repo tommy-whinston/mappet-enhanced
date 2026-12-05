@@ -10,6 +10,7 @@ import mchorse.mappet.api.conditions.blocks.MorphConditionBlock;
 import mchorse.mappet.api.conditions.blocks.StateConditionBlock;
 import mchorse.mappet.api.conditions.blocks.WorldTimeConditionBlock;
 import mchorse.mappet.api.triggers.blocks.AbstractTriggerBlock;
+import mchorse.mappet.api.triggers.blocks.ClientScriptTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.CommandTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.ItemTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.MorphTriggerBlock;
@@ -38,6 +39,7 @@ import mchorse.mappet.events.RegisterTriggerBlockEvent;
 import mchorse.mappet.events.RegisterUIComponentEvent;
 import mchorse.mappet.events.ScriptedItemEventHandler;
 import mchorse.mappet.network.ClientScriptSync;
+import mchorse.mappet.network.ClientTriggerSync;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.PacketHandshake;
 import mchorse.mappet.compat.events.FabricEventBridge;
@@ -110,6 +112,15 @@ public class CommonProxy
             {
                 Mappet.LOGGER.warn("Failed to sync client scripts to {}", handler.player.getName().getString(), e);
             }
+
+            try
+            {
+                ClientTriggerSync.sendTo(handler.player);
+            }
+            catch (Exception e)
+            {
+                Mappet.LOGGER.warn("Failed to sync client triggers to {}", handler.player.getName().getString(), e);
+            }
         });
 
         eventHandler = new EventHandler();
@@ -145,6 +156,7 @@ public class CommonProxy
                 .register("command", CommandTriggerBlock.class, Colors.COMMAND)
                 .register("sound", SoundTriggerBlock.class, Colors.REPLY)
                 .register("script", ScriptTriggerBlock.class, Colors.ENTITY)
+                .register("client_script", ClientScriptTriggerBlock.class, Colors.ENTITY)
                 .register("item", ItemTriggerBlock.class, Colors.CRAFTING)
                 .register("state", StateTriggerBlock.class, Colors.STATE)
                 .register("morph", MorphTriggerBlock.class, Colors.MORPH);

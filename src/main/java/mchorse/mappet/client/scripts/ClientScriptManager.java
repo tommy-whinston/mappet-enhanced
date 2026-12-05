@@ -29,6 +29,7 @@ public final class ClientScriptManager
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
     private ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     private States states;
+    private int inlineCounter;
 
     private ClientScriptManager() {}
 
@@ -123,10 +124,20 @@ public final class ClientScriptManager
 
     public void execute(String id, String function)
     {
-        this.execute(id, function, (UIContext) null);
+        this.execute(id, function, (UIContext) null, (NbtCompound) null);
     }
 
     public void execute(String id, String function, UIContext uiContext)
+    {
+        this.execute(id, function, uiContext, null);
+    }
+
+    public void execute(String id, String function, NbtCompound data)
+    {
+        this.execute(id, function, null, data);
+    }
+
+    public void execute(String id, String function, UIContext uiContext, NbtCompound data)
     {
         if (function == null || function.isEmpty())
         {
@@ -143,7 +154,7 @@ public final class ClientScriptManager
 
         try
         {
-            script.executeWithEvent(function, new ClientScriptEvent(MinecraftClient.getInstance(), id, function, uiContext));
+            script.executeWithEvent(function, new ClientScriptEvent(MinecraftClient.getInstance(), id, function, uiContext, data));
         }
         catch (NoSuchMethodException e)
         {
@@ -156,6 +167,51 @@ public final class ClientScriptManager
         finally
         {
             /* States are cheap to persist; this also covers UI handlers. */
+            this.saveStates();
+        }
+    }
+
+    public void executeInline(String code, NbtCompound data)
+    {
+        if (code == null || code.isBlank())
+        {
+            return;
+        }
+
+        String id = "__inline_" + (this.inlineCounter++);
+        Script script = new Script();
+
+        script.setId(id);
+        script.code = "function main(c)\n{\n" + code + "\n}";
+
+        ScriptManager manager = new ScriptManager(null, true, true, new ClientScriptFactory());
+
+        manager.putInMemory(id, script);
+        manager.compileInMemory();
+
+        Script compiled = manager.getCompiledScript(id);
+
+        if (compiled == null)
+        {
+            Mappet.LOGGER.warn("Inline client script failed to compile");
+
+            return;
+        }
+
+        try
+        {
+            compiled.executeWithEvent("main", new ClientScriptEvent(MinecraftClient.getInstance(), id, "main", null, data));
+        }
+        catch (NoSuchMethodException e)
+        {
+            /* Ignore. */
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.error("Inline client script failed: {}", e.getMessage());
+        }
+        finally
+        {
             this.saveStates();
         }
     }

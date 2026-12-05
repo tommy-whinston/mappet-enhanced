@@ -666,5 +666,9 @@
     "mappet.gui.nodes.event.hotkeys.key":  "Key",
     "mappet.gui.nodes.event.hotkeys.enabled":  "Enabled",
     "mappet.gui.nodes.item.give":  "Give %s",
-    "mappet.gui.nodes.item.take":  "Take %s"
+    "mappet.gui.nodes.item.take":  "Take %s",
+    "mappet.gui.trigger_types.client_script":  "Client script",
+    "mappet.gui.settings.triggers.client_data":  "Client: on data from server",
+    "mappet.gui.settings.triggers.descriptions.client_data":  "This trigger runs on the client when the server sends it data.",
+    "mappet.gui.settings.triggers.variables.client_data":  "§6data§r — the NBT payload sent by the server."
 }

@@ -706,6 +706,16 @@ public interface IScriptPlayer extends IScriptEntity
     public void closeUI();
 
     /**
+     * Ask this client to run one of its synchronized client triggers.
+     */
+    public void runClientTrigger(String id);
+
+    /**
+     * Ask this client to run a client trigger with an NBT payload.
+     */
+    public void runClientTrigger(String id, INBTCompound data);
+
+    /**
      * Get the UI context of currently opened user UI. See {@link IMappetUIContext}
      * for code examples.
      */

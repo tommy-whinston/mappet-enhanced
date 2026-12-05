@@ -1,6 +1,7 @@
 package mchorse.mappet.network.server.content;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.network.ClientTriggerSync;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketServerSettings;
 import mchorse.mappet.network.common.events.PacketEventHotkeys;
@@ -20,6 +21,7 @@ public class ServerHandlerServerSettings extends ServerMessageHandler<PacketServ
 
         Mappet.settings.deserializeNBT(message.tag);
         Mappet.settings.save();
+        ClientTriggerSync.broadcast();
 
         for (ServerPlayerEntity p : player.getServer().getPlayerManager().getPlayerList())
         {

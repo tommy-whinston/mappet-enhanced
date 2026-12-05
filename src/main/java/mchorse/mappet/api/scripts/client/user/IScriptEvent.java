@@ -1,6 +1,7 @@
 package mchorse.mappet.api.scripts.client.user;
 
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
+import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import net.minecraft.client.MinecraftClient;
 
 /**
@@ -35,4 +36,13 @@ public interface IScriptEvent
 
     /** Client-local states, stored in {@code config/mappet/client_states.json}. */
     IMappetStates getStates();
+
+    /** NBT payload of a client trigger, or null for regular script execution. */
+    INBTCompound getData();
+
+    /** Runs a synchronized client trigger locally. */
+    void runTrigger(String id);
+
+    /** Runs a synchronized client trigger locally with an NBT payload. */
+    void runTrigger(String id, INBTCompound data);
 }

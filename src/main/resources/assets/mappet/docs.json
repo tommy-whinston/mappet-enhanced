@@ -7711,6 +7711,43 @@
           "annotations": []
         },
         {
+          "name": "runClientTrigger",
+          "doc": "Ask this client to run one of its synchronized client triggers.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "runClientTrigger",
+          "doc": "Ask this client to run a client trigger with an NBT payload.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "data",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "getUIContext",
           "doc": "Get the UI context of currently opened user UI. See {@link IMappetUIContext}\nfor code examples.",
           "returns": {

@@ -61,6 +61,8 @@ import mchorse.mappet.network.common.npc.PacketNpcStateChange;
 import mchorse.mappet.network.common.npc.PacketNpcTool;
 import mchorse.mappet.network.common.scripts.PacketClick;
 import mchorse.mappet.network.common.scripts.PacketClientScripts;
+import mchorse.mappet.network.common.scripts.PacketClientTriggers;
+import mchorse.mappet.network.common.scripts.PacketRunClientTrigger;
 import mchorse.mappet.network.common.scripts.PacketEntityRotations;
 import mchorse.mappet.network.common.scripts.PacketRepl;
 import mchorse.mappet.network.common.scripts.PacketSound;
@@ -115,7 +117,7 @@ public class Dispatcher
      * Bump this whenever the packet layout changes in an incompatible way.
      * Both sides exchange it right after joining a world.
      */
-    public static final int PROTOCOL_VERSION = 2;
+    public static final int PROTOCOL_VERSION = 3;
 
     public static final AbstractDispatcher DISPATCHER = new AbstractDispatcher(Mappet.MOD_ID)
     {
@@ -192,6 +194,8 @@ public class Dispatcher
             this.register(PacketOpenScriptProposal.class, "mchorse.mappet.network.client.scripts.ClientHandlerOpenScriptProposal", Side.CLIENT);
             this.register(PacketScriptProposal.class, ServerHandlerScriptProposal.class, Side.SERVER);
             this.register(PacketClientScripts.class, "mchorse.mappet.network.client.scripts.ClientHandlerClientScripts", Side.CLIENT);
+            this.register(PacketClientTriggers.class, "mchorse.mappet.network.client.scripts.ClientHandlerClientTriggers", Side.CLIENT);
+            this.register(PacketRunClientTrigger.class, "mchorse.mappet.network.client.scripts.ClientHandlerRunClientTrigger", Side.CLIENT);
 
             /* HUD & UI */
             this.register(PacketHUDScene.class, "mchorse.mappet.network.client.huds.ClientHandlerHUDScene", Side.CLIENT);

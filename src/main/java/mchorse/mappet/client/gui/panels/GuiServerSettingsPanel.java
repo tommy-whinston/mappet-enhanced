@@ -215,7 +215,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             return;
         }
 
-        Trigger trigger = this.settings.registered.get(this.lastTrigger);
+        Trigger trigger = this.getTriggerMap(this.lastTrigger).get(this.lastTrigger);
 
         current.title = this.createTooltip(this.lastTrigger, trigger);
     }
@@ -307,6 +307,11 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             groups.computeIfAbsent(this.getTriggerCategory(key), (k) -> new ArrayList<String>()).add(key);
         }
 
+        for (String key : this.settings.registeredClient.keySet())
+        {
+            groups.computeIfAbsent("client", (k) -> new ArrayList<String>()).add(key);
+        }
+
         for (String category : new String[] {"blocks", "server", "world", "player", "entities", "client", "other"})
         {
             List<String> keys = groups.get(category);
@@ -348,8 +353,18 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.resize();
     }
 
+    private Map<String, Trigger> getTriggerMap(String key)
+    {
+        return this.settings.registeredClient.containsKey(key) ? this.settings.registeredClient : this.settings.registered;
+    }
+
     private String getTriggerCategory(String key)
     {
+        if (this.settings.registeredClient.containsKey(key))
+        {
+            return "client";
+        }
+
         switch (key)
         {
             case "block_break":
@@ -407,7 +422,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.editor.add(Elements.label(IKey.lang("mappet.gui.settings.variables")).background().marginTop(16).marginBottom(8));
         this.editor.add(new GuiText(this.mc).text(IKey.lang("mappet.gui.settings.triggers.variables." + trigger.value)));
 
-        this.trigger.set(this.settings.registered.get(trigger.value));
+        this.trigger.set(this.getTriggerMap(trigger.value).get(trigger.value));
 
         if (select)
         {
