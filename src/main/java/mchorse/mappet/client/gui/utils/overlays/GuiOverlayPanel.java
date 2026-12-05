@@ -10,6 +10,7 @@ import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
+import org.lwjgl.glfw.GLFW;
 
 public class GuiOverlayPanel extends GuiElement
 {
@@ -21,6 +22,8 @@ public class GuiOverlayPanel extends GuiElement
     private boolean dragging;
     private int dragOffsetX;
     private int dragOffsetY;
+    private int lastDragX = Integer.MIN_VALUE;
+    private int lastDragY = Integer.MIN_VALUE;
 
     public GuiOverlayPanel(MinecraftClient mc, IKey title)
     {
@@ -54,11 +57,13 @@ public class GuiOverlayPanel extends GuiElement
     @Override
     public boolean mouseClicked(GuiContext context)
     {
-        if (context.mouseButton == 0 && this.area.isInside(context) && context.mouseY < this.content.area.y && !this.icons.area.isInside(context))
+        if (context.mouseButton == 0 && this.area.isInside(context) && context.mouseY < this.area.y + 24 && !this.icons.area.isInside(context))
         {
             this.dragging = true;
             this.dragOffsetX = context.mouseX - this.area.x;
             this.dragOffsetY = context.mouseY - this.area.y;
+            this.lastDragX = Integer.MIN_VALUE;
+            this.lastDragY = Integer.MIN_VALUE;
 
             return true;
         }
@@ -76,6 +81,11 @@ public class GuiOverlayPanel extends GuiElement
 
     private void applyDrag(GuiContext context)
     {
+        if (this.dragging && GLFW.glfwGetMouseButton(MinecraftClient.getInstance().getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) != GLFW.GLFW_PRESS)
+        {
+            this.dragging = false;
+        }
+
         if (!this.dragging)
         {
             return;
@@ -93,6 +103,14 @@ public class GuiOverlayPanel extends GuiElement
 
         x = Math.max(parent.area.x, Math.min(x, parent.area.ex() - this.area.w));
         y = Math.max(parent.area.y, Math.min(y, parent.area.ey() - this.area.h));
+
+        if (x == this.lastDragX && y == this.lastDragY)
+        {
+            return;
+        }
+
+        this.lastDragX = x;
+        this.lastDragY = y;
 
         int baseX = parent.area.x + Math.round((parent.area.w - this.area.w) * 0.5F);
         int baseY = parent.area.y + Math.round((parent.area.h - this.area.h) * 0.5F);

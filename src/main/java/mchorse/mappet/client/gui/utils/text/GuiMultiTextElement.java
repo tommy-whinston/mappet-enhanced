@@ -1221,7 +1221,7 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
         }
 
         /* 1 = snappy, 10 = soft and slow. */
-        return 0.6F - (Mappet.smoothness.get() - 1F) * 0.045F;
+        return Math.max(0.05F, Math.min(0.6F, 0.6F - (Mappet.smoothness.get() - 1F) * 0.045F));
     }
 
     private int clampScroll(ScrollArea area, int value, boolean horizontal)
