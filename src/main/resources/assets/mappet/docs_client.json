@@ -36,6 +36,16 @@
           "annotations": []
         },
         {
+          "name": "getPing",
+          "doc": "Current latency to the server in milliseconds (0 in singleplayer).",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "sendToServer",
           "doc": "Sends NBT data to the server; the server trigger client_data runs automatically.",
           "returns": {
@@ -358,6 +368,56 @@
       "doc": "Client-side view of the server this client is connected to.",
       "interfaces": [],
       "methods": [
+        {
+          "name": "getAddress",
+          "doc": "Server address from the current connection/server entry.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getName",
+          "doc": "Display name from the server list entry.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getVersion",
+          "doc": "Server version string from the server list entry.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getPlayerCount",
+          "doc": "Number of players currently known by the client.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMaxPlayers",
+          "doc": "Maximum player count advertised by the server, or 0 if unavailable.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
         {
           "name": "sendToServer",
           "doc": "Sends NBT data to the server; the server trigger client_data runs automatically.",

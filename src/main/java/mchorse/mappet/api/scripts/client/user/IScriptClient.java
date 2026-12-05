@@ -14,6 +14,9 @@ public interface IScriptClient
 
     MinecraftClient getMinecraft();
 
+    /** Current latency to the server in milliseconds (0 in singleplayer). */
+    int getPing();
+
     /** Sends NBT data to the server; the server trigger client_data runs automatically. */
     void sendToServer(INBTCompound data);
 }
