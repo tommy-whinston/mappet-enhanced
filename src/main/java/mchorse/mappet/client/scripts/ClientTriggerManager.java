@@ -55,7 +55,19 @@ public final class ClientTriggerManager
             }
         }
 
-        Mappet.LOGGER.info("Received {} Mappet client trigger(s)", this.triggers.size());
+        StringBuilder summary = new StringBuilder();
+
+        for (Map.Entry<String, Trigger> entry : this.triggers.entrySet())
+        {
+            if (!summary.isEmpty())
+            {
+                summary.append(", ");
+            }
+
+            summary.append(entry.getKey()).append('=').append(entry.getValue().blocks.size());
+        }
+
+        Mappet.LOGGER.info("Received {} Mappet client trigger(s): {}", this.triggers.size(), summary);
 
         if (this.joinPending)
         {
