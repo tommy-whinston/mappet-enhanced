@@ -222,6 +222,14 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
             }
 
             Dispatcher.sendToServer(new PacketContentFolder(this.getType(), "", path).rename(value));
+
+            if (this.data != null && (this.data.getId().equals(path) || this.data.getId().startsWith(path + "/")))
+            {
+                String parent = path.lastIndexOf('/') == -1 ? "" : path.substring(0, path.lastIndexOf('/') + 1);
+                String newPath = parent + value + this.data.getId().substring(path.length());
+
+                this.data.setId(newPath);
+            }
         }).filename().setValue(name));
     }
 
@@ -232,6 +240,12 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
             if (confirm)
             {
                 Dispatcher.sendToServer(new PacketContentFolder(this.getType(), "", path).delete());
+
+                if (this.data != null && (this.data.getId().equals(path) || this.data.getId().startsWith(path + "/")))
+                {
+                    this.save = false;
+                    this.fill(null);
+                }
             }
         }));
     }

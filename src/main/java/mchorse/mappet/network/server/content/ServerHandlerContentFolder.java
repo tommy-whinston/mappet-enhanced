@@ -59,9 +59,21 @@ public class ServerHandlerContentFolder extends ServerMessageHandler<PacketConte
             folder.resolve(message.path + message.name).toFile().mkdirs();
         }
 
+        if ((message.delete || message.rename != null) && manager instanceof ScriptManager scripts)
+        {
+            if (ClientScriptSync.isClientScripts(message.type))
+            {
+                scripts.loadDefinitions();
+            }
+            else
+            {
+                /* Drop definitions and source from the deleted/renamed folder. */
+                scripts.initiateAllScripts();
+            }
+        }
+
         if (ClientScriptSync.isClientScripts(message.type))
         {
-            ((ScriptManager) message.type.getManager()).loadDefinitions();
             ClientScriptSync.broadcast();
         }
 
