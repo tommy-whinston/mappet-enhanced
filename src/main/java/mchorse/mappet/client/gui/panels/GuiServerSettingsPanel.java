@@ -210,7 +210,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     {
         Label<String> current = this.triggers.getCurrentFirst();
 
-        if (current == null || this.triggers.isCategory(current.value))
+        if (current == null || this.triggers.isCategory(current.value) || this.triggers.isNote(current.value))
         {
             return;
         }
@@ -307,20 +307,27 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             groups.computeIfAbsent(this.getTriggerCategory(key), (k) -> new ArrayList<String>()).add(key);
         }
 
-        for (String category : new String[] {"blocks", "server", "world", "player", "entities", "other"})
+        for (String category : new String[] {"blocks", "server", "world", "player", "entities", "client", "other"})
         {
             List<String> keys = groups.get(category);
 
-            if (keys == null || keys.isEmpty())
+            if (!category.equals("client") && (keys == null || keys.isEmpty()))
             {
                 continue;
             }
 
             this.triggers.addCategory("mappet.gui.settings.categories." + category, category);
 
-            for (String key : keys)
+            if (keys != null)
             {
-                this.triggers.add(this.createTooltip(key, this.settings.registered.get(key)), key);
+                for (String key : keys)
+                {
+                    this.triggers.add(this.createTooltip(key, this.settings.registered.get(key)), key);
+                }
+            }
+            else
+            {
+                this.triggers.addNote("mappet.gui.settings.categories.client.empty", "client");
             }
         }
 
@@ -390,7 +397,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private void fillTrigger(Label<String> trigger, boolean select)
     {
-        if (this.triggers.isCategory(trigger.value))
+        if (this.triggers.isCategory(trigger.value) || this.triggers.isNote(trigger.value))
         {
             return;
         }

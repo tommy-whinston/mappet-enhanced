@@ -152,6 +152,8 @@
     "mappet.gui.settings.categories.world":  "Мир",
     "mappet.gui.settings.categories.player":  "Игрок",
     "mappet.gui.settings.categories.entities":  "Сущности",
+    "mappet.gui.settings.categories.client":  "Клиент",
+    "mappet.gui.settings.categories.client.empty":  "Клиентские триггеры пока не добавлены",
     "mappet.gui.settings.categories.other":  "Прочее",
     "mappet.gui.settings.hotkeys":  "Редактировать триггеры горячих клавиш...",
     "mappet.gui.settings.variables":  "Доступные переменные",

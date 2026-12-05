@@ -152,6 +152,8 @@
     "mappet.gui.settings.categories.world":  "World",
     "mappet.gui.settings.categories.player":  "Player",
     "mappet.gui.settings.categories.entities":  "Entities",
+    "mappet.gui.settings.categories.client":  "Client",
+    "mappet.gui.settings.categories.client.empty":  "Client triggers are not implemented yet",
     "mappet.gui.settings.categories.other":  "Other",
     "mappet.gui.settings.hotkeys":  "Edit trigger hotkeys...",
     "mappet.gui.settings.variables":  "Available variables",
