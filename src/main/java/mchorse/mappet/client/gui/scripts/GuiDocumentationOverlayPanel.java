@@ -91,6 +91,9 @@ public class GuiDocumentationOverlayPanel extends GuiOverlayPanel
                     docs = new Docs();
                 }
 
+                /* Schematics stay server-only; states are client-local. */
+                docs.remove("IMappetSchematic");
+
                 DocList top = new DocList();
                 DocList scripting = new DocList();
                 DocList ui = new DocList();
