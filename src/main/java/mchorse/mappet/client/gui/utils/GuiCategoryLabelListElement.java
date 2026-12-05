@@ -10,6 +10,7 @@ import net.minecraft.client.MinecraftClient;
 
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Label list with non-clickable category rows. Used to group global triggers
@@ -20,6 +21,9 @@ public class GuiCategoryLabelListElement extends GuiHoverLabelListElement<String
     private static final String PREFIX = "\u0000mappet_category:";
     private static final String NOTE_PREFIX = "\u0000mappet_note:";
 
+    private Consumer<String> categoryClick;
+    private Predicate<String> expanded = (id) -> false;
+
     public GuiCategoryLabelListElement(MinecraftClient mc, Consumer<List<Label<String>>> callback)
     {
         super(mc, callback);
@@ -27,7 +31,27 @@ public class GuiCategoryLabelListElement extends GuiHoverLabelListElement<String
 
     public void addCategory(String labelKey, String id)
     {
-        this.add(IKey.lang(labelKey), PREFIX + id);
+        this.addCategory(IKey.lang(labelKey), id);
+    }
+
+    public void addCategory(IKey title, String id)
+    {
+        this.add(title, PREFIX + id);
+    }
+
+    public void setCategoryClick(Consumer<String> categoryClick)
+    {
+        this.categoryClick = categoryClick;
+    }
+
+    public void setExpanded(Predicate<String> expanded)
+    {
+        this.expanded = expanded;
+    }
+
+    private String getCategoryId(String value)
+    {
+        return value.substring(PREFIX.length());
     }
 
     public void addNote(String labelKey, String id)
@@ -52,9 +76,12 @@ public class GuiCategoryLabelListElement extends GuiHoverLabelListElement<String
 
         if (this.isCategory(element.value))
         {
+            String id = this.getCategoryId(element.value);
+            boolean open = this.expanded.test(id);
+
             LegacyGlStateManager.color(1, 1, 1, 1);
             Icons.FOLDER.render(x, y);
-            GuiDraw.drawStringWithShadow(this.font, element.title.get(), x + 18, textY, 0xFFFFC94D);
+            GuiDraw.drawStringWithShadow(this.font, (open ? "▾ " : "▸ ") + element.title.get(), x + 18, textY, 0xFFFFC94D);
 
             return;
         }
@@ -76,10 +103,24 @@ public class GuiCategoryLabelListElement extends GuiHoverLabelListElement<String
         {
             int index = this.scroll.getIndex(context.mouseX, context.mouseY);
 
-            if (index >= 0 && index < this.list.size() &&
-                (this.isCategory(this.list.get(index).value) || this.isNote(this.list.get(index).value)))
+            if (index >= 0 && index < this.list.size())
             {
-                return true;
+                String value = this.list.get(index).value;
+
+                if (this.isCategory(value))
+                {
+                    if (this.categoryClick != null)
+                    {
+                        this.categoryClick.accept(this.getCategoryId(value));
+                    }
+
+                    return true;
+                }
+
+                if (this.isNote(value))
+                {
+                    return true;
+                }
             }
         }
 

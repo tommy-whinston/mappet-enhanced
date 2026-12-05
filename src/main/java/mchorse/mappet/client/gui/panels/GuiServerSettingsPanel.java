@@ -38,6 +38,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -84,6 +85,8 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private String lastStates = "~";
 
+    private final Set<String> expandedCategories = new HashSet<String>();
+
     public GuiServerSettingsPanel(MinecraftClient mc, GuiMappetDashboard dashboard)
     {
         super(mc, dashboard);
@@ -104,6 +107,8 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.globalTriggersLayout.flex().relative(this).wh(0.5F, 0.5F);
 
         this.triggers = new GuiCategoryLabelListElement(mc, (l) -> this.fillTrigger(l.get(0), false));
+        this.triggers.setCategoryClick(this::toggleCategory);
+        this.triggers.setExpanded(this.expandedCategories::contains);
         this.triggers.background().flex().relative(this).x(0.5F, 10).y(35).w(0.5F, -20).h(246);
 
         this.trigger = new GuiTriggerElement(mc).onClose(this::updateCurrentTrigger);
@@ -293,11 +298,19 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.7F);
     }
 
-    public void fill(NbtCompound tag)
+    private void toggleCategory(String category)
     {
-        this.settings = new ServerSettings(null);
-        this.settings.deserializeNBT(tag);
+        if (!this.expandedCategories.remove(category))
+        {
+            this.expandedCategories.add(category);
+        }
 
+        this.rebuildTriggers();
+        this.resize();
+    }
+
+    private void rebuildTriggers()
+    {
         this.triggers.clear();
 
         Map<String, List<String>> groups = new LinkedHashMap<String, List<String>>();
@@ -321,13 +334,27 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
                 continue;
             }
 
-            this.triggers.addCategory("mappet.gui.settings.categories." + category, category);
+            IKey title = IKey.lang("mappet.gui.settings.categories." + category);
+
+            if (keys != null && !keys.isEmpty())
+            {
+                title = IKey.comp(title, IKey.str(" §7(" + keys.size() + ")"));
+            }
+
+            this.triggers.addCategory(title, category);
+
+            boolean expanded = this.expandedCategories.contains(category);
+
+            if (!expanded)
+            {
+                continue;
+            }
 
             if (keys != null)
             {
                 for (String key : keys)
                 {
-                    this.triggers.add(this.createTooltip(key, this.settings.registered.get(key)), key);
+                    this.triggers.add(this.createTooltip(key, this.getTriggerMap(key).get(key)), key);
                 }
             }
             else
@@ -337,6 +364,14 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         }
 
         this.triggers.setCurrentValue(this.lastTrigger);
+    }
+
+    public void fill(NbtCompound tag)
+    {
+        this.settings = new ServerSettings(null);
+        this.settings.deserializeNBT(tag);
+
+        this.rebuildTriggers();
 
         this.forgeTriggers.clear();
 
@@ -348,7 +383,12 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.forgeTriggers.sort();
         this.forgeTrigger.setVisible(false);
 
-        this.fillTrigger(this.triggers.getCurrentFirst(), true);
+        Label<String> first = this.triggers.getCurrentFirst();
+
+        if (first != null && !this.triggers.isCategory(first.value) && !this.triggers.isNote(first.value))
+        {
+            this.fillTrigger(first, true);
+        }
 
         this.resize();
     }
