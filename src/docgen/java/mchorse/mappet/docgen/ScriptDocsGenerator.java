@@ -50,13 +50,28 @@ public final class ScriptDocsGenerator
 
         Path output = Path.of(args[0]);
         List<Path> roots = new ArrayList<>();
+        Set<String> excludes = new LinkedHashSet<>();
 
         for (int i = 1; i < args.length; i++)
         {
-            roots.add(Path.of(args[i]));
+            String arg = args[i];
+
+            if (arg.startsWith("--exclude="))
+            {
+                excludes.add(arg.substring("--exclude=".length()));
+            }
+            else
+            {
+                roots.add(Path.of(arg));
+            }
         }
 
         Documentation docs = generate(roots);
+
+        if (!excludes.isEmpty())
+        {
+            docs.classes.removeIf(docClass -> excludes.stream().anyMatch(docClass.name::endsWith));
+        }
         Path parent = output.toAbsolutePath().getParent();
 
         if (parent != null)

@@ -87,7 +87,8 @@ tasks.register('generateClientScriptDocs', JavaExec) {
             file('src/main/java/mchorse/mappet/api/scripts/client/user').absolutePath,
             file('src/main/java/mchorse/mappet/api/ui/components').absolutePath,
             file('src/main/java/mchorse/mappet/client/gui/utils/graphics').absolutePath,
-            file('src/main/java/mchorse/mappet/api/scripts/user/mappet').absolutePath
+            file('src/main/java/mchorse/mappet/api/scripts/user/mappet').absolutePath,
+            '--exclude=IMappetSchematic'
         ])
     }
 }
