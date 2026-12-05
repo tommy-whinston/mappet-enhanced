@@ -2,11 +2,17 @@ package mchorse.mappet.client.scripts;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.triggers.Trigger;
+import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.triggers.blocks.AbstractTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.ClientScriptTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.CommandTriggerBlock;
+import mchorse.mappet.api.triggers.blocks.MorphTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.ScriptTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.SoundTriggerBlock;
+import mchorse.mappet.api.triggers.blocks.StateTriggerBlock;
+import mchorse.metamorph.api.MorphAPI;
+import mchorse.metamorph.api.MorphManager;
+import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.nbt.NbtCompound;
@@ -142,6 +148,14 @@ public final class ClientTriggerManager
             {
                 this.playSound(sound.string);
             }
+            else if (block instanceof StateTriggerBlock state)
+            {
+                this.runState(state);
+            }
+            else if (block instanceof MorphTriggerBlock morph)
+            {
+                this.runMorph(morph);
+            }
             else if (block instanceof CommandTriggerBlock command)
             {
                 this.runCommand(command.string);
@@ -150,6 +164,54 @@ public final class ClientTriggerManager
             {
                 Mappet.LOGGER.warn("Client trigger '{}' contains a server-only block {}; ignored", id, block.getClass().getSimpleName());
             }
+        }
+    }
+
+    private void runState(StateTriggerBlock block)
+    {
+        States states = ClientScriptManager.get().getStates();
+
+        if (block.mode == StateTriggerBlock.StateMode.ADD && block.value instanceof Number)
+        {
+            states.add(block.string, ((Number) block.value).doubleValue());
+        }
+        else if (block.mode == StateTriggerBlock.StateMode.SET)
+        {
+            if (block.value instanceof Number)
+            {
+                states.setNumber(block.string, ((Number) block.value).doubleValue());
+            }
+            else if (block.value instanceof String)
+            {
+                states.setString(block.string, (String) block.value);
+            }
+        }
+        else
+        {
+            states.resetMasked(block.string);
+        }
+
+        ClientScriptManager.get().saveStates();
+    }
+
+    private void runMorph(MorphTriggerBlock block)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.player == null)
+        {
+            return;
+        }
+
+        AbstractMorph morph = block.morph == null ? null : MorphManager.INSTANCE.morphFromNBT(block.morph);
+
+        if (morph == null)
+        {
+            MorphAPI.demorph(client.player);
+        }
+        else
+        {
+            MorphAPI.morph(client.player, morph, true);
         }
     }
 

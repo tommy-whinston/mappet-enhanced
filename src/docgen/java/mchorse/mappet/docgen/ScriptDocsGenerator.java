@@ -142,7 +142,7 @@ public final class ScriptDocsGenerator
                 + "<pre>{@code\n"
                 + "   function main(c)\n"
                 + "   {\n"
-                + "       var states = c.getStates();\n\n"
+                + "       var states = c.getClient().getStates();\n\n"
                 + "       // Do something with client states...\n"
                 + "   }\n"
                 + "}</pre>";
@@ -150,9 +150,9 @@ public final class ScriptDocsGenerator
             for (DocMethod method : docClass.methods)
             {
                 method.doc = method.doc
-                    .replace("c.getServer().getStates()", "c.getStates()")
-                    .replace("c.getSubject().getStates()", "c.getPlayer().getStates()")
-                    .replace("c.getSubject().send(", "c.getPlayer().send(")
+                    .replace("c.getServer().getStates()", "c.getClient().getStates()")
+                    .replace("c.getSubject().getStates()", "c.getClient().getStates()")
+                    .replace("c.getSubject().send(", "c.send(")
                     .replace("Server has state:", "Client has state:");
             }
         }

@@ -141,11 +141,17 @@ public class GuiTriggerOverlayPanel extends GuiEditorOverlayPanel<AbstractTrigge
         return this;
     }
 
+    public boolean isClientOnly()
+    {
+        return this.clientOnly;
+    }
+
     private boolean isAllowed(String key)
     {
         if (this.clientOnly)
         {
-            return key.equals("client_script") || key.equals("sound") || key.equals("command");
+            return key.equals("client_script") || key.equals("sound") || key.equals("command")
+                || key.equals("state") || key.equals("morph");
         }
 
         return !key.equals("client_script");

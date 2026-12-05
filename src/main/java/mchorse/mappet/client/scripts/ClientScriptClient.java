@@ -3,6 +3,8 @@ package mchorse.mappet.client.scripts;
 import mchorse.mappet.api.scripts.client.user.IScriptClient;
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
+import mchorse.mappet.api.scripts.code.mappet.MappetStates;
+import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
@@ -55,6 +57,12 @@ public class ClientScriptClient implements IScriptClient
         ServerInfo info = client.getCurrentServerEntry();
 
         return info == null ? 0 : (int) info.ping;
+    }
+
+    @Override
+    public IMappetStates getStates()
+    {
+        return new MappetStates(ClientScriptManager.get().getStates());
     }
 
     @Override

@@ -53,7 +53,12 @@ public class GuiStateTriggerBlockPanel extends GuiAbstractTriggerBlockPanel<Stat
 
         this.add(this.mode);
         this.add(Elements.label(IKey.lang("mappet.gui.conditions.state.id")).marginTop(12), this.id);
-        this.add(this.target.marginTop(12));
+
+        if (!overlay.isClientOnly())
+        {
+            this.add(this.target.marginTop(12));
+        }
+
         this.add(this.valueLabel.marginTop(12), this.valueRow);
 
         this.toggleItemCheck(this.mode);

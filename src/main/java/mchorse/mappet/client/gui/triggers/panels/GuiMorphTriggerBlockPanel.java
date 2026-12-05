@@ -35,6 +35,10 @@ public class GuiMorphTriggerBlockPanel extends GuiAbstractTriggerBlockPanel<Morp
         this.morph.setMorph(MorphManager.INSTANCE.morphFromNBT(this.block.morph));
 
         this.add(this.morph);
-        this.add(this.target.marginTop(12));
+
+        if (!overlay.isClientOnly())
+        {
+            this.add(this.target.marginTop(12));
+        }
     }
 }

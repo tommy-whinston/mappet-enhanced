@@ -46,6 +46,16 @@
           "annotations": []
         },
         {
+          "name": "getStates",
+          "doc": "Client-local states, stored in {@code config/mappet/client_states.json}.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "sendToServer",
           "doc": "Sends NBT data to the server; the server trigger client_data runs automatically.",
           "returns": {
@@ -350,16 +360,6 @@
           },
           "arguments": [],
           "annotations": []
-        },
-        {
-          "name": "getStates",
-          "doc": "Client-local states, stored in {@code config/mappet/client_states.json}.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
         }
       ]
     },
@@ -511,12 +511,12 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
-      "doc": "This interface represents client-local Mappet states. They are stored in\nconfig/mappet/client_states.json on the client and are not synchronized with\nthe server.\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getStates();\n\n       // Do something with client states...\n   }\n}</pre>",
+      "doc": "This interface represents client-local Mappet states. They are stored in\nconfig/mappet/client_states.json on the client and are not synchronized with\nthe server.\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getClient().getStates();\n\n       // Do something with client states...\n   }\n}</pre>",
       "interfaces": [],
       "methods": [
         {
           "name": "add",
-          "doc": "Add some value to existing state by ID.\n\n<pre>{@code\n   var states = c.getStates();\n\n   states.add(\"total_spending\", 20);\n   c.send(\"Total spending is now \" + states.getNumber(\"total_spending\"));\n}</pre>\n\n@return original value plus the provided value",
+          "doc": "Add some value to existing state by ID.\n\n<pre>{@code\n   var states = c.getClient().getStates();\n\n   states.add(\"total_spending\", 20);\n   c.send(\"Total spending is now \" + states.getNumber(\"total_spending\"));\n}</pre>\n\n@return original value plus the provided value",
           "returns": {
             "type": "double",
             "doc": "original value plus the provided value"
@@ -537,7 +537,7 @@
         },
         {
           "name": "setNumber",
-          "doc": "Set numeric value to existing state by ID.\n\n<pre>{@code\n   var states = c.getStates();\n\n   states.setNumber(\"total_spending\", 1000000001);\n   c.send(\"Total spending is now \" + states.getNumber(\"total_spending\"));\n}</pre>",
+          "doc": "Set numeric value to existing state by ID.\n\n<pre>{@code\n   var states = c.getClient().getStates();\n\n   states.setNumber(\"total_spending\", 1000000001);\n   c.send(\"Total spending is now \" + states.getNumber(\"total_spending\"));\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -558,7 +558,7 @@
         },
         {
           "name": "setString",
-          "doc": "Set string value to existing state by ID.\n\n<pre>{@code\n   var states = c.getPlayer().getStates();\n\n   states.setString(\"name\", \"Jeff\");\n   c.getPlayer().send(\"Your name is \" + states.getString(\"name\"));\n}</pre>",
+          "doc": "Set string value to existing state by ID.\n\n<pre>{@code\n   var states = c.getClient().getStates();\n\n   states.setString(\"name\", \"Jeff\");\n   c.send(\"Your name is \" + states.getString(\"name\"));\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -579,7 +579,7 @@
         },
         {
           "name": "getNumber",
-          "doc": "Get a numeric value of a state by given ID.\n\n<pre>{@code\n   var states = c.getStates();\n\n   c.send(\"Total spending is \" + states.getNumber(\"total_spending\"));\n}</pre>\n\n@return state value, or 0 if no state found",
+          "doc": "Get a numeric value of a state by given ID.\n\n<pre>{@code\n   var states = c.getClient().getStates();\n\n   c.send(\"Total spending is \" + states.getNumber(\"total_spending\"));\n}</pre>\n\n@return state value, or 0 if no state found",
           "returns": {
             "type": "double",
             "doc": "state value, or 0 if no state found"
@@ -595,7 +595,7 @@
         },
         {
           "name": "isNumber",
-          "doc": "Check if a state instance of number.\n\n<pre>{@code\n   var states = c.getStates();\n\n   c.send(\"State is number: \" + states.isNumber(\"state_number\"));\n}</pre>",
+          "doc": "Check if a state instance of number.\n\n<pre>{@code\n   var states = c.getClient().getStates();\n\n   c.send(\"State is number: \" + states.isNumber(\"state_number\"));\n}</pre>",
           "returns": {
             "type": "boolean",
             "doc": ""
@@ -611,7 +611,7 @@
         },
         {
           "name": "getString",
-          "doc": "Get a string value of a state by given ID.\n\n<pre>{@code\n   var states = c.getPlayer().getStates();\n\n   c.send(\"Your RPG class is: \" + states.getString(\"class\"));\n}</pre>\n\n@return state value, or empty string if no state found",
+          "doc": "Get a string value of a state by given ID.\n\n<pre>{@code\n   var states = c.getClient().getStates();\n\n   c.send(\"Your RPG class is: \" + states.getString(\"class\"));\n}</pre>\n\n@return state value, or empty string if no state found",
           "returns": {
             "type": "java.lang.String",
             "doc": "state value, or empty string if no state found"
@@ -627,7 +627,7 @@
         },
         {
           "name": "isString",
-          "doc": "Check if a state instance of string.\n\n<pre>{@code\n   var states = c.getStates();\n\n   c.send(\"State is string: \" + states.isString(\"state_string\"));\n}</pre>",
+          "doc": "Check if a state instance of string.\n\n<pre>{@code\n   var states = c.getClient().getStates();\n\n   c.send(\"State is string: \" + states.isString(\"state_string\"));\n}</pre>",
           "returns": {
             "type": "boolean",
             "doc": ""
@@ -643,7 +643,7 @@
         },
         {
           "name": "reset",
-          "doc": "Removes a state by given ID.\n\n<pre>{@code\n   var states = c.getStates();\n\n   // The city has been defaulted\n   states.reset(\"total_spendings\");\n}</pre>",
+          "doc": "Removes a state by given ID.\n\n<pre>{@code\n   var states = c.getClient().getStates();\n\n   // The city has been defaulted\n   states.reset(\"total_spendings\");\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -659,7 +659,7 @@
         },
         {
           "name": "resetMasked",
-          "doc": "Removes multiple states by using mask.\n\n<pre>{@code\n   var states = c.getStates();\n\n   // Remove all states that start with \"regions.\"\n   states.resetMasked(\"regions.*\");\n}</pre>",
+          "doc": "Removes multiple states by using mask.\n\n<pre>{@code\n   var states = c.getClient().getStates();\n\n   // Remove all states that start with \"regions.\"\n   states.resetMasked(\"regions.*\");\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -675,7 +675,7 @@
         },
         {
           "name": "clear",
-          "doc": "Remove all states.\n\n<pre>{@code\n   var states = c.getStates();\n\n   // Game over\n   states.clear();\n}</pre>",
+          "doc": "Remove all states.\n\n<pre>{@code\n   var states = c.getClient().getStates();\n\n   // Game over\n   states.clear();\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -685,7 +685,7 @@
         },
         {
           "name": "has",
-          "doc": "Check whether state by given ID exists.\n\n<pre>{@code\n   var states = c.getPlayer().getStates();\n   var name = states.has(\"name\") ? states.getString(\"name\") : \"Jeff\";\n\n   c.getPlayer().send(\"Your name is \" + name);\n}</pre>",
+          "doc": "Check whether state by given ID exists.\n\n<pre>{@code\n   var states = c.getClient().getStates();\n   var name = states.has(\"name\") ? states.getString(\"name\") : \"Jeff\";\n\n   c.send(\"Your name is \" + name);\n}</pre>",
           "returns": {
             "type": "boolean",
             "doc": ""
@@ -701,7 +701,7 @@
         },
         {
           "name": "keys",
-          "doc": "Get IDs of all states.\n\n<pre>{@code\n   var states = c.getPlayer().getStates().keys();\n\n   for each (var key in states)\n   {\n       c.send(\"Client has state: \" + key);\n   }\n}</pre>",
+          "doc": "Get IDs of all states.\n\n<pre>{@code\n   var states = c.getClient().getStates().keys();\n\n   for each (var key in states)\n   {\n       c.send(\"Client has state: \" + key);\n   }\n}</pre>",
           "returns": {
             "type": "java.util.Set<String>",
             "doc": ""

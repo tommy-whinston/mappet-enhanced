@@ -1,5 +1,6 @@
 package mchorse.mappet.api.scripts.client.user;
 
+import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import net.minecraft.client.MinecraftClient;
 
@@ -16,6 +17,9 @@ public interface IScriptClient
 
     /** Current latency to the server in milliseconds (0 in singleplayer). */
     int getPing();
+
+    /** Client-local states, stored in {@code config/mappet/client_states.json}. */
+    IMappetStates getStates();
 
     /** Sends NBT data to the server; the server trigger client_data runs automatically. */
     void sendToServer(INBTCompound data);
