@@ -324,6 +324,16 @@ public class GuiStringFolderList extends GuiStringListElement
             return;
         }
 
+        if (!this.fileExtension.isEmpty() && path.endsWith(this.fileExtension))
+        {
+            path = path.substring(0, path.length() - this.fileExtension.length());
+        }
+
+        if (!this.hierarchy.contains(path))
+        {
+            return;
+        }
+
         int lastIndex = path.lastIndexOf('/');
         String folder = lastIndex < 0 ? "" : path.substring(0, lastIndex);
         String name = lastIndex < 0 ? path : path.substring(lastIndex + 1);

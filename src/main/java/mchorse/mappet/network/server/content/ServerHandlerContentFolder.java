@@ -17,6 +17,26 @@ import java.util.List;
 public class ServerHandlerContentFolder extends ServerMessageHandler<PacketContentFolder>
 {
 
+    private static void deleteRecursively(File file)
+    {
+        if (file == null || !file.exists())
+        {
+            return;
+        }
+
+        File[] children = file.listFiles();
+
+        if (children != null)
+        {
+            for (File child : children)
+            {
+                deleteRecursively(child);
+            }
+        }
+
+        file.delete();
+    }
+
     @Override
     public void run(ServerPlayerEntity player, PacketContentFolder message)
     {
@@ -32,14 +52,7 @@ public class ServerHandlerContentFolder extends ServerMessageHandler<PacketConte
         }
         else if (message.delete && !message.path.isEmpty())
         {
-            File deleteFolder = folder.resolve(message.path).toFile();
-
-            for (File file : deleteFolder.listFiles())
-            {
-                file.delete();
-            }
-
-            deleteFolder.delete();
+            deleteRecursively(folder.resolve(message.path).toFile());
         }
         else
         {

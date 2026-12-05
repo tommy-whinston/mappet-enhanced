@@ -82,7 +82,7 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
             boolean folder = selected != null && selected.endsWith("/") && !parent;
             boolean file = selected != null && !folder && !parent;
             String fullPath = selected == null || parent ? null : this.namesList.getPath(selected);
-            String folderPath = folder ? fullPath.substring(0, fullPath.length() - 1) : path;
+            String folderPath = folder ? this.namesList.getPath(selected.substring(0, selected.length() - 1)) : path;
 
             if (file)
             {
