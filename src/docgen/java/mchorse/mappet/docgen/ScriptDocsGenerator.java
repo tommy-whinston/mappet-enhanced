@@ -51,6 +51,7 @@ public final class ScriptDocsGenerator
         Path output = Path.of(args[0]);
         List<Path> roots = new ArrayList<>();
         Set<String> excludes = new LinkedHashSet<>();
+        boolean client = false;
 
         for (int i = 1; i < args.length; i++)
         {
@@ -59,6 +60,10 @@ public final class ScriptDocsGenerator
             if (arg.startsWith("--exclude="))
             {
                 excludes.add(arg.substring("--exclude=".length()));
+            }
+            else if (arg.equals("--client"))
+            {
+                client = true;
             }
             else
             {
@@ -72,6 +77,12 @@ public final class ScriptDocsGenerator
         {
             docs.classes.removeIf(docClass -> excludes.stream().anyMatch(docClass.name::endsWith));
         }
+
+        if (client)
+        {
+            applyClientOverrides(docs);
+        }
+
         Path parent = output.toAbsolutePath().getParent();
 
         if (parent != null)
@@ -110,6 +121,41 @@ public final class ScriptDocsGenerator
         System.out.println("Generated " + output + " (" + docs.classes.size() + " classes, "
             + docs.classes.stream().mapToInt(value -> value.methods.size()).sum() + " methods, "
             + undocumented + " methods without Javadoc descriptions)");
+    }
+
+    /**
+     * Shared interfaces (like IMappetStates) are documented once with server
+     * examples. Client docs need client-side examples instead.
+     */
+    private static void applyClientOverrides(Documentation docs)
+    {
+        for (DocClass docClass : docs.classes)
+        {
+            if (!docClass.name.endsWith("IMappetStates"))
+            {
+                continue;
+            }
+
+            docClass.doc = "This interface represents client-local Mappet states. They are stored in\n"
+                + "config/mappet/client_states.json on the client and are not synchronized with\n"
+                + "the server.\n\n"
+                + "<pre>{@code\n"
+                + "   function main(c)\n"
+                + "   {\n"
+                + "       var states = c.getStates();\n\n"
+                + "       // Do something with client states...\n"
+                + "   }\n"
+                + "}</pre>";
+
+            for (DocMethod method : docClass.methods)
+            {
+                method.doc = method.doc
+                    .replace("c.getServer().getStates()", "c.getStates()")
+                    .replace("c.getSubject().getStates()", "c.getPlayer().getStates()")
+                    .replace("c.getSubject().send(", "c.getPlayer().send(")
+                    .replace("Server has state:", "Client has state:");
+            }
+        }
     }
 
     public static Documentation generate(List<Path> roots) throws IOException

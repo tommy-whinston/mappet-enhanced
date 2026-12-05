@@ -9,6 +9,7 @@ import mchorse.mappet.client.gui.scripts.utils.documentation.DocMethod;
 import mchorse.mappet.client.gui.scripts.utils.documentation.DocMerger;
 import mchorse.mappet.client.gui.scripts.utils.documentation.DocPackage;
 import mchorse.mappet.client.gui.scripts.utils.documentation.Docs;
+import mchorse.mappet.client.gui.utils.GuiHoverEffects;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlayPanel;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
@@ -431,6 +432,17 @@ public class GuiDocumentationOverlayPanel extends GuiOverlayPanel
 
             this.scroll.scrollItemSize = 16;
             this.scroll.scrollSpeed *= 2;
+        }
+
+        @Override
+        protected void drawElementPart(DocEntry element, int i, int x, int y, boolean hover, boolean selected)
+        {
+            if (hover)
+            {
+                GuiHoverEffects.drawRow(x, y, this.scroll.w - 4, this.scroll.scrollItemSize);
+            }
+
+            super.drawElementPart(element, i, x, y, hover, selected);
         }
 
         @Override
