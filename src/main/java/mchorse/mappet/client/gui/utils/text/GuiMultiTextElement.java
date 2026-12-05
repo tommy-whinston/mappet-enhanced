@@ -1592,18 +1592,6 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
 
     private SoundEvent getEditorSound(SoundEvent original)
     {
-        String custom = Mappet.scriptEditorTypingSound == null ? "" : Mappet.scriptEditorTypingSound.get();
-
-        if (custom != null && !custom.isEmpty())
-        {
-            Identifier id = Identifier.tryParse(custom);
-
-            if (id != null)
-            {
-                return SoundEvent.of(id);
-            }
-        }
-
         String path;
 
         if (original == SoundEvents.BLOCK_STONE_BREAK)
