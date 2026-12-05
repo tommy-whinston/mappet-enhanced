@@ -1,7 +1,7 @@
 package mchorse.mappet.client.gui.utils;
 
-import mchorse.mclib.client.gui.framework.elements.list.GuiStringListElement;
 import mchorse.mclib.client.gui.framework.elements.context.GuiContextMenu;
+import mchorse.mclib.client.gui.framework.elements.list.GuiStringListElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.utils.Icon;
 import mchorse.mclib.client.gui.utils.Icons;
@@ -10,8 +10,10 @@ import mchorse.mappet.compat.client.LegacyGlStateManager;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -27,7 +29,7 @@ public class GuiStringFolderList extends GuiStringListElement
     /**
      * A list of paths.
      */
-    private List<String> hierarchy = new ArrayList<String>();
+    private final List<String> hierarchy = new ArrayList<String>();
 
     /**
      * Path in which current list is located. It's expected to be
@@ -43,15 +45,24 @@ public class GuiStringFolderList extends GuiStringListElement
     /** Current search filter, used to map the display index back to the list. */
     private String contextFilter = "";
 
+    /** Display-only extension for files (e.g. .js for scripts). */
+    private String fileExtension = "";
+
+    /** Display name in the current folder -> full content ID. */
+    private final Map<String, String> displayToPath = new HashMap<String, String>();
+
+    /** Full content ID -> display name in its folder. */
+    private final Map<String, String> pathToDisplay = new HashMap<String, String>();
+
     private void fileCallback(Consumer<List<String>> callback, List<String> strings)
     {
-        String path = strings.get(0);
+        String display = strings.get(0);
 
-        if (path.endsWith("/"))
+        if (display.endsWith("/"))
         {
             String newPath;
 
-            if (path.equals("../"))
+            if (display.equals("../"))
             {
                 int index = this.path.lastIndexOf('/');
 
@@ -59,8 +70,8 @@ public class GuiStringFolderList extends GuiStringListElement
             }
             else
             {
-                path = path.substring(0, path.length() - 1);
-                newPath = this.getPath(path);
+                display = display.substring(0, display.length() - 1);
+                newPath = this.getPath(display);
             }
 
             this.goTo(newPath);
@@ -68,10 +79,16 @@ public class GuiStringFolderList extends GuiStringListElement
         else
         {
             strings.clear();
-            strings.add(this.getPath(path));
+            strings.add(this.displayToPath.getOrDefault(display, this.getPath(display)));
 
             callback.accept(strings);
         }
+    }
+
+    public void setFileExtension(String fileExtension)
+    {
+        this.fileExtension = fileExtension == null ? "" : fileExtension;
+        this.updateStrings();
     }
 
     public void setFileIcon(Icon icon)
@@ -86,6 +103,28 @@ public class GuiStringFolderList extends GuiStringListElement
 
     public String getPath(String name)
     {
+        String mapped = this.displayToPath.get(name);
+
+        if (mapped == null)
+        {
+            mapped = this.displayToPath.get(name + "/");
+        }
+
+        if (mapped != null)
+        {
+            return mapped;
+        }
+
+        if (name.endsWith("/"))
+        {
+            name = name.substring(0, name.length() - 1);
+        }
+
+        if (!this.fileExtension.isEmpty() && name.endsWith(this.fileExtension))
+        {
+            name = name.substring(0, name.length() - this.fileExtension.length());
+        }
+
         if (this.path.isEmpty())
         {
             return name;
@@ -113,7 +152,9 @@ public class GuiStringFolderList extends GuiStringListElement
 
     private void updateStrings()
     {
-        Set<String> files = new HashSet<String>();
+        Set<String> files = new LinkedHashSet<String>();
+        Map<String, String> displayToPath = new HashMap<String, String>();
+        Map<String, String> pathToDisplay = new HashMap<String, String>();
 
         if (!this.path.isEmpty())
         {
@@ -128,31 +169,58 @@ public class GuiStringFolderList extends GuiStringListElement
 
                 if (i < 0)
                 {
-                    files.add(path);
+                    String display = path + this.fileExtension;
+
+                    files.add(display);
+                    displayToPath.put(display, path);
+                    pathToDisplay.put(path, display);
                 }
                 else
                 {
-                    files.add(path.substring(0, i + 1));
+                    String folder = path.substring(0, i);
+                    String display = folder + "/";
+
+                    files.add(display);
+                    displayToPath.put(display, folder);
+                    pathToDisplay.put(folder, display);
                 }
             }
-            else if (path.startsWith(this.path + '/') && path.indexOf('/') > 0)
+            else if (path.startsWith(this.path + '/'))
             {
                 String newPath = path.substring(this.path.length() + 1);
-                int index = newPath.indexOf('/');
 
-                if (index >= 0)
-                {
-                    newPath = newPath.substring(0, index + 1);
-                }
-
-                if (newPath.equals(""))
+                if (newPath.isEmpty())
                 {
                     continue;
                 }
 
-                files.add(newPath);
+                int index = newPath.indexOf('/');
+
+                if (index >= 0)
+                {
+                    String folder = newPath.substring(0, index);
+                    String display = folder + "/";
+                    String folderPath = this.path + "/" + folder;
+
+                    files.add(display);
+                    displayToPath.put(display, folderPath);
+                    pathToDisplay.put(folderPath, display);
+                }
+                else
+                {
+                    String display = newPath + this.fileExtension;
+
+                    files.add(display);
+                    displayToPath.put(display, path);
+                    pathToDisplay.put(path, display);
+                }
             }
         }
+
+        this.displayToPath.clear();
+        this.displayToPath.putAll(displayToPath);
+        this.pathToDisplay.clear();
+        this.pathToDisplay.putAll(pathToDisplay);
 
         this.list.clear();
         this.list.addAll(files);
@@ -225,14 +293,10 @@ public class GuiStringFolderList extends GuiStringListElement
      */
     public void addFile(String path)
     {
-        String filename = this.getFilename(path);
-
-        if (filename != null)
+        if (!this.hierarchy.contains(path))
         {
             this.hierarchy.add(path);
-
-            this.add(filename);
-            this.sort();
+            this.updateStrings();
             this.setCurrentFile(path);
         }
     }
@@ -242,41 +306,11 @@ public class GuiStringFolderList extends GuiStringListElement
      */
     public void removeFile(String path)
     {
-        String filename = this.getFilename(path);
-
-        if (filename != null && this.hasInHierarchy(path))
+        if (this.hierarchy.remove(path))
         {
-            this.hierarchy.remove(path);
-
-            this.remove(filename);
+            this.updateStrings();
             this.setIndex(-1);
         }
-    }
-
-    /**
-     * Get the filename of the path. It returns filename only if
-     * given path matches the current path in the hierarchy, otherwise
-     * it will return {@code null}.
-     */
-    private String getFilename(String path)
-    {
-        int lastIndex = path.lastIndexOf('/');
-
-        if (this.path.isEmpty() && lastIndex < 0)
-        {
-            return path;
-        }
-        else if (path.startsWith(this.path))
-        {
-            String filename = path.substring(this.path.length() + 1);
-
-            if (filename.indexOf('/') < 0)
-            {
-                return filename;
-            }
-        }
-
-        return null;
     }
 
     /**
@@ -291,17 +325,22 @@ public class GuiStringFolderList extends GuiStringListElement
         }
 
         int lastIndex = path.lastIndexOf('/');
+        String folder = lastIndex < 0 ? "" : path.substring(0, lastIndex);
+        String name = lastIndex < 0 ? path : path.substring(lastIndex + 1);
+        String display = this.pathToDisplay.get(path);
 
-        if (lastIndex < 0)
+        if (!this.fileExtension.isEmpty() && name.endsWith(this.fileExtension))
         {
-            this.goTo("");
-            this.setCurrentScroll(path);
+            name = name.substring(0, name.length() - this.fileExtension.length());
         }
-        else
+
+        if (display == null)
         {
-            this.goTo(path.substring(0, lastIndex));
-            this.setCurrentScroll(path.substring(lastIndex + 1));
+            display = name + this.fileExtension;
         }
+
+        this.goTo(folder);
+        this.setCurrentScroll(display);
     }
 
     @Override
