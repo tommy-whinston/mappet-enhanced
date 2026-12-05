@@ -236,6 +236,8 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
 
     protected void addNewData(String name, T data)
     {
+        name = this.normalizeName(name);
+
         if (!this.namesList.hasInHierarchy(name))
         {
             this.save();
@@ -326,6 +328,8 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
 
     protected void dupeData(String name)
     {
+        name = this.normalizeName(name);
+
         if (!this.namesList.hasInHierarchy(name))
         {
             this.save();
@@ -357,16 +361,28 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
 
     protected void renameData(String name)
     {
+        name = this.normalizeName(name);
+
         if (!this.namesList.hasInHierarchy(name))
         {
             String path = this.getDataPath();
-            Dispatcher.sendToServer(new PacketContentData(this.getType(), this.data.getId(), this.data.serializeNBT()).rename(path + name));
+            String newId = path + name;
+            Dispatcher.sendToServer(new PacketContentData(this.getType(), this.data.getId(), this.data.serializeNBT()).rename(newId));
 
             this.namesList.removeFile(this.data.getId());
-            this.namesList.addFile(path + name);
+            this.namesList.addFile(newId);
 
-            this.data.setId(path + name);
+            this.data.setId(newId);
         }
+    }
+
+    /**
+     * Hook for content types that need to normalize user-provided IDs (for
+     * example, scripts shouldn't store the {@code .js} extension in their ID).
+     */
+    protected String normalizeName(String name)
+    {
+        return name;
     }
 
     protected String getDataPath()

@@ -77,6 +77,8 @@ public final class ClientScriptManager
                     continue;
                 }
 
+                id = normalizeId(id);
+
                 Script script = new Script();
 
                 script.deserializeNBT(entry);
@@ -94,6 +96,8 @@ public final class ClientScriptManager
 
     public void execute(String id, String function, String code)
     {
+        id = normalizeId(id);
+
         Script script = this.scripts.get(id);
 
         if (script == null && code != null)
@@ -139,6 +143,8 @@ public final class ClientScriptManager
 
     public void execute(String id, String function, UIContext uiContext, NbtCompound data)
     {
+        id = normalizeId(id);
+
         if (function == null || function.isEmpty())
         {
             function = "main";
@@ -232,6 +238,11 @@ public final class ClientScriptManager
     public Collection<String> getIds()
     {
         return new ArrayList<String>(this.scripts.keySet());
+    }
+
+    private static String normalizeId(String id)
+    {
+        return id != null && id.endsWith(".js") ? id.substring(0, id.length() - 3) : id;
     }
 
     public void reset()

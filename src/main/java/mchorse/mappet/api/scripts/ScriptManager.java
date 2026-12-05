@@ -38,6 +38,8 @@ public class ScriptManager extends BaseManager<Script>
 
     /** Definitions and JavaScript source loaded from disk once per reload/save. */
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
+    /** Legacy metadata files were saved as {@code name.js.json}. */
+    private boolean migratedJsMetadata;
     /** Only successfully compiled scripts are published here. */
     private final Map<String, Script> compiledScripts = new HashMap<String, Script>();
     /** Stable startup order for global library composition. */
@@ -222,19 +224,19 @@ public class ScriptManager extends BaseManager<Script>
 
     private Script getScript(String id)
     {
-        return this.compiledScripts.get(id);
+        return this.compiledScripts.get(normalizeId(id));
     }
 
     /** Returns a definition whose source is already cached in memory. */
     public Script getCachedScript(String id)
     {
-        return this.scripts.get(id);
+        return this.scripts.get(normalizeId(id));
     }
 
     /** Adds a definition received from the server without touching disks. */
     public void putInMemory(String id, Script script)
     {
-        this.scripts.put(id, script);
+        this.scripts.put(normalizeId(id), script);
     }
 
     /** Recompiles all in-memory definitions (used by the client runtime). */
@@ -265,6 +267,7 @@ public class ScriptManager extends BaseManager<Script>
 
         Set<String> set = new LinkedHashSet<String>();
 
+        this.migrateJsMetadata();
         this.recursiveFind(set, this.folder, "");
         this.recursiveFindJavaScript(set, this.folder, "");
 
@@ -289,6 +292,8 @@ public class ScriptManager extends BaseManager<Script>
     @Override
     public Script load(String id)
     {
+        id = normalizeId(id);
+
         Script cached = this.scripts.get(id);
 
         if (cached != null)
@@ -343,6 +348,8 @@ public class ScriptManager extends BaseManager<Script>
     @Override
     public boolean save(String id, NbtCompound tag)
     {
+        id = normalizeId(id);
+
         NbtCompound definitionTag = tag.copy();
         String code = normalizeCode(new String(definitionTag.getByteArray("Code"), StandardCharsets.UTF_8));
         NbtCompound metadataTag = definitionTag.copy();
@@ -383,6 +390,8 @@ public class ScriptManager extends BaseManager<Script>
     @Override
     public boolean exists(String name)
     {
+        name = normalizeId(name);
+
         File scriptFile = this.getScriptFile(name);
 
         return super.exists(name) || (scriptFile != null && scriptFile.exists());
@@ -391,6 +400,9 @@ public class ScriptManager extends BaseManager<Script>
     @Override
     public boolean rename(String id, String newId)
     {
+        id = normalizeId(id);
+        newId = normalizeId(newId);
+
         File scriptFile = this.getScriptFile(id);
         boolean result = super.rename(id, newId);
 
@@ -422,6 +434,8 @@ public class ScriptManager extends BaseManager<Script>
     @Override
     public boolean delete(String name)
     {
+        name = normalizeId(name);
+
         boolean result = super.delete(name);
         File scriptFile = this.getScriptFile(name);
         result = (scriptFile != null && scriptFile.delete()) || result;
@@ -476,9 +490,68 @@ public class ScriptManager extends BaseManager<Script>
             return null;
         }
 
-        String normalized = id.endsWith(".js") ? id.substring(0, id.length() - 3) : id;
+        return new File(this.folder, normalizeId(id) + ".js");
+    }
 
-        return new File(this.folder, normalized + ".js");
+    private static String normalizeId(String id)
+    {
+        return id != null && id.endsWith(".js") ? id.substring(0, id.length() - 3) : id;
+    }
+
+    /**
+     * Older builds appended {@code .js} to script IDs, which produced a
+     * metadata file named {@code test.js.json} next to {@code test.js}. That
+     * made the script show up twice. Merge such metadata into the canonical
+     * {@code test.json} file.
+     */
+    private void migrateJsMetadata()
+    {
+        if (this.migratedJsMetadata || this.folder == null)
+        {
+            return;
+        }
+
+        this.migratedJsMetadata = true;
+        this.migrateJsMetadata(this.folder);
+    }
+
+    private void migrateJsMetadata(File folder)
+    {
+        File[] files = folder.listFiles();
+
+        if (files == null)
+        {
+            return;
+        }
+
+        for (File file : files)
+        {
+            if (file.isDirectory())
+            {
+                this.migrateJsMetadata(file);
+
+                continue;
+            }
+
+            String name = file.getName();
+
+            if (!name.endsWith(".js.json"))
+            {
+                continue;
+            }
+
+            String base = name.substring(0, name.length() - ".json".length());
+            File target = new File(folder, normalizeId(base) + ".json");
+
+            if (target.exists())
+            {
+                file.delete();
+            }
+            else
+            {
+                file.renameTo(target);
+            }
+        }
     }
 
     public void initiateAllScripts()
