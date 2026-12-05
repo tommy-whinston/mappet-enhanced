@@ -10,7 +10,9 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.text.Text;
 
+import javax.script.ScriptException;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -123,7 +125,7 @@ public final class ClientScriptManager
             this.compiler.compileInMemory();
         }
 
-        this.execute(id, function);
+        this.execute(id, function, null, null, true);
     }
 
     public void execute(String id, String function)
@@ -143,6 +145,11 @@ public final class ClientScriptManager
 
     public void execute(String id, String function, UIContext uiContext, NbtCompound data)
     {
+        this.execute(id, function, uiContext, data, false);
+    }
+
+    private void execute(String id, String function, UIContext uiContext, NbtCompound data, boolean reportErrors)
+    {
         id = normalizeId(id);
 
         if (function == null || function.isEmpty())
@@ -156,6 +163,12 @@ public final class ClientScriptManager
         {
             Mappet.LOGGER.warn("Client script '{}' is missing or failed to compile", id);
             Mappet.logClientWarn("Client script '" + id + "' is missing or failed to compile");
+
+            if (reportErrors)
+            {
+                this.reportError("mappet.error.script.empty", id, "Compilation failed, see client logs");
+            }
+
             return;
         }
 
@@ -165,17 +178,49 @@ public final class ClientScriptManager
         }
         catch (NoSuchMethodException e)
         {
-            /* Not every script needs a main; absence is not an error. */
+            /* Not every script needs a main; absence is not an error unless
+             * the user explicitly runs this script from the dashboard. */
+            if (reportErrors)
+            {
+                this.reportError("mappet.error.script.empty", id, e.getClass().getSimpleName() + ": " + e.getMessage());
+            }
+        }
+        catch (ScriptException e)
+        {
+            Mappet.LOGGER.error("Client script '{}' failed in {}: {}", id, function, e.getMessage());
+            Mappet.logClientError("Client script '" + id + "' failed in " + function + ": " + e.getMessage());
+
+            if (reportErrors)
+            {
+                String fileName = e.getFileName() == null ? id : e.getFileName();
+
+                this.reportError("mappet.error.script.error", id, fileName, e.getLineNumber(), e.getColumnNumber(), e.getMessage());
+            }
         }
         catch (Exception e)
         {
             Mappet.LOGGER.error("Client script '{}' failed in {}: {}", id, function, e.getMessage());
             Mappet.logClientError("Client script '" + id + "' failed in " + function + ": " + e.getMessage());
+
+            if (reportErrors)
+            {
+                this.reportError("mappet.error.script.empty", id, e.getClass().getSimpleName() + ": " + e.getMessage());
+            }
         }
         finally
         {
             /* States are cheap to persist; this also covers UI handlers. */
             this.saveStates();
+        }
+    }
+
+    private void reportError(String key, Object... args)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.player != null)
+        {
+            mc.player.sendMessage(Text.translatable(key, args), false);
         }
     }
 
