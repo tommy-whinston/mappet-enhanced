@@ -579,6 +579,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         int color = 0x55000000 | (this.highlighter.getStyle().lineNumbers & 0xFFFFFF);
+        List<Guide> guides = new ArrayList<Guide>();
 
         for (BracketPair pair : this.bracketPairs)
         {
@@ -588,9 +589,17 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             }
 
             String line = this.text.get(pair.openLine).text;
-            int column = Math.min(pair.openColumn, line.length());
-            int braceX = nx + this.font.getWidth(line.substring(0, column));
-            int x = braceX;
+            int indentChars = 0;
+
+            while (indentChars < line.length() && (line.charAt(indentChars) == ' ' || line.charAt(indentChars) == '\t'))
+            {
+                indentChars += 1;
+            }
+
+            /* Anchor guides to the block indentation, not to the exact column
+             * of an inline bracket. This prevents two parallel lines from
+             * being drawn for cases like sendToClient({ ... }). */
+            int x = nx + this.font.getWidth(line.substring(0, indentChars)) - 2;
             int span = lineY[pair.closeLine] - lineY[pair.openLine];
 
             /* Long blocks use the configured insets, short nested pairs
@@ -600,15 +609,64 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             int top = lineY[pair.openLine] + topInset;
             int bottom = lineY[pair.closeLine] + this.lineHeight - bottomInset;
 
-            if (bottom <= top)
+            if (bottom > top)
+            {
+                guides.add(new Guide(x, top, bottom, pair.openLine, pair.closeLine));
+            }
+        }
+
+        for (int i = 0; i < guides.size(); i++)
+        {
+            Guide guide = guides.get(i);
+            boolean covered = false;
+
+            for (int j = 0; j < guides.size(); j++)
+            {
+                if (i == j)
+                {
+                    continue;
+                }
+
+                Guide other = guides.get(j);
+
+                if (other.x == guide.x
+                    && other.openLine <= guide.openLine
+                    && other.closeLine >= guide.closeLine
+                    && (other.openLine < guide.openLine || other.closeLine > guide.closeLine || j < i))
+                {
+                    covered = true;
+
+                    break;
+                }
+            }
+
+            if (covered)
             {
                 continue;
             }
 
             /* Right-angle caps make the guide connect to both braces: |- and |_ */
-            GuiDraw.drawRect(x + 1, top, x + 4, top + 1, color);
-            GuiDraw.drawRect(x + 1, bottom - 1, x + 4, bottom, color);
-            GuiDraw.drawRect(x, top, x + 1, bottom, color);
+            GuiDraw.drawRect(guide.x + 1, guide.top, guide.x + 4, guide.top + 1, color);
+            GuiDraw.drawRect(guide.x + 1, guide.bottom - 1, guide.x + 4, guide.bottom, color);
+            GuiDraw.drawRect(guide.x, guide.top, guide.x + 1, guide.bottom, color);
+        }
+    }
+
+    private static class Guide
+    {
+        private final int x;
+        private final int top;
+        private final int bottom;
+        private final int openLine;
+        private final int closeLine;
+
+        private Guide(int x, int top, int bottom, int openLine, int closeLine)
+        {
+            this.x = x;
+            this.top = top;
+            this.bottom = bottom;
+            this.openLine = openLine;
+            this.closeLine = closeLine;
         }
     }
 
