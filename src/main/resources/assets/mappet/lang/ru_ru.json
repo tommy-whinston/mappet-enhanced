@@ -542,7 +542,6 @@
     "mappet.direction.west":  "запад",
     "mappet.direction.east":  "восток",
     "mappet.gui.scripts.run":  "Запустить серверный скрипт (функция main)",
-    "mappet.gui.scripts.autocomplete":  "Автодополнение",
     "mappet.gui.scripts.global_library":  "Глобальная библиотека",
     "mappet.gui.scripts.libraries.title":  "Библиотеки",
     "mappet.gui.scripts.libraries.tooltip":  "Управление библиотеками...",

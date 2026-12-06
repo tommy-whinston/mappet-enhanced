@@ -6,20 +6,18 @@ import mchorse.mappet.client.gui.scripts.utils.SyntaxHighlighter;
 import mchorse.mappet.client.gui.scripts.utils.SyntaxStyle;
 import mchorse.mappet.client.gui.scripts.utils.TextLineNumber;
 import mchorse.mappet.client.gui.scripts.utils.TextSegment;
-import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
-import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
 import mchorse.mappet.client.gui.utils.text.GuiMultiTextElement;
 import mchorse.mappet.client.gui.utils.text.undo.TextEditUndo;
 import mchorse.mappet.client.gui.utils.text.utils.Cursor;
-import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.utils.IconRegistry;
-import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.utils.ColorUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
+import org.lwjgl.input.Keyboard;
 
+import javax.vecmath.Vector2d;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -45,6 +43,18 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private int errorLine = -1;
     private String errorMessage = "";
+
+    private static final int AUTOCOMPLETE_ROWS = 8;
+
+    private List<String> autocomplete = new ArrayList<String>();
+    private String autocompletePrefix = "";
+    private int autocompleteIndex;
+    private int autocompleteScroll;
+    private boolean autocompleteVisible;
+    private int autocompleteX;
+    private int autocompleteY;
+    private int autocompleteWidth;
+    private int autocompleteHeight;
 
     private static final Pattern WORD_PATTERN = Pattern.compile("[A-Za-z_$][A-Za-z0-9_$]*");
     private static final Set<String> JS_KEYWORDS = new HashSet<String>(Arrays.asList(
@@ -98,44 +108,219 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     @Override
     public boolean keyTyped(GuiContext context)
     {
-        if (this.isFocused() && mchorse.mclib.client.gui.utils.GuiUtils.isCtrlKeyDown()
-                && (context.keyCode == 57 || (context.keyCode == 0 && context.typedChar == ' ')))
+        if (!this.isFocused())
         {
-            this.openAutocomplete();
-
-            return true;
+            return super.keyTyped(context);
         }
 
-        return super.keyTyped(context);
+        if (this.autocompleteVisible)
+        {
+            int size = this.autocomplete.size();
+
+            if (context.keyCode == Keyboard.KEY_UP)
+            {
+                this.autocompleteIndex = (this.autocompleteIndex - 1 + size) % size;
+                this.ensureAutocompleteScroll();
+
+                return true;
+            }
+            else if (context.keyCode == Keyboard.KEY_DOWN)
+            {
+                this.autocompleteIndex = (this.autocompleteIndex + 1) % size;
+                this.ensureAutocompleteScroll();
+
+                return true;
+            }
+            else if (context.keyCode == Keyboard.KEY_RETURN || context.keyCode == Keyboard.KEY_TAB)
+            {
+                this.applyAutocomplete();
+
+                return true;
+            }
+            else if (context.keyCode == Keyboard.KEY_ESCAPE)
+            {
+                this.hideAutocomplete();
+
+                return true;
+            }
+            else if (context.keyCode == Keyboard.KEY_LEFT || context.keyCode == Keyboard.KEY_RIGHT
+                    || context.keyCode == Keyboard.KEY_HOME || context.keyCode == Keyboard.KEY_END)
+            {
+                this.hideAutocomplete();
+            }
+        }
+
+        boolean handled = super.keyTyped(context);
+
+        if (context.keyCode == Keyboard.KEY_BACK || context.keyCode == Keyboard.KEY_DELETE)
+        {
+            this.updateAutocomplete();
+        }
+        else if (isWordChar(context.typedChar) || context.typedChar == '.')
+        {
+            this.updateAutocomplete();
+        }
+        else if (context.typedChar != 0)
+        {
+            this.hideAutocomplete();
+        }
+
+        return handled;
     }
 
-    private void openAutocomplete()
+    private void updateAutocomplete()
     {
         String prefix = this.getAutocompletePrefix();
+
+        if (prefix.length() < 2)
+        {
+            this.hideAutocomplete();
+
+            return;
+        }
+
         List<String> suggestions = this.collectSuggestions(prefix);
 
         if (suggestions.isEmpty())
         {
+            this.hideAutocomplete();
+
             return;
         }
 
-        if (suggestions.size() == 1)
+        if (!this.autocompleteVisible || !prefix.equals(this.autocompletePrefix))
         {
-            this.applyAutocomplete(suggestions.get(0), prefix);
+            this.autocompleteIndex = 0;
+            this.autocompleteScroll = 0;
+        }
+
+        this.autocomplete = suggestions;
+        this.autocompletePrefix = prefix;
+        this.autocompleteVisible = true;
+    }
+
+    private void hideAutocomplete()
+    {
+        this.autocompleteVisible = false;
+        this.autocompleteIndex = 0;
+        this.autocompleteScroll = 0;
+    }
+
+    private void ensureAutocompleteScroll()
+    {
+        if (this.autocompleteIndex < this.autocompleteScroll)
+        {
+            this.autocompleteScroll = this.autocompleteIndex;
+        }
+        else if (this.autocompleteIndex >= this.autocompleteScroll + AUTOCOMPLETE_ROWS)
+        {
+            this.autocompleteScroll = this.autocompleteIndex - AUTOCOMPLETE_ROWS + 1;
+        }
+    }
+
+    private void applyAutocomplete()
+    {
+        if (this.autocomplete.isEmpty() || this.autocompleteIndex < 0 || this.autocompleteIndex >= this.autocomplete.size())
+        {
+            this.hideAutocomplete();
 
             return;
         }
 
-        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(
-                net.minecraft.client.MinecraftClient.getInstance(),
-                IKey.lang("mappet.gui.scripts.autocomplete"),
-                false,
-                suggestions,
-                value -> this.applyAutocomplete(value, prefix)
-        );
+        String value = this.autocomplete.get(this.autocompleteIndex);
+        int start = Math.max(0, this.cursor.offset - this.autocompletePrefix.length());
 
-        overlay.set(prefix);
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.4F, 0.6F);
+        this.selection.set(this.cursor.line, start);
+        this.pasteText(value);
+        this.hideAutocomplete();
+    }
+
+    private void drawAutocomplete()
+    {
+        if (!this.autocompleteVisible || this.autocomplete.isEmpty() || !this.isFocused())
+        {
+            return;
+        }
+
+        Vector2d cursor = this.getCursorPosition(this.cursor);
+        int rows = Math.min(AUTOCOMPLETE_ROWS, this.autocomplete.size());
+        int width = 80;
+
+        for (int i = this.autocompleteScroll; i < this.autocompleteScroll + rows; i++)
+        {
+            width = Math.max(width, this.font.getWidth(this.autocomplete.get(i)));
+        }
+
+        width += 10;
+
+        int height = rows * this.lineHeight + 4;
+        int x = this.area.x + this.padding + (int) cursor.x;
+        int y = this.area.y + this.padding + (int) cursor.y + this.lineHeight;
+
+        if (x + width > this.area.ex() - 2)
+        {
+            x = this.area.ex() - 2 - width;
+        }
+
+        if (y + height > this.area.ey() - 2)
+        {
+            y = this.area.y + this.padding + (int) cursor.y - height;
+        }
+
+        x = Math.max(this.area.x + 2, x);
+        y = Math.max(this.area.y + 2, y);
+
+        this.autocompleteX = x;
+        this.autocompleteY = y;
+        this.autocompleteWidth = width;
+        this.autocompleteHeight = height;
+
+        GuiDraw.drawRect(x, y, x + width, y + height, 0xF0101010);
+        GuiDraw.drawRect(x, y, x + width, y + 1, 0xFFFFC94D);
+
+        for (int i = 0; i < rows; i++)
+        {
+            int index = this.autocompleteScroll + i;
+            int rowY = y + 2 + i * this.lineHeight;
+            boolean selected = index == this.autocompleteIndex;
+
+            if (selected)
+            {
+                GuiDraw.drawRect(x + 1, rowY, x + width - 1, rowY + this.lineHeight, 0xFF5A3A10);
+            }
+
+            GuiDraw.drawString(this.font, this.autocomplete.get(index), x + 5, rowY + 2, selected ? 0xFFFFFFFF : 0xFFCCCCCC, false);
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(GuiContext context)
+    {
+        if (this.autocompleteVisible && context.mouseButton == 0)
+        {
+            int row = (context.mouseY - (this.autocompleteY + 2)) / this.lineHeight;
+
+            if (context.mouseX >= this.autocompleteX && context.mouseX < this.autocompleteX + this.autocompleteWidth
+                    && context.mouseY >= this.autocompleteY && context.mouseY < this.autocompleteY + this.autocompleteHeight)
+            {
+                int index = this.autocompleteScroll + row;
+
+                if (index >= 0 && index < this.autocomplete.size())
+                {
+                    this.autocompleteIndex = index;
+                    this.applyAutocomplete();
+
+                    return true;
+                }
+            }
+        }
+
+        if (this.autocompleteVisible)
+        {
+            this.hideAutocomplete();
+        }
+
+        return super.mouseClicked(context);
     }
 
     private String getAutocompletePrefix()
@@ -192,14 +377,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         Collections.sort(suggestions);
 
         return suggestions.size() > 100 ? suggestions.subList(0, 100) : suggestions;
-    }
-
-    private void applyAutocomplete(String value, String prefix)
-    {
-        int start = Math.max(0, this.cursor.offset - prefix.length());
-
-        this.selection.set(this.cursor.line, start);
-        this.pasteText(value);
     }
 
     private static boolean isWordChar(char character)
@@ -267,6 +444,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         super.setText(text);
         this.invalidateBracketPairs();
         this.clearError();
+        this.hideAutocomplete();
 
         /* It will be null before when it will get called from parent's constructor */
         this.resetHighlight();
@@ -961,5 +1139,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
             GuiDraw.drawString(this.font, message, this.area.x + 6, this.area.ey() - 11, 0xFFFF5555, true);
         }
+
+        this.drawAutocomplete();
     }
 }
