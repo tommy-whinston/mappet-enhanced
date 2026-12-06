@@ -1671,7 +1671,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         int room = Math.max(100, this.area.w - 8);
         int headerWidth = this.font.getWidth(header);
-        int signatureWidth = this.font.getWidth("()");
+        int signatureWidth = 0;
 
         for (int i = 0; i < help.parameters.size(); i++)
         {
@@ -1720,9 +1720,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         int textY = y + 17;
         int textX = x + 8;
 
-        GuiDraw.drawString(this.font, "(", textX, textY, 0xFFA7AFBA, false);
-        textX += this.font.getWidth("(");
-
         for (int i = 0; i < help.parameters.size(); i++)
         {
             if (i > 0)
@@ -1740,7 +1737,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             if (current)
             {
                 GuiDraw.drawRect(textX - 2, textY - 2, textX + parameterWidth + 2, textY + 10, 0xFF2E537F);
-                GuiDraw.drawRect(textX - 2, textY - 2, textX, textY + 10, 0xFF66A9FF);
             }
 
             GuiDraw.drawString(this.font, this.font.trimToWidth(parameter, Math.max(1, x + width - textX - 6)), textX, textY, current ? 0xFFFFFFFF : 0xFFA7AFBA, false);
@@ -1751,8 +1747,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 break;
             }
         }
-
-        GuiDraw.drawString(this.font, ")", textX, textY, 0xFFA7AFBA, false);
     }
 
     private static boolean isWordChar(char character)
