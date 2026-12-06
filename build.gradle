@@ -203,6 +203,14 @@ tasks.register('deployMod') {
                 return
             }
 
+            dir.listFiles()?.each { existing ->
+                if (existing.isFile() && existing.name.startsWith('mappet-') && existing.name.endsWith('.jar') && existing.name != jar.name)
+                {
+                    existing.delete()
+                    logger.lifecycle("Removed old ${existing.name} from ${dir}")
+                }
+            }
+
             project.copy {
                 from jar
                 into dir
