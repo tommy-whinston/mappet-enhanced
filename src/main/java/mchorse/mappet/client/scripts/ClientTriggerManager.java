@@ -148,6 +148,11 @@ public final class ClientTriggerManager
 
     public void run(String id, NbtCompound data)
     {
+        if (!ClientScriptManager.get().isStatesLoaded())
+        {
+            return;
+        }
+
         Trigger trigger = this.triggers.get(id);
 
         if (trigger == null)

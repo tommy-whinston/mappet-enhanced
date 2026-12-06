@@ -1,10 +1,12 @@
 package mchorse.mappet.network.server.content;
 
+import mchorse.mappet.compat.ClientStatesHolder;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketClientStatesApply;
 import mchorse.mappet.network.common.content.PacketClientStatesUpdate;
 import mchorse.mclib.network.ServerMessageHandler;
 import mchorse.mclib.utils.OpHelper;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 public class ServerHandlerClientStatesUpdate extends ServerMessageHandler<PacketClientStatesUpdate>
@@ -21,7 +23,10 @@ public class ServerHandlerClientStatesUpdate extends ServerMessageHandler<Packet
 
         if (target != null)
         {
-            Dispatcher.sendTo(new PacketClientStatesApply(message.states), target);
+            NbtCompound states = message.states == null ? new NbtCompound() : message.states;
+
+            ((ClientStatesHolder) target).mappet$getClientStates().deserializeNBT(states);
+            Dispatcher.sendTo(new PacketClientStatesApply(states), target);
         }
     }
 }

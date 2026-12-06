@@ -13,6 +13,6 @@ public class ClientHandlerClientStatesApply extends ClientMessageHandler<PacketC
     @Override
     public void run(ClientPlayerEntity player, PacketClientStatesApply message)
     {
-        ClientScriptManager.get().applyRemoteStates(message.states);
+        ClientScriptManager.get().applyServerStates(message.states);
     }
 }

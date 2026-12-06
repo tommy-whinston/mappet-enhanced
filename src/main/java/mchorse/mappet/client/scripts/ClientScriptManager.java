@@ -1,25 +1,19 @@
 package mchorse.mappet.client.scripts;
 
-import mchorse.mappet.CommonProxy;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.ui.UIContext;
+import mchorse.mappet.network.Dispatcher;
+import mchorse.mappet.network.common.content.PacketClientStatesPush;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ServerInfo;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
-import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.text.Text;
-import net.minecraft.util.WorldSavePath;
 
 import javax.script.ScriptException;
-import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -36,10 +30,13 @@ public final class ClientScriptManager
 
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
     private ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
+    private static final long STATE_SYNC_INTERVAL = 10000L;
+
     private States states;
-    private String statesScope;
+    private boolean statesLoaded;
     private boolean statesDirty;
-    private long lastStatesSave;
+    private long lastStatesSync;
+    private NbtCompound lastSyncedStates;
     private int inlineCounter;
 
     private ClientScriptManager() {}
@@ -49,131 +46,100 @@ public final class ClientScriptManager
         return INSTANCE;
     }
 
-    /** Client-local states for the current server or singleplayer world. */
+    /** Client states are kept in memory while connected to a server. */
     public States getStates()
     {
         if (this.states == null)
         {
-            if (this.statesScope == null)
-            {
-                this.statesScope = resolveStatesScope();
-            }
-
-            File folder = new File(CommonProxy.configFolder, "states");
-            File file = new File(folder, this.statesScope + ".json");
-
-            folder.mkdirs();
-
-            this.states = new States(file);
-            this.states.load();
+            this.states = new States();
         }
 
         return this.states;
     }
 
+    public boolean isStatesLoaded()
+    {
+        return this.statesLoaded;
+    }
+
+    /** Marks states as changed; the actual sync happens on a timer or logout. */
     public void saveStates()
     {
-        if (this.states != null)
+        if (this.statesLoaded && this.states != null)
         {
             this.statesDirty = true;
         }
     }
 
-    /** Writes changed states at most once per second. */
+    /** Sends a dirty state snapshot to the server at most once per 10 seconds. */
     public void tickStates()
     {
-        if (!this.statesDirty || this.states == null)
+        if (!this.statesDirty || !this.statesLoaded || this.states == null)
         {
             return;
         }
 
         long now = System.currentTimeMillis();
 
-        if (now - this.lastStatesSave >= 1000)
+        if (now - this.lastStatesSync >= STATE_SYNC_INTERVAL)
         {
-            this.flushStates();
+            this.pushStates();
         }
     }
 
-    public void flushStates()
+    public void pushStates()
     {
-        if (this.states != null)
-        {
-            this.lastStatesSave = System.currentTimeMillis();
-            this.statesDirty = false;
-            this.states.save();
-        }
-    }
-
-    /** Replaces local states with the snapshot sent by an operator. */
-    public void applyRemoteStates(NbtCompound data)
-    {
-        if (data == null)
+        if (!this.statesLoaded || this.states == null)
         {
             return;
         }
 
-        States states = this.getStates();
+        NbtCompound data = this.states.serializeNBT();
 
-        states.deserializeNBT(data);
-        this.saveStates();
-        this.flushStates();
-    }
-
-    /**
-     * Multiplayer states are keyed by server address, singleplayer states by
-     * world folder name plus a hash of its full path. The hash keeps two
-     * worlds with the same name from sharing one file.
-     */
-    private static String resolveStatesScope()
-    {
-        MinecraftClient client = MinecraftClient.getInstance();
-        IntegratedServer server = client.getServer();
-
-        if (server != null)
+        if (data.equals(this.lastSyncedStates))
         {
-            Path root = server.getSavePath(WorldSavePath.ROOT).toAbsolutePath();
-            String name = root.getFileName() == null ? "world" : root.getFileName().toString();
+            this.lastStatesSync = System.currentTimeMillis();
+            this.statesDirty = false;
 
-            return sanitize(name) + "_" + shortHash(root.toString());
+            return;
         }
 
-        ServerInfo info = client.getCurrentServerEntry();
-        String address = info != null && info.address != null ? info.address : "unknown";
-
-        return "server_" + shortHash(address);
-    }
-
-    private static String sanitize(String value)
-    {
-        String result = value.replaceAll("[^a-zA-Z0-9._-]", "_");
-
-        if (result.isEmpty())
-        {
-            result = "default";
-        }
-
-        return result.length() > 80 ? result.substring(0, 80) : result;
-    }
-
-    private static String shortHash(String value)
-    {
         try
         {
-            byte[] bytes = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-            StringBuilder builder = new StringBuilder();
+            Dispatcher.sendToServer(new PacketClientStatesPush(data));
 
-            for (int i = 0; i < 6; i++)
-            {
-                builder.append(String.format("%02x", bytes[i]));
-            }
-
-            return builder.toString();
+            this.lastSyncedStates = data;
+            this.lastStatesSync = System.currentTimeMillis();
+            this.statesDirty = false;
         }
-        catch (Exception e)
+        catch (Throwable ignored)
         {
-            return Integer.toHexString(value.hashCode());
+            /* The connection may already be closing. The next periodic sync
+             * or the server-side copy will remain authoritative. */
         }
+    }
+
+    /** Replaces in-memory states with the authoritative server snapshot. */
+    public void applyServerStates(NbtCompound data)
+    {
+        States states = this.getStates();
+
+        states.deserializeNBT(data == null ? new NbtCompound() : data);
+        this.statesLoaded = true;
+        this.statesDirty = false;
+        this.lastSyncedStates = states.serializeNBT();
+        this.lastStatesSync = System.currentTimeMillis();
+    }
+
+    /** Kept for compatibility with older callers. */
+    public void applyRemoteStates(NbtCompound data)
+    {
+        this.applyServerStates(data);
+    }
+
+    public void flushStates()
+    {
+        this.pushStates();
     }
 
     public void receive(NbtCompound data)
@@ -456,10 +422,11 @@ public final class ClientScriptManager
 
     public void reset()
     {
-        this.flushStates();
+        this.pushStates();
         this.states = null;
-        this.statesScope = null;
+        this.statesLoaded = false;
         this.statesDirty = false;
+        this.lastSyncedStates = null;
         this.scripts.clear();
         this.compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     }

@@ -1,8 +1,10 @@
 package mchorse.mappet.network.server;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.compat.ClientStatesHolder;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.PacketHandshake;
+import mchorse.mappet.network.common.content.PacketClientStatesApply;
 import mchorse.mclib.network.ServerMessageHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
@@ -23,6 +25,10 @@ public class ServerHandlerHandshake extends ServerMessageHandler<PacketHandshake
                 "Mappet protocol mismatch: server " + Dispatcher.PROTOCOL_VERSION + " (" + Mappet.VERSION + "), " +
                 "client " + message.protocol + " (" + message.version + "). Update Mappet on both sides."
             ));
+
+            return;
         }
+
+        Dispatcher.sendTo(new PacketClientStatesApply(((ClientStatesHolder) player).mappet$getClientStates().serializeNBT()), player);
     }
 }
