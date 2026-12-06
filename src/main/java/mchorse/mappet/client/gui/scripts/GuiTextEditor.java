@@ -1350,7 +1350,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         int argument = countArguments(codeLines, open[0], openOffset, this.cursor.line, offset);
-        Method method = chooseMethod(methods, argument);
+        Method method = chooseMethod(methods);
 
         if (method == null || method.getParameterCount() == 0)
         {
@@ -1486,29 +1486,13 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         return methods == null ? new ArrayList<Method>() : methods;
     }
 
-    private static Method chooseMethod(List<Method> methods, int argument)
+    private static Method chooseMethod(List<Method> methods)
     {
-        Method best = null;
+        Method best = methods.get(0);
 
         for (Method method : methods)
         {
-            if (method.getParameterCount() > argument)
-            {
-                if (best == null || method.getParameterCount() < best.getParameterCount())
-                {
-                    best = method;
-                }
-            }
-        }
-
-        if (best != null)
-        {
-            return best;
-        }
-
-        for (Method method : methods)
-        {
-            if (best == null || method.getParameterCount() > best.getParameterCount())
+            if (method.getParameterCount() > best.getParameterCount())
             {
                 best = method;
             }
@@ -1597,16 +1581,21 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         int room = Math.max(100, this.area.w - 8);
-        int width = this.font.getWidth(header);
+        int headerWidth = this.font.getWidth(header);
+        int signatureWidth = this.font.getWidth("()");
 
-        for (String parameter : help.parameters)
+        for (int i = 0; i < help.parameters.size(); i++)
         {
-            width = Math.max(width, this.font.getWidth(parameter) + 18);
+            if (i > 0)
+            {
+                signatureWidth += this.font.getWidth(", ");
+            }
+
+            signatureWidth += this.font.getWidth(help.parameters.get(i));
         }
 
-        width = Math.min(width + 14, room);
-
-        int height = 20 + help.parameters.size() * 11;
+        int width = Math.min(Math.max(headerWidth, signatureWidth) + 16, room);
+        int height = 32;
         Vector2d cursor = this.getCursorPosition(this.cursor);
         int x = this.area.x + this.padding + (int) cursor.x;
         int y = this.area.y + this.padding + (int) cursor.y - height - 2;
@@ -1637,25 +1626,44 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         GuiDraw.drawRect(x, y + height - 1, x + width, y + height, 0xFF101216);
         GuiDraw.drawHorizontalGradientRect(x + 1, y + 1, x + width - 1, y + 2, 0xFF4E8DF5, 0xFFA46CF4);
 
-        GuiDraw.drawString(this.font, this.font.trimToWidth(header, width - 12), x + 6, y + 6, 0xFF7FB6E8, false);
+        GuiDraw.drawString(this.font, this.font.trimToWidth(header, width - 12), x + 6, y + 5, 0xFF7FB6E8, false);
 
-        int lineY = y + 18;
+        int textY = y + 17;
+        int textX = x + 8;
+
+        GuiDraw.drawString(this.font, "(", textX, textY, 0xFFA7AFBA, false);
+        textX += this.font.getWidth("(");
 
         for (int i = 0; i < help.parameters.size(); i++)
         {
+            if (i > 0)
+            {
+                String separator = ", ";
+
+                GuiDraw.drawString(this.font, separator, textX, textY, 0xFFA7AFBA, false);
+                textX += this.font.getWidth(separator);
+            }
+
+            String parameter = help.parameters.get(i);
+            int parameterWidth = this.font.getWidth(parameter);
             boolean current = i == help.current;
 
             if (current)
             {
-                GuiDraw.drawRect(x + 2, lineY - 2, x + width - 2, lineY + 9, 0xFF2E537F);
-                GuiDraw.drawRect(x + 2, lineY - 2, x + 4, lineY + 9, 0xFF66A9FF);
+                GuiDraw.drawRect(textX - 2, textY - 2, textX + parameterWidth + 2, textY + 10, 0xFF2E537F);
+                GuiDraw.drawRect(textX - 2, textY - 2, textX, textY + 10, 0xFF66A9FF);
             }
 
-            GuiDraw.drawString(this.font, current ? ">" : " ", x + 7, lineY, current ? 0xFFFFFFFF : 0xFF5D6672, false);
-            GuiDraw.drawString(this.font, this.font.trimToWidth(help.parameters.get(i), width - 20), x + 15, lineY, current ? 0xFFFFFFFF : 0xFFA7AFBA, false);
+            GuiDraw.drawString(this.font, this.font.trimToWidth(parameter, Math.max(1, x + width - textX - 6)), textX, textY, current ? 0xFFFFFFFF : 0xFFA7AFBA, false);
+            textX += parameterWidth;
 
-            lineY += 11;
+            if (textX > x + width - 6)
+            {
+                break;
+            }
         }
+
+        GuiDraw.drawString(this.font, ")", textX, textY, 0xFFA7AFBA, false);
     }
 
     private static boolean isWordChar(char character)
