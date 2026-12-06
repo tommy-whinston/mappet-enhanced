@@ -93,81 +93,60 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             "throw", "void", "yield", "class", "extends", "super"
     ));
 
-    private static final Set<String> JS_BUILTIN_METHODS = new HashSet<String>(Arrays.asList(
-            "abs", "acos", "acosh", "add", "all", "allSettled", "any", "apply", "asinh", "assign",
-            "atan", "atan2", "atanh", "at", "bind", "call", "cbrt", "ceil", "charAt", "charCodeAt",
-            "clz32", "codePointAt", "concat", "copyWithin", "cos", "cosh", "create", "defineProperties",
-            "defineProperty", "delete", "entries", "every", "exec", "exp", "expm1", "fill", "filter",
-            "find", "findIndex", "findLast", "findLastIndex", "flat", "flatMap", "floor", "forEach",
-            "freeze", "from", "fromEntries", "fround", "get", "getDate", "getDay", "getFullYear",
-            "getHours", "getMilliseconds", "getMinutes", "getMonth", "getOwnPropertyDescriptor",
-            "getOwnPropertyNames", "getOwnPropertySymbols", "getPrototypeOf", "getSeconds", "getTime",
-            "getTimezoneOffset", "getUTCDate", "getUTCDay", "getUTCFullYear", "getUTCHours",
-            "getUTCMilliseconds", "getUTCMinutes", "getUTCMonth", "getUTCSeconds", "group", "has",
-            "hasOwn", "hasOwnProperty", "hypot", "imul", "includes", "indexOf", "is", "isExtensible",
-            "isFinite", "isFrozen", "isInteger", "isNaN", "isPrototypeOf", "isSafeInteger", "isSealed",
-            "isView", "join", "keys", "lastIndexOf", "localeCompare", "log", "log10", "log1p", "log2",
-            "map", "match", "matchAll", "max", "min", "next", "normalize", "now", "padEnd", "padStart",
-            "parse", "parseFloat", "parseInt", "pop", "pow", "preventExtensions", "print",
-            "propertyIsEnumerable", "push", "random", "reduce", "reduceRight", "reject", "repeat",
-            "replace", "replaceAll", "resolve", "reverse", "round", "seal", "search",
-            "set", "setDate", "setFullYear", "setHours", "setMilliseconds", "setMinutes", "setMonth",
-            "setPrototypeOf", "setSeconds", "setTime", "setUTCDate", "setUTCFullYear", "setUTCHours",
-            "setUTCMilliseconds", "setUTCMinutes", "setUTCMonth", "setUTCSeconds", "shift", "sign",
-            "sin", "sinh", "slice", "some", "sort", "splice", "split", "sqrt", "startsWith", "stringify",
-            "subarray", "substr", "substring", "tan", "tanh", "test", "then", "toDateString",
-            "toExponential", "toFixed", "toISOString", "toJSON", "toLocaleDateString", "toLocaleLowerCase",
-            "toLocaleString", "toLocaleTimeString", "toLocaleUpperCase", "toLowerCase", "toPrecision",
-            "toString", "toTimeString", "toUpperCase", "toUTCString", "trim", "trimEnd", "trimLeft",
-            "trimRight", "trimStart", "trunc", "unshift", "valueOf", "values"
+    private static final Set<String> JS_GLOBAL_METHODS = new HashSet<String>(Arrays.asList(
+            "decodeURI", "decodeURIComponent", "encodeURI", "encodeURIComponent", "escape", "eval",
+            "isFinite", "isNaN", "parseFloat", "parseInt", "print", "unescape"
     ));
 
-    private static final Set<String> JS_BUILTIN_VALUES = new HashSet<String>(Arrays.asList(
+    private static final Set<String> JS_MEMBER_METHODS = new HashSet<String>(Arrays.asList(
+            "abs", "acos", "acosh", "add", "all", "allSettled", "any", "apply", "asinh", "assign",
+            "atan", "atan2", "atanh", "at", "bind", "call", "catch", "cbrt", "ceil", "charAt",
+            "charCodeAt", "clz32", "codePointAt", "concat", "copyWithin", "cos", "cosh", "create",
+            "defineProperties", "defineProperty", "delete", "entries", "every", "exec", "exp", "expm1",
+            "fill", "filter", "finally", "find", "findIndex", "findLast", "findLastIndex", "flat",
+            "flatMap", "floor", "forEach", "freeze", "from", "fromEntries", "fround", "get", "getDate",
+            "getDay", "getFullYear", "getHours", "getMilliseconds", "getMinutes", "getMonth",
+            "getOwnPropertyDescriptor", "getOwnPropertyNames", "getOwnPropertySymbols", "getPrototypeOf",
+            "getSeconds", "getTime", "getTimezoneOffset", "getUTCDate", "getUTCDay", "getUTCFullYear",
+            "getUTCHours", "getUTCMilliseconds", "getUTCMinutes", "getUTCMonth", "getUTCSeconds", "group",
+            "has", "hasOwn", "hasOwnProperty", "hypot", "imul", "includes", "indexOf", "is",
+            "isExtensible", "isFrozen", "isInteger", "isPrototypeOf", "isSafeInteger", "isSealed",
+            "isView", "join", "keys", "lastIndexOf", "localeCompare", "log", "log10", "log1p", "log2",
+            "map", "match", "matchAll", "max", "min", "next", "normalize", "now", "padEnd", "padStart",
+            "parse", "pop", "pow", "preventExtensions", "propertyIsEnumerable", "push", "race", "random",
+            "reduce", "reduceRight", "reject", "repeat", "replace", "replaceAll", "resolve", "reverse",
+            "round", "seal", "search", "set", "setDate", "setFullYear", "setHours", "setMilliseconds",
+            "setMinutes", "setMonth", "setPrototypeOf", "setSeconds", "setTime", "setUTCDate",
+            "setUTCFullYear", "setUTCHours", "setUTCMilliseconds", "setUTCMinutes", "setUTCMonth",
+            "setUTCSeconds", "shift", "sign", "sin", "sinh", "slice", "some", "sort", "splice", "split",
+            "sqrt", "startsWith", "stringify", "subarray", "substr", "substring", "tan", "tanh", "test",
+            "then", "toDateString", "toExponential", "toFixed", "toISOString", "toJSON",
+            "toLocaleDateString", "toLocaleLowerCase", "toLocaleString", "toLocaleTimeString",
+            "toLocaleUpperCase", "toLowerCase", "toPrecision", "toString", "toTimeString", "toUpperCase",
+            "toUTCString", "trim", "trimEnd", "trimLeft", "trimRight", "trimStart", "trunc", "unshift",
+            "valueOf", "values"
+    ));
+
+    private static final Set<String> JS_GLOBAL_VALUES = new HashSet<String>(Arrays.asList(
             "Array", "ArrayBuffer", "Atomics", "BigInt", "BigInt64Array", "BigUint64Array", "Boolean",
             "DataView", "Date", "Error", "EvalError", "FinalizationRegistry", "Float32Array", "Float64Array",
             "Function", "Infinity", "Int16Array", "Int32Array", "Int8Array", "Intl", "JSON", "Map", "Math",
             "NaN", "Number", "Object", "Promise", "Proxy", "RangeError", "ReferenceError", "Reflect",
             "RegExp", "Set", "SharedArrayBuffer", "String", "Symbol", "SyntaxError", "TypeError",
             "URIError", "Uint16Array", "Uint32Array", "Uint8Array", "Uint8ClampedArray", "WeakMap",
-            "WeakRef", "WeakSet", "globalThis", "constructor", "length", "name", "prototype", "size",
-            "index", "input", "lastIndex", "source", "flags", "global", "ignoreCase", "multiline", "sticky",
-            "unicode", "dotAll", "buffer", "byteLength", "byteOffset", "E", "LN10", "LN2", "LOG10E",
-            "LOG2E", "PI", "SQRT1_2", "SQRT2", "EPSILON", "MAX_SAFE_INTEGER", "MAX_VALUE", "MIN_SAFE_INTEGER",
-            "MIN_VALUE", "NEGATIVE_INFINITY", "POSITIVE_INFINITY"
+            "WeakRef", "WeakSet", "globalThis", "undefined"
     ));
 
-    private static final String[] SERVER_API_CLASSES = {
-            "mchorse.mappet.api.scripts.user.IScriptEvent",
-            "mchorse.mappet.api.scripts.user.IScriptServer",
-            "mchorse.mappet.api.scripts.user.IScriptWorld",
-            "mchorse.mappet.api.scripts.user.IScriptFactory",
-            "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
-            "mchorse.mappet.api.scripts.user.entities.IScriptPlayer",
-            "mchorse.mappet.api.scripts.user.entities.IScriptNpc",
-            "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
-            "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
-            "mchorse.mappet.api.scripts.user.mappet.IMappetUIContext",
-            "mchorse.mappet.api.scripts.user.items.IScriptInventory",
-            "mchorse.mappet.api.scripts.user.items.IScriptItemStack"
-    };
-
-    private static final String[] CLIENT_API_CLASSES = {
-            "mchorse.mappet.api.scripts.client.user.IScriptClient",
-            "mchorse.mappet.api.scripts.client.user.IScriptEvent",
-            "mchorse.mappet.api.scripts.client.user.IScriptServer",
-            "mchorse.mappet.api.scripts.client.user.IScriptWorld",
-            "mchorse.mappet.api.scripts.client.user.IScriptPlayer",
-            "mchorse.mappet.api.scripts.user.IScriptFactory",
-            "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
-            "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
-            "mchorse.mappet.api.scripts.user.mappet.IMappetUIContext",
-            "mchorse.mappet.api.scripts.user.items.IScriptInventory",
-            "mchorse.mappet.api.scripts.user.items.IScriptItemStack"
-    };
+    private static final Set<String> JS_MEMBER_VALUES = new HashSet<String>(Arrays.asList(
+            "constructor", "length", "name", "prototype", "size", "index", "input", "lastIndex", "source",
+            "flags", "global", "ignoreCase", "multiline", "sticky", "unicode", "dotAll", "buffer",
+            "byteLength", "byteOffset", "E", "LN10", "LN2", "LOG10E", "LOG2E", "PI", "SQRT1_2", "SQRT2",
+            "EPSILON", "MAX_SAFE_INTEGER", "MAX_VALUE", "MIN_SAFE_INTEGER", "MIN_VALUE",
+            "NEGATIVE_INFINITY", "POSITIVE_INFINITY"
+    ));
 
     private static final Map<String, Map<String, String>> typeReturns = new HashMap<String, Map<String, String>>();
     private static final Map<String, List<Completion>> typeCompletions = new HashMap<String, List<Completion>>();
-    private static final Map<Boolean, List<Completion>> apiCompletions = new HashMap<Boolean, List<Completion>>();
     private static final Map<String, Map<String, List<Method>>> methodGroups = new HashMap<String, Map<String, List<Method>>>();
     private static final Map<Boolean, Docs> completionDocs = new HashMap<Boolean, Docs>();
     private static final Map<String, DocMethod> completionDocMethods = new HashMap<String, DocMethod>();
@@ -345,7 +324,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         String prefix = this.getAutocompletePrefix();
 
-        if (prefix.isEmpty() && this.getAutocompleteType() == null && !this.isAfterDot())
+        if (prefix.isEmpty() && this.getAutocompleteType() == null && !this.isMemberAccess())
         {
             this.hideAutocomplete();
 
@@ -1025,7 +1004,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         return line.substring(start, index);
     }
 
-    private boolean isAfterDot()
+    private boolean isMemberAccess()
     {
         if (!this.hasLine(this.cursor.line))
         {
@@ -1033,9 +1012,14 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         String line = this.text.get(this.cursor.line).text;
-        int offset = Math.min(this.cursor.offset, line.length());
+        int start = Math.min(this.cursor.offset, line.length());
 
-        return offset > 0 && line.charAt(offset - 1) == '.';
+        while (start > 0 && isWordChar(line.charAt(start - 1)))
+        {
+            start -= 1;
+        }
+
+        return start > 0 && line.charAt(start - 1) == '.';
     }
 
     private List<Completion> collectSuggestions(String prefix)
@@ -1052,51 +1036,70 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
         else
         {
-            for (Completion completion : getApiCompletions(this.autocompleteClient))
-            {
-                words.putIfAbsent(completion.name, completion);
-            }
+            boolean member = this.isMemberAccess();
 
-            for (String keyword : JS_KEYWORDS)
+            if (member)
             {
-                words.putIfAbsent(keyword, new Completion(keyword, "", null, "JavaScript", KIND_KEYWORD, 1));
-            }
-
-            words.putIfAbsent("mappet", new Completion("mappet", "", null, "Mappet", KIND_VALUE, 1));
-            words.putIfAbsent("c", new Completion("c", "", null, "Script event", KIND_VALUE, 1));
-
-            for (String method : JS_BUILTIN_METHODS)
-            {
-                words.putIfAbsent(method, new Completion(method, "", null, "JavaScript", KIND_METHOD, 1));
-            }
-
-            for (String value : JS_BUILTIN_VALUES)
-            {
-                words.putIfAbsent(value, new Completion(value, "", null, "JavaScript", KIND_VALUE, 1));
-            }
-
-            if (this.autocompleteClient && IconRegistry.icons != null)
-            {
-                for (String icon : IconRegistry.icons.keySet())
+                for (String method : JS_MEMBER_METHODS)
                 {
-                    words.putIfAbsent(icon, new Completion(icon, "", null, "Mappet icon", KIND_VALUE, 1));
+                    words.putIfAbsent(method, new Completion(method, "", null, "JavaScript", KIND_METHOD, 1));
+                }
+
+                for (String value : JS_MEMBER_VALUES)
+                {
+                    words.putIfAbsent(value, new Completion(value, "", null, "JavaScript", KIND_VALUE, 1));
                 }
             }
-
-            for (String variable : this.collectDeclaredVariables().keySet())
+            else
             {
-                words.putIfAbsent(variable, new Completion(variable, "", null, "Local variable", KIND_VALUE, 1));
-            }
-
-            for (HighlightedTextLine line : this.text)
-            {
-                Matcher matcher = WORD_PATTERN.matcher(line.text);
-
-                while (matcher.find())
+                for (String keyword : JS_KEYWORDS)
                 {
-                    String word = matcher.group();
+                    words.putIfAbsent(keyword, new Completion(keyword, "", null, "JavaScript", KIND_KEYWORD, 1));
+                }
 
-                    words.putIfAbsent(word, new Completion(word, "", null, "This script", KIND_WORD, 1));
+                words.putIfAbsent("mappet", new Completion("mappet", "", null, "Mappet", KIND_VALUE, 1));
+                words.putIfAbsent("c", new Completion("c", "", null, "Script event", KIND_VALUE, 1));
+
+                for (String method : JS_GLOBAL_METHODS)
+                {
+                    words.putIfAbsent(method, new Completion(method, "", null, "JavaScript", KIND_METHOD, 1));
+                }
+
+                for (String value : JS_GLOBAL_VALUES)
+                {
+                    words.putIfAbsent(value, new Completion(value, "", null, "JavaScript", KIND_VALUE, 1));
+                }
+
+                if (this.autocompleteClient && IconRegistry.icons != null)
+                {
+                    for (String icon : IconRegistry.icons.keySet())
+                    {
+                        words.putIfAbsent(icon, new Completion(icon, "", null, "Mappet icon", KIND_VALUE, 1));
+                    }
+                }
+
+                for (String variable : this.collectDeclaredVariables().keySet())
+                {
+                    words.putIfAbsent(variable, new Completion(variable, "", null, "Local variable", KIND_VALUE, 1));
+                }
+
+                for (String line : this.getCodeLines())
+                {
+                    Matcher matcher = WORD_PATTERN.matcher(line);
+
+                    while (matcher.find())
+                    {
+                        int start = matcher.start();
+
+                        if (start > 0 && line.charAt(start - 1) == '.')
+                        {
+                            continue;
+                        }
+
+                        String word = matcher.group();
+
+                        words.putIfAbsent(word, new Completion(word, "", null, "This script", KIND_WORD, 1));
+                    }
                 }
             }
         }
@@ -1309,31 +1312,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         typeCompletions.put(key, completions);
-
-        return completions;
-    }
-
-    private static List<Completion> getApiCompletions(boolean client)
-    {
-        List<Completion> completions = apiCompletions.get(client);
-
-        if (completions != null)
-        {
-            return completions;
-        }
-
-        Map<String, List<Method>> groups = collectMethods(client ? CLIENT_API_CLASSES : SERVER_API_CLASSES);
-
-        completions = new ArrayList<Completion>();
-
-        for (Map.Entry<String, List<Method>> entry : groups.entrySet())
-        {
-            Method representative = getRepresentative(entry.getValue());
-
-            completions.add(buildMethodCompletion(entry.getKey(), representative, countOverloads(entry.getValue()), client));
-        }
-
-        apiCompletions.put(client, completions);
 
         return completions;
     }
