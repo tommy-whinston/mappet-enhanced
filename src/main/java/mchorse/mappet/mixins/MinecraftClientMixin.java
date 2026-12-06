@@ -2,6 +2,7 @@ package mchorse.mappet.mixins;
 
 import mchorse.mappet.client.scripts.ClientScriptManager;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.screen.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,6 +18,21 @@ public abstract class MinecraftClientMixin
 {
     @Inject(method = "disconnect(Lnet/minecraft/client/gui/screen/Screen;)V", at = @At("HEAD"))
     private void mappet$pushStatesBeforeDisconnect(Screen screen, CallbackInfo ci)
+    {
+        ClientScriptManager.get().pushStates();
+    }
+
+    @Inject(method = "setScreen(Lnet/minecraft/client/gui/screen/Screen;)V", at = @At("HEAD"))
+    private void mappet$pushStatesOnPause(Screen screen, CallbackInfo ci)
+    {
+        if (screen instanceof GameMenuScreen)
+        {
+            ClientScriptManager.get().pushStates();
+        }
+    }
+
+    @Inject(method = "stop()V", at = @At("HEAD"))
+    private void mappet$pushStatesOnStop(CallbackInfo ci)
     {
         ClientScriptManager.get().pushStates();
     }
