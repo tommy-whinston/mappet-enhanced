@@ -69,6 +69,7 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private String lastTarget = "~";
     private boolean remoteLoaded;
+    private NbtCompound lastOwnStates;
 
     private boolean editingTrigger;
     private boolean editingHotkeys;
@@ -179,6 +180,7 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
         this.lastTarget = target;
         this.remoteLoaded = false;
+        this.lastOwnStates = null;
 
         if ("~".equals(target))
         {
@@ -571,10 +573,26 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     @Override
     public void draw(GuiContext context)
     {
+        if ("~".equals(this.lastTarget) && this.statesEditor.get() != null)
+        {
+            NbtCompound snapshot = this.statesEditor.get().serializeNBT();
+
+            if (this.lastOwnStates == null)
+            {
+                this.lastOwnStates = snapshot;
+            }
+            else if (!this.lastOwnStates.equals(snapshot))
+            {
+                this.lastOwnStates = snapshot;
+                ClientScriptManager.get().saveStates();
+            }
+        }
+
         if (!"~".equals(this.lastTarget) && !this.isTargetOnline())
         {
             this.lastTarget = "~";
             this.remoteLoaded = false;
+            this.lastOwnStates = null;
             this.statesTitle.label = IKey.lang("mappet.gui.client_settings.own_states");
             this.statesEditor.set(ClientScriptManager.get().getStates());
             this.resize();
@@ -594,6 +612,7 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.pendingSettings = null;
         this.lastTarget = "~";
         this.remoteLoaded = false;
+        this.lastOwnStates = null;
 
         this.statesTitle.label = IKey.lang("mappet.gui.client_settings.own_states");
         this.statesEditor.set(ClientScriptManager.get().getStates());
@@ -610,6 +629,7 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         super.disappear();
 
         this.save();
+        this.pushOwnStates();
     }
 
     @Override
@@ -618,5 +638,15 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         super.close();
 
         this.save();
+        this.pushOwnStates();
+    }
+
+    private void pushOwnStates()
+    {
+        if ("~".equals(this.lastTarget))
+        {
+            ClientScriptManager.get().saveStates();
+            ClientScriptManager.get().flushStates();
+        }
     }
 }

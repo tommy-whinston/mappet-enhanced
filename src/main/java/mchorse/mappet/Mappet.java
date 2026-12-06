@@ -19,6 +19,9 @@ import mchorse.mappet.blocks.BlockRegion;
 import mchorse.mappet.blocks.BlockTrigger;
 import mchorse.mappet.commands.CommandMappet;
 import mchorse.mappet.commands.scripts.ScriptProposalCommands;
+import mchorse.mappet.compat.ClientStatesHolder;
+import mchorse.mappet.network.Dispatcher;
+import mchorse.mappet.network.common.content.PacketClientStatesApply;
 import mchorse.mappet.utils.ScriptProposalManager;
 import mchorse.mappet.compat.events.EventBus;
 import mchorse.mappet.entities.EntityNpc;
@@ -42,6 +45,7 @@ import mchorse.mclib.events.RegisterConfigEvent;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.api.EnvType;
 import net.minecraft.block.entity.BlockEntityType;
@@ -49,6 +53,7 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.WorldSavePath;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -177,6 +182,12 @@ public final class Mappet implements ModInitializer
         });
         ServerLifecycleEvents.SERVER_STARTED.register(Mappet::serverStarted);
         ServerLifecycleEvents.SERVER_STOPPED.register(Mappet::serverStopped);
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+        {
+            ServerPlayerEntity player = handler.player;
+
+            Dispatcher.sendTo(new PacketClientStatesApply(((ClientStatesHolder) player).mappet$getClientStates().serializeNBT()), player);
+        });
         LOGGER.info("Mappet {} initialized", VERSION);
     }
 
