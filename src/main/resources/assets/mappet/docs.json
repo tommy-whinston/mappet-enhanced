@@ -6853,16 +6853,6 @@
           "annotations": []
         },
         {
-          "name": "getClientStates",
-          "doc": "Get the player's client states. The client keeps the file locally;\ncalling this method asks it to refresh the server's in-memory copy.\nThe refresh arrives on a following tick, so the first call may return\nan empty or stale snapshot.\n\n<pre>{@code\n   var states = c.getSubject().getClientStates();\n\n   if (states.has(\"intro_seen\"))\n   {\n       c.send(\"Intro already seen\");\n   }\n}</pre>",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
           "name": "getGameMode",
           "doc": "Get player's game mode.\n\n<pre>{@code\n   // Assuming that c.getSubject() is a player\n   var player = c.getSubject();\n   var gamemode = player.getGameMode();\n\n   if (gamemode === 0)\n   {\n       player.send(\"You're in survival mode!\");\n   }\n}</pre>\n\n@return Player's game mode as an integer, <code>0</code> is survival, <code>1</code>\nis creative, <code>2</code> is adventure , and <code>3</code> is spectator.",
           "returns": {
@@ -8791,7 +8781,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
-      "doc": "This interface represents Mappet states.\n\n<p>Depending on the side, states can belong to the server, a player, an NPC,\nor the local client. Client states are stored locally in\n{@code config/mappet/states/}, separately for every server and singleplayer\nworld. Server scripts can request the client's in-memory mirror through\n{@link mchorse.mappet.api.scripts.user.entities.IScriptPlayer#getClientStates()};\nthe first call may be empty because the client answers on a following tick.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getServer().getStates();\n\n       // Do something with global states...\n   }\n}</pre>",
+      "doc": "This interface represents Mappet states.\n\n<p>Depending on the side, states can belong to the server, a player, an NPC,\nor the local client. Client states are stored locally in\n{@code config/mappet/states/}, separately for every server and singleplayer\nworld. Server scripts can request values from the client using\n{@code sendToClient} and receive them through the {@code client_data}\ntrigger with {@code sendToServer}.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getServer().getStates();\n\n       // Do something with global states...\n   }\n}</pre>",
       "interfaces": [],
       "methods": [
         {

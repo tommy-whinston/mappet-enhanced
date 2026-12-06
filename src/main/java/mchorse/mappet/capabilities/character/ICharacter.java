@@ -17,9 +17,6 @@ public interface ICharacter extends INBTSerializable<NbtCompound>
 {
     public States getStates();
 
-    /** In-memory copy of the player's client states for server scripts. */
-    public States getClientStates();
-
     /* Last clear */
 
     public Instant getLastClear();

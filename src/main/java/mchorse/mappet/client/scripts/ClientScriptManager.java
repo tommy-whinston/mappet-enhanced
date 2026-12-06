@@ -69,20 +69,6 @@ public final class ClientScriptManager
         return states.autoSave();
     }
 
-    /** Applies states changed by a server script and writes them to the local file. */
-    public void applyServerStates(NbtCompound data)
-    {
-        if (data == null)
-        {
-            return;
-        }
-
-        States states = this.getStates();
-
-        states.deserializeNBT(data);
-        states.save();
-    }
-
     /**
      * Multiplayer states are keyed by server address, singleplayer states by
      * world folder name plus a hash of its full path. The hash keeps two
