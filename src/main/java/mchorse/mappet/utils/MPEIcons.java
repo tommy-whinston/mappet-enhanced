@@ -6,7 +6,7 @@ import mchorse.mclib.client.gui.utils.IconRegistry;
 import mchorse.mclib.utils.resources.ResourceLocation;
 
 /**
- * Icons taken from MappetExtras by TorayLife.
+ * Icons taken from MappetExtras.
  * Original project: https://github.com/TorayLife/MappetExtras
  */
 public class MPEIcons
