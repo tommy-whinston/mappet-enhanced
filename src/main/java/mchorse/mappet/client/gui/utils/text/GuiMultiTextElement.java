@@ -1422,57 +1422,7 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
         }
         else if (ctrl && context.keyCode == Keyboard.KEY_SLASH)
         {
-            Cursor min = new Cursor(), max = new Cursor();
-
-            // Get the bounds for the operation, either a selection or the current line
-            if (this.isSelected()) {
-                min.copy(this.getMin());
-                max.copy(this.getMax());
-            } else {
-                min.copy(this.cursor);
-                max.copy(this.cursor);
-            }
-
-            // Check if all lines in the selection (or the single current line) are commented or not
-            int numCommentedLines = 0, numUncommentedLines = 0;
-            for (int i = min.line; i <= max.line; i++) {
-                String line = this.text.get(i).text;
-                if (line.startsWith("//")) {
-                    numCommentedLines++;
-                } else {
-                    numUncommentedLines++;
-                }
-            }
-
-            // Apply commenting or uncommenting operation based on the condition
-            for (int i = min.line; i <= max.line; i++) {
-                String line = this.text.get(i).text;
-                if (numUncommentedLines == 0 && numCommentedLines > 0) {
-                    // Uncomment the line, removing the leading "//"
-                    if (line.startsWith("//")) {
-                        this.text.get(i).set(line.substring(2));
-                    }
-                } else if (numUncommentedLines > 0) {
-                    // Comment the line, adding leading "//"
-                    if (!line.startsWith("//")) {
-                        this.text.get(i).set("//" + line);
-                    }
-                }
-            }
-
-            // Update the editor and selection, similar to paste operation
-            if (this.isSelected()) {
-                String selected = this.getSelectedText();
-                this.deleteSelection();
-                this.writeString(selected);
-            } else {
-                String currentLine = this.text.get(this.cursor.line).text;
-                this.text.get(this.cursor.line).set("");
-                this.writeString(currentLine);
-            }
-
-            undo.ready().post("", this.cursor, this.selection);
-            this.changedLineAfter(min.line); // Recalculate line sizes after modifying lines
+            this.toggleComments(undo);
 
             return true;
         }
@@ -1565,6 +1515,142 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
         this.deleteSelection();
         this.deselect();
         this.writeString(undo.postText);
+    }
+
+    private void toggleComments(TextEditUndo undo)
+    {
+        int startLine;
+        int endLine;
+        boolean selecting = this.isSelected();
+        Cursor before = new Cursor();
+
+        before.copy(this.cursor);
+
+        if (selecting)
+        {
+            Cursor min = this.getMin();
+            Cursor max = this.getMax();
+
+            startLine = min.line;
+            endLine = max.line;
+        }
+        else
+        {
+            startLine = this.cursor.line;
+            endLine = this.cursor.line;
+        }
+
+        if (!this.hasLine(startLine) || !this.hasLine(endLine))
+        {
+            return;
+        }
+
+        List<String> oldLines = new ArrayList<String>();
+        boolean anyCode = false;
+        boolean allCommented = true;
+
+        for (int i = startLine; i <= endLine; i++)
+        {
+            String line = this.text.get(i).text;
+
+            oldLines.add(line);
+
+            if (!line.trim().isEmpty())
+            {
+                anyCode = true;
+
+                if (!line.startsWith("//", leadingWhitespace(line)))
+                {
+                    allCommented = false;
+                }
+            }
+        }
+
+        if (!anyCode)
+        {
+            return;
+        }
+
+        boolean uncomment = allCommented;
+        List<String> newLines = new ArrayList<String>();
+
+        for (String line : oldLines)
+        {
+            if (line.trim().isEmpty())
+            {
+                newLines.add(line);
+
+                continue;
+            }
+
+            int indent = leadingWhitespace(line);
+
+            if (uncomment)
+            {
+                newLines.add(line.substring(0, indent) + line.substring(indent + 2));
+            }
+            else
+            {
+                newLines.add(line.substring(0, indent) + "//" + line.substring(indent));
+            }
+        }
+
+        String oldText = String.join("\n", oldLines);
+        String newText = String.join("\n", newLines);
+
+        if (oldText.equals(newText))
+        {
+            return;
+        }
+
+        Cursor start = new Cursor(startLine, 0);
+        Cursor end = new Cursor(endLine, oldLines.get(oldLines.size() - 1).length());
+
+        this.cursor.copy(end);
+        this.selection.copy(start);
+        this.deleteSelection();
+        this.writeString(newText);
+
+        if (selecting)
+        {
+            this.cursor.set(startLine + newLines.size() - 1, newLines.get(newLines.size() - 1).length());
+            this.selection.copy(start);
+        }
+        else
+        {
+            String line = newLines.get(0);
+            int indent = leadingWhitespace(line);
+            int offset = before.offset;
+
+            if (uncomment)
+            {
+                offset = offset >= indent + 2 ? offset - 2 : Math.min(offset, indent);
+            }
+            else if (offset >= indent)
+            {
+                offset += 2;
+            }
+
+            this.cursor.set(startLine, Math.max(0, Math.min(offset, line.length())));
+            this.deselect();
+        }
+
+        undo.text = oldText;
+        undo.cursor.copy(start);
+        undo.selection.copy(end);
+        undo.ready().post(newText, this.cursor, this.selection);
+    }
+
+    private static int leadingWhitespace(String line)
+    {
+        int i = 0;
+
+        while (i < line.length() && (line.charAt(i) == ' ' || line.charAt(i) == '\t'))
+        {
+            i += 1;
+        }
+
+        return i;
     }
 
     @Override

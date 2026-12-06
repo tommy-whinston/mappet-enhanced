@@ -93,6 +93,49 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             "throw", "void", "yield", "class", "extends", "super"
     ));
 
+    private static final Set<String> JS_BUILTIN_METHODS = new HashSet<String>(Arrays.asList(
+            "abs", "acos", "acosh", "add", "all", "allSettled", "any", "apply", "asinh", "assign",
+            "atan", "atan2", "atanh", "at", "bind", "call", "cbrt", "ceil", "charAt", "charCodeAt",
+            "clz32", "codePointAt", "concat", "copyWithin", "cos", "cosh", "create", "defineProperties",
+            "defineProperty", "delete", "entries", "every", "exec", "exp", "expm1", "fill", "filter",
+            "find", "findIndex", "findLast", "findLastIndex", "flat", "flatMap", "floor", "forEach",
+            "freeze", "from", "fromEntries", "fround", "get", "getDate", "getDay", "getFullYear",
+            "getHours", "getMilliseconds", "getMinutes", "getMonth", "getOwnPropertyDescriptor",
+            "getOwnPropertyNames", "getOwnPropertySymbols", "getPrototypeOf", "getSeconds", "getTime",
+            "getTimezoneOffset", "getUTCDate", "getUTCDay", "getUTCFullYear", "getUTCHours",
+            "getUTCMilliseconds", "getUTCMinutes", "getUTCMonth", "getUTCSeconds", "group", "has",
+            "hasOwn", "hasOwnProperty", "hypot", "imul", "includes", "indexOf", "is", "isExtensible",
+            "isFinite", "isFrozen", "isInteger", "isNaN", "isPrototypeOf", "isSafeInteger", "isSealed",
+            "isView", "join", "keys", "lastIndexOf", "localeCompare", "log", "log10", "log1p", "log2",
+            "map", "match", "matchAll", "max", "min", "next", "normalize", "now", "padEnd", "padStart",
+            "parse", "parseFloat", "parseInt", "pop", "pow", "preventExtensions", "print",
+            "propertyIsEnumerable", "push", "random", "reduce", "reduceRight", "reject", "repeat",
+            "replace", "replaceAll", "resolve", "reverse", "round", "seal", "search",
+            "set", "setDate", "setFullYear", "setHours", "setMilliseconds", "setMinutes", "setMonth",
+            "setPrototypeOf", "setSeconds", "setTime", "setUTCDate", "setUTCFullYear", "setUTCHours",
+            "setUTCMilliseconds", "setUTCMinutes", "setUTCMonth", "setUTCSeconds", "shift", "sign",
+            "sin", "sinh", "slice", "some", "sort", "splice", "split", "sqrt", "startsWith", "stringify",
+            "subarray", "substr", "substring", "tan", "tanh", "test", "then", "toDateString",
+            "toExponential", "toFixed", "toISOString", "toJSON", "toLocaleDateString", "toLocaleLowerCase",
+            "toLocaleString", "toLocaleTimeString", "toLocaleUpperCase", "toLowerCase", "toPrecision",
+            "toString", "toTimeString", "toUpperCase", "toUTCString", "trim", "trimEnd", "trimLeft",
+            "trimRight", "trimStart", "trunc", "unshift", "valueOf", "values"
+    ));
+
+    private static final Set<String> JS_BUILTIN_VALUES = new HashSet<String>(Arrays.asList(
+            "Array", "ArrayBuffer", "Atomics", "BigInt", "BigInt64Array", "BigUint64Array", "Boolean",
+            "DataView", "Date", "Error", "EvalError", "FinalizationRegistry", "Float32Array", "Float64Array",
+            "Function", "Infinity", "Int16Array", "Int32Array", "Int8Array", "Intl", "JSON", "Map", "Math",
+            "NaN", "Number", "Object", "Promise", "Proxy", "RangeError", "ReferenceError", "Reflect",
+            "RegExp", "Set", "SharedArrayBuffer", "String", "Symbol", "SyntaxError", "TypeError",
+            "URIError", "Uint16Array", "Uint32Array", "Uint8Array", "Uint8ClampedArray", "WeakMap",
+            "WeakRef", "WeakSet", "globalThis", "constructor", "length", "name", "prototype", "size",
+            "index", "input", "lastIndex", "source", "flags", "global", "ignoreCase", "multiline", "sticky",
+            "unicode", "dotAll", "buffer", "byteLength", "byteOffset", "E", "LN10", "LN2", "LOG10E",
+            "LOG2E", "PI", "SQRT1_2", "SQRT2", "EPSILON", "MAX_SAFE_INTEGER", "MAX_VALUE", "MIN_SAFE_INTEGER",
+            "MIN_VALUE", "NEGATIVE_INFINITY", "POSITIVE_INFINITY"
+    ));
+
     private static final String[] SERVER_API_CLASSES = {
             "mchorse.mappet.api.scripts.user.IScriptEvent",
             "mchorse.mappet.api.scripts.user.IScriptServer",
@@ -302,7 +345,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         String prefix = this.getAutocompletePrefix();
 
-        if (prefix.isEmpty() && this.getAutocompleteType() == null)
+        if (prefix.isEmpty() && this.getAutocompleteType() == null && !this.isAfterDot())
         {
             this.hideAutocomplete();
 
@@ -661,6 +704,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         if (completion.isMethod() && !completion.owner.isEmpty())
         {
+            if (completion.owner.equals("JavaScript"))
+            {
+                return "JavaScript built-in method.";
+            }
+
             DocMethod method = this.getDocMethod(completion.owner, completion.name);
 
             if (method != null)
@@ -683,7 +731,27 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         if (completion.kind == KIND_VALUE)
         {
-            return completion.owner.equals("Mappet icon") ? "Mappet icon available through mappet.getIcons()." : "Value declared in this script.";
+            if (completion.owner.equals("Mappet icon"))
+            {
+                return "Mappet icon available through mappet.getIcons().";
+            }
+
+            if (completion.owner.equals("JavaScript"))
+            {
+                return "JavaScript built-in value.";
+            }
+
+            if (completion.owner.equals("Mappet"))
+            {
+                return "Mappet API factory.";
+            }
+
+            if (completion.owner.equals("Script event"))
+            {
+                return "Script event passed to the function.";
+            }
+
+            return "Value declared in this script.";
         }
 
         return "Word from this script.";
@@ -957,6 +1025,19 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         return line.substring(start, index);
     }
 
+    private boolean isAfterDot()
+    {
+        if (!this.hasLine(this.cursor.line))
+        {
+            return false;
+        }
+
+        String line = this.text.get(this.cursor.line).text;
+        int offset = Math.min(this.cursor.offset, line.length());
+
+        return offset > 0 && line.charAt(offset - 1) == '.';
+    }
+
     private List<Completion> collectSuggestions(String prefix)
     {
         String type = this.getAutocompleteType();
@@ -979,6 +1060,19 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             for (String keyword : JS_KEYWORDS)
             {
                 words.putIfAbsent(keyword, new Completion(keyword, "", null, "JavaScript", KIND_KEYWORD, 1));
+            }
+
+            words.putIfAbsent("mappet", new Completion("mappet", "", null, "Mappet", KIND_VALUE, 1));
+            words.putIfAbsent("c", new Completion("c", "", null, "Script event", KIND_VALUE, 1));
+
+            for (String method : JS_BUILTIN_METHODS)
+            {
+                words.putIfAbsent(method, new Completion(method, "", null, "JavaScript", KIND_METHOD, 1));
+            }
+
+            for (String value : JS_BUILTIN_VALUES)
+            {
+                words.putIfAbsent(value, new Completion(value, "", null, "JavaScript", KIND_VALUE, 1));
             }
 
             if (this.autocompleteClient && IconRegistry.icons != null)
@@ -1011,10 +1105,22 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         for (Completion completion : words.values())
         {
-            if (completion.name.regionMatches(true, 0, prefix, 0, prefix.length()))
+            if (!completion.name.regionMatches(true, 0, prefix, 0, prefix.length()))
             {
-                suggestions.add(completion);
+                continue;
             }
+
+            if (completion.kind == KIND_WORD && prefix.length() < 2)
+            {
+                continue;
+            }
+
+            if (!prefix.isEmpty() && !completion.isMethod() && completion.name.equalsIgnoreCase(prefix))
+            {
+                continue;
+            }
+
+            suggestions.add(completion);
         }
 
         suggestions.sort(new Comparator<Completion>()
@@ -1038,8 +1144,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                     return caseA ? -1 : 1;
                 }
 
-                int kindA = getKindPriority(a.kind);
-                int kindB = getKindPriority(b.kind);
+                int kindA = getCompletionPriority(a);
+                int kindB = getCompletionPriority(b);
 
                 if (kindA != kindB)
                 {
@@ -1053,14 +1159,24 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         return suggestions.size() > 100 ? new ArrayList<Completion>(suggestions.subList(0, 100)) : suggestions;
     }
 
-    private static int getKindPriority(int kind)
+    private static int getCompletionPriority(Completion completion)
     {
-        if (kind == KIND_METHOD)
+        if (completion.owner.equals("Mappet") || completion.owner.equals("Script event"))
         {
             return 0;
         }
 
+        return getKindPriority(completion.kind) + 1;
+    }
+
+    private static int getKindPriority(int kind)
+    {
         if (kind == KIND_KEYWORD)
+        {
+            return 0;
+        }
+
+        if (kind == KIND_METHOD)
         {
             return 1;
         }
