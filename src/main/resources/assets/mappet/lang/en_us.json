@@ -133,6 +133,8 @@
     "mappet.gui.panels.settings":  "Server settings",
     "mappet.gui.panels.client_settings":  "Client settings",
     "mappet.gui.client_settings.states":  "Client states",
+    "mappet.gui.client_settings.own_states":  "Your states",
+    "mappet.gui.client_settings.player_states":  "States of %s",
     "mappet.gui.client_settings.triggers":  "Client events",
     "mappet.gui.panels.regions":  "Regions",
     "mappet.gui.panels.condition_models":  "Condition models",

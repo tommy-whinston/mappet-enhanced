@@ -105,6 +105,21 @@ public final class ClientScriptManager
         }
     }
 
+    /** Replaces local states with the snapshot sent by an operator. */
+    public void applyRemoteStates(NbtCompound data)
+    {
+        if (data == null)
+        {
+            return;
+        }
+
+        States states = this.getStates();
+
+        states.deserializeNBT(data);
+        this.saveStates();
+        this.flushStates();
+    }
+
     /**
      * Multiplayer states are keyed by server address, singleplayer states by
      * world folder name plus a hash of its full path. The hash keeps two

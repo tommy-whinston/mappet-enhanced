@@ -1,6 +1,7 @@
 package mchorse.mappet.client.gui.panels;
 
 import mchorse.mappet.api.misc.ClientSettings;
+import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.events.GuiTriggerHotkeysOverlayPanel;
@@ -8,11 +9,14 @@ import mchorse.mappet.client.gui.states.GuiStatesEditor;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
 import mchorse.mappet.client.gui.utils.GuiCategoryLabelListElement;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
+import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
 import mchorse.mappet.client.gui.utils.text.GuiText;
 import mchorse.mappet.client.scripts.ClientScriptManager;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketClientSettings;
+import mchorse.mappet.network.common.content.PacketClientStatesUpdate;
 import mchorse.mappet.network.common.content.PacketRequestClientSettings;
+import mchorse.mappet.network.common.content.PacketRequestClientStates;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
@@ -26,9 +30,12 @@ import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.utils.Direction;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.resource.language.I18n;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -39,6 +46,8 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     public GuiStatesEditor statesEditor;
 
     public GuiLabel statesTitle;
+
+    public GuiIconElement statesSwitch;
 
     public GuiIconElement statesAdd;
 
@@ -56,6 +65,9 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private String lastTrigger = "client_tick";
 
+    private String lastTarget = "~";
+    private boolean remoteLoaded;
+
     private boolean editingTrigger;
     private boolean editingHotkeys;
     private boolean loaded;
@@ -71,8 +83,12 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.statesEditor = new GuiStatesEditor(mc);
         this.statesEditor.flex().relative(this.states).y(25).w(1F).h(1F, -25);
 
-        this.statesTitle = Elements.label(IKey.lang("mappet.gui.client_settings.states")).anchor(0, 0.5F).background();
+        this.statesTitle = Elements.label(IKey.lang("mappet.gui.client_settings.own_states")).anchor(0, 0.5F).background();
         this.statesTitle.flex().relative(this.states).xy(10, 10).wh(140, 20);
+
+        this.statesSwitch = new GuiIconElement(mc, Icons.SEARCH, this::openSearch);
+        this.statesSwitch.tooltip(IKey.lang("mappet.gui.states.pick"), Direction.LEFT);
+        this.statesSwitch.flex().relative(this.states).x(1F, -50).y(10);
 
         this.statesAdd = new GuiIconElement(mc, Icons.ADD, this::addState);
         this.statesAdd.flex().relative(this.states).x(1F, -30).y(10);
@@ -104,14 +120,97 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
         this.trigger.setVisible(false);
 
-        this.states.add(this.statesTitle, this.statesAdd, this.statesEditor);
+        this.states.add(this.statesTitle, this.statesSwitch, this.statesAdd, this.statesEditor);
         this.add(this.states, this.triggers, this.editor, this.trigger, triggersLabel, this.hotkeys);
     }
 
     private void addState(GuiIconElement element)
     {
         this.statesEditor.addNew();
-        ClientScriptManager.get().saveStates();
+
+        if ("~".equals(this.lastTarget))
+        {
+            ClientScriptManager.get().saveStates();
+        }
+    }
+
+    private void openSearch(GuiIconElement element)
+    {
+        if (this.mc.player == null || this.mc.world == null)
+        {
+            return;
+        }
+
+        List<String> targets = new ArrayList<String>();
+
+        targets.add("~");
+
+        for (PlayerEntity player : this.mc.world.getPlayers())
+        {
+            if (player != this.mc.player)
+            {
+                targets.add(player.getGameProfile().getName());
+            }
+        }
+
+        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc, IKey.lang("mappet.gui.states.pick"), false, targets, this::selectTarget);
+
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay.set(this.lastTarget), 0.4F, 0.6F);
+    }
+
+    private void selectTarget(String target)
+    {
+        if (target == null || target.isEmpty() || target.equals(this.lastTarget))
+        {
+            return;
+        }
+
+        this.saveStatesTarget();
+
+        this.lastTarget = target;
+        this.remoteLoaded = false;
+
+        if ("~".equals(target))
+        {
+            this.statesTitle.label = IKey.lang("mappet.gui.client_settings.own_states");
+            this.statesEditor.set(ClientScriptManager.get().getStates());
+        }
+        else
+        {
+            this.statesTitle.label = IKey.format("mappet.gui.client_settings.player_states", target);
+            this.statesEditor.set(new States());
+            Dispatcher.sendToServer(new PacketRequestClientStates(target));
+        }
+
+        this.resize();
+    }
+
+    public void fillStates(String target, NbtCompound data)
+    {
+        if (target == null || !target.equals(this.lastTarget))
+        {
+            return;
+        }
+
+        States states = new States();
+
+        states.deserializeNBT(data == null ? new NbtCompound() : data);
+        this.statesEditor.set(states);
+        this.statesTitle.label = IKey.format("mappet.gui.client_settings.player_states", target);
+        this.remoteLoaded = true;
+        this.resize();
+    }
+
+    private void saveStatesTarget()
+    {
+        if ("~".equals(this.lastTarget))
+        {
+            ClientScriptManager.get().saveStates();
+        }
+        else if (this.remoteLoaded && this.statesEditor.get() != null)
+        {
+            Dispatcher.sendToServer(new PacketClientStatesUpdate(this.lastTarget, this.statesEditor.get().serializeNBT()));
+        }
     }
 
     private void toggleCategory(String category)
@@ -379,7 +478,7 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     public void save()
     {
         this.saveSettings();
-        ClientScriptManager.get().saveStates();
+        this.saveStatesTarget();
     }
 
     @Override
@@ -391,7 +490,10 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.editingHotkeys = false;
         this.loaded = false;
         this.pendingSettings = null;
+        this.lastTarget = "~";
+        this.remoteLoaded = false;
 
+        this.statesTitle.label = IKey.lang("mappet.gui.client_settings.own_states");
         this.statesEditor.set(ClientScriptManager.get().getStates());
         this.triggers.clear();
         this.editor.removeAll();
