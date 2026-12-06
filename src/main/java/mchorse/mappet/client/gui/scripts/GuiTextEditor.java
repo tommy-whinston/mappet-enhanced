@@ -482,6 +482,24 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
             undo.postText = result;
         }
+        else if (mchorse.mclib.client.gui.utils.GuiUtils.isShiftKeyDown())
+        {
+            if (this.hasLine(this.cursor.line))
+            {
+                String line = this.text.get(this.cursor.line).text;
+                int indent = this.getIndent(line);
+                int remove = Math.min(indent, 4);
+
+                if (remove > 0)
+                {
+                    this.text.get(this.cursor.line).set(line.substring(remove));
+                    this.cursor.offset = Math.max(0, this.cursor.offset - remove);
+                    this.changedLine(this.cursor.line);
+
+                    undo.postText = "";
+                }
+            }
+        }
         else
         {
             super.keyTab(undo);
