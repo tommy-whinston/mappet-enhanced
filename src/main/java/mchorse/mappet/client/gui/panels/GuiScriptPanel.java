@@ -129,7 +129,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
             String path = id.endsWith(".js") ? id : id + ".js";
 
-            editor.pasteText("import \"" + path + "\";\n");
+            editor.pasteText(path);
         });
     }
 
