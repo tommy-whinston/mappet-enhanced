@@ -6,13 +6,7 @@ import mchorse.mappet.api.scripts.code.ScriptFactory;
 import mchorse.mappet.api.utils.AbstractData;
 import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.events.RegisterScriptVariablesEvent;
-import mchorse.mappet.utils.ScriptUtils;
-import mchorse.mappet.utils.Utils;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
-import mchorse.mappet.compat.Constants;
-import org.apache.commons.lang3.StringUtils;
 import javax.script.Bindings;
 import javax.script.Compilable;
 import javax.script.CompiledScript;
@@ -21,20 +15,13 @@ import javax.script.ScriptContext;
 import javax.script.ScriptEngine;
 import javax.script.ScriptException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 public class Script extends AbstractData
 {
     public String code = "";
 
     public boolean unique = true;
-
-    public boolean globalLibrary = false;
-
-    public List<String> libraries = new ArrayList<String>();
 
     private ScriptEngine engine;
     private CompiledScript compiled;
@@ -97,39 +84,16 @@ public class Script extends AbstractData
 
     private String composeSource(ScriptManager manager) throws ScriptException
     {
-        StringBuilder finalCode = new StringBuilder();
-        Set<String> alreadyLoaded = new HashSet<>();
-        List<String> allLibraries = new ArrayList<>();
-        int total = 0;
-
-        this.ranges = new ArrayList<ScriptRange>();
-        allLibraries.addAll(manager.globalLibraries.keySet());
-        allLibraries.addAll(this.libraries);
-
-        for (String library : allLibraries)
+        ScriptImportResolver.Result result = ScriptImportResolver.compose(this.getId(), this.code, id ->
         {
-            if (library.equals(this.getId()) || !alreadyLoaded.add(library))
-            {
-                continue;
-            }
+            Script script = manager.getCachedScript(id);
 
-            Script libraryScript = manager.getCachedScript(library);
+            return script == null ? null : script.code;
+        });
 
-            if (libraryScript == null)
-            {
-                throw new ScriptException("Missing script library: " + library, this.getId(), 1);
-            }
+        this.ranges = result.ranges;
 
-            String libraryCode = libraryScript.code;
-            finalCode.append(libraryCode).append("\n");
-            this.ranges.add(new ScriptRange(total, library));
-            total += StringUtils.countMatches(libraryCode, "\n") + 1;
-        }
-
-        this.ranges.add(new ScriptRange(total, this.getId()));
-        finalCode.append(this.code);
-
-        return finalCode.toString();
+        return result.code;
     }
 
     public String getScriptExtension()
@@ -263,16 +227,8 @@ public class Script extends AbstractData
     public NbtCompound serializeNBT()
     {
         NbtCompound tag = new NbtCompound();
-        NbtList libraries = new NbtList();
-
-        for (String library : this.libraries)
-        {
-            libraries.add(NbtString.of(library));
-        }
 
         tag.putBoolean("Unique", this.unique);
-        tag.putBoolean("GlobalLibrary", this.globalLibrary);
-        tag.put("Libraries", libraries);
         tag.putByteArray("Code", this.code.getBytes(StandardCharsets.UTF_8));
 
         return tag;
@@ -282,24 +238,6 @@ public class Script extends AbstractData
     public void deserializeNBT(NbtCompound tag)
     {
         this.unique = tag.getBoolean("Unique");
-
-        if (tag.contains("Libraries", Constants.NBT.TAG_LIST))
-        {
-            NbtList libraries = tag.getList("Libraries", Constants.NBT.TAG_STRING);
-
-            this.libraries.clear();
-
-            for (int i = 0, c = libraries.size(); i < c; i++)
-            {
-                this.libraries.add(libraries.getString(i));
-            }
-        }
-
-        if (tag.contains("GlobalLibrary"))
-        {
-            this.globalLibrary = tag.getBoolean("GlobalLibrary");
-        }
-
         this.code = new String(tag.getByteArray("Code"), StandardCharsets.UTF_8);
     }
 }

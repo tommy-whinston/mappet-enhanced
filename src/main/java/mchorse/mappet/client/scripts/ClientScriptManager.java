@@ -212,6 +212,11 @@ public final class ClientScriptManager
         Mappet.LOGGER.info("Received {} Mappet client script(s)", this.scripts.size());
     }
 
+    public Script getCachedScript(String id)
+    {
+        return this.scripts.get(normalizeId(id));
+    }
+
     public void execute(String id, String function, String code)
     {
         id = normalizeId(id);

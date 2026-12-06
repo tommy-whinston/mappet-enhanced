@@ -4,10 +4,11 @@ import mchorse.aperture.utils.APIcons;
 import mchorse.blockbuster.utils.mclib.BBIcons;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.Script;
+import mchorse.mappet.api.scripts.ScriptImportResolver;
+import mchorse.mappet.api.scripts.ScriptRange;
 import mchorse.mappet.api.utils.ContentType;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.scripts.GuiDocumentationOverlayPanel;
-import mchorse.mappet.client.gui.scripts.GuiLibrariesOverlayPanel;
 import mchorse.mappet.client.gui.scripts.GuiRepl;
 import mchorse.mappet.client.gui.scripts.GuiTextEditor;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
@@ -20,6 +21,7 @@ import mchorse.mappet.client.gui.scripts.utils.documentation.DocMethod;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
+import mchorse.mappet.client.scripts.ClientScriptManager;
 import mchorse.mappet.utils.MPIcons;
 import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mclib.client.gui.framework.GuiBase;
@@ -64,12 +66,10 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 {
     public GuiIconElement toggleRepl;
     public GuiIconElement docs;
-    public GuiIconElement libraries;
     public GuiIconElement run;
     public GuiTextEditor code;
     public GuiRepl repl;
     public GuiToggleElement unique;
-    public GuiToggleElement globalLibrary;
 
     /**
      * A map of last remembered vertical scrolled within other scripts
@@ -248,16 +248,15 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         this.toggleRepl.tooltip(IKey.lang("mappet.gui.scripts.repl.title"), Direction.LEFT);
         this.docs = new GuiIconElement(mc, Icons.HELP, this::openDocumentation);
         this.docs.tooltip(IKey.lang("mappet.gui.scripts.documentation.title"), Direction.LEFT);
-        this.libraries = new GuiIconElement(mc, Icons.MORE, this::openLibraries);
-        this.libraries.tooltip(IKey.lang("mappet.gui.scripts.libraries.tooltip"), Direction.LEFT);
         this.run = new GuiIconElement(mc, Icons.PLAY, this::runScript);
         this.run.tooltip(IKey.lang("mappet.gui.scripts.run"), Direction.LEFT);
 
-        this.iconBar.add(this.toggleRepl, this.docs, this.libraries, this.run);
+        this.iconBar.add(this.toggleRepl, this.docs, this.run);
 
         this.code = new GuiTextEditor(mc, null);
         this.code.setValidator(this::validateCode);
         this.code.setAutocompleteClient(this.isClientScripts());
+        this.code.setImportResolver(this::resolveImport);
         this.code.background().context(() -> createScriptContextMenu(this.mc, this.code, this.isClientScripts()));
         this.code.keys().ignoreFocus().register(IKey.lang("mappet.gui.scripts.keys.word_wrap"), Keyboard.KEY_P, this::toggleWordWrap)
                 .category(GuiMappetDashboardPanel.KEYS_CATEGORY)
@@ -267,9 +266,8 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
 
         this.unique = new GuiToggleElement(mc, IKey.lang("mappet.gui.npcs.meta.unique"), (b) -> this.data.unique = b.isToggled());
-        this.globalLibrary = new GuiToggleElement(mc, IKey.lang("mappet.gui.scripts.global_library"), (b) -> this.data.globalLibrary = b.isToggled());
 
-        GuiElement sideBarToggles = Elements.column(mc,2,this.unique, this.globalLibrary);
+        GuiElement sideBarToggles = Elements.column(mc,2,this.unique);
         sideBarToggles.flex().relative(this.sidebar).x(10).y(1F, -10).w(1F, -20).anchorY(1F);
 
         this.names.flex().hTo(sideBarToggles.area, -5);
@@ -314,13 +312,6 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         player.networkHandler.sendCommand("mp script exec " + player.getUuid() + " " + this.data.getId());
     }
 
-    private void openLibraries(GuiIconElement element)
-    {
-        GuiLibrariesOverlayPanel overlay = new GuiLibrariesOverlayPanel(this.mc, this.data);
-
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.4F, 0.6F);
-    }
-
     @Override
     protected String normalizeName(String name)
     {
@@ -361,7 +352,6 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
         this.editor.setVisible(data != null);
         this.unique.setVisible(data != null && allowed);
-        this.globalLibrary.setVisible(data != null && allowed);
         this.updateButtons();
 
         if (data != null)
@@ -392,7 +382,6 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
             }
 
             this.unique.toggled(data.unique);
-            this.globalLibrary.toggled(data.globalLibrary);
             this.code.clearError();
         }
     }
@@ -400,7 +389,6 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     private void updateButtons()
     {
         this.run.setVisible(this.data != null && this.allowed && this.code.isVisible());
-        this.libraries.setVisible(this.data != null && this.allowed && this.code.isVisible());
     }
 
     private void setRepl(boolean showRepl)
@@ -422,9 +410,30 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         try
         {
             ScriptEngine engine = this.isClientScripts() ? ScriptUtils.createClientEngine() : ScriptUtils.createEngine();
+            ScriptImportResolver.Result imports = null;
+            String source;
 
-            ((Compilable) engine).compile(this.code.getText());
-            this.code.clearError();
+            if (this.isClientScripts() || Mappet.scripts != null)
+            {
+                imports = ScriptImportResolver.compose(this.data == null ? "" : this.data.getId(), this.code.getText(), this::resolveImport);
+                source = imports.code;
+            }
+            else
+            {
+                source = ScriptImportResolver.stripImports(this.code.getText());
+            }
+
+            try
+            {
+                ((Compilable) engine).compile(source);
+                this.code.clearError();
+            }
+            catch (ScriptException e)
+            {
+                ScriptException mapped = imports == null ? e : this.mapValidationException(imports, e);
+
+                this.code.setError(mapped.getLineNumber(), mapped.getMessage());
+            }
         }
         catch (ScriptException e)
         {
@@ -434,6 +443,56 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         {
             this.code.clearError();
         }
+    }
+
+    private ScriptException mapValidationException(ScriptImportResolver.Result imports, ScriptException e)
+    {
+        String current = this.data == null ? "" : this.data.getId();
+        ScriptRange range = null;
+
+        for (int i = imports.ranges.size() - 1; i >= 0; i--)
+        {
+            ScriptRange candidate = imports.ranges.get(i);
+
+            if (candidate.lineOffset <= e.getLineNumber() - 1)
+            {
+                range = candidate;
+
+                break;
+            }
+        }
+
+        if (range == null)
+        {
+            return e;
+        }
+
+        int line = e.getLineNumber() - range.lineOffset;
+        String message = e.getMessage();
+
+        if (!range.script.equals(current))
+        {
+            line = 1;
+            message += " (in " + range.script + ")";
+        }
+
+        return new ScriptException(message, range.script, line, e.getColumnNumber());
+    }
+
+    private String resolveImport(String id)
+    {
+        Script script;
+
+        if (this.isClientScripts())
+        {
+            script = ClientScriptManager.get().getCachedScript(id);
+        }
+        else
+        {
+            script = Mappet.scripts == null ? null : Mappet.scripts.getCachedScript(id);
+        }
+
+        return script == null ? null : script.code;
     }
 
     @Override

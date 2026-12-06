@@ -42,8 +42,6 @@ public class ScriptManager extends BaseManager<Script>
     private boolean migratedJsMetadata;
     /** Only successfully compiled scripts are published here. */
     private final Map<String, Script> compiledScripts = new HashMap<String, Script>();
-    /** Stable startup order for global library composition. */
-    public final Map<String, Script> globalLibraries = new LinkedHashMap<String, Script>();
     /**
      * REPL engines, keyed by the UUID of whoever opened the REPL rather than by
      * the entity itself: keying by entity kept the whole player object (and its
@@ -618,16 +616,6 @@ public class ScriptManager extends BaseManager<Script>
      */
     private void rebuildCompiledScripts()
     {
-        this.globalLibraries.clear();
-
-        for (Map.Entry<String, Script> entry : this.scripts.entrySet())
-        {
-            if (entry.getValue().globalLibrary)
-            {
-                this.globalLibraries.put(entry.getKey(), entry.getValue());
-            }
-        }
-
         Map<String, Script> nextCompiled = new HashMap<String, Script>();
 
         for (Map.Entry<String, Script> entry : this.scripts.entrySet())

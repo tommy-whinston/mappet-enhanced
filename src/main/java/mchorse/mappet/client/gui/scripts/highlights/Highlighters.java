@@ -7,7 +7,9 @@ import mchorse.mappet.utils.NBTToJsonLike;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 public class Highlighters
@@ -90,7 +92,7 @@ public class Highlighters
                     "new", "throw", "typeof", "with", "yield", "return"
             );
             jsHighlighter.secondaryKeywords = ImmutableSet.of("const", "function", "var", "let", "prototype", "Math", "JSON", "mappet");
-            jsHighlighter.special = ImmutableSet.of("this", "arguments");
+            jsHighlighter.special = ImmutableSet.of("this", "arguments", "import");
             jsHighlighter.typeKeywords = ImmutableSet.of("true", "false", "null", "undefined");
             jsHighlighter.functionName = Pattern.compile("[\\w_][\\d\\w_]*", Pattern.CASE_INSENSITIVE);
 
@@ -100,6 +102,16 @@ public class Highlighters
         else
         {
             Highlighters.defaultHighlighter = Highlighters.readHighlighter(Highlighters.highlighterFile("js.json"));
+
+            if (Highlighters.defaultHighlighter != null && !Highlighters.defaultHighlighter.special.contains("import"))
+            {
+                Set<String> special = new HashSet<String>(Highlighters.defaultHighlighter.special);
+
+                special.add("import");
+                Highlighters.defaultHighlighter.special = special;
+
+                writeHighlighter(js, Highlighters.defaultHighlighter);
+            }
         }
 
     }

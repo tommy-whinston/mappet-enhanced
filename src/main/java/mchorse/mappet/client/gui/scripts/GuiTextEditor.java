@@ -1,5 +1,6 @@
 package mchorse.mappet.client.gui.scripts;
 
+import mchorse.mappet.api.scripts.ScriptImportResolver;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
 import mchorse.mappet.client.gui.scripts.utils.HighlightedTextLine;
 import mchorse.mappet.client.gui.scripts.utils.SyntaxHighlighter;
@@ -33,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -70,6 +72,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private int autocompleteWidth;
     private int autocompleteHeight;
     private boolean autocompleteClient;
+    private Function<String, String> importResolver;
 
     private Set<Integer> unusedLines = new HashSet<Integer>();
     private boolean unusedDirty = true;
@@ -235,6 +238,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     public void setAutocompleteClient(boolean client)
     {
         this.autocompleteClient = client;
+    }
+
+    public void setImportResolver(Function<String, String> resolver)
+    {
+        this.importResolver = resolver;
     }
 
     @Override
@@ -857,6 +865,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                     words.putIfAbsent(variable, new Completion(variable, "", null, "Local variable", KIND_VALUE, 1));
                 }
 
+                for (Completion completion : this.collectImportCompletions())
+                {
+                    words.putIfAbsent(completion.name, completion);
+                }
+
                 for (String line : this.getCodeLines())
                 {
                     Matcher matcher = WORD_PATTERN.matcher(line);
@@ -944,6 +957,52 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         return getKindPriority(completion.kind) + 1;
+    }
+
+    private List<Completion> collectImportCompletions()
+    {
+        List<Completion> completions = new ArrayList<Completion>();
+
+        if (this.importResolver == null)
+        {
+            return completions;
+        }
+
+        this.collectImportCompletions(this.getText(), new HashSet<String>(), completions);
+
+        return completions;
+    }
+
+    private void collectImportCompletions(String code, Set<String> visited, List<Completion> completions)
+    {
+        for (ScriptImportResolver.ImportStatement statement : ScriptImportResolver.parseImports(code))
+        {
+            if (statement.id == null || !visited.add(statement.id))
+            {
+                continue;
+            }
+
+            String imported = this.importResolver.apply(statement.id);
+
+            if (imported == null)
+            {
+                continue;
+            }
+
+            for (ScriptImportResolver.Symbol symbol : ScriptImportResolver.collectSymbols(imported, statement.id))
+            {
+                if (symbol.function)
+                {
+                    completions.add(new Completion(symbol.name, symbol.arguments, null, statement.id, KIND_METHOD, 1));
+                }
+                else
+                {
+                    completions.add(new Completion(symbol.name, "", null, statement.id, KIND_VALUE, 1));
+                }
+            }
+
+            this.collectImportCompletions(imported, visited, completions);
+        }
     }
 
     private static int getKindPriority(int kind)
