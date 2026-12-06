@@ -1647,10 +1647,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private Map<String, Integer> collectDeclaredVariables()
     {
         Map<String, Integer> variables = new LinkedHashMap<String, Integer>();
+        List<String> codeLines = this.getCodeLines();
 
-        for (int i = 0; i < this.text.size(); i++)
+        for (int i = 0; i < codeLines.size(); i++)
         {
-            for (String name : getDeclaredNames(this.text.get(i).text))
+            for (String name : getDeclaredNames(codeLines.get(i)))
             {
                 variables.putIfAbsent(name, i);
             }
@@ -1662,10 +1663,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private void updateUnusedVariables()
     {
         Map<String, Integer> occurrences = new HashMap<String, Integer>();
+        List<String> codeLines = this.getCodeLines();
 
-        for (HighlightedTextLine line : this.text)
+        for (String line : codeLines)
         {
-            Matcher matcher = WORD_PATTERN.matcher(line.text);
+            Matcher matcher = WORD_PATTERN.matcher(line);
 
             while (matcher.find())
             {
@@ -1677,9 +1679,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         this.unusedLines.clear();
 
-        for (int i = 0; i < this.text.size(); i++)
+        for (int i = 0; i < codeLines.size(); i++)
         {
-            for (String name : getDeclaredNames(this.text.get(i).text))
+            for (String name : getDeclaredNames(codeLines.get(i)))
             {
                 if (occurrences.containsKey(name) && occurrences.get(name) <= 1)
                 {
@@ -1687,6 +1689,105 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 }
             }
         }
+    }
+
+    /**
+     * Return the script text with comments and string literals blanked out,
+     * so declarations and usages inside them don't count as real code.
+     */
+    private List<String> getCodeLines()
+    {
+        List<String> lines = new ArrayList<String>();
+        boolean blockComment = false;
+        char string = '\0';
+        boolean escape = false;
+
+        for (HighlightedTextLine textLine : this.text)
+        {
+            String line = textLine.text;
+            StringBuilder builder = new StringBuilder(line.length());
+
+            for (int i = 0; i < line.length(); i++)
+            {
+                char character = line.charAt(i);
+                char next = i + 1 < line.length() ? line.charAt(i + 1) : '\0';
+
+                if (blockComment)
+                {
+                    if (character == '*' && next == '/')
+                    {
+                        blockComment = false;
+                        builder.append("  ");
+                        i += 1;
+                    }
+                    else
+                    {
+                        builder.append(' ');
+                    }
+
+                    continue;
+                }
+
+                if (string != '\0')
+                {
+                    if (escape)
+                    {
+                        escape = false;
+                    }
+                    else if (character == '\\')
+                    {
+                        escape = true;
+                    }
+                    else if (character == string)
+                    {
+                        string = '\0';
+                    }
+
+                    builder.append(' ');
+
+                    continue;
+                }
+
+                if (character == '/' && next == '/')
+                {
+                    while (builder.length() < line.length())
+                    {
+                        builder.append(' ');
+                    }
+
+                    break;
+                }
+
+                if (character == '/' && next == '*')
+                {
+                    blockComment = true;
+                    builder.append("  ");
+                    i += 1;
+
+                    continue;
+                }
+
+                if (character == '\'' || character == '"' || character == '`')
+                {
+                    string = character;
+                    builder.append(' ');
+
+                    continue;
+                }
+
+                builder.append(character);
+            }
+
+            if (string != '`')
+            {
+                string = '\0';
+            }
+
+            escape = false;
+            lines.add(builder.toString());
+        }
+
+        return lines;
     }
 
     private static List<String> getDeclaredNames(String line)
