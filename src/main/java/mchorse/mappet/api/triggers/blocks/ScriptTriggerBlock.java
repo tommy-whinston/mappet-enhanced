@@ -36,12 +36,19 @@ public class ScriptTriggerBlock extends DataTriggerBlock
     @Override
     public String stringify()
     {
-        if (!this.string.isEmpty() && !this.function.isEmpty())
+        if (this.string.isEmpty())
         {
-            return this.string + " (" + Formatting.GRAY + this.function + Formatting.RESET + ")";
+            return super.stringify();
         }
 
-        return super.stringify();
+        String id = this.string.endsWith(".js") ? this.string : this.string + ".js";
+
+        if (!this.function.isEmpty())
+        {
+            return id + " (" + Formatting.GRAY + this.function + Formatting.RESET + ")";
+        }
+
+        return id;
     }
 
     @Override

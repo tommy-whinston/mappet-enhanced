@@ -17,8 +17,6 @@ public abstract class GuiStringTriggerBlockPanel <T extends StringTriggerBlock> 
         super(mc, overlay, block);
 
         this.picker = new GuiButtonElement(mc, this.getLabel(), (b) -> this.openOverlay());
-
-        this.updatePickerLabel();
     }
 
     public void addPicker()
@@ -38,24 +36,6 @@ public abstract class GuiStringTriggerBlockPanel <T extends StringTriggerBlock> 
     private void setString(String string)
     {
         this.block.string = string;
-        this.updatePickerLabel();
         this.changed();
-    }
-
-    protected void updatePickerLabel()
-    {
-        String value = this.block.string;
-
-        if (value != null && !value.isEmpty())
-        {
-            ContentType type = this.getType();
-
-            if (type == ContentType.SCRIPTS || type == ContentType.CLIENT_SCRIPTS)
-            {
-                value += ".js";
-            }
-        }
-
-        this.picker.label = value == null || value.isEmpty() ? this.getLabel() : IKey.str(value);
     }
 }
