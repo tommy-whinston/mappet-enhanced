@@ -21,7 +21,6 @@ Thumbs.db
 *.log
 
 # Local release drafting notes
-
-# Local release drafting notes
-/RELEASE_NOTES_*.md
+/RELEASE_NOTES*.md
 /CHANGELOG_RULES.md
+
