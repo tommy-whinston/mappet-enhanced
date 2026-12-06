@@ -618,7 +618,13 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             }
 
             String line = this.text.get(openLine).text;
-            int x = nx + this.font.getWidth(line.substring(0, Math.min(column, line.length())));
+            int indent = leadingWhitespace(line);
+
+            /* Brackets that sit at the start of a line anchor the guide to
+             * their column. Brackets after code (getStates() {, foo({) use
+             * the line indentation so the guide doesn't drift right. */
+            int guideColumn = column == indent ? column : indent;
+            int x = nx + this.font.getWidth(line.substring(0, Math.min(guideColumn, line.length())));
             int top = lineY[openLine] + 12;
             int bottom = lineY[closeLine] + this.lineHeight - 17;
 
@@ -663,6 +669,18 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             GuiDraw.drawRect(guide.x + 1, guide.bottom - 1, guide.x + 5, guide.bottom, color);
             GuiDraw.drawRect(guide.x, guide.top, guide.x + 1, guide.bottom, color);
         }
+    }
+
+    private static int leadingWhitespace(String line)
+    {
+        int i = 0;
+
+        while (i < line.length() && (line.charAt(i) == ' ' || line.charAt(i) == '\t'))
+        {
+            i += 1;
+        }
+
+        return i;
     }
 
     private static class Guide
