@@ -136,8 +136,67 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     public void setError(int line, String message)
     {
-        this.errorLine = line > 0 ? line - 1 : -1;
+        this.errorLine = line > 0 ? this.refineErrorLine(line - 1) : -1;
         this.errorMessage = message == null ? "" : message;
+    }
+
+    /**
+     * Nashorn points at the token where parsing failed, which is often the
+     * closing brace after a dangling member access like a lone dot. Move the
+     * highlight back to the incomplete line in that case.
+     */
+    private int refineErrorLine(int error)
+    {
+        if (this.text.isEmpty())
+        {
+            return error;
+        }
+
+        error = Math.max(0, Math.min(error, this.text.size() - 1));
+
+        for (int i = error, checked = 0; i >= 0 && checked < 8; i--, checked++)
+        {
+            String text = this.text.get(i).text.trim();
+
+            if (text.isEmpty() || text.startsWith("//"))
+            {
+                continue;
+            }
+
+            boolean danglingDot = text.equals(".")
+                    || text.endsWith(".") && text.length() > 1 && !Character.isDigit(text.charAt(text.length() - 2));
+
+            if (danglingDot && !this.hasMemberContinuation(i))
+            {
+                return i;
+            }
+
+            if (i != error)
+            {
+                break;
+            }
+        }
+
+        return error;
+    }
+
+    private boolean hasMemberContinuation(int line)
+    {
+        for (int i = line + 1; i < this.text.size() && i <= line + 8; i++)
+        {
+            String text = this.text.get(i).text.trim();
+
+            if (text.isEmpty() || text.startsWith("//"))
+            {
+                continue;
+            }
+
+            char first = text.charAt(0);
+
+            return isWordChar(first) || first == '[';
+        }
+
+        return false;
     }
 
     public void clearError()
