@@ -97,7 +97,7 @@
         },
         {
           "name": "getValue",
-          "doc": "Get a value for given key (might be a <code>null</code>).\n\n<p>For {@code client_data} events, {@code getValue(\"nbt\")} returns the\nraw NBT payload and {@code getValue(\"obj\")} returns the same payload as\na real JS object.</p>",
+          "doc": "Get a value for given key (might be a <code>null</code>).\n\n<p>For {@code client_data} events, {@code getValue(\"nbt\")} returns the\nraw NBT payload and {@code getValue(\"obj\")} returns the same payload as\na real JS object. Top-level fields are also available directly, so\n{@code sendToServer({id: 1})} can be read with {@code getValue(\"id\")}.</p>",
           "returns": {
             "type": "java.lang.Object",
             "doc": ""

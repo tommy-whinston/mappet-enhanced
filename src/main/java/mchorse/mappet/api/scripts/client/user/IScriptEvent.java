@@ -54,6 +54,8 @@ public interface IScriptEvent
      * Get one event value. For data events, {@code getValue("nbt")} returns
      * the raw NBT payload and {@code getValue("obj")} returns the same payload
      * as a real JS object (compounds become objects, lists become arrays).
+     * Top-level fields are also available directly, so a payload like
+     * {@code {id: 1}} can be read with {@code getValue("id")}.
      */
     Object getValue(String key);
 

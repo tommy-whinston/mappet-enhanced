@@ -239,7 +239,7 @@
         },
         {
           "name": "getValue",
-          "doc": "Get one event value. For data events, {@code getValue(\"nbt\")} returns\nthe raw NBT payload and {@code getValue(\"obj\")} returns the same payload\nas a real JS object (compounds become objects, lists become arrays).",
+          "doc": "Get one event value. For data events, {@code getValue(\"nbt\")} returns\nthe raw NBT payload and {@code getValue(\"obj\")} returns the same payload\nas a real JS object (compounds become objects, lists become arrays).\nTop-level fields are also available directly, so a payload like\n{@code {id: 1}} can be read with {@code getValue(\"id\")}.",
           "returns": {
             "type": "java.lang.Object",
             "doc": ""

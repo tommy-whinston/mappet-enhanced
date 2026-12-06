@@ -67,7 +67,8 @@ public interface IScriptEvent
      *
      * <p>For {@code client_data} events, {@code getValue("nbt")} returns the
      * raw NBT payload and {@code getValue("obj")} returns the same payload as
-     * a real JS object.</p>
+     * a real JS object. Top-level fields are also available directly, so
+     * {@code sendToServer({id: 1})} can be read with {@code getValue("id")}.</p>
      */
     public Object getValue(String key);
 

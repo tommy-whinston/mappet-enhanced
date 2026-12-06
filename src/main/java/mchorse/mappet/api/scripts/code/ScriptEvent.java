@@ -159,6 +159,17 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
 
                 values.put("obj", converted);
                 values.put("channel", channel);
+
+                /* Expose top-level payload fields directly, so a payload like
+                 * {id: 1} can be read with c.getValue("id"). */
+                for (String key : tag.getKeys())
+                {
+                    if (!key.equals("obj") && !key.equals("channel") && !key.equals("nbt"))
+                    {
+                        values.put(key, ScriptNbtJS.toJS(engine, tag.get(key)));
+                    }
+                }
+
                 this.jsValues = values;
             }
         }
