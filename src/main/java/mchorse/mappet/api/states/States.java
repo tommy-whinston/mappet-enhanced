@@ -11,6 +11,9 @@ import mchorse.mappet.compat.Constants;
 import mchorse.mappet.compat.INBTSerializable;
 
 import java.io.File;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -30,8 +33,6 @@ public class States implements INBTSerializable<NbtCompound>
 
     private File file;
 
-    private boolean autoSave;
-
     public States()
     {}
 
@@ -40,22 +41,9 @@ public class States implements INBTSerializable<NbtCompound>
         this.file = file;
     }
 
-    /** Makes every mutation write the state file immediately. */
-    public States autoSave()
-    {
-        this.autoSave = true;
-
-        return this;
-    }
-
     protected void post(String id, Object previous, Object current)
     {
         Mappet.EVENT_BUS.post(new StateChangedEvent(this, id, previous, current));
-
-        if (this.autoSave && this.file != null)
-        {
-            this.save();
-        }
     }
 
     /* CRUD */
@@ -208,11 +196,6 @@ public class States implements INBTSerializable<NbtCompound>
     public void clearAllFactionScores()
     {
         this.values.keySet().removeIf((key) -> key.startsWith(FACTIONS_PREFIX));
-
-        if (this.autoSave && this.file != null)
-        {
-            this.save();
-        }
     }
 
     public boolean hasFaction(String id)
@@ -298,7 +281,20 @@ public class States implements INBTSerializable<NbtCompound>
     {
         try
         {
-            NBTToJsonLike.write(this.file, this.serializeNBT());
+            File parent = this.file.getAbsoluteFile().getParentFile();
+            File temp = new File(parent, this.file.getName() + ".tmp");
+
+            parent.mkdirs();
+            NBTToJsonLike.write(temp, this.serializeNBT());
+
+            try
+            {
+                Files.move(temp.toPath(), this.file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            }
+            catch (AtomicMoveNotSupportedException e)
+            {
+                Files.move(temp.toPath(), this.file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
 
             return true;
         }

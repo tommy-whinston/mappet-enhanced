@@ -36,7 +36,10 @@ public final class ClientScriptManager
 
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
     private ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
+    private States states;
     private String statesScope;
+    private boolean statesDirty;
+    private long lastStatesSave;
     private int inlineCounter;
 
     private ClientScriptManager() {}
@@ -46,27 +49,60 @@ public final class ClientScriptManager
         return INSTANCE;
     }
 
-    /**
-     * Reads the current server/world states from disk. The returned object
-     * writes every mutation back immediately.
-     */
+    /** Client-local states for the current server or singleplayer world. */
     public States getStates()
     {
-        if (this.statesScope == null)
+        if (this.states == null)
         {
-            this.statesScope = resolveStatesScope();
+            if (this.statesScope == null)
+            {
+                this.statesScope = resolveStatesScope();
+            }
+
+            File folder = new File(CommonProxy.configFolder, "states");
+            File file = new File(folder, this.statesScope + ".json");
+
+            folder.mkdirs();
+
+            this.states = new States(file);
+            this.states.load();
         }
 
-        File folder = new File(CommonProxy.configFolder, "states");
-        File file = new File(folder, this.statesScope + ".json");
+        return this.states;
+    }
 
-        folder.mkdirs();
+    public void saveStates()
+    {
+        if (this.states != null)
+        {
+            this.statesDirty = true;
+        }
+    }
 
-        States states = new States(file);
+    /** Writes changed states at most once per second. */
+    public void tickStates()
+    {
+        if (!this.statesDirty || this.states == null)
+        {
+            return;
+        }
 
-        states.load();
+        long now = System.currentTimeMillis();
 
-        return states.autoSave();
+        if (now - this.lastStatesSave >= 1000)
+        {
+            this.flushStates();
+        }
+    }
+
+    public void flushStates()
+    {
+        if (this.states != null)
+        {
+            this.lastStatesSave = System.currentTimeMillis();
+            this.statesDirty = false;
+            this.states.save();
+        }
     }
 
     /**
@@ -90,7 +126,7 @@ public final class ClientScriptManager
         ServerInfo info = client.getCurrentServerEntry();
         String address = info != null && info.address != null ? info.address : "unknown";
 
-        return sanitize(address);
+        return "server_" + shortHash(address);
     }
 
     private static String sanitize(String value)
@@ -112,7 +148,7 @@ public final class ClientScriptManager
             byte[] bytes = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
             StringBuilder builder = new StringBuilder();
 
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 6; i++)
             {
                 builder.append(String.format("%02x", bytes[i]));
             }
@@ -272,6 +308,10 @@ public final class ClientScriptManager
                 this.reportError("mappet.error.script.empty", id, e.getClass().getSimpleName() + ": " + e.getMessage());
             }
         }
+        finally
+        {
+            this.saveStates();
+        }
     }
 
     private void reportError(String key, Object... args)
@@ -365,6 +405,10 @@ public final class ClientScriptManager
                 this.reportError("mappet.error.script.empty", id, e.getClass().getSimpleName() + ": " + e.getMessage());
             }
         }
+        finally
+        {
+            this.saveStates();
+        }
     }
 
     public void runAll()
@@ -392,7 +436,10 @@ public final class ClientScriptManager
 
     public void reset()
     {
+        this.flushStates();
+        this.states = null;
         this.statesScope = null;
+        this.statesDirty = false;
         this.scripts.clear();
         this.compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     }
