@@ -1,5 +1,6 @@
 package mchorse.mappet.client.gui.utils.overlays;
 
+import mchorse.mappet.api.utils.ContentType;
 import mchorse.mappet.api.utils.IContentType;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.panels.GuiMappetDashboardPanel;
@@ -27,6 +28,35 @@ public class GuiContentNamesOverlayPanel extends GuiStringOverlayPanel
         this.edit.flex().wh(16, 16);
 
         this.icons.add(this.edit);
+    }
+
+    @Override
+    public GuiStringOverlayPanel set(String string)
+    {
+        if (this.isScripts() && string != null && !string.isEmpty())
+        {
+            string = string + ".js";
+        }
+
+        return super.set(string);
+    }
+
+    @Override
+    protected String getValue(String string)
+    {
+        String value = super.getValue(string);
+
+        if (this.isScripts() && value.endsWith(".js"))
+        {
+            return value.substring(0, value.length() - 3);
+        }
+
+        return value;
+    }
+
+    private boolean isScripts()
+    {
+        return this.type == ContentType.SCRIPTS || this.type == ContentType.CLIENT_SCRIPTS;
     }
 
     private void edit(String text)

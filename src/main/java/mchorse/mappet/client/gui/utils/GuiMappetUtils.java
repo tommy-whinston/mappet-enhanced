@@ -1,6 +1,7 @@
 package mchorse.mappet.client.gui.utils;
 
 import mchorse.mappet.ClientProxy;
+import mchorse.mappet.api.utils.ContentType;
 import mchorse.mappet.api.utils.IContentType;
 import mchorse.mappet.api.utils.TargetMode;
 import mchorse.mappet.client.gui.utils.overlays.GuiContentNamesOverlayPanel;
@@ -24,6 +25,8 @@ import net.minecraft.client.MinecraftClient;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import net.minecraft.client.resource.language.I18n;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 public class GuiMappetUtils
@@ -48,7 +51,18 @@ public class GuiMappetUtils
     {
         ClientProxy.requestNames(type, (names) ->
         {
-            GuiContentNamesOverlayPanel overlay = new GuiContentNamesOverlayPanel(MinecraftClient.getInstance(), type.getPickLabel(), type, names, callback);
+            boolean scripts = type == ContentType.SCRIPTS || type == ContentType.CLIENT_SCRIPTS;
+            List<String> filtered = new ArrayList<String>();
+
+            for (String name : names)
+            {
+                if (!name.endsWith("/"))
+                {
+                    filtered.add(scripts ? name + ".js" : name);
+                }
+            }
+
+            GuiContentNamesOverlayPanel overlay = new GuiContentNamesOverlayPanel(MinecraftClient.getInstance(), type.getPickLabel(), type, filtered, callback);
 
             overlay.set(value);
             GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.7F);
