@@ -93,9 +93,7 @@ gradlew.bat runClient
 
 ## Благодарности
 
-Иконки из [MappetExtras](https://github.com/TorayLife/MappetExtras) используются
-с разрешения автора, TorayLife. Сами ассеты иконок распространяются на условиях
-CC BY-NC-ND 4.0 и не входят в MIT-лицензию кода мода.
+TorayLife за иконки из [MappetExtras](https://github.com/TorayLife/MappetExtras).
 
 ## Лицензия
 
