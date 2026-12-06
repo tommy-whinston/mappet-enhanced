@@ -21,6 +21,7 @@ import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
 import mchorse.mclib.client.gui.mclib.GuiDashboardPanel;
 import mchorse.mclib.client.gui.utils.Elements;
@@ -29,8 +30,8 @@ import mchorse.mclib.client.gui.utils.Label;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.utils.Direction;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.resource.language.I18n;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 
 import java.util.ArrayList;
@@ -145,11 +146,16 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
         targets.add("~");
 
-        for (PlayerEntity player : this.mc.world.getPlayers())
+        if (this.mc.getNetworkHandler() != null)
         {
-            if (player != this.mc.player)
+            for (PlayerListEntry entry : this.mc.getNetworkHandler().getPlayerList())
             {
-                targets.add(player.getGameProfile().getName());
+                String name = entry.getProfile().getName();
+
+                if (this.mc.player == null || !name.equals(this.mc.player.getGameProfile().getName()))
+                {
+                    targets.add(name);
+                }
             }
         }
 
@@ -479,6 +485,44 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     {
         this.saveSettings();
         this.saveStatesTarget();
+    }
+
+    private boolean isTargetOnline()
+    {
+        if ("~".equals(this.lastTarget))
+        {
+            return true;
+        }
+
+        if (this.mc.getNetworkHandler() == null)
+        {
+            return false;
+        }
+
+        for (PlayerListEntry entry : this.mc.getNetworkHandler().getPlayerList())
+        {
+            if (entry.getProfile().getName().equals(this.lastTarget))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    @Override
+    public void draw(GuiContext context)
+    {
+        if (!"~".equals(this.lastTarget) && !this.isTargetOnline())
+        {
+            this.lastTarget = "~";
+            this.remoteLoaded = false;
+            this.statesTitle.label = IKey.lang("mappet.gui.client_settings.own_states");
+            this.statesEditor.set(ClientScriptManager.get().getStates());
+            this.resize();
+        }
+
+        super.draw(context);
     }
 
     @Override

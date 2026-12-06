@@ -34,8 +34,8 @@ import mchorse.mclib.client.gui.utils.Label;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.utils.Direction;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.resource.language.I18n;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 
 import java.util.ArrayList;
@@ -355,9 +355,12 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
         targets.add("~");
 
-        for (PlayerEntity player : this.mc.world.getPlayers())
+        if (this.mc.getNetworkHandler() != null)
         {
-            targets.add(player.getGameProfile().getName());
+            for (PlayerListEntry entry : this.mc.getNetworkHandler().getPlayerList())
+            {
+                targets.add(entry.getProfile().getName());
+            }
         }
 
         GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc, IKey.lang("mappet.gui.states.pick"), false, targets, (target) ->
