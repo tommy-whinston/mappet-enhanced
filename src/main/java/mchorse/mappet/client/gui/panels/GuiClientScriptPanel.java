@@ -44,6 +44,5 @@ public class GuiClientScriptPanel extends GuiScriptPanel
         this.save = false;
 
         ClientScriptManager.get().execute(this.data.getId(), "main", this.data.code);
-        ClientScriptManager.get().flushStates();
     }
 }
