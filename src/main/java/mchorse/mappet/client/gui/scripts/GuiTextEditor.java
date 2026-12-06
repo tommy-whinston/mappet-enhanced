@@ -622,14 +622,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             int top = lineY[openLine] + 12;
             int bottom = lineY[closeLine] + this.lineHeight - 17;
 
-            /* Short nested blocks cannot fit 12/17 px insets, so use a small
-             * equal gap instead of letting the guide disappear. */
-            if (bottom <= top)
-            {
-                top = lineY[openLine] + 2;
-                bottom = lineY[closeLine] + this.font.fontHeight - 2;
-            }
-
             if (bottom > top)
             {
                 guides.add(new Guide(x, top, bottom, openLine, closeLine));
