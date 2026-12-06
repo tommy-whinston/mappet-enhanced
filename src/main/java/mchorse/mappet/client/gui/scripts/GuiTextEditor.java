@@ -323,6 +323,10 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         {
             this.moveCursor(-1, 0);
         }
+        else if (completion.isMethod() && hasParenthesis && end + 1 < line.length() && line.charAt(end + 1) == ')')
+        {
+            this.moveCursor(1, 0);
+        }
 
         this.hideAutocomplete();
     }
