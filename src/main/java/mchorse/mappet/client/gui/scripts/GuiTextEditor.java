@@ -63,6 +63,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private static final int KIND_KEYWORD = 1;
     private static final int KIND_VALUE = 2;
     private static final int KIND_WORD = 3;
+    private static final String JS_GLOBAL_OWNER = "JavaScript global";
 
     private List<Completion> autocomplete = new ArrayList<Completion>();
     private String autocompletePrefix = "";
@@ -877,14 +878,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                     words.putIfAbsent(method, new Completion(method, "", null, "JavaScript", KIND_METHOD, 1));
                 }
 
-                /* Built-in constructors and constants are too noisy for a single
-                 * typed character. Keep keywords, locals and script words there. */
-                if (prefix.length() > 1)
+                /* Built-in constructors and constants are kept at the bottom of
+                 * the list so they don't push out keywords and local names. */
+                for (String value : JS_GLOBAL_VALUES)
                 {
-                    for (String value : JS_GLOBAL_VALUES)
-                    {
-                        words.putIfAbsent(value, new Completion(value, "", null, "JavaScript", KIND_VALUE, 1));
-                    }
+                    words.putIfAbsent(value, new Completion(value, "", null, JS_GLOBAL_OWNER, KIND_VALUE, 1));
                 }
 
                 if (this.autocompleteClient && IconRegistry.icons != null)
@@ -951,6 +949,14 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                     return exactA ? -1 : 1;
                 }
 
+                boolean globalA = a.owner.equals(JS_GLOBAL_OWNER);
+                boolean globalB = b.owner.equals(JS_GLOBAL_OWNER);
+
+                if (globalA != globalB)
+                {
+                    return globalA ? 1 : -1;
+                }
+
                 boolean caseA = !prefix.isEmpty() && a.name.startsWith(prefix);
                 boolean caseB = !prefix.isEmpty() && b.name.startsWith(prefix);
 
@@ -976,6 +982,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private static int getCompletionPriority(Completion completion)
     {
+        if (completion.owner.equals(JS_GLOBAL_OWNER))
+        {
+            return 10;
+        }
+
         if (completion.owner.equals("Mappet") || completion.owner.equals("Script event"))
         {
             return 0;
