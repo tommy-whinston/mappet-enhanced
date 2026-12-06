@@ -381,7 +381,7 @@ public class GuiStringFolderList extends GuiStringListElement
     {
         if (hover)
         {
-            GuiHoverEffects.drawRow(x, y, this.scroll.w - 4, this.scroll.scrollItemSize);
+            GuiHoverEffects.drawRow(x, y, this.scroll.w, this.scroll.scrollItemSize);
         }
 
         LegacyGlStateManager.color(1, 1, 1, 1);

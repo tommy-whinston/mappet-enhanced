@@ -22,7 +22,7 @@ public class GuiHoverListElement<T> extends GuiListElement<T>
     {
         if (hover)
         {
-            GuiHoverEffects.drawRow(x, y, this.scroll.w - 4, this.scroll.scrollItemSize);
+            GuiHoverEffects.drawRow(x, y, this.scroll.w, this.scroll.scrollItemSize);
         }
 
         super.drawElementPart(element, i, x, y, hover, selected);

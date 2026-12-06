@@ -109,7 +109,7 @@ public class GuiCategoryLabelListElement extends GuiHoverLabelListElement<String
         /* Indent event rows so they read as children of the folder above. */
         if (hover)
         {
-            GuiHoverEffects.drawRow(x, y, this.scroll.w - 4, this.scroll.scrollItemSize);
+            GuiHoverEffects.drawRow(x, y, this.scroll.w, this.scroll.scrollItemSize);
         }
 
         GuiDraw.drawStringWithShadow(this.font, element.title.get(), x + 18, textY, hover ? 0xFFFFA0 : 0xFFFFFF);

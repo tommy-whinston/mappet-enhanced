@@ -8,7 +8,6 @@ import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 public final class GuiHoverEffects
 {
     public static final int BACKGROUND = 0x22FFFFFF;
-    public static final int ACCENT = 0xFFFFC94D;
 
     private GuiHoverEffects() {}
 
@@ -20,6 +19,5 @@ public final class GuiHoverEffects
         }
 
         GuiDraw.drawRect(x, y, x + width, y + height, BACKGROUND);
-        GuiDraw.drawRect(x, y, x + 2, y + height, ACCENT);
     }
 }
