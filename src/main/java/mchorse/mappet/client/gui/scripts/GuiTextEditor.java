@@ -6,21 +6,33 @@ import mchorse.mappet.client.gui.scripts.utils.SyntaxHighlighter;
 import mchorse.mappet.client.gui.scripts.utils.SyntaxStyle;
 import mchorse.mappet.client.gui.scripts.utils.TextLineNumber;
 import mchorse.mappet.client.gui.scripts.utils.TextSegment;
+import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
+import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
 import mchorse.mappet.client.gui.utils.text.GuiMultiTextElement;
 import mchorse.mappet.client.gui.utils.text.undo.TextEditUndo;
 import mchorse.mappet.client.gui.utils.text.utils.Cursor;
+import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
+import mchorse.mclib.client.gui.utils.IconRegistry;
+import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.utils.ColorUtils;
 import net.minecraft.client.MinecraftClient;
-import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import net.minecraft.client.gui.screen.Screen;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 {
@@ -31,11 +43,191 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private List<TextLineNumber> numbers = new ArrayList<TextLineNumber>(40);
     private int lineNumber = 0;
 
+    private int errorLine = -1;
+    private String errorMessage = "";
+
+    private static final Pattern WORD_PATTERN = Pattern.compile("[A-Za-z_$][A-Za-z0-9_$]*");
+    private static final Set<String> JS_KEYWORDS = new HashSet<String>(Arrays.asList(
+            "var", "let", "const", "function", "return", "if", "else", "for", "each", "while",
+            "do", "switch", "case", "break", "continue", "new", "delete", "typeof", "instanceof",
+            "in", "of", "this", "true", "false", "null", "undefined", "try", "catch", "finally",
+            "throw", "void", "yield", "class", "extends", "super"
+    ));
+
+    private static final String[] API_CLASSES = {
+            "mchorse.mappet.api.scripts.user.IScriptEvent",
+            "mchorse.mappet.api.scripts.user.IScriptServer",
+            "mchorse.mappet.api.scripts.user.IScriptWorld",
+            "mchorse.mappet.api.scripts.user.IScriptFactory",
+            "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
+            "mchorse.mappet.api.scripts.user.entities.IScriptPlayer",
+            "mchorse.mappet.api.scripts.user.entities.IScriptNpc",
+            "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
+            "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
+            "mchorse.mappet.api.scripts.user.mappet.IMappetUIContext",
+            "mchorse.mappet.api.scripts.user.items.IScriptInventory",
+            "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "mchorse.mappet.api.scripts.client.user.IScriptClient",
+            "mchorse.mappet.api.scripts.client.user.IScriptEvent",
+            "mchorse.mappet.api.scripts.client.user.IScriptServer",
+            "mchorse.mappet.api.scripts.client.user.IScriptWorld",
+            "mchorse.mappet.api.scripts.client.user.IScriptPlayer"
+    };
+
+    private static Set<String> apiWords;
+
     public GuiTextEditor(MinecraftClient mc, Consumer<String> callback)
     {
         super(mc, callback);
 
         this.highlighter = Highlighters.readHighlighter(Highlighters.highlighterFile("js.json"));
+    }
+
+    public void setError(int line, String message)
+    {
+        this.errorLine = line > 0 ? line - 1 : -1;
+        this.errorMessage = message == null ? "" : message;
+    }
+
+    public void clearError()
+    {
+        this.errorLine = -1;
+        this.errorMessage = "";
+    }
+
+    @Override
+    public boolean keyTyped(GuiContext context)
+    {
+        if (this.isFocused() && mchorse.mclib.client.gui.utils.GuiUtils.isCtrlKeyDown()
+                && (context.keyCode == 57 || (context.keyCode == 0 && context.typedChar == ' ')))
+        {
+            this.openAutocomplete();
+
+            return true;
+        }
+
+        return super.keyTyped(context);
+    }
+
+    private void openAutocomplete()
+    {
+        String prefix = this.getAutocompletePrefix();
+        List<String> suggestions = this.collectSuggestions(prefix);
+
+        if (suggestions.isEmpty())
+        {
+            return;
+        }
+
+        if (suggestions.size() == 1)
+        {
+            this.applyAutocomplete(suggestions.get(0), prefix);
+
+            return;
+        }
+
+        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(
+                net.minecraft.client.MinecraftClient.getInstance(),
+                IKey.lang("mappet.gui.scripts.autocomplete"),
+                false,
+                suggestions,
+                value -> this.applyAutocomplete(value, prefix)
+        );
+
+        overlay.set(prefix);
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.4F, 0.6F);
+    }
+
+    private String getAutocompletePrefix()
+    {
+        if (!this.hasLine(this.cursor.line))
+        {
+            return "";
+        }
+
+        String line = this.text.get(this.cursor.line).text;
+        int index = Math.min(this.cursor.offset, line.length());
+        int start = index;
+
+        while (start > 0 && isWordChar(line.charAt(start - 1)))
+        {
+            start -= 1;
+        }
+
+        return line.substring(start, index);
+    }
+
+    private List<String> collectSuggestions(String prefix)
+    {
+        Set<String> words = new LinkedHashSet<String>();
+
+        words.addAll(JS_KEYWORDS);
+        words.addAll(getApiWords());
+
+        if (IconRegistry.icons != null)
+        {
+            words.addAll(IconRegistry.icons.keySet());
+        }
+
+        for (HighlightedTextLine line : this.text)
+        {
+            Matcher matcher = WORD_PATTERN.matcher(line.text);
+
+            while (matcher.find())
+            {
+                words.add(matcher.group());
+            }
+        }
+
+        List<String> suggestions = new ArrayList<String>();
+
+        for (String word : words)
+        {
+            if (!word.isEmpty() && !word.equals(prefix) && word.regionMatches(true, 0, prefix, 0, prefix.length()))
+            {
+                suggestions.add(word);
+            }
+        }
+
+        Collections.sort(suggestions);
+
+        return suggestions.size() > 100 ? suggestions.subList(0, 100) : suggestions;
+    }
+
+    private void applyAutocomplete(String value, String prefix)
+    {
+        int start = Math.max(0, this.cursor.offset - prefix.length());
+
+        this.selection.set(this.cursor.line, start);
+        this.pasteText(value);
+    }
+
+    private static boolean isWordChar(char character)
+    {
+        return Character.isLetterOrDigit(character) || character == '_' || character == '$';
+    }
+
+    private static Set<String> getApiWords()
+    {
+        if (apiWords == null)
+        {
+            apiWords = new HashSet<String>();
+
+            for (String name : API_CLASSES)
+            {
+                try
+                {
+                    for (Method method : Class.forName(name).getMethods())
+                    {
+                        apiWords.add(method.getName());
+                    }
+                }
+                catch (Throwable ignored)
+                {}
+            }
+        }
+
+        return apiWords;
     }
 
     @Override
@@ -74,6 +266,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         super.setText(text);
         this.invalidateBracketPairs();
+        this.clearError();
 
         /* It will be null before when it will get called from parent's constructor */
         this.resetHighlight();
@@ -93,6 +286,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     @Override
     protected void changedLine(int i)
     {
+        this.clearError();
         this.invalidateBracketPairs();
 
         String line = this.text.get(i).text;
@@ -111,6 +305,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     @Override
     protected void changedLineAfter(int i)
     {
+        this.clearError();
         this.invalidateBracketPairs();
         super.changedLineAfter(i);
 
@@ -349,6 +544,12 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             int color = luminance < 128 ? 0x14FFFFFF : 0x12000000;
 
             GuiDraw.drawRect(this.area.x + this.getShiftX(), ny - 1, this.area.ex(), ny + height - 1, color);
+        }
+
+        if (this.errorLine == i)
+        {
+            GuiDraw.drawRect(this.area.x + this.getShiftX(), ny - 1, this.area.ex(), ny + height - 1, 0x33FF0000);
+            GuiDraw.drawRect(this.area.x + this.getShiftX(), ny + height - 2, this.area.ex(), ny + height, 0xFFFF4444);
         }
 
     }
@@ -734,6 +935,13 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             {
                 GuiDraw.drawHorizontalGradientRect(x, this.area.y, x + 10, this.area.ey(), a << 24, 0);
             }
+        }
+
+        if (!this.errorMessage.isEmpty())
+        {
+            String message = this.font.trimToWidth(this.errorMessage, Math.max(10, this.area.w - 12));
+
+            GuiDraw.drawString(this.font, message, this.area.x + 6, this.area.ey() - 11, 0xFFFF5555, true);
         }
     }
 }

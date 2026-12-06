@@ -553,6 +553,7 @@
     "mappet.direction.west":  "west",
     "mappet.direction.east":  "east",
     "mappet.gui.scripts.run":  "Run server script (main function)",
+    "mappet.gui.scripts.autocomplete":  "Autocomplete",
     "mappet.gui.scripts.global_library":  "Global library",
     "mappet.gui.scripts.libraries.title":  "Script libraries",
     "mappet.gui.scripts.libraries.tooltip":  "Manage libraries...",

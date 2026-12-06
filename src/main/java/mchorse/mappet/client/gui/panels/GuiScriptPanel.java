@@ -21,6 +21,7 @@ import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
 import mchorse.mappet.utils.MPIcons;
+import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
@@ -41,6 +42,10 @@ import mchorse.metamorph.api.MorphManager;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import mchorse.metamorph.util.MMIcons;
 import net.minecraft.client.MinecraftClient;
+
+import javax.script.Compilable;
+import javax.script.ScriptEngine;
+import javax.script.ScriptException;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -386,6 +391,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
             this.unique.toggled(data.unique);
             this.globalLibrary.toggled(data.globalLibrary);
+            this.code.clearError();
         }
     }
 
@@ -405,7 +411,27 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     @Override
     protected void preSave()
     {
+        this.validateCode();
         this.data.code = this.code.getText();
+    }
+
+    private void validateCode()
+    {
+        try
+        {
+            ScriptEngine engine = this.isClientScripts() ? ScriptUtils.createClientEngine() : ScriptUtils.createEngine();
+
+            ((Compilable) engine).compile(this.code.getText());
+            this.code.clearError();
+        }
+        catch (ScriptException e)
+        {
+            this.code.setError(e.getLineNumber(), e.getMessage());
+        }
+        catch (Throwable e)
+        {
+            this.code.clearError();
+        }
     }
 
     @Override
