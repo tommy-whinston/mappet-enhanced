@@ -30,7 +30,7 @@ public final class ClientScriptManager
 
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
     private ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
-    private static final long STATE_SYNC_INTERVAL = 10000L;
+    private static final long STATE_SYNC_INTERVAL = 5000L;
 
     private States states;
     private boolean statesLoaded;
