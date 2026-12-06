@@ -55,7 +55,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private static final int AUTOCOMPLETE_ROW_HEIGHT = 20;
     private static final int AUTOCOMPLETE_MIN_WIDTH = 220;
     private static final int AUTOCOMPLETE_MAX_WIDTH = 430;
-    private static final int AUTOCOMPLETE_DETAILS_WIDTH = 220;
+    private static final int AUTOCOMPLETE_DETAILS_WIDTH = 240;
 
     private static final int KIND_METHOD = 0;
     private static final int KIND_KEYWORD = 1;
@@ -707,38 +707,59 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private List<String> wrapText(String text, int width, int maxLines)
     {
         List<String> lines = new ArrayList<String>();
-        String remaining = text;
 
-        while (!remaining.isEmpty() && lines.size() < maxLines)
+        for (String paragraph : text.split("\\n", -1))
         {
-            if (this.font.getWidth(remaining) <= width)
-            {
-                lines.add(remaining);
-
-                break;
-            }
-
-            int cut = remaining.length();
-
-            while (cut > 0 && this.font.getWidth(remaining.substring(0, cut)) > width)
-            {
-                cut -= 1;
-            }
-
-            int space = remaining.lastIndexOf(' ', cut);
-
-            if (space > 0)
-            {
-                cut = space;
-            }
-
-            if (cut <= 0)
+            if (lines.size() >= maxLines)
             {
                 break;
             }
 
-            lines.add(remaining.substring(0, cut).trim());
-            remaining = remaining.substring(cut).trim();
+            paragraph = paragraph.trim();
+
+            if (paragraph.isEmpty())
+            {
+                if (!lines.isEmpty() && !lines.get(lines.size() - 1).isEmpty())
+                {
+                    lines.add("");
+                }
+
+                continue;
+            }
+
+            String remaining = paragraph;
+
+            while (!remaining.isEmpty() && lines.size() < maxLines)
+            {
+                if (this.font.getWidth(remaining) <= width)
+                {
+                    lines.add(remaining);
+
+                    break;
+                }
+
+                int cut = remaining.length();
+
+                while (cut > 0 && this.font.getWidth(remaining.substring(0, cut)) > width)
+                {
+                    cut -= 1;
+                }
+
+                int space = remaining.lastIndexOf(' ', cut);
+
+                if (space > 0)
+                {
+                    cut = space;
+                }
+
+                if (cut <= 0)
+                {
+                    break;
+                }
+
+                lines.add(remaining.substring(0, cut).trim());
+                remaining = remaining.substring(cut).trim();
+            }
         }
 
         return lines;
@@ -751,12 +772,40 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             return "";
         }
 
+        /* Code samples are too large for the completion popup. Keep only
+         * prose, lists and inline references. */
+        doc = doc.replaceAll("(?is)<pre>.*?</pre>", "\n\n");
+        doc = doc.replaceAll("(?is)\\{@code\\s+([^}]*)}", "$1");
         doc = doc.replaceAll("\\{@link\\s+([^}]*)#([^}]+)}", "$1.$2");
         doc = doc.replaceAll("\\{@link\\s+([^}]+)}", "$1");
+        doc = doc.replaceAll("(?i)<li[^>]*>", "\n\n- ");
+        doc = doc.replaceAll("(?i)</?(p|ul|li)[^>]*>", "\n\n");
+        doc = doc.replaceAll("(?i)</?(b|i|s|code)[^>]*>", "");
         doc = doc.replaceAll("<[^>]+>", " ");
-        doc = doc.replaceAll("\\s+", " ");
+        doc = doc.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
+        doc = doc.replace("&quot;", "\"").replace("&#39;", "'").replace('\u00A0', ' ');
 
-        return doc.trim();
+        String[] paragraphs = doc.split("\\n\\s*\\n+");
+        StringBuilder result = new StringBuilder();
+
+        for (String paragraph : paragraphs)
+        {
+            paragraph = paragraph.replaceAll("\\s+", " ").trim();
+
+            if (paragraph.isEmpty())
+            {
+                continue;
+            }
+
+            if (result.length() > 0)
+            {
+                result.append("\n\n");
+            }
+
+            result.append(paragraph);
+        }
+
+        return result.toString();
     }
 
     private static int getKindColor(int kind)
