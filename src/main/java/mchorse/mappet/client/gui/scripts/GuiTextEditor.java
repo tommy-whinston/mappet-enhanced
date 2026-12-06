@@ -1406,23 +1406,25 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         String line = codeLines.get(this.cursor.line);
         int offset = Math.min(this.cursor.offset, line.length());
-        int open = findOpenParenthesis(line, offset);
+        int[] open = findOpenParenthesis(codeLines, this.cursor.line, offset);
 
-        if (open < 0)
+        if (open == null)
         {
             return null;
         }
 
-        int nameEnd = open - 1;
+        String openLine = codeLines.get(open[0]);
+        int openOffset = open[1];
+        int nameEnd = openOffset - 1;
 
-        while (nameEnd >= 0 && Character.isWhitespace(line.charAt(nameEnd)))
+        while (nameEnd >= 0 && Character.isWhitespace(openLine.charAt(nameEnd)))
         {
             nameEnd -= 1;
         }
 
         int nameStart = nameEnd;
 
-        while (nameStart >= 0 && isWordChar(line.charAt(nameStart)))
+        while (nameStart >= 0 && isWordChar(openLine.charAt(nameStart)))
         {
             nameStart -= 1;
         }
@@ -1432,27 +1434,40 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             return null;
         }
 
-        String name = line.substring(nameStart + 1, nameEnd + 1);
+        String name = openLine.substring(nameStart + 1, nameEnd + 1);
         int dot = nameStart;
 
-        while (dot >= 0 && Character.isWhitespace(line.charAt(dot)))
+        while (dot >= 0 && Character.isWhitespace(openLine.charAt(dot)))
         {
             dot -= 1;
         }
 
-        if (dot < 0 || line.charAt(dot) != '.')
+        if (dot < 0 || openLine.charAt(dot) != '.')
         {
             return null;
         }
 
-        String receiver = line.substring(0, dot).trim();
+        String receiver = getReceiverExpression(codeLines, open[0], dot);
 
         if (receiver.isEmpty())
         {
             return null;
         }
 
-        String owner = this.resolveChainType(receiver, new HashSet<String>());
+        Matcher chainMatcher = CHAIN_PATTERN.matcher(receiver);
+        String chain = null;
+
+        while (chainMatcher.find())
+        {
+            chain = chainMatcher.group(1);
+        }
+
+        if (chain == null)
+        {
+            return null;
+        }
+
+        String owner = this.resolveChainType(chain, new HashSet<String>());
 
         if (owner == null)
         {
@@ -1466,7 +1481,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             return null;
         }
 
-        int argument = countArguments(line, open, offset);
+        int argument = countArguments(codeLines, open[0], openOffset, this.cursor.line, offset);
         Method method = chooseMethod(methods, argument);
 
         if (method == null || method.getParameterCount() == 0)
@@ -1481,70 +1496,107 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         return new SignatureHelp(name, declaringOwner, parameters, current, countOverloads(methods), getReturnName(method.getReturnType()));
     }
 
-    private static int findOpenParenthesis(String line, int offset)
+    private static int[] findOpenParenthesis(List<String> lines, int lineIndex, int offset)
     {
         int depth = 0;
 
-        for (int i = Math.min(offset, line.length()) - 1; i >= 0; i--)
+        for (int line = lineIndex; line >= 0; line--)
         {
-            char character = line.charAt(i);
+            String text = lines.get(line);
+            int index = line == lineIndex ? Math.min(offset, text.length()) - 1 : text.length() - 1;
 
-            if (character == ')')
+            for (; index >= 0; index--)
             {
-                depth += 1;
-            }
-            else if (character == '(')
-            {
-                if (depth == 0)
+                char character = text.charAt(index);
+
+                if (character == ')')
                 {
-                    return i;
+                    depth += 1;
                 }
+                else if (character == '(')
+                {
+                    if (depth == 0)
+                    {
+                        return new int[] {line, index};
+                    }
 
-                depth -= 1;
+                    depth -= 1;
+                }
             }
         }
 
-        return -1;
+        return null;
     }
 
-    private static int countArguments(String line, int open, int offset)
+    private static String getReceiverExpression(List<String> lines, int line, int dot)
+    {
+        String receiver = lines.get(line).substring(0, dot).trim();
+
+        if (!receiver.isEmpty())
+        {
+            return receiver;
+        }
+
+        for (int i = line - 1; i >= 0; i--)
+        {
+            String text = lines.get(i).trim();
+
+            if (text.isEmpty())
+            {
+                continue;
+            }
+
+            return text.startsWith(".") ? "" : text;
+        }
+
+        return "";
+    }
+
+    private static int countArguments(List<String> lines, int openLine, int openOffset, int cursorLine, int cursorOffset)
     {
         int parentheses = 0;
         int braces = 0;
         int brackets = 0;
         int arguments = 0;
 
-        for (int i = open + 1; i < Math.min(offset, line.length()); i++)
+        for (int line = openLine; line <= cursorLine; line++)
         {
-            char character = line.charAt(i);
+            String text = lines.get(line);
+            int start = line == openLine ? openOffset + 1 : 0;
+            int end = line == cursorLine ? Math.min(cursorOffset, text.length()) : text.length();
 
-            if (character == '(')
+            for (int i = start; i < end; i++)
             {
-                parentheses += 1;
-            }
-            else if (character == ')' && parentheses > 0)
-            {
-                parentheses -= 1;
-            }
-            else if (character == '{')
-            {
-                braces += 1;
-            }
-            else if (character == '}' && braces > 0)
-            {
-                braces -= 1;
-            }
-            else if (character == '[')
-            {
-                brackets += 1;
-            }
-            else if (character == ']' && brackets > 0)
-            {
-                brackets -= 1;
-            }
-            else if (character == ',' && parentheses == 0 && braces == 0 && brackets == 0)
-            {
-                arguments += 1;
+                char character = text.charAt(i);
+
+                if (character == '(')
+                {
+                    parentheses += 1;
+                }
+                else if (character == ')' && parentheses > 0)
+                {
+                    parentheses -= 1;
+                }
+                else if (character == '{')
+                {
+                    braces += 1;
+                }
+                else if (character == '}' && braces > 0)
+                {
+                    braces -= 1;
+                }
+                else if (character == '[')
+                {
+                    brackets += 1;
+                }
+                else if (character == ']' && brackets > 0)
+                {
+                    brackets -= 1;
+                }
+                else if (character == ',' && parentheses == 0 && braces == 0 && brackets == 0)
+                {
+                    arguments += 1;
+                }
             }
         }
 
