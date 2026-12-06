@@ -40,8 +40,6 @@ public class Character implements ICharacter
 
     private States states = new States();
 
-    private States clientStates = new States();
-
     private Instant lastClear = Instant.now();
 
     private PositionCache positionCache = new PositionCache();
@@ -55,12 +53,6 @@ public class Character implements ICharacter
     public States getStates()
     {
         return this.states;
-    }
-
-    @Override
-    public States getClientStates()
-    {
-        return this.clientStates;
     }
 
     @Override
@@ -91,7 +83,6 @@ public class Character implements ICharacter
     public void copy(ICharacter character, PlayerEntity player)
     {
         this.states.copy(character.getStates());
-        this.clientStates.copy(character.getClientStates());
         this.lastClear = character.getLastClear();
         this.displayedHUDs = character.getDisplayedHUDs();
     }
@@ -102,7 +93,6 @@ public class Character implements ICharacter
         NbtCompound tag = new NbtCompound();
 
         tag.put("States", this.states.serializeNBT());
-        tag.put("ClientStates", this.clientStates.serializeNBT());
         tag.putString("LastClear", this.lastClear.toString());
         tag.put("DisplayedHUDs", serializeDisplayedHUDs());
 
@@ -116,11 +106,6 @@ public class Character implements ICharacter
         if (tag.contains("States"))
         {
             this.states.deserializeNBT(tag.getCompound("States"));
-        }
-
-        if (tag.contains("ClientStates"))
-        {
-            this.clientStates.deserializeNBT(tag.getCompound("ClientStates"));
         }
 
         if (tag.contains("LastClear"))

@@ -1,19 +1,27 @@
 package mchorse.mappet.client.scripts;
 
+import mchorse.mappet.CommonProxy;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.ui.UIContext;
-import mchorse.mappet.network.Dispatcher;
-import mchorse.mappet.network.common.content.PacketClientStates;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ServerInfo;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.text.Text;
+import net.minecraft.util.WorldSavePath;
 
 import javax.script.ScriptException;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -31,8 +39,9 @@ public final class ClientScriptManager
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
     private ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     private States states;
+    private String statesScope;
     private boolean statesDirty;
-    private long lastStatesSync;
+    private long lastStatesSave;
     private int inlineCounter;
 
     private ClientScriptManager() {}
@@ -42,21 +51,28 @@ public final class ClientScriptManager
         return INSTANCE;
     }
 
-    /** Client states are kept in memory and mirrored to the server. */
+    /** Client-local states for the current server or singleplayer world. */
     public States getStates()
     {
         if (this.states == null)
         {
-            this.states = new States();
+            if (this.statesScope == null)
+            {
+                this.statesScope = resolveStatesScope();
+            }
+
+            File folder = new File(CommonProxy.configFolder, "states");
+            File file = new File(folder, this.statesScope + ".json");
+
+            folder.mkdirs();
+            migrateLegacyStates(file);
+
+            this.states = new States(file);
+            this.states.load();
+            this.statesDirty = false;
         }
 
         return this.states;
-    }
-
-    public void setStates(NbtCompound data)
-    {
-        this.getStates().deserializeNBT(data == null ? new NbtCompound() : data);
-        this.statesDirty = false;
     }
 
     public void saveStates()
@@ -67,8 +83,8 @@ public final class ClientScriptManager
         }
     }
 
-    /** Sends changed states to the server at most once per second. */
-    public void syncStates()
+    /** Writes changed states at most once per second. */
+    public void tickStates()
     {
         if (!this.statesDirty || this.states == null)
         {
@@ -77,45 +93,102 @@ public final class ClientScriptManager
 
         long now = System.currentTimeMillis();
 
-        if (now - this.lastStatesSync < 1000)
+        if (now - this.lastStatesSave >= 1000)
         {
-            return;
+            this.flushStates();
         }
-
-        this.lastStatesSync = now;
-        this.statesDirty = false;
-
-        this.sendStates();
     }
 
-    /** Best-effort save when leaving the world. */
     public void flushStates()
     {
-        if (this.states == null)
+        if (this.states != null)
+        {
+            this.lastStatesSave = System.currentTimeMillis();
+            this.statesDirty = false;
+            this.states.save();
+        }
+    }
+
+    /**
+     * Multiplayer states are keyed by server address, singleplayer states by
+     * world folder name plus a hash of its full path. The hash keeps two
+     * worlds with the same name from sharing one file.
+     */
+    private static String resolveStatesScope()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+        IntegratedServer server = client.getServer();
+
+        if (server != null)
+        {
+            Path root = server.getSavePath(WorldSavePath.ROOT).toAbsolutePath();
+            String name = root.getFileName() == null ? "world" : root.getFileName().toString();
+
+            return sanitize(name) + "_" + shortHash(root.toString());
+        }
+
+        ServerInfo info = client.getCurrentServerEntry();
+        String address = info != null && info.address != null ? info.address : "unknown";
+
+        return sanitize(address);
+    }
+
+    private static String sanitize(String value)
+    {
+        String result = value.replaceAll("[^a-zA-Z0-9._-]", "_");
+
+        if (result.isEmpty())
+        {
+            result = "default";
+        }
+
+        return result.length() > 80 ? result.substring(0, 80) : result;
+    }
+
+    private static String shortHash(String value)
+    {
+        try
+        {
+            byte[] bytes = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder builder = new StringBuilder();
+
+            for (int i = 0; i < 4; i++)
+            {
+                builder.append(String.format("%02x", bytes[i]));
+            }
+
+            return builder.toString();
+        }
+        catch (Exception e)
+        {
+            return Integer.toHexString(value.hashCode());
+        }
+    }
+
+    /** Moves the old single client_states.json into the first scope that is opened. */
+    private static void migrateLegacyStates(File target)
+    {
+        if (target.isFile())
         {
             return;
         }
 
-        this.statesDirty = false;
-        this.lastStatesSync = System.currentTimeMillis();
+        File legacy = new File(CommonProxy.configFolder, "client_states.json");
 
-        this.sendStates();
-    }
-
-    private void sendStates()
-    {
-        if (MinecraftClient.getInstance().player == null)
+        if (!legacy.isFile())
         {
             return;
         }
 
         try
         {
-            Dispatcher.sendToServer(new PacketClientStates(this.states.serializeNBT()));
+            Files.copy(legacy.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            Files.move(legacy.toPath(), new File(CommonProxy.configFolder, "client_states.legacy.json").toPath(), StandardCopyOption.REPLACE_EXISTING);
+            Mappet.LOGGER.info("Migrated Mappet client states to {}", target.getName());
         }
         catch (Exception e)
         {
-            Mappet.LOGGER.warn("Failed to sync Mappet client states", e);
+            Mappet.LOGGER.warn("Failed to migrate Mappet client states", e);
         }
     }
 
@@ -397,6 +470,7 @@ public final class ClientScriptManager
     {
         this.flushStates();
         this.states = null;
+        this.statesScope = null;
         this.statesDirty = false;
         this.scripts.clear();
         this.compiler = new ScriptManager(null, true, true, new ClientScriptFactory());

@@ -124,7 +124,7 @@ public class MappetClient implements ClientModInitializer
         });
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
-            ClientScriptManager.get().syncStates();
+            ClientScriptManager.get().tickStates();
             ClientTriggerManager.get().run("client_tick", null);
         });
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) ->

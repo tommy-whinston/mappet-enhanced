@@ -47,7 +47,7 @@
         },
         {
           "name": "getStates",
-          "doc": "Client states. The server sends them from player data on join; the\nclient keeps them in memory and sends changes back to the server.",
+          "doc": "Client states, stored locally in {@code config/mappet/states/} for the\ncurrent server or singleplayer world.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
             "doc": ""
@@ -198,7 +198,7 @@
         },
         {
           "name": "getStates",
-          "doc": "Client states. The server sends them from player data on join; the\nclient keeps them in memory and sends changes back to the server.",
+          "doc": "Client states, stored locally in {@code config/mappet/states/} for the\ncurrent server or singleplayer world.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
             "doc": ""
@@ -548,7 +548,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
-      "doc": "This interface represents Mappet states.\n\n<p>Depending on the side, states can belong to the server, a player, an NPC,\nor the local client. Client states are stored per player in the world's\nplayer data. The server sends them on join; the client keeps them in memory\nand sends changes back.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getClient().getStates();\n\n       // Do something with client states...\n   }\n}</pre>",
+      "doc": "This interface represents Mappet states.\n\n<p>Depending on the side, states can belong to the server, a player, an NPC,\nor the local client. Client states are stored locally in\n{@code config/mappet/states/}, separately for every server and singleplayer\nworld.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getClient().getStates();\n\n       // Do something with client states...\n   }\n}</pre>",
       "interfaces": [],
       "methods": [
         {

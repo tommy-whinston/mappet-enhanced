@@ -18,8 +18,8 @@ public interface IScriptClient
     int getPing();
 
     /**
-     * Client states. The server sends them from player data on join; the
-     * client keeps them in memory and sends changes back to the server.
+     * Client states, stored locally in {@code config/mappet/states/} for the
+     * current server or singleplayer world.
      */
     IMappetStates getStates();
 

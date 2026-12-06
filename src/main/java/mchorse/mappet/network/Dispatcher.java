@@ -6,7 +6,6 @@ import mchorse.mappet.network.client.blocks.ClientHandlerEditEmitter;
 import mchorse.mappet.network.client.blocks.ClientHandlerEditRegion;
 import mchorse.mappet.network.client.blocks.ClientHandlerEditTrigger;
 import mchorse.mappet.network.client.content.ClientHandlerClientSettings;
-import mchorse.mappet.network.client.content.ClientHandlerClientStates;
 import mchorse.mappet.network.client.content.ClientHandlerContentData;
 import mchorse.mappet.network.client.content.ClientHandlerContentNames;
 import mchorse.mappet.network.client.content.ClientHandlerServerSettings;
@@ -37,7 +36,6 @@ import mchorse.mappet.network.common.blocks.PacketEditFacade;
 import mchorse.mappet.network.common.blocks.PacketEditRegion;
 import mchorse.mappet.network.common.blocks.PacketEditTrigger;
 import mchorse.mappet.network.common.content.PacketClientSettings;
-import mchorse.mappet.network.common.content.PacketClientStates;
 import mchorse.mappet.network.common.content.PacketContentData;
 import mchorse.mappet.network.common.content.PacketContentExit;
 import mchorse.mappet.network.common.content.PacketContentFolder;
@@ -86,7 +84,6 @@ import mchorse.mappet.network.server.blocks.ServerHandlerEditFacade;
 import mchorse.mappet.network.server.blocks.ServerHandlerEditRegion;
 import mchorse.mappet.network.server.blocks.ServerHandlerEditTrigger;
 import mchorse.mappet.network.server.content.ServerHandlerClientSettings;
-import mchorse.mappet.network.server.content.ServerHandlerClientStates;
 import mchorse.mappet.network.server.content.ServerHandlerContentData;
 import mchorse.mappet.network.server.content.ServerHandlerContentExit;
 import mchorse.mappet.network.server.content.ServerHandlerContentFolder;
@@ -127,7 +124,7 @@ public class Dispatcher
      * Bump this whenever the packet layout changes in an incompatible way.
      * Both sides exchange it right after joining a world.
      */
-    public static final int PROTOCOL_VERSION = 8;
+    public static final int PROTOCOL_VERSION = 9;
 
     public static final AbstractDispatcher DISPATCHER = new AbstractDispatcher(Mappet.MOD_ID)
     {
@@ -173,8 +170,6 @@ public class Dispatcher
             this.register(PacketClientSettings.class, "mchorse.mappet.network.client.content.ClientHandlerClientSettings", Side.CLIENT);
             this.register(PacketClientSettings.class, ServerHandlerClientSettings.class, Side.SERVER);
             this.register(PacketRequestClientSettings.class, ServerHandlerRequestClientSettings.class, Side.SERVER);
-            this.register(PacketClientStates.class, "mchorse.mappet.network.client.content.ClientHandlerClientStates", Side.CLIENT);
-            this.register(PacketClientStates.class, ServerHandlerClientStates.class, Side.SERVER);
             this.register(PacketStates.class, "mchorse.mappet.network.client.content.ClientHandlerStates", Side.CLIENT);
             this.register(PacketStates.class, ServerHandlerStates.class, Side.SERVER);
             this.register(PacketRequestStates.class, ServerHandlerRequestStates.class, Side.SERVER);
