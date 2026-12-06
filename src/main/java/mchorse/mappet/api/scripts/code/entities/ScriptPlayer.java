@@ -25,6 +25,7 @@ import mchorse.mappet.capabilities.character.ICharacter;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.scripts.PacketEntityRotations;
 import mchorse.mappet.network.common.content.PacketClientStates;
+import mchorse.mappet.network.common.content.PacketRequestClientStates;
 import mchorse.mappet.network.common.scripts.PacketServerData;
 import mchorse.mappet.network.common.scripts.PacketSound;
 import mchorse.mappet.network.common.ui.PacketCloseUI;
@@ -79,17 +80,25 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public IMappetStates getClientStates()
     {
+        Character character = Character.get(this.entity);
+
+        if (character == null)
+        {
+            return null;
+        }
+
         if (this.clientStates == null)
         {
-            Character character = Character.get(this.entity);
-
-            if (character == null)
-            {
-                return null;
-            }
-
             this.clientStates = new MappetStates(character.getClientStates()).onChange(() ->
                 Dispatcher.sendTo(new PacketClientStates(character.getClientStates().serializeNBT()), this.entity));
+        }
+
+        long now = System.currentTimeMillis();
+
+        if (now - character.clientStatesRequestedAt >= 1000)
+        {
+            character.clientStatesRequestedAt = now;
+            Dispatcher.sendTo(new PacketRequestClientStates(), this.entity);
         }
 
         return this.clientStates;

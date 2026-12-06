@@ -548,7 +548,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
-      "doc": "This interface represents Mappet states.\n\n<p>Depending on the side, states can belong to the server, a player, an NPC,\nor the local client. Client states are stored locally in\n{@code config/mappet/states/}, separately for every server and singleplayer\nworld. Server scripts can access the client's in-memory mirror through\n{@link mchorse.mappet.api.scripts.user.entities.IScriptPlayer#getClientStates()}.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getClient().getStates();\n\n       // Do something with client states...\n   }\n}</pre>",
+      "doc": "This interface represents Mappet states.\n\n<p>Depending on the side, states can belong to the server, a player, an NPC,\nor the local client. Client states are stored locally in\n{@code config/mappet/states/}, separately for every server and singleplayer\nworld. Server scripts can request the client's in-memory mirror through\n{@link mchorse.mappet.api.scripts.user.entities.IScriptPlayer#getClientStates()};\nthe first call may be empty because the client answers on a following tick.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getClient().getStates();\n\n       // Do something with client states...\n   }\n}</pre>",
       "interfaces": [],
       "methods": [
         {

@@ -6,8 +6,6 @@ import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.ui.UIContext;
-import mchorse.mappet.network.Dispatcher;
-import mchorse.mappet.network.common.content.PacketClientStates;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ServerInfo;
 import net.minecraft.nbt.NbtCompound;
@@ -39,7 +37,6 @@ public final class ClientScriptManager
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
     private ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     private String statesScope;
-    private boolean statesDirty;
     private int inlineCounter;
 
     private ClientScriptManager() {}
@@ -65,45 +62,11 @@ public final class ClientScriptManager
 
         folder.mkdirs();
 
-        ClientStates states = new ClientStates(file);
+        States states = new States(file);
 
         states.load();
 
-        return states;
-    }
-
-    public void markStatesDirty()
-    {
-        this.statesDirty = true;
-    }
-
-    /** Sends the current states to the server mirror once per client tick. */
-    public void tickStatesSync()
-    {
-        if (!this.statesDirty)
-        {
-            return;
-        }
-
-        this.statesDirty = false;
-        this.syncStatesToServer();
-    }
-
-    public void syncStatesToServer()
-    {
-        if (MinecraftClient.getInstance().player == null)
-        {
-            return;
-        }
-
-        try
-        {
-            Dispatcher.sendToServer(new PacketClientStates(this.getStates().serializeNBT()));
-        }
-        catch (Exception e)
-        {
-            Mappet.LOGGER.warn("Failed to sync Mappet client states", e);
-        }
+        return states.autoSave();
     }
 
     /** Applies states changed by a server script and writes them to the local file. */
@@ -114,11 +77,10 @@ public final class ClientScriptManager
             return;
         }
 
-        ClientStates states = (ClientStates) this.getStates();
+        States states = this.getStates();
 
         states.deserializeNBT(data);
         states.save();
-        this.statesDirty = false;
     }
 
     /**
@@ -444,13 +406,7 @@ public final class ClientScriptManager
 
     public void reset()
     {
-        if (this.statesScope != null)
-        {
-            this.syncStatesToServer();
-        }
-
         this.statesScope = null;
-        this.statesDirty = false;
         this.scripts.clear();
         this.compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     }

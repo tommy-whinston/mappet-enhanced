@@ -43,6 +43,8 @@ public class Character implements ICharacter
     /* Client states are mirrored in memory only; the client owns the file. */
     private States clientStates = new States();
 
+    public long clientStatesRequestedAt;
+
     private Instant lastClear = Instant.now();
 
     private PositionCache positionCache = new PositionCache();

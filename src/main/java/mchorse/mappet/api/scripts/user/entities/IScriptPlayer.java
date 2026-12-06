@@ -37,8 +37,10 @@ public interface IScriptPlayer extends IScriptEntity
     public ServerPlayerEntity getMinecraftPlayer();
 
     /**
-     * Get the player's client states. The client keeps the file locally and
-     * sends a copy to the server, so server scripts can read and change it.
+     * Get the player's client states. The client keeps the file locally;
+     * calling this method asks it to refresh the server's in-memory copy.
+     * The refresh arrives on a following tick, so the first call may return
+     * an empty or stale snapshot.
      *
      * <pre>{@code
      *    var states = c.getSubject().getClientStates();

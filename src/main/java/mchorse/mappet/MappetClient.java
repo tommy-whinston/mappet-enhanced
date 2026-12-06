@@ -112,7 +112,6 @@ public class MappetClient implements ClientModInitializer
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
         {
             resetServerBoundClientState();
-            ClientScriptManager.get().syncStatesToServer();
             ClientTriggerManager.get().markJoin();
             handshakePending = true;
         });
@@ -123,11 +122,7 @@ public class MappetClient implements ClientModInitializer
             ClientScriptManager.get().reset();
             handshakePending = false;
         });
-        ClientTickEvents.END_CLIENT_TICK.register(client ->
-        {
-            ClientScriptManager.get().tickStatesSync();
-            ClientTriggerManager.get().run("client_tick", null);
-        });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> ClientTriggerManager.get().run("client_tick", null));
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) ->
         {
             NbtCompound data = new NbtCompound();
