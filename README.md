@@ -1,66 +1,65 @@
 # Mappet Enhanced (Fabric 1.20.1)
 
-[GitHub repository](https://github.com/tommy-whinston/mappet-enhanced)
+[Репозиторий на GitHub](https://github.com/tommy-whinston/mappet-enhanced)
 
-Fabric port of McHorse's **Mappet** adventure map toolset for Minecraft 1.20.1,
-with the Enhanced additions (client scripts, client-local UI, client states,
-docs split and stability fixes).
+Fabric-порт набора инструментов для приключенческих карт **Mappet** от McHorse
+для Minecraft 1.20.1 с добавлениями Enhanced: клиентские скрипты, локальный
+клиентский UI, клиентские states, раздельная документация и исправления
+стабильности.
 
-> **AI-assisted project.** The code, documentation and build tooling in this
-> repository are developed with AI assistance. Original Mappet, Blockbuster,
-> McLib, Metamorph and Aperture assets remain the property of their authors.
->
 > **Проект разрабатывается с помощью ИИ.** Код, документация и сборка создаются
 > с использованием ИИ. Оригинальные Mappet, Blockbuster, McLib, Metamorph и
 > Aperture принадлежат их авторам.
 
-## Requirements
+## Требования
 
-- JDK 21 (Gradle runs on it; the mod targets Java 17 bytecode)
-- Minecraft 1.20.1 with Fabric Loader 0.16.14+
-- Blockbuster 2.7.2 for 1.20.1 at runtime
+- JDK 21 (на нём работает Gradle; сам мод собирается в байткод Java 17)
+- Minecraft 1.20.1 с Fabric Loader 0.16.14+
+- Blockbuster 2.7.2 для 1.20.1 во время игры
 
-## Build
+## Сборка
 
 ```bat
 gradlew.bat build
 ```
 
-The output jar is written to `build/libs/mappet-<version>.jar`.
+Готовый jar появляется в `build/libs/mappet-<версия>.jar`.
 
-After a successful `build`, the `deployMod` task copies the remapped jar into the
-folders configured by `mods_dir` and `mods_dir_extra`. These are local machine
-paths, so they live in `local.properties` (gitignored):
+После успешной сборки задача `deployMod` копирует remapped jar в папки,
+указанные в `mods_dir`, `mods_dir_extra` и `mods_dir_server`. Это локальные
+пути, поэтому они хранятся в `local.properties` (файл не попадает в git):
 
 ```properties
 mods_dir=C:/path/to/.minecraft/mods
 mods_dir_extra=C:/path/to/another/instance/mods
+mods_dir_server=C:/path/to/server/mods
 ```
 
-Copy `local.properties.example` to `local.properties` and edit the paths. Use
-forward slashes. Missing folders are skipped instead of failing the build.
+Скопируйте `local.properties.example` в `local.properties` и отредактируйте
+пути. Используйте прямые слеши. Файл читается в UTF-8, поэтому кириллица в
+путях поддерживается. Несуществующие папки пропускаются, сборка не падает.
 
-## Client scripts
+## Клиентские скрипты
 
-Client scripts are stored on the server in the world's `mappet/client_scripts`
-folder and sent to every client on join. Their local states are stored only on
-the client in `config/mappet/client_states.json`.
+Клиентские скрипты хранятся на сервере в папке мира
+`mappet/client_scripts` и отправляются каждому клиенту при входе. Их локальные
+states хранятся только на клиенте в `config/mappet/client_states.json`.
 
-## Run the client
+## Запуск клиента
 
 ```bat
 gradlew.bat runClient
 ```
 
-## Project layout
+## Структура проекта
 
-| Path | Purpose |
+| Путь | Назначение |
 | --- | --- |
-| `src/main/java` | Mod sources |
-| `src/main/resources` | Assets, mixins, `fabric.mod.json` |
-| `src/docgen/java` | Script documentation generator |
-| `libs/` | Local Blockbuster 2.7.2 jar (bundles the McLib/Metamorph/Aperture compat layers) |
+| `src/main/java` | Исходники мода |
+| `src/main/resources` | Ассеты, миксины, `fabric.mod.json` |
+| `src/docgen/java` | Генератор документации скриптов |
+| `libs/` | Локальный jar Blockbuster 2.7.2 (содержит слои совместимости McLib/Metamorph/Aperture) |
 
-## License
+## Лицензия
 
-MIT — see `LICENSE.md`.
+MIT — см. `LICENSE.md`.
