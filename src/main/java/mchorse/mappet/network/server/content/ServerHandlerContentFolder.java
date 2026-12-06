@@ -158,6 +158,9 @@ public class ServerHandlerContentFolder extends ServerMessageHandler<PacketConte
         {
             if (otherPlayer == player)
             {
+                /* Refresh sender's list too, otherwise deleted folders stay visible. */
+                Dispatcher.sendTo(new PacketContentNames(message.type, names), player);
+
                 continue;
             }
 
