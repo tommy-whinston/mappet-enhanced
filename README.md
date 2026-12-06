@@ -70,7 +70,7 @@ gradlew.bat runClient
 
 ## Благодарности
 
-Иконки из [MappetExtras](https://github.com/TorayLife/MappetExtras).
+[Mappet Extras](https://github.com/TorayLife/MappetExtras)
 
 ## Лицензия
 
