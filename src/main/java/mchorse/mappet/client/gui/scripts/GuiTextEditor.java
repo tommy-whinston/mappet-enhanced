@@ -600,8 +600,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             }
 
             /* Right-angle caps make the guide connect to both braces: |- and |_ */
-            GuiDraw.drawRect(x, top, x + 5, top + 1, color);
-            GuiDraw.drawRect(x, bottom - 1, x + 5, bottom, color);
+            GuiDraw.drawRect(x + 1, top, x + 4, top + 1, color);
+            GuiDraw.drawRect(x + 1, bottom - 1, x + 4, bottom, color);
             GuiDraw.drawRect(x, top, x + 1, bottom, color);
         }
     }
