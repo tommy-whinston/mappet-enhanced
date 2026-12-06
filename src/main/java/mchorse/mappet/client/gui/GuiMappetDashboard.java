@@ -110,7 +110,7 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.logs = new GuiLogPanel(mc, this);
 
         this.panels.registerPanel(this.settings, IKey.lang("mappet.gui.panels.settings"), Icons.GEAR);
-        this.panels.registerPanel(this.clientSettings, IKey.lang("mappet.gui.panels.client_settings"), Icons.SERVER);
+        this.panels.registerPanel(this.clientSettings, IKey.lang("mappet.gui.panels.client_settings"), Icons.WRENCH);
         this.panels.registerPanel(this.region, IKey.lang("mappet.gui.panels.regions"), Icons.FULLSCREEN);
         this.panels.registerPanel(this.conditionModel, IKey.lang("mappet.gui.panels.condition_models"), Icons.BLOCK);
         this.panels.registerPanel(this.npc, IKey.lang("mappet.gui.panels.npcs"), Icons.PROCESSOR);
