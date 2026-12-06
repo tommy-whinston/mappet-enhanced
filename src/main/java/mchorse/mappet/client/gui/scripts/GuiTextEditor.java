@@ -600,14 +600,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
              * of an inline bracket. This prevents two parallel lines from
              * being drawn for cases like sendToClient({ ... }). */
             int x = nx + this.font.getWidth(line.substring(0, indentChars));
-            int span = lineY[pair.closeLine] - lineY[pair.openLine];
-
-            /* Long blocks use the configured insets, short nested pairs
-             * shrink them so the guide doesn't collapse into nothing. */
-            int topInset = Math.min(12, Math.max(2, span / 3));
-            int bottomInset = Math.min(17, Math.max(2, span / 3));
-            int top = lineY[pair.openLine] + topInset;
-            int bottom = lineY[pair.closeLine] + this.lineHeight - bottomInset;
+            /* Normal bracket guides keep a small, equal gap from both braces. */
+            int top = lineY[pair.openLine] + 2;
+            int bottom = lineY[pair.closeLine] + this.font.fontHeight - 2;
 
             if (bottom > top)
             {
