@@ -43,6 +43,7 @@ public class GuiScriptTriggerBlockPanel extends GuiDataTriggerBlockPanel<ScriptT
             this.block.code = s;
             this.changed();
         });
+        this.code.setAutocompleteClient(this.getType() == ContentType.CLIENT_SCRIPTS);
         this.code.context(() -> GuiScriptPanel.createScriptContextMenu(this.mc, code));
         this.code.setText(this.block.code);
         this.code.background().flex().h(160);

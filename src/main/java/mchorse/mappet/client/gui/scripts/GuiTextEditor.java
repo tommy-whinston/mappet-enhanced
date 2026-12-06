@@ -59,6 +59,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private int autocompleteY;
     private int autocompleteWidth;
     private int autocompleteHeight;
+    private boolean autocompleteClient;
 
     private static final Pattern WORD_PATTERN = Pattern.compile("[A-Za-z_$][A-Za-z0-9_$]*");
     private static final Set<String> JS_KEYWORDS = new HashSet<String>(Arrays.asList(
@@ -68,7 +69,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             "throw", "void", "yield", "class", "extends", "super"
     ));
 
-    private static final String[] API_CLASSES = {
+    private static final String[] SERVER_API_CLASSES = {
             "mchorse.mappet.api.scripts.user.IScriptEvent",
             "mchorse.mappet.api.scripts.user.IScriptServer",
             "mchorse.mappet.api.scripts.user.IScriptWorld",
@@ -80,15 +81,27 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
             "mchorse.mappet.api.scripts.user.mappet.IMappetUIContext",
             "mchorse.mappet.api.scripts.user.items.IScriptInventory",
-            "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "mchorse.mappet.api.scripts.user.items.IScriptItemStack"
+    };
+
+    private static final String[] CLIENT_API_CLASSES = {
             "mchorse.mappet.api.scripts.client.user.IScriptClient",
             "mchorse.mappet.api.scripts.client.user.IScriptEvent",
             "mchorse.mappet.api.scripts.client.user.IScriptServer",
             "mchorse.mappet.api.scripts.client.user.IScriptWorld",
-            "mchorse.mappet.api.scripts.client.user.IScriptPlayer"
+            "mchorse.mappet.api.scripts.client.user.IScriptPlayer",
+            "mchorse.mappet.api.scripts.user.IScriptFactory",
+            "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
+            "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
+            "mchorse.mappet.api.scripts.user.mappet.IMappetUIContext",
+            "mchorse.mappet.api.scripts.user.items.IScriptInventory",
+            "mchorse.mappet.api.scripts.user.items.IScriptItemStack"
     };
 
-    private static Set<String> apiWords;
+    private static Set<String> serverApiWords;
+    private static Set<String> clientApiWords;
+    private static Set<String> serverApiMethods;
+    private static Set<String> clientApiMethods;
 
     public GuiTextEditor(MinecraftClient mc, Consumer<String> callback)
     {
@@ -112,6 +125,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     public void setValidator(Runnable validator)
     {
         this.validator = validator;
+    }
+
+    public void setAutocompleteClient(boolean client)
+    {
+        this.autocompleteClient = client;
     }
 
     @Override
@@ -193,7 +211,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         String prefix = this.getAutocompletePrefix();
 
-        if (prefix.length() < 2)
+        if (prefix.isEmpty())
         {
             this.hideAutocomplete();
 
@@ -249,11 +267,39 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         String value = this.autocomplete.get(this.autocompleteIndex);
-        int start = Math.max(0, this.cursor.offset - this.autocompletePrefix.length());
+        String line = this.text.get(this.cursor.line).text;
+        int start = Math.min(this.cursor.offset, line.length());
+        int end = start;
+
+        while (start > 0 && isWordChar(line.charAt(start - 1)))
+        {
+            start -= 1;
+        }
+
+        while (end < line.length() && isWordChar(line.charAt(end)))
+        {
+            end += 1;
+        }
+
+        boolean method = this.isApiMethod(value);
+        boolean hasParenthesis = end < line.length() && line.charAt(end) == '(';
+        String insertion = method && !hasParenthesis ? value + "()" : value;
 
         this.selection.set(this.cursor.line, start);
-        this.pasteText(value);
+        this.cursor.offset = end;
+        this.pasteText(insertion);
+
+        if (method && !hasParenthesis)
+        {
+            this.moveCursor(-1, 0);
+        }
+
         this.hideAutocomplete();
+    }
+
+    private boolean isApiMethod(String value)
+    {
+        return getApiMethods(this.autocompleteClient).contains(value);
     }
 
     private void drawAutocomplete()
@@ -368,9 +414,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         Set<String> words = new LinkedHashSet<String>();
 
         words.addAll(JS_KEYWORDS);
-        words.addAll(getApiWords());
+        words.addAll(getApiWords(this.autocompleteClient));
 
-        if (IconRegistry.icons != null)
+        if (this.autocompleteClient && IconRegistry.icons != null)
         {
             words.addAll(IconRegistry.icons.keySet());
         }
@@ -405,27 +451,48 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         return Character.isLetterOrDigit(character) || character == '_' || character == '$';
     }
 
-    private static Set<String> getApiWords()
+    private static Set<String> getApiWords(boolean client)
     {
-        if (apiWords == null)
+        if ((client ? clientApiWords : serverApiWords) == null)
         {
-            apiWords = new HashSet<String>();
+            Set<String> words = new HashSet<String>();
+            Set<String> methods = new HashSet<String>();
+            String[] classes = client ? CLIENT_API_CLASSES : SERVER_API_CLASSES;
 
-            for (String name : API_CLASSES)
+            for (String name : classes)
             {
                 try
                 {
                     for (Method method : Class.forName(name).getMethods())
                     {
-                        apiWords.add(method.getName());
+                        words.add(method.getName());
+                        methods.add(method.getName());
                     }
                 }
                 catch (Throwable ignored)
                 {}
             }
+
+            if (client)
+            {
+                clientApiWords = words;
+                clientApiMethods = methods;
+            }
+            else
+            {
+                serverApiWords = words;
+                serverApiMethods = methods;
+            }
         }
 
-        return apiWords;
+        return client ? clientApiWords : serverApiWords;
+    }
+
+    private static Set<String> getApiMethods(boolean client)
+    {
+        getApiWords(client);
+
+        return client ? clientApiMethods : serverApiMethods;
     }
 
     @Override

@@ -257,6 +257,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
         this.code = new GuiTextEditor(mc, null);
         this.code.setValidator(this::validateCode);
+        this.code.setAutocompleteClient(this.isClientScripts());
         this.code.background().context(() -> createScriptContextMenu(this.mc, this.code, this.isClientScripts()));
         this.code.keys().ignoreFocus().register(IKey.lang("mappet.gui.scripts.keys.word_wrap"), Keyboard.KEY_P, this::toggleWordWrap)
                 .category(GuiMappetDashboardPanel.KEYS_CATEGORY)
