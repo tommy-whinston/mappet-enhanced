@@ -599,7 +599,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             /* Anchor guides to the block indentation, not to the exact column
              * of an inline bracket. This prevents two parallel lines from
              * being drawn for cases like sendToClient({ ... }). */
-            int x = nx + this.font.getWidth(line.substring(0, indentChars)) - 2;
+            int x = nx + this.font.getWidth(line.substring(0, indentChars));
             int span = lineY[pair.closeLine] - lineY[pair.openLine];
 
             /* Long blocks use the configured insets, short nested pairs
@@ -646,8 +646,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             }
 
             /* Right-angle caps make the guide connect to both braces: |- and |_ */
-            GuiDraw.drawRect(guide.x + 1, guide.top, guide.x + 4, guide.top + 1, color);
-            GuiDraw.drawRect(guide.x + 1, guide.bottom - 1, guide.x + 4, guide.bottom, color);
+            GuiDraw.drawRect(guide.x + 1, guide.top, guide.x + 5, guide.top + 1, color);
+            GuiDraw.drawRect(guide.x + 1, guide.bottom - 1, guide.x + 5, guide.bottom, color);
             GuiDraw.drawRect(guide.x, guide.top, guide.x + 1, guide.bottom, color);
         }
     }
