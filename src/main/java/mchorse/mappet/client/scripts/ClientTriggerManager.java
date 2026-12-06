@@ -229,7 +229,6 @@ public final class ClientTriggerManager
             states.resetMasked(block.string);
         }
 
-        ClientScriptManager.get().saveStates();
     }
 
     private void runMorph(MorphTriggerBlock block)

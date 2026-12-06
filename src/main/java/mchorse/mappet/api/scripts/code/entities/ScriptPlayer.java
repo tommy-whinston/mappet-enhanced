@@ -5,6 +5,7 @@ import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import mchorse.aperture.network.common.PacketCameraState;
 import mchorse.mappet.api.scripts.code.ScriptFactory;
 import mchorse.mappet.api.scripts.code.items.ScriptInventory;
+import mchorse.mappet.api.scripts.code.mappet.MappetStates;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIBuilder;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIContext;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
@@ -12,6 +13,7 @@ import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.items.IScriptInventory;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
+import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 import mchorse.mappet.api.scripts.user.nbt.INBT;
@@ -22,6 +24,7 @@ import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.capabilities.character.ICharacter;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.scripts.PacketEntityRotations;
+import mchorse.mappet.network.common.content.PacketClientStates;
 import mchorse.mappet.network.common.scripts.PacketServerData;
 import mchorse.mappet.network.common.scripts.PacketSound;
 import mchorse.mappet.network.common.ui.PacketCloseUI;
@@ -60,6 +63,8 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
 
     private IScriptInventory enderChest;
 
+    private IMappetStates clientStates;
+
     public ScriptPlayer(ServerPlayerEntity entity)
     {
         super(entity);
@@ -69,6 +74,25 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     public ServerPlayerEntity getMinecraftPlayer()
     {
         return this.entity;
+    }
+
+    @Override
+    public IMappetStates getClientStates()
+    {
+        if (this.clientStates == null)
+        {
+            Character character = Character.get(this.entity);
+
+            if (character == null)
+            {
+                return null;
+            }
+
+            this.clientStates = new MappetStates(character.getClientStates()).onChange(() ->
+                Dispatcher.sendTo(new PacketClientStates(character.getClientStates().serializeNBT()), this.entity));
+        }
+
+        return this.clientStates;
     }
 
     @Override

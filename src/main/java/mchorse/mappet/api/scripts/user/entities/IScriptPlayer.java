@@ -3,6 +3,7 @@ package mchorse.mappet.api.scripts.user.entities;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.items.IScriptInventory;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
+import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 import mchorse.mappet.api.scripts.user.nbt.INBT;
@@ -34,6 +35,21 @@ public interface IScriptPlayer extends IScriptEntity
      * MCP mappings in order to directly call methods on this instance!
      */
     public ServerPlayerEntity getMinecraftPlayer();
+
+    /**
+     * Get the player's client states. The client keeps the file locally and
+     * sends a copy to the server, so server scripts can read and change it.
+     *
+     * <pre>{@code
+     *    var states = c.getSubject().getClientStates();
+     *
+     *    if (states.has("intro_seen"))
+     *    {
+     *        c.send("Intro already seen");
+     *    }
+     * }</pre>
+     */
+    public IMappetStates getClientStates();
 
     /**
      * Get player's game mode.

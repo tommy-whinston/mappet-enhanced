@@ -6,6 +6,8 @@ import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.ui.UIContext;
+import mchorse.mappet.network.Dispatcher;
+import mchorse.mappet.network.common.content.PacketClientStates;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ServerInfo;
 import net.minecraft.nbt.NbtCompound;
@@ -18,9 +20,7 @@ import net.minecraft.util.WorldSavePath;
 import javax.script.ScriptException;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -38,10 +38,8 @@ public final class ClientScriptManager
 
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
     private ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
-    private States states;
     private String statesScope;
     private boolean statesDirty;
-    private long lastStatesSave;
     private int inlineCounter;
 
     private ClientScriptManager() {}
@@ -51,62 +49,76 @@ public final class ClientScriptManager
         return INSTANCE;
     }
 
-    /** Client-local states for the current server or singleplayer world. */
+    /**
+     * Reads the current server/world states from disk. The returned object
+     * writes every mutation back immediately.
+     */
     public States getStates()
     {
-        if (this.states == null)
+        if (this.statesScope == null)
         {
-            if (this.statesScope == null)
-            {
-                this.statesScope = resolveStatesScope();
-            }
-
-            File folder = new File(CommonProxy.configFolder, "states");
-            File file = new File(folder, this.statesScope + ".json");
-
-            folder.mkdirs();
-            migrateLegacyStates(file);
-
-            this.states = new States(file);
-            this.states.load();
-            this.statesDirty = false;
+            this.statesScope = resolveStatesScope();
         }
 
-        return this.states;
+        File folder = new File(CommonProxy.configFolder, "states");
+        File file = new File(folder, this.statesScope + ".json");
+
+        folder.mkdirs();
+
+        ClientStates states = new ClientStates(file);
+
+        states.load();
+
+        return states;
     }
 
-    public void saveStates()
+    public void markStatesDirty()
     {
-        if (this.states != null)
-        {
-            this.statesDirty = true;
-        }
+        this.statesDirty = true;
     }
 
-    /** Writes changed states at most once per second. */
-    public void tickStates()
+    /** Sends the current states to the server mirror once per client tick. */
+    public void tickStatesSync()
     {
-        if (!this.statesDirty || this.states == null)
+        if (!this.statesDirty)
         {
             return;
         }
 
-        long now = System.currentTimeMillis();
+        this.statesDirty = false;
+        this.syncStatesToServer();
+    }
 
-        if (now - this.lastStatesSave >= 1000)
+    public void syncStatesToServer()
+    {
+        if (MinecraftClient.getInstance().player == null)
         {
-            this.flushStates();
+            return;
+        }
+
+        try
+        {
+            Dispatcher.sendToServer(new PacketClientStates(this.getStates().serializeNBT()));
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.warn("Failed to sync Mappet client states", e);
         }
     }
 
-    public void flushStates()
+    /** Applies states changed by a server script and writes them to the local file. */
+    public void applyServerStates(NbtCompound data)
     {
-        if (this.states != null)
+        if (data == null)
         {
-            this.lastStatesSave = System.currentTimeMillis();
-            this.statesDirty = false;
-            this.states.save();
+            return;
         }
+
+        ClientStates states = (ClientStates) this.getStates();
+
+        states.deserializeNBT(data);
+        states.save();
+        this.statesDirty = false;
     }
 
     /**
@@ -162,33 +174,6 @@ public final class ClientScriptManager
         catch (Exception e)
         {
             return Integer.toHexString(value.hashCode());
-        }
-    }
-
-    /** Moves the old single client_states.json into the first scope that is opened. */
-    private static void migrateLegacyStates(File target)
-    {
-        if (target.isFile())
-        {
-            return;
-        }
-
-        File legacy = new File(CommonProxy.configFolder, "client_states.json");
-
-        if (!legacy.isFile())
-        {
-            return;
-        }
-
-        try
-        {
-            Files.copy(legacy.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            Files.move(legacy.toPath(), new File(CommonProxy.configFolder, "client_states.legacy.json").toPath(), StandardCopyOption.REPLACE_EXISTING);
-            Mappet.LOGGER.info("Migrated Mappet client states to {}", target.getName());
-        }
-        catch (Exception e)
-        {
-            Mappet.LOGGER.warn("Failed to migrate Mappet client states", e);
         }
     }
 
@@ -339,11 +324,6 @@ public final class ClientScriptManager
                 this.reportError("mappet.error.script.empty", id, e.getClass().getSimpleName() + ": " + e.getMessage());
             }
         }
-        finally
-        {
-            /* States are cheap to persist; this also covers UI handlers. */
-            this.saveStates();
-        }
     }
 
     private void reportError(String key, Object... args)
@@ -437,10 +417,6 @@ public final class ClientScriptManager
                 this.reportError("mappet.error.script.empty", id, e.getClass().getSimpleName() + ": " + e.getMessage());
             }
         }
-        finally
-        {
-            this.saveStates();
-        }
     }
 
     public void runAll()
@@ -468,8 +444,11 @@ public final class ClientScriptManager
 
     public void reset()
     {
-        this.flushStates();
-        this.states = null;
+        if (this.statesScope != null)
+        {
+            this.syncStatesToServer();
+        }
+
         this.statesScope = null;
         this.statesDirty = false;
         this.scripts.clear();

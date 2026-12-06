@@ -8,7 +8,8 @@ import java.util.Set;
  * <p>Depending on the side, states can belong to the server, a player, an NPC,
  * or the local client. Client states are stored locally in
  * {@code config/mappet/states/}, separately for every server and singleplayer
- * world.</p>
+ * world. Server scripts can access the client's in-memory mirror through
+ * {@link mchorse.mappet.api.scripts.user.entities.IScriptPlayer#getClientStates()}.</p>
  *
  * <!-- SERVER -->
  * <pre>{@code

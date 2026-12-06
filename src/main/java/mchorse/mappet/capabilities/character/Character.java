@@ -40,6 +40,9 @@ public class Character implements ICharacter
 
     private States states = new States();
 
+    /* Client states are mirrored in memory only; the client owns the file. */
+    private States clientStates = new States();
+
     private Instant lastClear = Instant.now();
 
     private PositionCache positionCache = new PositionCache();
@@ -53,6 +56,12 @@ public class Character implements ICharacter
     public States getStates()
     {
         return this.states;
+    }
+
+    @Override
+    public States getClientStates()
+    {
+        return this.clientStates;
     }
 
     @Override
@@ -83,6 +92,7 @@ public class Character implements ICharacter
     public void copy(ICharacter character, PlayerEntity player)
     {
         this.states.copy(character.getStates());
+        this.clientStates.copy(character.getClientStates());
         this.lastClear = character.getLastClear();
         this.displayedHUDs = character.getDisplayedHUDs();
     }

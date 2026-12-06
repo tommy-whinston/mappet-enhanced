@@ -9,15 +9,33 @@ public class MappetStates implements IMappetStates
 {
     public States states;
 
+    private Runnable onChange;
+
     public MappetStates(States states)
     {
         this.states = states;
+    }
+
+    public MappetStates onChange(Runnable onChange)
+    {
+        this.onChange = onChange;
+
+        return this;
+    }
+
+    private void changed()
+    {
+        if (this.onChange != null)
+        {
+            this.onChange.run();
+        }
     }
 
     @Override
     public double add(String id, double value)
     {
         this.states.add(id, value);
+        this.changed();
 
         return this.states.getNumber(id);
     }
@@ -26,12 +44,14 @@ public class MappetStates implements IMappetStates
     public void setNumber(String id, double value)
     {
         this.states.setNumber(id, value);
+        this.changed();
     }
 
     @Override
     public void setString(String id, String value)
     {
         this.states.setString(id, value);
+        this.changed();
     }
 
     @Override
@@ -62,18 +82,21 @@ public class MappetStates implements IMappetStates
     public void reset(String id)
     {
         this.states.reset(id);
+        this.changed();
     }
 
     @Override
     public void resetMasked(String id)
     {
         this.states.resetMasked(id);
+        this.changed();
     }
 
     @Override
     public void clear()
     {
         this.states.clear();
+        this.changed();
     }
 
     @Override

@@ -30,6 +30,8 @@ public class States implements INBTSerializable<NbtCompound>
 
     private File file;
 
+    private boolean autoSave;
+
     public States()
     {}
 
@@ -38,9 +40,22 @@ public class States implements INBTSerializable<NbtCompound>
         this.file = file;
     }
 
+    /** Makes every mutation write the state file immediately. */
+    public States autoSave()
+    {
+        this.autoSave = true;
+
+        return this;
+    }
+
     protected void post(String id, Object previous, Object current)
     {
         Mappet.EVENT_BUS.post(new StateChangedEvent(this, id, previous, current));
+
+        if (this.autoSave && this.file != null)
+        {
+            this.save();
+        }
     }
 
     /* CRUD */
@@ -193,6 +208,11 @@ public class States implements INBTSerializable<NbtCompound>
     public void clearAllFactionScores()
     {
         this.values.keySet().removeIf((key) -> key.startsWith(FACTIONS_PREFIX));
+
+        if (this.autoSave && this.file != null)
+        {
+            this.save();
+        }
     }
 
     public boolean hasFaction(String id)
