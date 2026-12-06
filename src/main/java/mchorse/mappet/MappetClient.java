@@ -1,5 +1,6 @@
 package mchorse.mappet;
 
+import mchorse.mappet.api.expressions.ExpressionManager;
 import mchorse.mappet.api.utils.logs.MappetLogger;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
 import mchorse.mappet.client.scripts.ClientScriptManager;
@@ -52,6 +53,11 @@ public class MappetClient implements ClientModInitializer
     public void onInitializeClient()
     {
         File configFolder = CommonProxy.configFolder != null ? CommonProxy.configFolder : new File("config", Mappet.MOD_ID);
+
+        if (Mappet.expressions == null)
+        {
+            Mappet.expressions = new ExpressionManager();
+        }
 
         Mappet.clientLogger = new MappetLogger("mappet-client", new File(configFolder, "client"));
 
@@ -170,6 +176,7 @@ public class MappetClient implements ClientModInitializer
         mchorse.mappet.client.gui.GuiMappetDashboard.dashboard = null;
         KeyboardHandler.hotkeys.clear();
         KeyboardHandler.held.clear();
+        KeyboardHandler.resetClientHotkeys();
         RenderingHandler.reset();
     }
 }

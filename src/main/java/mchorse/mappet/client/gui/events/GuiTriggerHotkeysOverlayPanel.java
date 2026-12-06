@@ -36,6 +36,7 @@ public class GuiTriggerHotkeysOverlayPanel extends GuiOverlayPanel
     private TriggerHotkeys hotkeys;
     private TriggerHotkey hotkey;
     private Runnable onChange;
+    private Runnable onClose;
 
     public GuiTriggerHotkeysOverlayPanel(MinecraftClient mc, TriggerHotkeys hotkeys)
     {
@@ -44,10 +45,16 @@ public class GuiTriggerHotkeysOverlayPanel extends GuiOverlayPanel
 
     public GuiTriggerHotkeysOverlayPanel(MinecraftClient mc, TriggerHotkeys hotkeys, Runnable onChange)
     {
+        this(mc, hotkeys, onChange, null);
+    }
+
+    public GuiTriggerHotkeysOverlayPanel(MinecraftClient mc, TriggerHotkeys hotkeys, Runnable onChange, Runnable onClose)
+    {
         super(mc, IKey.lang("mappet.gui.nodes.event.hotkeys.title"));
 
         this.hotkeys = hotkeys;
         this.onChange = onChange;
+        this.onClose = onClose;
 
         this.list = new GuiTriggerHotkeyList(mc, (l) -> this.pickHotkey(l.get(0), false));
         this.list.sorting().setList(hotkeys.hotkeys);
@@ -144,6 +151,15 @@ public class GuiTriggerHotkeysOverlayPanel extends GuiOverlayPanel
             {
                 this.list.setCurrentScroll(hotkey);
             }
+        }
+    }
+
+    @Override
+    public void onClose()
+    {
+        if (this.onClose != null)
+        {
+            this.onClose.run();
         }
     }
 

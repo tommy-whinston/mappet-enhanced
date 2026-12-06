@@ -276,18 +276,11 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         }
         else
         {
-            Trigger local = this.getTriggerMap(this.lastTrigger).get(this.lastTrigger);
+            Trigger local = this.settings.registered.get(this.lastTrigger);
 
             if (local != null)
             {
-                if (remote.registeredClient.containsKey(this.lastTrigger))
-                {
-                    remote.registeredClient.put(this.lastTrigger, local);
-                }
-                else
-                {
-                    remote.registered.put(this.lastTrigger, local);
-                }
+                remote.registered.put(this.lastTrigger, local);
             }
         }
 
@@ -416,39 +409,25 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             groups.computeIfAbsent(this.getTriggerCategory(key), (k) -> new ArrayList<String>()).add(key);
         }
 
-        for (String key : this.settings.registeredClient.keySet())
-        {
-            groups.computeIfAbsent("client", (k) -> new ArrayList<String>()).add(key);
-        }
-
-        for (String category : new String[] {"blocks", "server", "world", "player", "entities", "client", "other"})
+        for (String category : new String[] {"blocks", "server", "world", "player", "entities", "other"})
         {
             List<String> keys = groups.get(category);
 
-            if (!category.equals("client") && (keys == null || keys.isEmpty()))
+            if (keys == null || keys.isEmpty())
             {
                 continue;
             }
 
             this.triggers.addCategory(this.createCategoryTitle(category), category);
 
-            boolean expanded = this.expandedCategories.contains(category);
-
-            if (!expanded)
+            if (!this.expandedCategories.contains(category))
             {
                 continue;
             }
 
-            if (keys != null)
+            for (String key : keys)
             {
-                for (String key : keys)
-                {
-                    this.triggers.add(this.createTooltip(key, this.getTriggerMap(key).get(key)), key);
-                }
-            }
-            else
-            {
-                this.triggers.addNote("mappet.gui.settings.categories.client.empty", "client");
+                this.triggers.add(this.createTooltip(key, this.settings.registered.get(key)), key);
             }
         }
 
@@ -459,24 +438,11 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     {
         int blocks = 0;
 
-        if (category.equals("client"))
+        for (Map.Entry<String, Trigger> entry : this.settings.registered.entrySet())
         {
-            for (Trigger trigger : this.settings.registeredClient.values())
+            if (entry.getValue() != null && this.getTriggerCategory(entry.getKey()).equals(category))
             {
-                if (trigger != null)
-                {
-                    blocks += trigger.blocks.size();
-                }
-            }
-        }
-        else
-        {
-            for (Map.Entry<String, Trigger> entry : this.settings.registered.entrySet())
-            {
-                if (entry.getValue() != null && this.getTriggerCategory(entry.getKey()).equals(category))
-                {
-                    blocks += entry.getValue().blocks.size();
-                }
+                blocks += entry.getValue().blocks.size();
             }
         }
 
@@ -492,7 +458,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             return;
         }
 
-        String category = this.settings.registeredClient.containsKey(this.lastTrigger) ? "client" : this.getTriggerCategory(this.lastTrigger);
+        String category = this.getTriggerCategory(this.lastTrigger);
 
         this.triggers.updateCategory(this.createCategoryTitle(category), category);
     }
@@ -547,22 +513,17 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             return;
         }
 
-        this.trigger.set(this.getTriggerMap(this.lastTrigger).get(this.lastTrigger));
-        this.trigger.clientOnly(this.settings.registeredClient.containsKey(this.lastTrigger));
+        this.trigger.set(this.settings.registered.get(this.lastTrigger));
+        this.trigger.clientOnly(false);
     }
 
     private Map<String, Trigger> getTriggerMap(String key)
     {
-        return this.settings.registeredClient.containsKey(key) ? this.settings.registeredClient : this.settings.registered;
+        return this.settings.registered;
     }
 
     private String getTriggerCategory(String key)
     {
-        if (this.settings.registeredClient.containsKey(key))
-        {
-            return "client";
-        }
-
         switch (key)
         {
             case "block_break":
@@ -628,7 +589,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         }
 
         this.trigger.set(this.getTriggerMap(trigger.value).get(trigger.value));
-        this.trigger.clientOnly(this.settings.registeredClient.containsKey(trigger.value));
+        this.trigger.clientOnly(false);
 
         if (select)
         {

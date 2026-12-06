@@ -40,7 +40,11 @@ public final class ClientScriptManager
         return INSTANCE;
     }
 
-    /** Client-local states, stored in config/mappet/client_states.json. */
+    /**
+     * Client states. The server sends their initial values from the world's
+     * client settings on join; runtime changes are cached in
+     * config/mappet/client_states.json.
+     */
     public States getStates()
     {
         if (this.states == null)
@@ -58,6 +62,15 @@ public final class ClientScriptManager
         {
             this.states.save();
         }
+    }
+
+    /** Replaces local states with the snapshot stored in the server's client settings. */
+    public void applySyncedStates(NbtCompound data)
+    {
+        States states = this.getStates();
+
+        states.deserializeNBT(data == null ? new NbtCompound() : data);
+        this.saveStates();
     }
 
     public void receive(NbtCompound data)

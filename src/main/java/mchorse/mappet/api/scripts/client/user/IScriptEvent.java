@@ -41,7 +41,11 @@ public interface IScriptEvent
     /** Writes a message to the game log. */
     void log(String message);
 
-    /** Client-local states, stored in {@code config/mappet/client_states.json}. */
+    /**
+     * Client states. The server sends their initial values from the world's
+     * client settings on join; runtime changes are cached in
+     * {@code config/mappet/client_states.json}.
+     */
     IMappetStates getStates();
 
     /** Extra event values as a map. */

@@ -2,6 +2,7 @@ package mchorse.mappet.client.gui;
 
 import mchorse.mappet.client.RenderingHandler;
 import mchorse.mappet.client.gui.panels.GuiClientScriptPanel;
+import mchorse.mappet.client.gui.panels.GuiClientSettingsPanel;
 import mchorse.mappet.client.gui.panels.GuiConditionModelPanel;
 import mchorse.mappet.client.gui.panels.GuiFactionPanel;
 import mchorse.mappet.client.gui.panels.GuiHUDScenePanel;
@@ -31,6 +32,7 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
     public static GuiMappetDashboard dashboard;
 
     public GuiServerSettingsPanel settings;
+    public GuiClientSettingsPanel clientSettings;
     public GuiRegionPanel region;
     public GuiConditionModelPanel conditionModel;
     public GuiNpcPanel npc;
@@ -97,6 +99,7 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
     protected void registerPanels(MinecraftClient mc)
     {
         this.settings = new GuiServerSettingsPanel(mc, this);
+        this.clientSettings = new GuiClientSettingsPanel(mc, this);
         this.region = new GuiRegionPanel(mc, this);
         this.conditionModel = new GuiConditionModelPanel(mc, this);
         this.npc = new GuiNpcPanel(mc, this);
@@ -107,6 +110,7 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.logs = new GuiLogPanel(mc, this);
 
         this.panels.registerPanel(this.settings, IKey.lang("mappet.gui.panels.settings"), Icons.GEAR);
+        this.panels.registerPanel(this.clientSettings, IKey.lang("mappet.gui.panels.client_settings"), Icons.SERVER);
         this.panels.registerPanel(this.region, IKey.lang("mappet.gui.panels.regions"), Icons.FULLSCREEN);
         this.panels.registerPanel(this.conditionModel, IKey.lang("mappet.gui.panels.condition_models"), Icons.BLOCK);
         this.panels.registerPanel(this.npc, IKey.lang("mappet.gui.panels.npcs"), Icons.PROCESSOR);

@@ -27,9 +27,6 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
 
     public final Map<String, Trigger> registeredForgeTriggers = new LinkedHashMap<String, Trigger>();
 
-    /** Triggers that are synchronized to clients and executed client-side. */
-    public final Map<String, Trigger> registeredClient = new LinkedHashMap<String, Trigger>();
-
     public final TriggerHotkeys hotkeys = new TriggerHotkeys();
 
     public final Trigger blockBreak;
@@ -113,18 +110,6 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
         return trigger;
     }
 
-    public Trigger registerClient(String key, Trigger trigger)
-    {
-        if (this.registeredClient.containsKey(key))
-        {
-            throw new IllegalStateException("Client trigger '" + key + "' is already registered!");
-        }
-
-        this.registeredClient.put(key, trigger);
-
-        return trigger;
-    }
-
     public ServerSettings(File file)
     {
         this.file = file;
@@ -159,12 +144,6 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
         this.playerEntityLeash = this.register("player_entity_leash", new Trigger());
         this.stateChanged = this.register("state_changed", new Trigger());
         this.clientData = this.register("client_data", new Trigger());
-
-        this.registerClient("client_tick", new Trigger());
-        this.registerClient("client_join", new Trigger());
-        this.registerClient("client_leave", new Trigger());
-        this.registerClient("client_chat", new Trigger());
-        this.registerClient("server_data", new Trigger());
 
         Mappet.EVENT_BUS.post(new RegisterServerTriggerEvent(this));
     }
@@ -252,18 +231,6 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
             tag.put("ForgeTriggers", forgeTriggers);
         }
 
-        NbtCompound clientTriggers = new NbtCompound();
-
-        for (Map.Entry<String, Trigger> entry : this.registeredClient.entrySet())
-        {
-            this.writeTrigger(clientTriggers, entry.getKey(), entry.getValue());
-        }
-
-        if (!clientTriggers.isEmpty())
-        {
-            tag.put("ClientTriggers", clientTriggers);
-        }
-
         tag.put("Hotkeys", this.hotkeys.serializeNBT());
 
         return tag;
@@ -318,45 +285,9 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
             }
         }
 
-        this.registeredClient.clear();
-
-        if (tag.contains("ClientTriggers"))
-        {
-            NbtCompound clientTriggers = tag.getCompound("ClientTriggers");
-
-            for (String key : clientTriggers.getKeys())
-            {
-                Trigger trigger = new Trigger();
-
-                trigger.deserializeNBT(clientTriggers.getCompound(key));
-                this.registeredClient.put(key, trigger);
-            }
-        }
-
-        /* Migrate the first build's client_data key to server_data. */
-        Trigger legacyClientData = this.registeredClient.remove("client_data");
-
-        if (legacyClientData != null && !this.registeredClient.containsKey("server_data"))
-        {
-            this.registeredClient.put("server_data", legacyClientData);
-        }
-
-        this.ensureClientTriggers();
-
         if (tag.contains("Hotkeys"))
         {
             this.hotkeys.deserializeNBT(tag.getCompound("Hotkeys"));
-        }
-    }
-
-    private void ensureClientTriggers()
-    {
-        for (String key : new String[] {"client_tick", "client_join", "client_leave", "client_chat", "server_data"})
-        {
-            if (!this.registeredClient.containsKey(key))
-            {
-                this.registeredClient.put(key, new Trigger());
-            }
         }
     }
 

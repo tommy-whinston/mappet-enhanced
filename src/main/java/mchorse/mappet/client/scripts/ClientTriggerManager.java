@@ -1,8 +1,10 @@
 package mchorse.mappet.client.scripts;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.misc.hotkeys.TriggerHotkey;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.api.states.States;
+import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.api.triggers.blocks.AbstractTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.ClientScriptTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.CommandTriggerBlock;
@@ -48,20 +50,14 @@ public final class ClientTriggerManager
         return INSTANCE;
     }
 
-    public void receive(NbtCompound data)
+    public void receive(Map<String, Trigger> triggers)
     {
         this.triggers.clear();
         this.counters.clear();
 
-        if (data != null)
+        if (triggers != null)
         {
-            for (String key : data.getKeys())
-            {
-                Trigger trigger = new Trigger();
-
-                trigger.deserializeNBT(data.getCompound(key));
-                this.triggers.put(key, trigger);
-            }
+            this.triggers.putAll(triggers);
         }
 
         StringBuilder summary = new StringBuilder();
@@ -112,6 +108,46 @@ public final class ClientTriggerManager
             return;
         }
 
+        this.execute(id, trigger, data);
+    }
+
+    public void runHotkey(TriggerHotkey hotkey, boolean down)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.player == null || hotkey == null)
+        {
+            return;
+        }
+
+        DataContext context = new DataContext(client.player)
+                .set("key", hotkey.keycode)
+                .set("down", down ? 1 : 0);
+
+        try
+        {
+            if (!hotkey.enabled.check(context))
+            {
+                return;
+            }
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.warn("Failed to check client hotkey condition", e);
+
+            return;
+        }
+
+        NbtCompound data = new NbtCompound();
+
+        data.putInt("key", hotkey.keycode);
+        data.putInt("down", down ? 1 : 0);
+
+        this.execute("hotkey", hotkey.trigger, data);
+    }
+
+    private void execute(String id, Trigger trigger, NbtCompound data)
+    {
         for (AbstractTriggerBlock block : trigger.blocks)
         {
             int frequency = Math.max(block.frequency, 1);

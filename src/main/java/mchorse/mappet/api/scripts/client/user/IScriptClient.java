@@ -17,7 +17,11 @@ public interface IScriptClient
     /** Current latency to the server in milliseconds (0 in singleplayer). */
     int getPing();
 
-    /** Client-local states, stored in {@code config/mappet/client_states.json}. */
+    /**
+     * Client states. The server sends their initial values from the world's
+     * client settings on join; runtime changes are cached in
+     * {@code config/mappet/client_states.json}.
+     */
     IMappetStates getStates();
 
     /**

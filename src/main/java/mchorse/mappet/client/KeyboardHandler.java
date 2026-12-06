@@ -7,6 +7,7 @@ import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.client.gui.GuiJournalScreen;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.scripts.scriptedItem.GuiScriptedItemScreen;
+import mchorse.mappet.client.scripts.ClientTriggerManager;
 import mchorse.mappet.mixins.ScreenAccessor;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.events.PacketEventHotkey;
@@ -42,9 +43,12 @@ public final class KeyboardHandler
 {
     public static final Set<TriggerHotkey> hotkeys = new HashSet<>();
     public static final List<TriggerHotkey> held = new ArrayList<>();
+    public static final Set<TriggerHotkey> clientHotkeys = new HashSet<>();
+    public static final List<TriggerHotkey> clientHeld = new ArrayList<>();
     public static boolean clientPlayerJournal;
 
     private static final Set<Integer> pressed = new HashSet<>();
+    private static final Set<Integer> clientPressed = new HashSet<>();
     private static boolean jumpWasDown;
 
     private static KeyBinding dashboard;
@@ -208,7 +212,35 @@ public final class KeyboardHandler
             }
         }
 
+        for (TriggerHotkey hotkey : clientHotkeys)
+        {
+            int glfwKey = KeyCodes.lwjgl2ToGlfw(hotkey.keycode);
+            boolean down = glfwKey >= 0 && GLFW.glfwGetKey(window, glfwKey) == GLFW.GLFW_PRESS;
+
+            if (down && clientPressed.add(hotkey.keycode))
+            {
+                ClientTriggerManager.get().runHotkey(hotkey, true);
+
+                if (hotkey.toggle && !clientHeld.contains(hotkey))
+                {
+                    clientHeld.add(hotkey);
+                }
+            }
+            else if (!down && clientPressed.remove(hotkey.keycode))
+            {
+                ClientTriggerManager.get().runHotkey(hotkey, false);
+                clientHeld.remove(hotkey);
+            }
+        }
+
         updateHeldKeys();
+    }
+
+    public static void resetClientHotkeys()
+    {
+        clientHotkeys.clear();
+        clientHeld.clear();
+        clientPressed.clear();
     }
 
     public static void updateHeldKeys()

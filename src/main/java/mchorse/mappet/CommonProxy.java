@@ -39,7 +39,7 @@ import mchorse.mappet.events.RegisterTriggerBlockEvent;
 import mchorse.mappet.events.RegisterUIComponentEvent;
 import mchorse.mappet.events.ScriptedItemEventHandler;
 import mchorse.mappet.network.ClientScriptSync;
-import mchorse.mappet.network.ClientTriggerSync;
+import mchorse.mappet.network.ClientSettingsSync;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.PacketHandshake;
 import mchorse.mappet.compat.events.FabricEventBridge;
@@ -115,11 +115,11 @@ public class CommonProxy
 
             try
             {
-                ClientTriggerSync.sendTo(handler.player);
+                ClientSettingsSync.sendTo(handler.player);
             }
             catch (Exception e)
             {
-                Mappet.LOGGER.warn("Failed to sync client triggers to {}", handler.player.getName().getString(), e);
+                Mappet.LOGGER.warn("Failed to sync client settings to {}", handler.player.getName().getString(), e);
             }
         });
 
