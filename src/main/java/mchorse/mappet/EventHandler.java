@@ -938,6 +938,11 @@ public class EventHandler
     @SubscribeEvent
     public void onStateChange(StateChangedEvent event)
     {
+        if (event.isClientSide() || Mappet.server == null || Mappet.settings == null)
+        {
+            return;
+        }
+
         Trigger trigger = Mappet.settings.stateChanged;
         if (!trigger.isEmpty())
         {

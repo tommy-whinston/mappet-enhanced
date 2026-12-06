@@ -51,7 +51,7 @@ public final class ClientScriptManager
     {
         if (this.states == null)
         {
-            this.states = new States();
+            this.states = new States().clientSide();
         }
 
         return this.states;

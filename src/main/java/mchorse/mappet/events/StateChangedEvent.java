@@ -23,4 +23,9 @@ public class StateChangedEvent extends Event
     {
         return this.states == Mappet.states;
     }
+
+    public boolean isClientSide()
+    {
+        return this.states.isClientSide();
+    }
 }

@@ -32,6 +32,7 @@ public class States implements INBTSerializable<NbtCompound>
     public Map<String, Object> values = new HashMap<String, Object>();
 
     private File file;
+    private boolean clientSide;
 
     public States()
     {}
@@ -44,6 +45,18 @@ public class States implements INBTSerializable<NbtCompound>
     protected void post(String id, Object previous, Object current)
     {
         Mappet.EVENT_BUS.post(new StateChangedEvent(this, id, previous, current));
+    }
+
+    public States clientSide()
+    {
+        this.clientSide = true;
+
+        return this;
+    }
+
+    public boolean isClientSide()
+    {
+        return this.clientSide;
     }
 
     /* CRUD */
