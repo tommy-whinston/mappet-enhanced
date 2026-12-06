@@ -5,7 +5,7 @@
   "name": "Mappet Enhanced",
   "description": "Adventure map toolset for Minecraft 1.20.1 — Enhanced edition (AI-assisted development / разработка с помощью ИИ)",
   "icon": "assets/mappet/icon.png",
-  "authors": ["McHorse", "bay4lly (1.20 port)"],
+  "authors": ["McHorse", "bay4lly (1.20 port)", "Tommy_Whinston"],
   "contact": {
     "sources": "https://github.com/tommy-whinston/mappet-enhanced",
     "issues": "https://github.com/tommy-whinston/mappet-enhanced/issues"
