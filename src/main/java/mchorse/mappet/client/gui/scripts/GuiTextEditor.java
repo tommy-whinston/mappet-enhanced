@@ -17,7 +17,9 @@ import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import net.minecraft.client.gui.screen.Screen;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
@@ -580,6 +582,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         int color = 0x55000000 | (this.highlighter.getStyle().lineNumbers & 0xFFFFFF);
         List<Guide> guides = new ArrayList<Guide>();
+        Map<Integer, List<BracketPair>> byOpenLine = new LinkedHashMap<Integer, List<BracketPair>>();
 
         for (BracketPair pair : this.bracketPairs)
         {
@@ -588,25 +591,48 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 continue;
             }
 
-            String line = this.text.get(pair.openLine).text;
-            int indentChars = 0;
+            List<BracketPair> pairs = byOpenLine.get(pair.openLine);
 
-            while (indentChars < line.length() && (line.charAt(indentChars) == ' ' || line.charAt(indentChars) == '\t'))
+            if (pairs == null)
             {
-                indentChars += 1;
+                pairs = new ArrayList<BracketPair>();
+                byOpenLine.put(pair.openLine, pairs);
             }
 
-            /* Anchor guides to the block indentation, not to the exact column
-             * of an inline bracket. This prevents two parallel lines from
-             * being drawn for cases like sendToClient({ ... }). */
-            int x = nx + this.font.getWidth(line.substring(0, indentChars));
-            /* Normal bracket guides keep a small, equal gap from both braces. */
-            int top = lineY[pair.openLine] + 2;
-            int bottom = lineY[pair.closeLine] + this.font.fontHeight - 2;
+            pairs.add(pair);
+        }
+
+        for (Map.Entry<Integer, List<BracketPair>> entry : byOpenLine.entrySet())
+        {
+            int openLine = entry.getKey();
+            int closeLine = openLine;
+            int column = Integer.MAX_VALUE;
+
+            /* Several brackets opening on the same line (like sendToClient({
+             * ... })) get one guide under the leftmost bracket, not two
+             * parallel lines shifted to the right. */
+            for (BracketPair pair : entry.getValue())
+            {
+                column = Math.min(column, pair.openColumn);
+                closeLine = Math.max(closeLine, pair.closeLine);
+            }
+
+            String line = this.text.get(openLine).text;
+            int x = nx + this.font.getWidth(line.substring(0, Math.min(column, line.length())));
+            int top = lineY[openLine] + 12;
+            int bottom = lineY[closeLine] + this.lineHeight - 17;
+
+            /* Short nested blocks cannot fit 12/17 px insets, so use a small
+             * equal gap instead of letting the guide disappear. */
+            if (bottom <= top)
+            {
+                top = lineY[openLine] + 2;
+                bottom = lineY[closeLine] + this.font.fontHeight - 2;
+            }
 
             if (bottom > top)
             {
-                guides.add(new Guide(x, top, bottom, pair.openLine, pair.closeLine));
+                guides.add(new Guide(x, top, bottom, openLine, closeLine));
             }
         }
 
