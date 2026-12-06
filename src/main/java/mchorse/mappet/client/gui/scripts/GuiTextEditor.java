@@ -51,10 +51,10 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private Runnable validator;
     private boolean validationDirty;
 
-    private static final int AUTOCOMPLETE_ROWS = 8;
+    private static final int AUTOCOMPLETE_ROWS = 5;
     private static final int AUTOCOMPLETE_ROW_HEIGHT = 20;
-    private static final int AUTOCOMPLETE_MIN_WIDTH = 220;
-    private static final int AUTOCOMPLETE_DETAILS_WIDTH = 240;
+    private static final int AUTOCOMPLETE_MIN_WIDTH = 154;
+    private static final int AUTOCOMPLETE_DETAILS_WIDTH = 168;
 
     private static final int KIND_METHOD = 0;
     private static final int KIND_KEYWORD = 1;
@@ -436,7 +436,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         int detailWidth = room >= listWidth + AUTOCOMPLETE_DETAILS_WIDTH + 10 ? AUTOCOMPLETE_DETAILS_WIDTH : 0;
         int totalWidth = listWidth + detailWidth;
-        int height = Math.max(rows * AUTOCOMPLETE_ROW_HEIGHT + 8, detailWidth > 0 ? 98 : 0);
+        int height = Math.max(rows * AUTOCOMPLETE_ROW_HEIGHT + 8, detailWidth > 0 ? 48 : 0);
 
         Vector2d cursor = this.getCursorPosition(this.cursor);
         int x = this.area.x + this.padding + (int) cursor.x + 4;
