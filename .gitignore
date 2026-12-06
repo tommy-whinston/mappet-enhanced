@@ -19,3 +19,8 @@ local.properties
 .DS_Store
 Thumbs.db
 *.log
+
+# Local release drafting notes
+/RELEASE_NOTES_1.1.md
+/RELEASE_NOTES_TEMPLATE.md
+/CHANGELOG_RULES.md
