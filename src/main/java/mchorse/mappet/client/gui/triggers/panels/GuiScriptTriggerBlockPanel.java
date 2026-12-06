@@ -5,6 +5,7 @@ import mchorse.mappet.api.utils.ContentType;
 import mchorse.mappet.client.gui.panels.GuiScriptPanel;
 import mchorse.mappet.client.gui.scripts.GuiTextEditor;
 import mchorse.mappet.client.gui.triggers.GuiTriggerOverlayPanel;
+import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
@@ -12,6 +13,9 @@ import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
 
+import javax.script.Compilable;
+import javax.script.ScriptEngine;
+import javax.script.ScriptException;
 import java.util.List;
 
 public class GuiScriptTriggerBlockPanel extends GuiDataTriggerBlockPanel<ScriptTriggerBlock>
@@ -44,6 +48,7 @@ public class GuiScriptTriggerBlockPanel extends GuiDataTriggerBlockPanel<ScriptT
             this.changed();
         });
         this.code.setAutocompleteClient(this.getType() == ContentType.CLIENT_SCRIPTS);
+        this.code.setValidator(this::validateCode);
         this.code.context(() -> GuiScriptPanel.createScriptContextMenu(this.mc, code));
         this.code.setText(this.block.code);
         this.code.background().flex().h(160);
@@ -74,6 +79,25 @@ public class GuiScriptTriggerBlockPanel extends GuiDataTriggerBlockPanel<ScriptT
         this.add(this.elements);
         this.updateFields();
         this.addDelay();
+    }
+
+    private void validateCode()
+    {
+        try
+        {
+            ScriptEngine engine = this.getType() == ContentType.CLIENT_SCRIPTS ? ScriptUtils.createClientEngine() : ScriptUtils.createEngine();
+
+            ((Compilable) engine).compile(this.code.getText());
+            this.code.clearError();
+        }
+        catch (ScriptException e)
+        {
+            this.code.setError(e.getLineNumber(), e.getMessage());
+        }
+        catch (Throwable e)
+        {
+            this.code.clearError();
+        }
     }
 
     private void updateFields()
