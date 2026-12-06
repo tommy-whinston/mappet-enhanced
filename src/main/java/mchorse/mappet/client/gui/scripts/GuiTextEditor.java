@@ -877,9 +877,14 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                     words.putIfAbsent(method, new Completion(method, "", null, "JavaScript", KIND_METHOD, 1));
                 }
 
-                for (String value : JS_GLOBAL_VALUES)
+                /* Built-in constructors and constants are too noisy for a single
+                 * typed character. Keep keywords, locals and script words there. */
+                if (prefix.length() > 1)
                 {
-                    words.putIfAbsent(value, new Completion(value, "", null, "JavaScript", KIND_VALUE, 1));
+                    for (String value : JS_GLOBAL_VALUES)
+                    {
+                        words.putIfAbsent(value, new Completion(value, "", null, "JavaScript", KIND_VALUE, 1));
+                    }
                 }
 
                 if (this.autocompleteClient && IconRegistry.icons != null)
