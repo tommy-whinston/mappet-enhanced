@@ -5,6 +5,7 @@ import mchorse.mappet.api.utils.logs.MappetLogger;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
 import mchorse.mappet.client.scripts.ClientScriptManager;
 import mchorse.mappet.client.scripts.ClientScriptSources;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import mchorse.mappet.client.scripts.ClientTriggerManager;
 import mchorse.mappet.client.gui.scripts.themes.Themes;
 import mchorse.mappet.client.renders.entity.RenderNpc;
@@ -113,6 +114,7 @@ public class MappetClient implements ClientModInitializer
         RenderingHandler.register();
         KeyboardHandler.register();
         ClientEventBridge.register();
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> ClientScriptManager.get().pushStates());
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
         {
             resetServerBoundClientState();

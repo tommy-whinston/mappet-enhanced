@@ -31,13 +31,11 @@ public final class ClientScriptManager
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
     private ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     private static final long STATE_SYNC_INTERVAL = 10000L;
-    private static final long STATE_CHANGE_DELAY = 1000L;
 
     private States states;
     private boolean statesLoaded;
     private boolean statesDirty;
     private long lastStatesSync;
-    private long lastStatesChange;
     private NbtCompound lastSyncedStates;
     private int inlineCounter;
 
@@ -64,17 +62,16 @@ public final class ClientScriptManager
         return this.statesLoaded;
     }
 
-    /** Marks states as changed; the actual sync happens after a short delay. */
+    /** Marks states as changed; the actual sync happens on a timer or logout. */
     public void saveStates()
     {
         if (this.statesLoaded && this.states != null)
         {
             this.statesDirty = true;
-            this.lastStatesChange = System.currentTimeMillis();
         }
     }
 
-    /** Sends after one second of inactivity, but at most once per 10 seconds. */
+    /** Sends a dirty state snapshot to the server at most once per 10 seconds. */
     public void tickStates()
     {
         if (!this.statesDirty || !this.statesLoaded || this.states == null)
@@ -84,7 +81,7 @@ public final class ClientScriptManager
 
         long now = System.currentTimeMillis();
 
-        if (now - this.lastStatesSync >= STATE_SYNC_INTERVAL || now - this.lastStatesChange >= STATE_CHANGE_DELAY)
+        if (now - this.lastStatesSync >= STATE_SYNC_INTERVAL)
         {
             this.pushStates();
         }
