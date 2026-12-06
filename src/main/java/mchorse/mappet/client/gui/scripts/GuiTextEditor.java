@@ -591,8 +591,14 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             int column = Math.min(pair.openColumn, line.length());
             int braceX = nx + this.font.getWidth(line.substring(0, column));
             int x = braceX;
-            int top = lineY[pair.openLine] + 12;
-            int bottom = lineY[pair.closeLine] + this.lineHeight - 17;
+            int span = lineY[pair.closeLine] - lineY[pair.openLine];
+
+            /* Long blocks use the configured insets, short nested pairs
+             * shrink them so the guide doesn't collapse into nothing. */
+            int topInset = Math.min(12, Math.max(2, span / 3));
+            int bottomInset = Math.min(17, Math.max(2, span / 3));
+            int top = lineY[pair.openLine] + topInset;
+            int bottom = lineY[pair.closeLine] + this.lineHeight - bottomInset;
 
             if (bottom <= top)
             {
