@@ -14,8 +14,10 @@ import net.minecraft.text.Text;
 
 import javax.script.ScriptException;
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -50,6 +52,16 @@ public final class ClientScriptManager
      */
     public void useStatesScope(String scope)
     {
+        this.useStatesScope(scope, null);
+    }
+
+    /**
+     * Same as {@link #useStatesScope(String)}, but also moves a states file
+     * from an older scope name. Used to migrate files that contained the
+     * server address before it was hashed.
+     */
+    public void useStatesScope(String scope, String legacyScope)
+    {
         String normalized = normalizeScope(scope);
 
         if (normalized.equals(this.statesScope) && this.states != null)
@@ -61,6 +73,38 @@ public final class ClientScriptManager
 
         this.statesScope = normalized;
         this.states = null;
+
+        if (legacyScope != null)
+        {
+            migrateScope(normalizeScope(legacyScope), normalized);
+        }
+    }
+
+    private static void migrateScope(String legacyScope, String scope)
+    {
+        if (legacyScope.equals(scope))
+        {
+            return;
+        }
+
+        File folder = new File(CommonProxy.configFolder, "client_states");
+        File legacy = new File(folder, legacyScope + ".json");
+        File target = new File(folder, scope + ".json");
+
+        if (!legacy.isFile() || target.isFile())
+        {
+            return;
+        }
+
+        try
+        {
+            Files.move(legacy.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            Mappet.LOGGER.info("Migrated Mappet client states to the hashed server scope");
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.warn("Failed to migrate Mappet client states", e);
+        }
     }
 
     /** Client-local states for the current server or world. */
