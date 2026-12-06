@@ -591,8 +591,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             int column = Math.min(pair.openColumn, line.length());
             int braceX = nx + this.font.getWidth(line.substring(0, column));
             int x = braceX;
-            int top = lineY[pair.openLine] + 13;
-            int bottom = lineY[pair.closeLine] + this.lineHeight - 18;
+            int top = lineY[pair.openLine] + 12;
+            int bottom = lineY[pair.closeLine] + this.lineHeight - 17;
 
             if (bottom <= top)
             {
