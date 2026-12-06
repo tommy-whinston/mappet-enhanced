@@ -19,6 +19,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.world.World;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -42,6 +44,9 @@ public final class ClientTriggerManager
     private final Map<String, Trigger> triggers = new LinkedHashMap<String, Trigger>();
     private final Map<AbstractTriggerBlock, Integer> counters = new HashMap<AbstractTriggerBlock, Integer>();
     private boolean joinPending;
+    private boolean initialized;
+    private boolean wasAlive;
+    private RegistryKey<World> lastDimension;
 
     private ClientTriggerManager() {}
 
@@ -91,6 +96,48 @@ public final class ClientTriggerManager
         {
             this.joinPending = true;
         }
+    }
+
+    /** Client-only death, respawn and dimension events. */
+    public void tick(MinecraftClient client)
+    {
+        if (client.player == null || client.world == null)
+        {
+            return;
+        }
+
+        boolean alive = client.player.isAlive() && client.player.getHealth() > 0;
+        RegistryKey<World> dimension = client.world.getRegistryKey();
+
+        if (!this.initialized)
+        {
+            this.initialized = true;
+            this.wasAlive = alive;
+            this.lastDimension = dimension;
+
+            return;
+        }
+
+        if (this.wasAlive && !alive)
+        {
+            this.run("client_death", null);
+        }
+        else if (!this.wasAlive && alive)
+        {
+            this.run("client_respawn", null);
+        }
+
+        this.wasAlive = alive;
+
+        if (this.lastDimension != null && !this.lastDimension.equals(dimension))
+        {
+            NbtCompound data = new NbtCompound();
+
+            data.putString("dimension", dimension.getValue().toString());
+            this.run("client_dimension", data);
+        }
+
+        this.lastDimension = dimension;
     }
 
     public void leave()
@@ -320,5 +367,8 @@ public final class ClientTriggerManager
     {
         this.triggers.clear();
         this.counters.clear();
+        this.initialized = false;
+        this.wasAlive = false;
+        this.lastDimension = null;
     }
 }

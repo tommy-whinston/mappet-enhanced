@@ -8,6 +8,7 @@ import mchorse.mappet.client.scripts.ClientTriggerManager;
 import mchorse.mappet.client.gui.scripts.themes.Themes;
 import mchorse.mappet.client.renders.entity.RenderNpc;
 import mchorse.mappet.client.RenderingHandler;
+import mchorse.mappet.client.ClientEventBridge;
 import mchorse.mappet.client.KeyboardHandler;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.PacketHandshake;
@@ -110,6 +111,7 @@ public class MappetClient implements ClientModInitializer
         ));
         RenderingHandler.register();
         KeyboardHandler.register();
+        ClientEventBridge.register();
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
         {
             resetServerBoundClientState();
@@ -126,6 +128,7 @@ public class MappetClient implements ClientModInitializer
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
             ClientScriptManager.get().tickStates();
+            ClientTriggerManager.get().tick(client);
             ClientTriggerManager.get().run("client_tick", null);
         });
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) ->

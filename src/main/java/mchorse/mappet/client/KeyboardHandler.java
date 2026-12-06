@@ -50,6 +50,8 @@ public final class KeyboardHandler
     private static final Set<Integer> pressed = new HashSet<>();
     private static final Set<Integer> clientPressed = new HashSet<>();
     private static boolean jumpWasDown;
+    private static boolean attackWasDown;
+    private static boolean useWasDown;
 
     private static KeyBinding dashboard;
     private static KeyBinding journal;
@@ -130,9 +132,26 @@ public final class KeyboardHandler
         if (jumpDown && !jumpWasDown)
         {
             CommonProxy.eventHandler.onKeyInput(new InputEvent.KeyInputEvent());
+            ClientTriggerManager.get().run("client_jump", null);
         }
 
         jumpWasDown = jumpDown;
+
+        boolean attackDown = mc.currentScreen == null && mc.options.attackKey.isPressed();
+        boolean useDown = mc.currentScreen == null && mc.options.useKey.isPressed();
+
+        if (attackDown && !attackWasDown)
+        {
+            ClientTriggerManager.get().run("client_lmb", null);
+        }
+
+        if (useDown && !useWasDown)
+        {
+            ClientTriggerManager.get().run("client_rmb", null);
+        }
+
+        attackWasDown = attackDown;
+        useWasDown = useDown;
 
         while (dashboard.wasPressed())
         {

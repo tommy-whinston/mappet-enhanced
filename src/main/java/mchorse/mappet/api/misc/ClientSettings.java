@@ -18,7 +18,12 @@ import java.util.Map;
  */
 public class ClientSettings implements INBTSerializable<NbtCompound>
 {
-    public static final String[] DEFAULT_TRIGGERS = {"client_tick", "client_join", "client_leave", "client_chat", "server_data"};
+    public static final String[] DEFAULT_TRIGGERS = {
+            "client_tick", "client_join", "client_leave", "client_chat", "server_data",
+            "client_lmb", "client_rmb", "client_jump", "client_death", "client_respawn",
+            "client_block_break", "client_block_place", "client_block_interact",
+            "client_entity_attack", "client_entity_interact", "client_dimension"
+    };
 
     private final File file;
 

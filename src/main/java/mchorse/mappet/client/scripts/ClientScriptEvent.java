@@ -16,7 +16,10 @@ import mchorse.mappet.Mappet;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.scripts.PacketClientData;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.nbt.AbstractNbtNumber;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtString;
 import net.minecraft.text.Text;
 
 import javax.script.ScriptEngine;
@@ -144,6 +147,20 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
             String channel = tag.getString("_channel");
 
             tag.remove("_channel");
+
+            for (String key : tag.getKeys())
+            {
+                NbtElement element = tag.get(key);
+
+                if (element instanceof NbtString)
+                {
+                    this.values.put(key, ((NbtString) element).asString());
+                }
+                else if (element instanceof AbstractNbtNumber)
+                {
+                    this.values.put(key, ((AbstractNbtNumber) element).doubleValue());
+                }
+            }
 
             Object converted = ScriptNbtJS.toJS(engine, tag);
 

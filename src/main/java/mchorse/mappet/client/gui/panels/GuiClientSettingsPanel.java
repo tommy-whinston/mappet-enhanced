@@ -36,6 +36,7 @@ import net.minecraft.nbt.NbtCompound;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -94,7 +95,10 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.statesAdd = new GuiIconElement(mc, Icons.ADD, this::addState);
         this.statesAdd.flex().relative(this.states).x(1F, -30).y(10);
 
-        this.expandedCategories.add("client");
+        for (String category : new String[] {"blocks", "player", "entities", "world", "client"})
+        {
+            this.expandedCategories.add(category);
+        }
 
         this.triggers = new GuiCategoryLabelListElement(mc, (l) -> this.fillTrigger(l.get(0), false));
         this.triggers.setCategoryClick(this::toggleCategory);
@@ -340,29 +344,83 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     {
         this.triggers.clear();
 
+        Map<String, List<String>> groups = new LinkedHashMap<String, List<String>>();
+
+        for (String key : this.settings.triggers.keySet())
+        {
+            groups.computeIfAbsent(this.getTriggerCategory(key), (k) -> new ArrayList<String>()).add(key);
+        }
+
+        for (String category : new String[] {"blocks", "player", "entities", "world", "client", "other"})
+        {
+            List<String> keys = groups.get(category);
+
+            if (keys == null || keys.isEmpty())
+            {
+                continue;
+            }
+
+            this.triggers.addCategory(this.createCategoryTitle(category, keys), category);
+
+            if (!this.expandedCategories.contains(category))
+            {
+                continue;
+            }
+
+            for (String key : keys)
+            {
+                this.triggers.add(this.createTooltip(key, this.settings.triggers.get(key)), key);
+            }
+        }
+
+        this.triggers.setCurrentValue(this.lastTrigger);
+    }
+
+    private IKey createCategoryTitle(String category, List<String> keys)
+    {
         int blocks = 0;
 
-        for (Trigger trigger : this.settings.triggers.values())
+        for (String key : keys)
         {
+            Trigger trigger = this.settings.triggers.get(key);
+
             if (trigger != null)
             {
                 blocks += trigger.blocks.size();
             }
         }
 
-        IKey title = IKey.comp(IKey.lang("mappet.gui.settings.categories.client"), IKey.str(" §7(" + blocks + ")"));
+        IKey title = IKey.lang("mappet.gui.settings.categories." + category);
 
-        this.triggers.addCategory(title, "client");
+        return IKey.comp(title, IKey.str(" §7(" + blocks + ")"));
+    }
 
-        if (this.expandedCategories.contains("client"))
+    private String getTriggerCategory(String key)
+    {
+        switch (key)
         {
-            for (Map.Entry<String, Trigger> entry : this.settings.triggers.entrySet())
-            {
-                this.triggers.add(this.createTooltip(entry.getKey(), entry.getValue()), entry.getKey());
-            }
-        }
+            case "client_lmb":
+            case "client_rmb":
+            case "client_jump":
+            case "client_death":
+            case "client_respawn":
+                return "player";
 
-        this.triggers.setCurrentValue(this.lastTrigger);
+            case "client_block_break":
+            case "client_block_place":
+            case "client_block_interact":
+                return "blocks";
+
+            case "client_entity_attack":
+            case "client_entity_interact":
+                return "entities";
+
+            case "client_dimension":
+                return "world";
+
+            default:
+                return "client";
+        }
     }
 
     public void fill(NbtCompound tag)
