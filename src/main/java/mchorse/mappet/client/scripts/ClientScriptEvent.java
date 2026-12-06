@@ -140,14 +140,19 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
 
         try
         {
-            Object converted = ScriptNbtJS.toJS(engine, this.data);
+            NbtCompound tag = this.data.copy();
+            String channel = tag.getString("_channel");
+
+            tag.remove("_channel");
+
+            Object converted = ScriptNbtJS.toJS(engine, tag);
 
             if (converted != null)
             {
                 Map<String, Object> values = new HashMap<String, Object>();
 
                 values.put("obj", converted);
-                values.put("channel", this.data.getString("_channel"));
+                values.put("channel", channel);
                 this.jsValues = values;
             }
         }

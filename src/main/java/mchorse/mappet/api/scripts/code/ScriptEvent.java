@@ -146,7 +146,11 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
 
         try
         {
-            NbtCompound tag = ((INBTCompound) data).getNbtCompound();
+            NbtCompound tag = ((INBTCompound) data).getNbtCompound().copy();
+            String channel = tag.getString("_channel");
+
+            tag.remove("_channel");
+
             Object converted = ScriptNbtJS.toJS(engine, tag);
 
             if (converted != null)
@@ -154,7 +158,7 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
                 Map<String, Object> values = new HashMap<String, Object>();
 
                 values.put("obj", converted);
-                values.put("channel", tag.getString("_channel"));
+                values.put("channel", channel);
                 this.jsValues = values;
             }
         }
