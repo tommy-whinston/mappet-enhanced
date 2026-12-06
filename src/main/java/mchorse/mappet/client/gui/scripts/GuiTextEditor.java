@@ -930,16 +930,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 continue;
             }
 
-            if (completion.kind == KIND_WORD && prefix.length() < 2)
-            {
-                continue;
-            }
-
-            if (!prefix.isEmpty() && !completion.isMethod() && completion.name.equalsIgnoreCase(prefix))
-            {
-                continue;
-            }
-
             suggestions.add(completion);
         }
 
