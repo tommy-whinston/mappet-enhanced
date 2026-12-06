@@ -1,4 +1,4 @@
-# Gradle
+﻿# Gradle
 .gradle/
 build/
 out/
@@ -21,6 +21,7 @@ Thumbs.db
 *.log
 
 # Local release drafting notes
-/RELEASE_NOTES_1.1.md
-/RELEASE_NOTES_TEMPLATE.md
+
+# Local release drafting notes
+/RELEASE_NOTES_*.md
 /CHANGELOG_RULES.md
