@@ -4,18 +4,14 @@ import mchorse.mappet.api.misc.ClientSettings;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.events.GuiTriggerHotkeysOverlayPanel;
-import mchorse.mappet.client.gui.states.GuiStatesEditor;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
 import mchorse.mappet.client.gui.utils.GuiHoverLabelListElement;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.text.GuiText;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketClientSettings;
-import mchorse.mappet.network.common.content.PacketClientStates;
 import mchorse.mappet.network.common.content.PacketRequestClientSettings;
-import mchorse.mappet.network.common.content.PacketRequestClientStates;
 import mchorse.mclib.client.gui.framework.GuiBase;
-import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
@@ -31,14 +27,6 @@ import net.minecraft.nbt.NbtCompound;
 
 public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard>
 {
-    public GuiElement states;
-
-    public GuiStatesEditor statesEditor;
-
-    public GuiLabel statesTitle;
-
-    public GuiIconElement statesAdd;
-
     public GuiHoverLabelListElement<String> triggers;
 
     public GuiTriggerElement trigger;
@@ -54,32 +42,18 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     private boolean editingTrigger;
     private boolean editingHotkeys;
     private boolean loaded;
-    private boolean statesLoaded;
     private NbtCompound pendingSettings;
 
     public GuiClientSettingsPanel(MinecraftClient mc, GuiMappetDashboard dashboard)
     {
         super(mc, dashboard);
 
-        this.states = new GuiElement(mc);
-        this.states.flex().relative(this).wh(0.5F, 1F);
-
-        this.statesEditor = new GuiStatesEditor(mc);
-        this.statesEditor.flex().relative(this.states).y(25).w(1F).h(1F, -25);
-        this.statesEditor.set(this.settings.states);
-
-        this.statesTitle = Elements.label(IKey.lang("mappet.gui.client_settings.states")).anchor(0, 0.5F).background();
-        this.statesTitle.flex().relative(this.states).xy(10, 10).wh(140, 20);
-
-        this.statesAdd = new GuiIconElement(mc, Icons.ADD, this::addState);
-        this.statesAdd.flex().relative(this.states).x(1F, -30).y(10);
-
         this.triggers = new GuiHoverLabelListElement<String>(mc, (l) -> this.fillTrigger(l.get(0), false));
-        this.triggers.background().flex().relative(this).x(0.5F, 10).y(35).w(0.5F, -20).h(246);
+        this.triggers.background().flex().relative(this).xy(10, 35).w(0.5F, -20).h(246);
 
         GuiLabel triggersLabel = Elements.label(IKey.lang("mappet.gui.client_settings.triggers")).anchor(0, 0.5F).background();
 
-        triggersLabel.flex().relative(this).x(0.5F, 10).y(10).wh(140, 20);
+        triggersLabel.flex().relative(this).xy(10, 10).wh(140, 20);
 
         this.trigger = new GuiTriggerElement(mc)
                 .clientOnly(true)
@@ -89,7 +63,7 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.trigger.flex().relative(this).x(1F, -10).y(1F, -10).wh(120, 20).anchor(1F, 1F);
 
         this.editor = new GuiScrollElement(mc);
-        this.editor.flex().relative(this).x(0.5F).y(281).w(0.5F).h(1F, -311).column(5).scroll().stretch().padding(10);
+        this.editor.flex().relative(this).x(0.5F, 10).y(35).w(0.5F, -20).h(1F, -75).column(5).scroll().stretch().padding(10);
 
         this.hotkeys = new GuiIconElement(mc, Icons.DOWNLOAD, (b) -> this.openHotkeysEditor());
         this.hotkeys.tooltip(IKey.lang("mappet.gui.settings.hotkeys"), Direction.LEFT);
@@ -97,16 +71,7 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
         this.trigger.setVisible(false);
 
-        this.states.add(this.statesTitle, this.statesAdd, this.statesEditor);
-        this.add(this.states, this.triggers, this.editor, this.trigger, triggersLabel, this.hotkeys);
-    }
-
-    private void addState(GuiIconElement element)
-    {
-        if (this.statesLoaded)
-        {
-            this.statesEditor.addNew();
-        }
+        this.add(this.triggers, this.editor, this.trigger, triggersLabel, this.hotkeys);
     }
 
     private void openHotkeysEditor()
@@ -265,13 +230,6 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.resize();
     }
 
-    public void fillStates(NbtCompound tag)
-    {
-        this.statesLoaded = true;
-        this.settings.states.deserializeNBT(tag);
-        this.statesEditor.set(this.settings.states);
-    }
-
     private void fillTrigger(Label<String> trigger, boolean select)
     {
         if (!this.loaded)
@@ -354,11 +312,6 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     public void save()
     {
         this.saveSettings();
-
-        if (this.statesLoaded)
-        {
-            Dispatcher.sendToServer(new PacketClientStates(this.settings.states.serializeNBT()));
-        }
     }
 
     @Override
@@ -369,7 +322,6 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.editingTrigger = false;
         this.editingHotkeys = false;
         this.loaded = false;
-        this.statesLoaded = false;
         this.pendingSettings = null;
 
         this.triggers.clear();
@@ -377,7 +329,6 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.trigger.setVisible(false);
 
         Dispatcher.sendToServer(new PacketRequestClientSettings());
-        Dispatcher.sendToServer(new PacketRequestClientStates());
     }
 
     @Override

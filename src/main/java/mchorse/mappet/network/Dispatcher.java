@@ -5,8 +5,8 @@ import mchorse.mappet.network.client.blocks.ClientHandlerEditConditionModel;
 import mchorse.mappet.network.client.blocks.ClientHandlerEditEmitter;
 import mchorse.mappet.network.client.blocks.ClientHandlerEditRegion;
 import mchorse.mappet.network.client.blocks.ClientHandlerEditTrigger;
+import mchorse.mappet.network.client.content.ClientHandlerClientScope;
 import mchorse.mappet.network.client.content.ClientHandlerClientSettings;
-import mchorse.mappet.network.client.content.ClientHandlerClientStates;
 import mchorse.mappet.network.client.content.ClientHandlerContentData;
 import mchorse.mappet.network.client.content.ClientHandlerContentNames;
 import mchorse.mappet.network.client.content.ClientHandlerServerSettings;
@@ -36,8 +36,8 @@ import mchorse.mappet.network.common.blocks.PacketEditEmitter;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
 import mchorse.mappet.network.common.blocks.PacketEditRegion;
 import mchorse.mappet.network.common.blocks.PacketEditTrigger;
+import mchorse.mappet.network.common.content.PacketClientScope;
 import mchorse.mappet.network.common.content.PacketClientSettings;
-import mchorse.mappet.network.common.content.PacketClientStates;
 import mchorse.mappet.network.common.content.PacketContentData;
 import mchorse.mappet.network.common.content.PacketContentExit;
 import mchorse.mappet.network.common.content.PacketContentFolder;
@@ -45,7 +45,6 @@ import mchorse.mappet.network.common.content.PacketContentNames;
 import mchorse.mappet.network.common.content.PacketContentRequestData;
 import mchorse.mappet.network.common.content.PacketContentRequestNames;
 import mchorse.mappet.network.common.content.PacketRequestClientSettings;
-import mchorse.mappet.network.common.content.PacketRequestClientStates;
 import mchorse.mappet.network.common.content.PacketRequestServerSettings;
 import mchorse.mappet.network.common.content.PacketRequestStates;
 import mchorse.mappet.network.common.content.PacketServerSettings;
@@ -87,14 +86,12 @@ import mchorse.mappet.network.server.blocks.ServerHandlerEditFacade;
 import mchorse.mappet.network.server.blocks.ServerHandlerEditRegion;
 import mchorse.mappet.network.server.blocks.ServerHandlerEditTrigger;
 import mchorse.mappet.network.server.content.ServerHandlerClientSettings;
-import mchorse.mappet.network.server.content.ServerHandlerClientStates;
 import mchorse.mappet.network.server.content.ServerHandlerContentData;
 import mchorse.mappet.network.server.content.ServerHandlerContentExit;
 import mchorse.mappet.network.server.content.ServerHandlerContentFolder;
 import mchorse.mappet.network.server.content.ServerHandlerContentRequestData;
 import mchorse.mappet.network.server.content.ServerHandlerContentRequestNames;
 import mchorse.mappet.network.server.content.ServerHandlerRequestClientSettings;
-import mchorse.mappet.network.server.content.ServerHandlerRequestClientStates;
 import mchorse.mappet.network.server.content.ServerHandlerRequestServerSettings;
 import mchorse.mappet.network.server.content.ServerHandlerRequestStates;
 import mchorse.mappet.network.server.content.ServerHandlerServerSettings;
@@ -129,7 +126,7 @@ public class Dispatcher
      * Bump this whenever the packet layout changes in an incompatible way.
      * Both sides exchange it right after joining a world.
      */
-    public static final int PROTOCOL_VERSION = 6;
+    public static final int PROTOCOL_VERSION = 7;
 
     public static final AbstractDispatcher DISPATCHER = new AbstractDispatcher(Mappet.MOD_ID)
     {
@@ -172,12 +169,10 @@ public class Dispatcher
             this.register(PacketServerSettings.class, "mchorse.mappet.network.client.content.ClientHandlerServerSettings", Side.CLIENT);
             this.register(PacketServerSettings.class, ServerHandlerServerSettings.class, Side.SERVER);
             this.register(PacketRequestServerSettings.class, ServerHandlerRequestServerSettings.class, Side.SERVER);
+            this.register(PacketClientScope.class, "mchorse.mappet.network.client.content.ClientHandlerClientScope", Side.CLIENT);
             this.register(PacketClientSettings.class, "mchorse.mappet.network.client.content.ClientHandlerClientSettings", Side.CLIENT);
             this.register(PacketClientSettings.class, ServerHandlerClientSettings.class, Side.SERVER);
             this.register(PacketRequestClientSettings.class, ServerHandlerRequestClientSettings.class, Side.SERVER);
-            this.register(PacketClientStates.class, "mchorse.mappet.network.client.content.ClientHandlerClientStates", Side.CLIENT);
-            this.register(PacketClientStates.class, ServerHandlerClientStates.class, Side.SERVER);
-            this.register(PacketRequestClientStates.class, ServerHandlerRequestClientStates.class, Side.SERVER);
             this.register(PacketStates.class, "mchorse.mappet.network.client.content.ClientHandlerStates", Side.CLIENT);
             this.register(PacketStates.class, ServerHandlerStates.class, Side.SERVER);
             this.register(PacketRequestStates.class, ServerHandlerRequestStates.class, Side.SERVER);

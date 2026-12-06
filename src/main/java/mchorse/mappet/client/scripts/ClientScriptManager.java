@@ -14,6 +14,8 @@ import net.minecraft.text.Text;
 
 import javax.script.ScriptException;
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -31,6 +33,7 @@ public final class ClientScriptManager
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
     private ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     private States states;
+    private String statesScope;
     private int inlineCounter;
 
     private ClientScriptManager() {}
@@ -41,19 +44,84 @@ public final class ClientScriptManager
     }
 
     /**
-     * Client states. The server sends their initial values from the world's
-     * client settings on join; runtime changes are cached in
-     * config/mappet/client_states.json.
+     * Selects the local states file for the server or world that is being
+     * joined. States are personal to this client and are stored separately
+     * for every server and singleplayer world.
      */
+    public void useStatesScope(String scope)
+    {
+        String normalized = normalizeScope(scope);
+
+        if (normalized.equals(this.statesScope) && this.states != null)
+        {
+            return;
+        }
+
+        this.saveStates();
+
+        this.statesScope = normalized;
+        this.states = null;
+    }
+
+    /** Client-local states for the current server or world. */
     public States getStates()
     {
         if (this.states == null)
         {
-            this.states = new States(new File(CommonProxy.configFolder, "client_states.json"));
+            File folder = new File(CommonProxy.configFolder, "client_states");
+            File file = new File(folder, (this.statesScope == null ? "default" : this.statesScope) + ".json");
+
+            folder.mkdirs();
+            migrateLegacyStates(file);
+
+            this.states = new States(file);
             this.states.load();
         }
 
         return this.states;
+    }
+
+    private static String normalizeScope(String scope)
+    {
+        if (scope == null || scope.isEmpty())
+        {
+            return "default";
+        }
+
+        String normalized = scope.replaceAll("[^a-zA-Z0-9._-]", "_");
+
+        return normalized.length() > 100 ? normalized.substring(0, 100) : normalized;
+    }
+
+    /**
+     * The old single client_states.json is moved into the first server/world
+     * scope that is opened after this update, so existing state progress is
+     * not lost.
+     */
+    private static void migrateLegacyStates(File target)
+    {
+        if (target.isFile())
+        {
+            return;
+        }
+
+        File legacy = new File(CommonProxy.configFolder, "client_states.json");
+
+        if (!legacy.isFile())
+        {
+            return;
+        }
+
+        try
+        {
+            Files.copy(legacy.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            Files.move(legacy.toPath(), new File(CommonProxy.configFolder, "client_states.legacy.json").toPath(), StandardCopyOption.REPLACE_EXISTING);
+            Mappet.LOGGER.info("Migrated Mappet client states to {}", target.getName());
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.warn("Failed to migrate Mappet client states", e);
+        }
     }
 
     public void saveStates()
@@ -62,15 +130,6 @@ public final class ClientScriptManager
         {
             this.states.save();
         }
-    }
-
-    /** Replaces local states with the snapshot stored in the server's client settings. */
-    public void applySyncedStates(NbtCompound data)
-    {
-        States states = this.getStates();
-
-        states.deserializeNBT(data == null ? new NbtCompound() : data);
-        this.saveStates();
     }
 
     public void receive(NbtCompound data)
@@ -350,6 +409,8 @@ public final class ClientScriptManager
     public void reset()
     {
         this.saveStates();
+        this.states = null;
+        this.statesScope = null;
         this.scripts.clear();
         this.compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     }

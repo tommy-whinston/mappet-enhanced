@@ -47,7 +47,7 @@
         },
         {
           "name": "getStates",
-          "doc": "Client states. The server sends their initial values from the world's\nclient settings on join; runtime changes are cached in\n{@code config/mappet/client_states.json}.",
+          "doc": "Client states. They are stored locally and kept separately for every\nserver and singleplayer world in {@code config/mappet/client_states/}.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
             "doc": ""
@@ -198,7 +198,7 @@
         },
         {
           "name": "getStates",
-          "doc": "Client states. The server sends their initial values from the world's\nclient settings on join; runtime changes are cached in\n{@code config/mappet/client_states.json}.",
+          "doc": "Client states. They are stored locally and kept separately for every\nserver and singleplayer world in {@code config/mappet/client_states/}.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
             "doc": ""
@@ -548,7 +548,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
-      "doc": "This interface represents Mappet states.\n\n<p>Depending on the side, states can belong to the server, a player, an NPC,\nor the local client. The initial client states come from the world's client\nsettings, which the server sends on join. Runtime changes are cached locally\nin {@code config/mappet/client_states.json} and are replaced by the server's\nvalues on the next join.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getClient().getStates();\n\n       // Do something with client states...\n   }\n}</pre>",
+      "doc": "This interface represents Mappet states.\n\n<p>Depending on the side, states can belong to the server, a player, an NPC,\nor the local client. Client states are stored on the client and are kept\nseparately for every server and singleplayer world in\n{@code config/mappet/client_states/}.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getClient().getStates();\n\n       // Do something with client states...\n   }\n}</pre>",
       "interfaces": [],
       "methods": [
         {

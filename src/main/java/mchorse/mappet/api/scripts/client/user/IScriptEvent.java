@@ -42,9 +42,8 @@ public interface IScriptEvent
     void log(String message);
 
     /**
-     * Client states. The server sends their initial values from the world's
-     * client settings on join; runtime changes are cached in
-     * {@code config/mappet/client_states.json}.
+     * Client states. They are stored locally and kept separately for every
+     * server and singleplayer world in {@code config/mappet/client_states/}.
      */
     IMappetStates getStates();
 

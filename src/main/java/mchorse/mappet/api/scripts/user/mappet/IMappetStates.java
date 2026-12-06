@@ -6,10 +6,9 @@ import java.util.Set;
  * This interface represents Mappet states.
  *
  * <p>Depending on the side, states can belong to the server, a player, an NPC,
- * or the local client. The initial client states come from the world's client
- * settings, which the server sends on join. Runtime changes are cached locally
- * in {@code config/mappet/client_states.json} and are replaced by the server's
- * values on the next join.</p>
+ * or the local client. Client states are stored on the client and are kept
+ * separately for every server and singleplayer world in
+ * {@code config/mappet/client_states/}.</p>
  *
  * <!-- SERVER -->
  * <pre>{@code

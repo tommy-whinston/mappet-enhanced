@@ -132,7 +132,6 @@
     "mappet.gui.context.copy_camera":  "Копировать информацию о камере...",
     "mappet.gui.panels.settings":  "Настройки сервера",
     "mappet.gui.panels.client_settings":  "Настройки клиента",
-    "mappet.gui.client_settings.states":  "Клиентские состояния",
     "mappet.gui.client_settings.triggers":  "Клиентские события",
     "mappet.gui.panels.regions":  "Регионы",
     "mappet.gui.panels.condition_models":  "Модели с условием",

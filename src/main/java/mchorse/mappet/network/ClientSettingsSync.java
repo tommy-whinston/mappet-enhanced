@@ -1,11 +1,13 @@
 package mchorse.mappet.network;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.network.common.content.PacketClientScope;
 import mchorse.mappet.network.common.content.PacketClientSettings;
-import mchorse.mappet.network.common.content.PacketClientStates;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.WorldSavePath;
 
-/** Server-side helper that pushes client settings and states to players. */
+/** Server-side helper that pushes client settings to players. */
 public final class ClientSettingsSync
 {
     private ClientSettingsSync() {}
@@ -17,7 +19,10 @@ public final class ClientSettingsSync
             return;
         }
 
-        Dispatcher.sendTo(new PacketClientStates(Mappet.clientSettings.states.serializeNBT()), player);
+        MinecraftServer server = player.getServer();
+        String world = server == null ? "" : server.getSavePath(WorldSavePath.ROOT).getFileName().toString();
+
+        Dispatcher.sendTo(new PacketClientScope(world), player);
         Dispatcher.sendTo(new PacketClientSettings(Mappet.clientSettings.serializeSyncNBT()), player);
     }
 }

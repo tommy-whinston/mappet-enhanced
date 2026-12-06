@@ -1,7 +1,6 @@
 package mchorse.mappet.api.misc;
 
 import mchorse.mappet.api.misc.hotkeys.TriggerHotkeys;
-import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.utils.NBTToJsonLike;
 import mchorse.mappet.compat.INBTSerializable;
@@ -13,8 +12,9 @@ import java.util.Map;
 
 /**
  * Global client settings stored on the server and synchronized to every
- * client when it joins. Unlike {@link ServerSettings}, these triggers,
- * hotkeys and states are applied on the client side.
+ * client when it joins. Unlike {@link ServerSettings}, these triggers and
+ * hotkeys are applied on the client side. Client states stay local to each
+ * player and are not stored here.
  */
 public class ClientSettings implements INBTSerializable<NbtCompound>
 {
@@ -25,8 +25,6 @@ public class ClientSettings implements INBTSerializable<NbtCompound>
     public final Map<String, Trigger> triggers = new LinkedHashMap<String, Trigger>();
 
     public final TriggerHotkeys hotkeys = new TriggerHotkeys();
-
-    public final States states = new States();
 
     public ClientSettings(File file)
     {
@@ -83,23 +81,14 @@ public class ClientSettings implements INBTSerializable<NbtCompound>
     }
 
     /**
-     * Full data written into {@code client_settings.json}.
+     * Full data written into {@code client_settings.json} and sent to clients.
      */
     @Override
     public NbtCompound serializeNBT()
     {
-        NbtCompound tag = this.serializeSyncNBT();
-
-        tag.put("States", this.states.serializeNBT());
-
-        return tag;
+        return this.serializeSyncNBT();
     }
 
-    /**
-     * Settings snapshot sent to clients and to the dashboard. States are
-     * synchronized separately so editing them doesn't reset the editor when
-     * another operator changes a trigger.
-     */
     public NbtCompound serializeSyncNBT()
     {
         NbtCompound tag = new NbtCompound();
@@ -137,7 +126,6 @@ public class ClientSettings implements INBTSerializable<NbtCompound>
     public void deserializeNBT(NbtCompound tag)
     {
         this.deserializeSyncNBT(tag);
-        this.states.deserializeNBT(tag.getCompound("States"));
     }
 
     public void deserializeSyncNBT(NbtCompound tag)
