@@ -28,6 +28,7 @@ import mchorse.mappet.client.renders.tile.TileTriggerRenderer;
 import mchorse.mclib.config.gui.ConfigGuiProviders;
 import mchorse.mappet.utils.ValueButtons;
 import mchorse.mappet.utils.ValueSyntaxStyle;
+import mchorse.mappet.utils.MPEIcons;
 import mchorse.mappet.utils.MPIcons;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
 import mchorse.mclib.client.gui.utils.Elements;
@@ -172,6 +173,7 @@ public class MappetClient implements ClientModInitializer
         Themes.initiate();
         Highlighters.initiate();
         MPIcons.register();
+        MPEIcons.register();
     }
 
     private static void resetServerBoundClientState()
