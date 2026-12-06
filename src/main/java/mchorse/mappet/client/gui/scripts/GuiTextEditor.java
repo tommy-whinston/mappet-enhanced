@@ -54,7 +54,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private static final int AUTOCOMPLETE_ROWS = 8;
     private static final int AUTOCOMPLETE_ROW_HEIGHT = 20;
     private static final int AUTOCOMPLETE_MIN_WIDTH = 220;
-    private static final int AUTOCOMPLETE_MAX_WIDTH = 430;
     private static final int AUTOCOMPLETE_DETAILS_WIDTH = 240;
 
     private static final int KIND_METHOD = 0;
@@ -406,11 +405,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             contentWidth = Math.max(contentWidth, this.getCompletionWidth(this.autocomplete.get(i)));
         }
 
-        int room = Math.max(180, this.area.w - 8);
-        int listWidth = Math.min(contentWidth + 8, AUTOCOMPLETE_MAX_WIDTH);
-        listWidth = Math.min(listWidth, room);
+        int room = Math.max(140, this.area.w - 12);
+        int scrollbar = size > AUTOCOMPLETE_ROWS ? 6 : 0;
+        int listWidth = Math.min(contentWidth + 10 + scrollbar, room);
 
-        int detailWidth = room >= listWidth + AUTOCOMPLETE_DETAILS_WIDTH + 8 ? AUTOCOMPLETE_DETAILS_WIDTH : 0;
+        int detailWidth = room >= listWidth + AUTOCOMPLETE_DETAILS_WIDTH + 10 ? AUTOCOMPLETE_DETAILS_WIDTH : 0;
         int totalWidth = listWidth + detailWidth;
         int height = Math.max(rows * AUTOCOMPLETE_ROW_HEIGHT + 8, detailWidth > 0 ? 98 : 0);
 
@@ -506,36 +505,60 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             GuiDraw.drawString(this.font, badge, x + 13 - this.font.getWidth(badge) / 2, badgeY + 2, 0xFF101318, false);
 
             int textX = x + 25;
+            int textRight = x + listWidth - 9;
             int nameColor = selected ? 0xFFFFFFFF : (completion.kind == KIND_METHOD ? 0xFFDCE6F2 : getKindColor(completion.kind));
+            int argumentColor = selected ? 0xFFD7E2F0 : 0xFF8E99A8;
             String arguments = completion.getArguments();
+            String overloads = completion.overloads > 1 ? " +" + completion.overloads : "";
+            int returnsWidth = completion.returns == null || completion.returns.isEmpty() ? 0 : this.font.getWidth(completion.returns);
+            int returnX = textRight - returnsWidth;
+            boolean showReturns = returnsWidth > 0 && returnX > textX + 60;
+            int rightLimit = showReturns ? returnX - 8 : textRight;
+            int nameWidth = this.font.getWidth(completion.name);
+            int nameSpace = rightLimit - textX;
 
-            GuiDraw.drawString(this.font, completion.name, textX, rowY + 6, nameColor, false);
-
-            int argumentX = textX + this.font.getWidth(completion.name);
-
-            if (!arguments.isEmpty())
+            if (nameSpace > 0)
             {
-                GuiDraw.drawString(this.font, arguments, argumentX, rowY + 6, selected ? 0xFFD7E2F0 : 0xFF8E99A8, false);
-                argumentX += this.font.getWidth(arguments);
-            }
-
-            if (completion.overloads > 1)
-            {
-                String overloads = " +" + completion.overloads;
-
-                GuiDraw.drawString(this.font, overloads, argumentX + 2, rowY + 6, 0xFFE7B269, false);
-                argumentX += this.font.getWidth(overloads) + 2;
-            }
-
-            if (completion.returns != null && !completion.returns.isEmpty())
-            {
-                int returnWidth = this.font.getWidth(completion.returns);
-                int returnX = x + listWidth - 9 - returnWidth;
-
-                if (returnX > argumentX + 8)
+                if (nameWidth > nameSpace)
                 {
-                    GuiDraw.drawString(this.font, completion.returns, returnX, rowY + 6, selected ? 0xFF9FC9F5 : 0xFF6F9ED0, false);
+                    GuiDraw.drawString(this.font, this.font.trimToWidth(completion.name, nameSpace), textX, rowY + 6, nameColor, false);
                 }
+                else
+                {
+                    GuiDraw.drawString(this.font, completion.name, textX, rowY + 6, nameColor, false);
+
+                    int argumentX = textX + nameWidth;
+                    int argumentSpace = rightLimit - argumentX;
+
+                    if (!arguments.isEmpty() && argumentSpace > 0)
+                    {
+                        int argumentsWidth = this.font.getWidth(arguments);
+
+                        if (argumentsWidth > argumentSpace)
+                        {
+                            GuiDraw.drawString(this.font, this.font.trimToWidth(arguments, argumentSpace), argumentX, rowY + 6, argumentColor, false);
+                        }
+                        else
+                        {
+                            GuiDraw.drawString(this.font, arguments, argumentX, rowY + 6, argumentColor, false);
+                            argumentX += argumentsWidth;
+
+                            if (!overloads.isEmpty() && argumentX + 2 + this.font.getWidth(overloads) <= rightLimit)
+                            {
+                                GuiDraw.drawString(this.font, overloads, argumentX + 2, rowY + 6, 0xFFE7B269, false);
+                            }
+                        }
+                    }
+                    else if (!overloads.isEmpty() && argumentX + this.font.getWidth(overloads) <= rightLimit)
+                    {
+                        GuiDraw.drawString(this.font, overloads, argumentX, rowY + 6, 0xFFE7B269, false);
+                    }
+                }
+            }
+
+            if (showReturns)
+            {
+                GuiDraw.drawString(this.font, completion.returns, returnX, rowY + 6, selected ? 0xFF9FC9F5 : 0xFF6F9ED0, false);
             }
 
             if (i < rows - 1)
