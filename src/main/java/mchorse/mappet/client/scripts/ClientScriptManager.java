@@ -71,7 +71,7 @@ public final class ClientScriptManager
         }
     }
 
-    /** Sends a dirty state snapshot to the server at most once per 10 seconds. */
+    /** Sends a dirty state snapshot to the server at most once per 5 seconds. */
     public void tickStates()
     {
         if (!this.statesDirty || !this.statesLoaded || this.states == null)
