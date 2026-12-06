@@ -36,9 +36,9 @@ public class ScriptUtils
 
     /**
      * Creates an engine for client scripts. {@code Java.type()},
-     * {@code Packages} and {@code JavaImporter} are restricted to Minecraft
-     * and Mojang classes, so a client script cannot reach the JDK, file system,
-     * processes or reflection through Java interop.
+     * {@code Packages} and {@code JavaImporter} are restricted to Minecraft,
+     * Mojang and mchorse classes, so a client script cannot reach the JDK,
+     * file system, processes or reflection through Java interop.
      */
     public static ScriptEngine createClientEngine()
     {
@@ -50,7 +50,7 @@ public class ScriptUtils
         @Override
         public boolean exposeToScripts(String className)
         {
-            return className.startsWith("net.minecraft.") || className.startsWith("com.mojang.");
+            return className.startsWith("net.minecraft.") || className.startsWith("com.mojang.") || className.startsWith("mchorse.");
         }
     }
 
