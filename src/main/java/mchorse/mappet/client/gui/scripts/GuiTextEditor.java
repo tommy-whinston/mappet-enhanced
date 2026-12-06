@@ -75,6 +75,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private Set<Integer> unusedLines = new HashSet<Integer>();
     private boolean unusedDirty = true;
+    private List<String> codeLines;
+    private boolean codeLinesDirty = true;
 
     private static final String SERVER_EVENT = "mchorse.mappet.api.scripts.user.IScriptEvent";
     private static final String CLIENT_EVENT = "mchorse.mappet.api.scripts.client.user.IScriptEvent";
@@ -123,6 +125,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private static final Map<String, Map<String, String>> typeReturns = new HashMap<String, Map<String, String>>();
     private static final Map<String, List<Completion>> typeCompletions = new HashMap<String, List<Completion>>();
     private static final Map<Boolean, List<Completion>> apiCompletions = new HashMap<Boolean, List<Completion>>();
+    private static final Map<String, Map<String, List<Method>>> methodGroups = new HashMap<String, Map<String, List<Method>>>();
     private static final Map<Boolean, Docs> completionDocs = new HashMap<Boolean, Docs>();
     private static final Map<String, DocMethod> completionDocMethods = new HashMap<String, DocMethod>();
 
@@ -1387,6 +1390,354 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         return returns.get(method);
     }
 
+    private SignatureHelp getSignatureHelp()
+    {
+        if (!this.isFocused() || !this.hasLine(this.cursor.line))
+        {
+            return null;
+        }
+
+        List<String> codeLines = this.getCodeLines();
+
+        if (this.cursor.line >= codeLines.size())
+        {
+            return null;
+        }
+
+        String line = codeLines.get(this.cursor.line);
+        int offset = Math.min(this.cursor.offset, line.length());
+        int open = findOpenParenthesis(line, offset);
+
+        if (open < 0)
+        {
+            return null;
+        }
+
+        int nameEnd = open - 1;
+
+        while (nameEnd >= 0 && Character.isWhitespace(line.charAt(nameEnd)))
+        {
+            nameEnd -= 1;
+        }
+
+        int nameStart = nameEnd;
+
+        while (nameStart >= 0 && isWordChar(line.charAt(nameStart)))
+        {
+            nameStart -= 1;
+        }
+
+        if (nameEnd <= nameStart)
+        {
+            return null;
+        }
+
+        String name = line.substring(nameStart + 1, nameEnd + 1);
+        int dot = nameStart;
+
+        while (dot >= 0 && Character.isWhitespace(line.charAt(dot)))
+        {
+            dot -= 1;
+        }
+
+        if (dot < 0 || line.charAt(dot) != '.')
+        {
+            return null;
+        }
+
+        String receiver = line.substring(0, dot).trim();
+
+        if (receiver.isEmpty())
+        {
+            return null;
+        }
+
+        String owner = this.resolveChainType(receiver, new HashSet<String>());
+
+        if (owner == null)
+        {
+            return null;
+        }
+
+        List<Method> methods = getMethodsForName(owner, name);
+
+        if (methods.isEmpty())
+        {
+            return null;
+        }
+
+        int argument = countArguments(line, open, offset);
+        Method method = chooseMethod(methods, argument);
+
+        if (method == null || method.getParameterCount() == 0)
+        {
+            return null;
+        }
+
+        String declaringOwner = method.getDeclaringClass().getSimpleName();
+        List<String> parameters = getParameterLabels(method, declaringOwner, this.autocompleteClient);
+        int current = argument < parameters.size() ? argument : -1;
+
+        return new SignatureHelp(name, declaringOwner, parameters, current, countOverloads(methods), getReturnName(method.getReturnType()));
+    }
+
+    private static int findOpenParenthesis(String line, int offset)
+    {
+        int depth = 0;
+
+        for (int i = Math.min(offset, line.length()) - 1; i >= 0; i--)
+        {
+            char character = line.charAt(i);
+
+            if (character == ')')
+            {
+                depth += 1;
+            }
+            else if (character == '(')
+            {
+                if (depth == 0)
+                {
+                    return i;
+                }
+
+                depth -= 1;
+            }
+        }
+
+        return -1;
+    }
+
+    private static int countArguments(String line, int open, int offset)
+    {
+        int parentheses = 0;
+        int braces = 0;
+        int brackets = 0;
+        int arguments = 0;
+
+        for (int i = open + 1; i < Math.min(offset, line.length()); i++)
+        {
+            char character = line.charAt(i);
+
+            if (character == '(')
+            {
+                parentheses += 1;
+            }
+            else if (character == ')' && parentheses > 0)
+            {
+                parentheses -= 1;
+            }
+            else if (character == '{')
+            {
+                braces += 1;
+            }
+            else if (character == '}' && braces > 0)
+            {
+                braces -= 1;
+            }
+            else if (character == '[')
+            {
+                brackets += 1;
+            }
+            else if (character == ']' && brackets > 0)
+            {
+                brackets -= 1;
+            }
+            else if (character == ',' && parentheses == 0 && braces == 0 && brackets == 0)
+            {
+                arguments += 1;
+            }
+        }
+
+        return arguments;
+    }
+
+    private static List<Method> getMethodsForName(String type, String name)
+    {
+        Map<String, List<Method>> groups = methodGroups.get(type);
+
+        if (groups == null)
+        {
+            groups = collectMethods(new String[] {type});
+            methodGroups.put(type, groups);
+        }
+
+        List<Method> methods = groups.get(name);
+
+        return methods == null ? new ArrayList<Method>() : methods;
+    }
+
+    private static Method chooseMethod(List<Method> methods, int argument)
+    {
+        Method best = null;
+
+        for (Method method : methods)
+        {
+            if (method.getParameterCount() > argument)
+            {
+                if (best == null || method.getParameterCount() < best.getParameterCount())
+                {
+                    best = method;
+                }
+            }
+        }
+
+        if (best != null)
+        {
+            return best;
+        }
+
+        for (Method method : methods)
+        {
+            if (best == null || method.getParameterCount() > best.getParameterCount())
+            {
+                best = method;
+            }
+        }
+
+        return best;
+    }
+
+    private static List<String> getParameterLabels(Method method, String owner, boolean client)
+    {
+        List<String> labels = new ArrayList<String>();
+        DocMethod doc = findDocMethodForCount(client, owner, method.getName(), method.getParameterCount());
+
+        if (doc != null)
+        {
+            for (DocParameter parameter : doc.arguments)
+            {
+                String type = parameter.getType();
+
+                labels.add(type.isEmpty() ? parameter.name : type + " " + parameter.name);
+            }
+
+            return labels;
+        }
+
+        for (Class<?> type : method.getParameterTypes())
+        {
+            String name = getReturnName(type);
+
+            labels.add(name == null ? "?" : name);
+        }
+
+        return labels;
+    }
+
+    private static DocMethod findDocMethodForCount(boolean client, String owner, String name, int count)
+    {
+        try
+        {
+            Docs docs = completionDocs.get(client);
+
+            if (docs == null)
+            {
+                docs = GuiDocumentationOverlayPanel.getDocs(client);
+                completionDocs.put(client, docs);
+            }
+
+            DocClass docClass = docs.getClass(owner);
+
+            if (docClass != null)
+            {
+                for (DocMethod method : docClass.methods)
+                {
+                    if (method.name.equals(name) && method.arguments.size() == count)
+                    {
+                        return method;
+                    }
+                }
+            }
+        }
+        catch (Throwable ignored)
+        {}
+
+        return null;
+    }
+
+    private void drawSignatureHelp(GuiContext context)
+    {
+        if (!this.isFocused())
+        {
+            return;
+        }
+
+        SignatureHelp help = this.getSignatureHelp();
+
+        if (help == null || help.parameters.isEmpty())
+        {
+            return;
+        }
+
+        String header = help.owner + "." + help.name;
+
+        if (help.overloads > 1)
+        {
+            header += "  +" + (help.overloads - 1);
+        }
+
+        int room = Math.max(100, this.area.w - 8);
+        int width = this.font.getWidth(header);
+
+        for (String parameter : help.parameters)
+        {
+            width = Math.max(width, this.font.getWidth(parameter) + 18);
+        }
+
+        width = Math.min(width + 14, room);
+
+        int height = 20 + help.parameters.size() * 11;
+        Vector2d cursor = this.getCursorPosition(this.cursor);
+        int x = this.area.x + this.padding + (int) cursor.x;
+        int y = this.area.y + this.padding + (int) cursor.y - height - 2;
+        int below = this.area.y + this.padding + (int) cursor.y + this.lineHeight + 2;
+
+        if (y < this.area.y + 4)
+        {
+            y = below;
+        }
+
+        if (x + width > this.area.ex() - 4)
+        {
+            x = this.area.ex() - 4 - width;
+        }
+
+        x = Math.max(this.area.x + 4, x);
+
+        if (y + height > this.area.ey() - 4)
+        {
+            y = this.area.ey() - 4 - height;
+        }
+
+        y = Math.max(this.area.y + 4, y);
+
+        GuiDraw.drawRect(x - 2, y - 2, x + width + 2, y + height + 2, 0x50000000);
+        GuiDraw.drawRect(x, y, x + width, y + height, 0xF21A1C20);
+        GuiDraw.drawRect(x, y, x + width, y + 1, 0xFF4D5560);
+        GuiDraw.drawRect(x, y + height - 1, x + width, y + height, 0xFF101216);
+        GuiDraw.drawHorizontalGradientRect(x + 1, y + 1, x + width - 1, y + 2, 0xFF4E8DF5, 0xFFA46CF4);
+
+        GuiDraw.drawString(this.font, this.font.trimToWidth(header, width - 12), x + 6, y + 6, 0xFF7FB6E8, false);
+
+        int lineY = y + 18;
+
+        for (int i = 0; i < help.parameters.size(); i++)
+        {
+            boolean current = i == help.current;
+
+            if (current)
+            {
+                GuiDraw.drawRect(x + 2, lineY - 2, x + width - 2, lineY + 9, 0xFF2E537F);
+                GuiDraw.drawRect(x + 2, lineY - 2, x + 4, lineY + 9, 0xFF66A9FF);
+            }
+
+            GuiDraw.drawString(this.font, current ? ">" : " ", x + 7, lineY, current ? 0xFFFFFFFF : 0xFF5D6672, false);
+            GuiDraw.drawString(this.font, this.font.trimToWidth(help.parameters.get(i), width - 20), x + 15, lineY, current ? 0xFFFFFFFF : 0xFFA7AFBA, false);
+
+            lineY += 11;
+        }
+    }
+
     private static boolean isWordChar(char character)
     {
         return Character.isLetterOrDigit(character) || character == '_' || character == '$';
@@ -1431,6 +1782,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.clearError();
         this.hideAutocomplete();
         this.unusedDirty = true;
+        this.codeLinesDirty = true;
         this.validationDirty = true;
 
         /* It will be null before when it will get called from parent's constructor */
@@ -1454,6 +1806,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.clearError();
         this.invalidateBracketPairs();
         this.unusedDirty = true;
+        this.codeLinesDirty = true;
         this.validationDirty = true;
 
         String line = this.text.get(i).text;
@@ -1475,6 +1828,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.clearError();
         this.invalidateBracketPairs();
         this.unusedDirty = true;
+        this.codeLinesDirty = true;
         this.validationDirty = true;
         super.changedLineAfter(i);
 
@@ -1769,6 +2123,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
      */
     private List<String> getCodeLines()
     {
+        if (!this.codeLinesDirty && this.codeLines != null)
+        {
+            return this.codeLines;
+        }
+
         List<String> lines = new ArrayList<String>();
         boolean blockComment = false;
         char string = '\0';
@@ -1859,6 +2218,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             lines.add(builder.toString());
         }
 
+        this.codeLines = lines;
+        this.codeLinesDirty = false;
+
         return lines;
     }
 
@@ -1928,6 +2290,26 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             GuiDraw.drawRect(this.area.x + this.getShiftX(), ny + height - 2, this.area.ex(), ny + height, 0xFFFF4444);
         }
 
+    }
+
+    private static class SignatureHelp
+    {
+        private final String name;
+        private final String owner;
+        private final List<String> parameters;
+        private final int current;
+        private final int overloads;
+        private final String returns;
+
+        private SignatureHelp(String name, String owner, List<String> parameters, int current, int overloads, String returns)
+        {
+            this.name = name;
+            this.owner = owner;
+            this.parameters = parameters;
+            this.current = current;
+            this.overloads = overloads;
+            this.returns = returns;
+        }
     }
 
     private static class Completion
@@ -2430,6 +2812,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             }
         }
 
+        this.drawSignatureHelp(context);
         this.drawAutocomplete(context);
     }
 }
