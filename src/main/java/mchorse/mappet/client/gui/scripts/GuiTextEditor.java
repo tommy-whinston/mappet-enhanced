@@ -44,6 +44,10 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private int errorLine = -1;
     private String errorMessage = "";
 
+    private Runnable validator;
+    private boolean validationDirty;
+    private long lastChangeTime;
+
     private static final int AUTOCOMPLETE_ROWS = 8;
 
     private List<String> autocomplete = new ArrayList<String>();
@@ -103,6 +107,23 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         this.errorLine = -1;
         this.errorMessage = "";
+    }
+
+    public void setValidator(Runnable validator)
+    {
+        this.validator = validator;
+    }
+
+    @Override
+    public void draw(GuiContext context)
+    {
+        if (this.validator != null && this.validationDirty && System.currentTimeMillis() - this.lastChangeTime >= 400)
+        {
+            this.validationDirty = false;
+            this.validator.run();
+        }
+
+        super.draw(context);
     }
 
     @Override
@@ -445,6 +466,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.invalidateBracketPairs();
         this.clearError();
         this.hideAutocomplete();
+        this.validationDirty = true;
+        this.lastChangeTime = System.currentTimeMillis();
 
         /* It will be null before when it will get called from parent's constructor */
         this.resetHighlight();
@@ -466,6 +489,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         this.clearError();
         this.invalidateBracketPairs();
+        this.validationDirty = true;
+        this.lastChangeTime = System.currentTimeMillis();
 
         String line = this.text.get(i).text;
 
@@ -485,6 +510,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         this.clearError();
         this.invalidateBracketPairs();
+        this.validationDirty = true;
+        this.lastChangeTime = System.currentTimeMillis();
         super.changedLineAfter(i);
 
         while (i < this.text.size())
@@ -755,12 +782,14 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         private final int openLine;
         private final int openColumn;
         private final int closeLine;
+        private final int closeColumn;
 
-        private BracketPair(int openLine, int openColumn, int closeLine)
+        private BracketPair(int openLine, int openColumn, int closeLine, int closeColumn)
         {
             this.openLine = openLine;
             this.openColumn = openColumn;
             this.closeLine = closeLine;
+            this.closeColumn = closeColumn;
         }
     }
 
@@ -879,11 +908,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                     }
 
                     stack.remove(stack.size() - 1);
-
-                    if (bracket.line != i)
-                    {
-                        this.bracketPairs.add(new BracketPair(bracket.line, bracket.column, i));
-                    }
+                    this.bracketPairs.add(new BracketPair(bracket.line, bracket.column, i, c));
                 }
             }
 
@@ -983,7 +1008,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         for (BracketPair pair : this.bracketPairs)
         {
-            if (pair.openLine >= this.text.size() || pair.closeLine >= this.text.size())
+            if (pair.openLine == pair.closeLine || pair.openLine >= this.text.size() || pair.closeLine >= this.text.size())
             {
                 continue;
             }
@@ -1066,6 +1091,65 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             GuiDraw.drawRect(guide.x + 1, guide.bottom - 1, guide.x + 5, guide.bottom, color);
             GuiDraw.drawRect(guide.x, guide.top, guide.x + 1, guide.bottom, color);
         }
+
+        this.drawBracketMatch(nx, lineY);
+    }
+
+    private void drawBracketMatch(int nx, int[] lineY)
+    {
+        BracketPair pair = this.findBracketPairAtCursor();
+
+        if (pair == null)
+        {
+            return;
+        }
+
+        this.drawBracketChar(nx, lineY, pair.openLine, pair.openColumn);
+        this.drawBracketChar(nx, lineY, pair.closeLine, pair.closeColumn);
+    }
+
+    private void drawBracketChar(int nx, int[] lineY, int line, int column)
+    {
+        if (line < 0 || line >= this.text.size())
+        {
+            return;
+        }
+
+        String text = this.text.get(line).text;
+
+        if (column < 0 || column >= text.length())
+        {
+            return;
+        }
+
+        int x = nx + this.font.getWidth(text.substring(0, column));
+        int w = this.font.getWidth(text.substring(column, column + 1));
+        int y = lineY[line] + this.lineHeight - 2;
+
+        GuiDraw.drawRect(x, y, x + w, y + 1, 0xFFFFD24A);
+    }
+
+    private BracketPair findBracketPairAtCursor()
+    {
+        this.ensureBracketPairs();
+
+        int line = this.cursor.line;
+        int offset = this.cursor.offset;
+
+        for (BracketPair pair : this.bracketPairs)
+        {
+            if (pair.openLine == line && (offset == pair.openColumn || offset == pair.openColumn + 1))
+            {
+                return pair;
+            }
+
+            if (pair.closeLine == line && (offset == pair.closeColumn || offset == pair.closeColumn + 1))
+            {
+                return pair;
+            }
+        }
+
+        return null;
     }
 
     private static int leadingWhitespace(String line)
