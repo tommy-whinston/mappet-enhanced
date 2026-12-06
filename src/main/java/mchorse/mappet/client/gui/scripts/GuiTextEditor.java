@@ -791,11 +791,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
             if (context.mouseWheel > 0)
             {
-                this.autocompleteScroll = Math.max(0, this.autocompleteScroll - 1);
+                this.autocompleteScroll = Math.min(max, this.autocompleteScroll + 1);
             }
             else if (context.mouseWheel < 0)
             {
-                this.autocompleteScroll = Math.min(max, this.autocompleteScroll + 1);
+                this.autocompleteScroll = Math.max(0, this.autocompleteScroll - 1);
             }
 
             return true;
@@ -1938,8 +1938,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         if (segments != null)
         {
-            int startX = nx;
-
             for (TextSegment segment : segments)
             {
                 mchorse.mclib.client.gui.framework.elements.utils.GuiDraw.drawString(this.font, segment.text, nx, ny, segment.color, this.highlighter.getStyle().shadow);
@@ -1949,7 +1947,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
             if (this.unusedLines.contains(i))
             {
-                GuiDraw.drawRect(startX - 1, ny - 1, startX + this.font.getWidth(line) + 1, ny + this.font.fontHeight, 0x66000000);
+                GuiDraw.drawRect(this.area.x + this.getShiftX(), ny - 1, this.area.ex(), ny + this.lineHeight - 1, 0x66000000);
             }
         }
     }
