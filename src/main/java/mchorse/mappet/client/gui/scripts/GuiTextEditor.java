@@ -646,37 +646,109 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         String header = completion.getKindName() + (completion.owner.isEmpty() ? "" : "  ·  " + completion.owner);
         String signature = completion.getSignature();
-        String returns = completion.returns == null || completion.returns.isEmpty() ? null : "Returns " + completion.returns;
 
         GuiDraw.drawString(this.font, this.font.trimToWidth(header, width), x, y, getKindColor(completion.kind), false);
         GuiDraw.drawString(this.font, this.font.trimToWidth(signature, width), x, y + 13, 0xFFFFFFFF, false);
 
         int top = y + 26;
+        int maxLines = Math.max(0, (height - (top - y)) / 11);
+        List<DocLine> lines = this.buildDocumentationLines(completion, width, maxLines);
+        int lineY = top;
 
-        if (returns != null)
+        for (DocLine line : lines)
         {
-            GuiDraw.drawString(this.font, this.font.trimToWidth(returns, width), x, top, 0xFF7FB6E8, false);
+            GuiDraw.drawString(this.font, this.font.trimToWidth(line.text, width - line.indent), x + line.indent, lineY, line.color, false);
 
-            top += 13;
+            lineY += 11;
+        }
+    }
+
+    private List<DocLine> buildDocumentationLines(Completion completion, int width, int maxLines)
+    {
+        List<DocLine> lines = new ArrayList<DocLine>();
+
+        if (maxLines <= 0)
+        {
+            return lines;
         }
 
-        top += 3;
+        DocMethod method = null;
 
-        int maxLines = Math.max(0, (height - (top - y)) / 11);
-
-        if (maxLines > 0)
+        if (completion.isMethod() && !completion.owner.equals("JavaScript"))
         {
-            String description = this.getCompletionDescription(completion);
-            List<String> lines = this.wrapText(description, width, maxLines);
-            int lineY = top + 3;
+            method = findDocMethodForCount(this.autocompleteClient, completion.owner, completion.name, completion.getParameterCount());
 
-            for (String line : lines)
+            if (method == null)
             {
-                GuiDraw.drawString(this.font, line, x, lineY, 0xFFA7AFBA, false);
-
-                lineY += 11;
+                method = this.getDocMethod(completion.owner, completion.name);
             }
         }
+
+        String description = method == null ? "" : cleanDocumentation(method.doc);
+
+        if (description.isEmpty())
+        {
+            description = this.getCompletionDescription(completion);
+        }
+
+        int parameterCount = method == null ? 0 : method.arguments.size();
+        boolean hasReturn = completion.isMethod() && (method != null || completion.returns != null);
+        int reserve = Math.min(maxLines, parameterCount + (hasReturn ? 1 : 0));
+        List<String> descriptionLines = this.wrapText(description, width, Math.max(1, maxLines - reserve));
+
+        for (String line : descriptionLines)
+        {
+            lines.add(new DocLine(line, 0, 0xFFA7AFBA));
+        }
+
+        if (method != null)
+        {
+            for (DocParameter parameter : method.arguments)
+            {
+                if (lines.size() >= maxLines)
+                {
+                    return lines;
+                }
+
+                lines.add(new DocLine("@param " + parameter.name, 0, 0xFFFFA94D));
+
+                String doc = cleanDocumentation(parameter.doc);
+
+                for (String line : this.wrapText(doc, width - 8, maxLines - lines.size()))
+                {
+                    lines.add(new DocLine(line, 8, 0xFFA7AFBA));
+                }
+            }
+        }
+
+        if (hasReturn)
+        {
+            if (lines.size() >= maxLines)
+            {
+                return lines;
+            }
+
+            String returnType = method != null && method.returns != null ? method.returns.getType() : completion.returns;
+
+            if (returnType == null || returnType.isEmpty())
+            {
+                returnType = "void";
+            }
+
+            lines.add(new DocLine("@return " + returnType, 0, 0xFFFFA94D));
+
+            if (method != null && method.returns != null)
+            {
+                String doc = cleanDocumentation(method.returns.doc);
+
+                for (String line : this.wrapText(doc, width - 8, maxLines - lines.size()))
+                {
+                    lines.add(new DocLine(line, 8, 0xFFA7AFBA));
+                }
+            }
+        }
+
+        return lines;
     }
 
     private String getCompletionDescription(Completion completion)
@@ -847,6 +919,13 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         /* Code samples are too large for the completion popup. Keep only
          * prose, lists and inline references. */
+        Matcher tagMatcher = Pattern.compile("(?m)^\\s*@(param|return|throws|see|since|author|deprecated)\\b").matcher(doc);
+
+        if (tagMatcher.find())
+        {
+            doc = doc.substring(0, tagMatcher.start());
+        }
+
         doc = doc.replaceAll("(?is)<pre>.*?</pre>", "\n\n");
         doc = doc.replaceAll("(?is)\\{@code\\s+([^}]*)}", "$1");
         doc = doc.replaceAll("\\{@link\\s+([^}]*)#([^}]+)}", "$1.$2");
@@ -968,16 +1047,25 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         if (this.autocompleteVisible && this.isInsideAutocomplete(context.mouseX, context.mouseY))
         {
-            int max = Math.max(0, this.autocomplete.size() - AUTOCOMPLETE_ROWS);
+            int size = this.autocomplete.size();
+            int maxScroll = Math.max(0, size - AUTOCOMPLETE_ROWS);
+
+            if (size == 0)
+            {
+                return true;
+            }
 
             if (context.mouseWheel > 0)
             {
-                this.autocompleteScroll = Math.min(max, this.autocompleteScroll + 1);
+                this.autocompleteIndex = Math.min(size - 1, this.autocompleteIndex + 1);
             }
             else if (context.mouseWheel < 0)
             {
-                this.autocompleteScroll = Math.max(0, this.autocompleteScroll - 1);
+                this.autocompleteIndex = Math.max(0, this.autocompleteIndex - 1);
             }
+
+            this.ensureAutocompleteScroll();
+            this.autocompleteScroll = Math.max(0, Math.min(maxScroll, this.autocompleteScroll));
 
             return true;
         }
@@ -2438,6 +2526,20 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     }
 
+    private static class DocLine
+    {
+        private final String text;
+        private final int indent;
+        private final int color;
+
+        private DocLine(String text, int indent, int color)
+        {
+            this.text = text;
+            this.indent = indent;
+            this.color = color;
+        }
+    }
+
     private static class SignatureHelp
     {
         private final String name;
@@ -2480,6 +2582,26 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         private boolean isMethod()
         {
             return this.kind == KIND_METHOD;
+        }
+
+        private int getParameterCount()
+        {
+            if (!this.isMethod() || this.arguments.isEmpty())
+            {
+                return 0;
+            }
+
+            int count = 1;
+
+            for (int i = 0; i < this.arguments.length(); i++)
+            {
+                if (this.arguments.charAt(i) == ',')
+                {
+                    count += 1;
+                }
+            }
+
+            return count;
         }
 
         private String getArguments()
