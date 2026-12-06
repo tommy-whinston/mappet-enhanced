@@ -81,6 +81,12 @@ public class ClientScriptServer implements IScriptServer
     }
 
     @Override
+    public void sendToServer(String channel, Object data)
+    {
+        Dispatcher.sendToServer(new PacketClientData(ScriptFactory.toNbtCompound(data, channel)));
+    }
+
+    @Override
     public boolean isSingleplayer()
     {
         return this.client.isInSingleplayer();

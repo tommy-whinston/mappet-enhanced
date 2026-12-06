@@ -154,6 +154,24 @@ public class ScriptFactory implements IScriptFactory
         return element instanceof NbtCompound ? (NbtCompound) element : null;
     }
 
+    /**
+     * Converts the payload to NBT and stores a channel in it without mutating
+     * an NBT compound passed by the script.
+     */
+    public static NbtCompound toNbtCompound(Object object, String channel)
+    {
+        NbtCompound tag = toNbtCompound(object);
+
+        tag = tag == null ? new NbtCompound() : tag.copy();
+
+        if (channel != null && !channel.isEmpty())
+        {
+            tag.putString("_channel", channel);
+        }
+
+        return tag;
+    }
+
     @Override
     public INBTList createList(String nbt)
     {

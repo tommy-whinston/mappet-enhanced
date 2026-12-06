@@ -500,6 +500,12 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     }
 
     @Override
+    public void sendToClient(String channel, Object data)
+    {
+        Dispatcher.sendTo(new PacketServerData(ScriptFactory.toNbtCompound(data, channel)), this.getMinecraftPlayer());
+    }
+
+    @Override
     public IMappetUIContext getUIContext()
     {
         ICharacter character = Character.get(this.entity);

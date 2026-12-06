@@ -15,6 +15,7 @@ import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.utils.DataContext;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.text.Text;
 
 import javax.script.ScriptEngine;
@@ -145,13 +146,15 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
 
         try
         {
-            Object converted = ScriptNbtJS.toJS(engine, ((INBTCompound) data).getNbtCompound());
+            NbtCompound tag = ((INBTCompound) data).getNbtCompound();
+            Object converted = ScriptNbtJS.toJS(engine, tag);
 
             if (converted != null)
             {
                 Map<String, Object> values = new HashMap<String, Object>();
 
                 values.put("obj", converted);
+                values.put("channel", tag.getString("_channel"));
                 this.jsValues = values;
             }
         }

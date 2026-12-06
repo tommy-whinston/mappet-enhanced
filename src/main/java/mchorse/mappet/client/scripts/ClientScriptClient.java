@@ -69,4 +69,10 @@ public class ClientScriptClient implements IScriptClient
     {
         this.event.sendToServer(data);
     }
+
+    @Override
+    public void sendToServer(String channel, Object data)
+    {
+        this.event.sendToServer(channel, data);
+    }
 }

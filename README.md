@@ -62,6 +62,16 @@ mods_dir_server=C:/path/to/server/mods
 запрашиваются через `sendToClient`, а клиент отвечает через `sendToServer`;
 ответ приходит в серверный триггер `client_data`.
 
+У `sendToClient` и `sendToServer` есть вариант с каналом:
+
+```js
+c.getSubject().sendToClient("shop:open", { item: "sword" });
+c.getClient().sendToServer("shop:buy", { item: "sword" });
+```
+
+В принимающем триггере канал доступен как `c.getValue("channel")`, а данные —
+как `c.getValue("obj")` или `c.getValue("nbt")`.
+
 ## Запуск клиента
 
 ```bat

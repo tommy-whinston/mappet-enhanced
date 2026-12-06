@@ -147,6 +147,7 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
                 Map<String, Object> values = new HashMap<String, Object>();
 
                 values.put("obj", converted);
+                values.put("channel", this.data.getString("_channel"));
                 this.jsValues = values;
             }
         }
@@ -189,5 +190,11 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
     public void sendToServer(Object data)
     {
         Dispatcher.sendToServer(new PacketClientData(ScriptFactory.toNbtCompound(data)));
+    }
+
+    @Override
+    public void sendToServer(String channel, Object data)
+    {
+        Dispatcher.sendToServer(new PacketClientData(ScriptFactory.toNbtCompound(data, channel)));
     }
 }

@@ -718,6 +718,16 @@ public interface IScriptPlayer extends IScriptEntity
     public void sendToClient(Object data);
 
     /**
+     * Send data to this client with a channel. The client trigger
+     * {@code server_data} sees it as {@code c.getValue("channel")}.
+     *
+     * <pre>{@code
+     * c.getSubject().sendToClient("shop:open", {item: "sword"});
+     * }</pre>
+     */
+    public void sendToClient(String channel, Object data);
+
+    /**
      * Get the UI context of currently opened user UI. See {@link IMappetUIContext}
      * for code examples.
      */

@@ -7727,6 +7727,27 @@
           "annotations": []
         },
         {
+          "name": "sendToClient",
+          "doc": "Send data to this client with a channel. The client trigger\n{@code server_data} sees it as {@code c.getValue(\"channel\")}.\n\n<pre>{@code\nc.getSubject().sendToClient(\"shop:open\", {item: \"sword\"});\n}</pre>",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "channel",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "data",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "getUIContext",
           "doc": "Get the UI context of currently opened user UI. See {@link IMappetUIContext}\nfor code examples.",
           "returns": {

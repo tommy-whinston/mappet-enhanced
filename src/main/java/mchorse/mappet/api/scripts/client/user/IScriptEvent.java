@@ -67,4 +67,10 @@ public interface IScriptEvent
      * {@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.
      */
     void sendToServer(Object data);
+
+    /**
+     * Sends data with a channel. The server trigger {@code client_data} sees
+     * it as {@code c.getValue("channel")}.
+     */
+    void sendToServer(String channel, Object data);
 }

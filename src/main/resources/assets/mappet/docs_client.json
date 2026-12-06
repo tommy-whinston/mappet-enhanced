@@ -70,6 +70,27 @@
             }
           ],
           "annotations": []
+        },
+        {
+          "name": "sendToServer",
+          "doc": "Sends data with a channel. The server trigger {@code client_data} sees\nit as {@code c.getValue(\"channel\")}.\n\n<pre>{@code\nc.getClient().sendToServer(\"shop:buy\", {item: \"sword\"});\n}</pre>",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "channel",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "data",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
         }
       ]
     },
@@ -261,6 +282,27 @@
             "doc": ""
           },
           "arguments": [
+            {
+              "name": "data",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "sendToServer",
+          "doc": "Sends data with a channel. The server trigger {@code client_data} sees\nit as {@code c.getValue(\"channel\")}.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "channel",
+              "type": "java.lang.String",
+              "doc": ""
+            },
             {
               "name": "data",
               "type": "java.lang.Object",
@@ -463,6 +505,27 @@
             "doc": ""
           },
           "arguments": [
+            {
+              "name": "data",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "sendToServer",
+          "doc": "Sends data with a channel. The server trigger {@code client_data} sees\nit as {@code c.getValue(\"channel\")}.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "channel",
+              "type": "java.lang.String",
+              "doc": ""
+            },
             {
               "name": "data",
               "type": "java.lang.Object",
