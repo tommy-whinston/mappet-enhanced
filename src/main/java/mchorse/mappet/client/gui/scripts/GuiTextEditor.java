@@ -22,6 +22,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -46,7 +47,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private Runnable validator;
     private boolean validationDirty;
-    private long lastChangeTime;
 
     private static final int AUTOCOMPLETE_ROWS = 8;
 
@@ -61,7 +61,13 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private int autocompleteHeight;
     private boolean autocompleteClient;
 
+    private static final String SERVER_EVENT = "mchorse.mappet.api.scripts.user.IScriptEvent";
+    private static final String CLIENT_EVENT = "mchorse.mappet.api.scripts.client.user.IScriptEvent";
+    private static final String SCRIPT_FACTORY = "mchorse.mappet.api.scripts.user.IScriptFactory";
+
     private static final Pattern WORD_PATTERN = Pattern.compile("[A-Za-z_$][A-Za-z0-9_$]*");
+    private static final Pattern CHAIN_PATTERN = Pattern.compile("([A-Za-z_$][A-Za-z0-9_$]*(?:\\.[A-Za-z_$][A-Za-z0-9_$]*(?:\\([^()]*\\))?)*)$");
+    private static final Pattern SEGMENT_PATTERN = Pattern.compile("([A-Za-z_$][A-Za-z0-9_$]*)(?:\\([^()]*\\))?");
     private static final Set<String> JS_KEYWORDS = new HashSet<String>(Arrays.asList(
             "var", "let", "const", "function", "return", "if", "else", "for", "each", "while",
             "do", "switch", "case", "break", "continue", "new", "delete", "typeof", "instanceof",
@@ -102,6 +108,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private static Set<String> clientApiWords;
     private static Set<String> serverApiMethods;
     private static Set<String> clientApiMethods;
+    private static final Map<String, Set<String>> typeMethods = new HashMap<String, Set<String>>();
+    private static final Map<String, Map<String, String>> typeReturns = new HashMap<String, Map<String, String>>();
 
     public GuiTextEditor(MinecraftClient mc, Consumer<String> callback)
     {
@@ -135,7 +143,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     @Override
     public void draw(GuiContext context)
     {
-        if (this.validator != null && this.validationDirty && System.currentTimeMillis() - this.lastChangeTime >= 400)
+        if (this.validator != null && this.validationDirty)
         {
             this.validationDirty = false;
             this.validator.run();
@@ -281,7 +289,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             end += 1;
         }
 
-        boolean method = this.isApiMethod(value);
+        String type = this.getAutocompleteType();
+        boolean method = type != null ? getMethodsForType(type).contains(value) : this.isApiMethod(value);
         boolean hasParenthesis = end < line.length() && line.charAt(end) == '(';
         String insertion = method && !hasParenthesis ? value + "()" : value;
 
@@ -412,22 +421,30 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private List<String> collectSuggestions(String prefix)
     {
         Set<String> words = new LinkedHashSet<String>();
+        String type = this.getAutocompleteType();
 
-        words.addAll(JS_KEYWORDS);
-        words.addAll(getApiWords(this.autocompleteClient));
-
-        if (this.autocompleteClient && IconRegistry.icons != null)
+        if (type != null)
         {
-            words.addAll(IconRegistry.icons.keySet());
+            words.addAll(getMethodsForType(type));
         }
-
-        for (HighlightedTextLine line : this.text)
+        else
         {
-            Matcher matcher = WORD_PATTERN.matcher(line.text);
+            words.addAll(JS_KEYWORDS);
+            words.addAll(getApiWords(this.autocompleteClient));
 
-            while (matcher.find())
+            if (this.autocompleteClient && IconRegistry.icons != null)
             {
-                words.add(matcher.group());
+                words.addAll(IconRegistry.icons.keySet());
+            }
+
+            for (HighlightedTextLine line : this.text)
+            {
+                Matcher matcher = WORD_PATTERN.matcher(line.text);
+
+                while (matcher.find())
+                {
+                    words.add(matcher.group());
+                }
             }
         }
 
@@ -444,6 +461,135 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         Collections.sort(suggestions);
 
         return suggestions.size() > 100 ? suggestions.subList(0, 100) : suggestions;
+    }
+
+    private String getAutocompleteType()
+    {
+        String prefix = this.getAutocompletePrefix();
+
+        if (!this.hasLine(this.cursor.line))
+        {
+            return null;
+        }
+
+        String line = this.text.get(this.cursor.line).text;
+        int dot = Math.min(this.cursor.offset, line.length()) - prefix.length() - 1;
+
+        if (dot < 0 || dot >= line.length() || line.charAt(dot) != '.')
+        {
+            return null;
+        }
+
+        String before = line.substring(0, dot);
+        Matcher chainMatcher = CHAIN_PATTERN.matcher(before);
+        String chain = null;
+
+        while (chainMatcher.find())
+        {
+            chain = chainMatcher.group(1);
+        }
+
+        if (chain == null)
+        {
+            return null;
+        }
+
+        Matcher segmentMatcher = SEGMENT_PATTERN.matcher(chain);
+        String type = null;
+        int index = 0;
+
+        while (segmentMatcher.find())
+        {
+            String name = segmentMatcher.group(1);
+
+            if (index == 0)
+            {
+                if (name.equals("c"))
+                {
+                    type = this.autocompleteClient ? CLIENT_EVENT : SERVER_EVENT;
+                }
+                else if (name.equals("mappet"))
+                {
+                    type = SCRIPT_FACTORY;
+                }
+                else
+                {
+                    return null;
+                }
+            }
+            else
+            {
+                type = getReturnType(type, name);
+
+                if (type == null)
+                {
+                    return null;
+                }
+            }
+
+            index += 1;
+        }
+
+        return index > 0 ? type : null;
+    }
+
+    private static Set<String> getMethodsForType(String type)
+    {
+        Set<String> methods = typeMethods.get(type);
+
+        if (methods == null)
+        {
+            methods = new HashSet<String>();
+
+            try
+            {
+                for (Method method : Class.forName(type).getMethods())
+                {
+                    if (method.getDeclaringClass() != Object.class)
+                    {
+                        methods.add(method.getName());
+                    }
+                }
+            }
+            catch (Throwable ignored)
+            {}
+
+            typeMethods.put(type, methods);
+        }
+
+        return methods;
+    }
+
+    private static String getReturnType(String type, String method)
+    {
+        Map<String, String> returns = typeReturns.get(type);
+
+        if (returns == null)
+        {
+            returns = new HashMap<String, String>();
+
+            try
+            {
+                for (Method candidate : Class.forName(type).getMethods())
+                {
+                    if (candidate.getDeclaringClass() != Object.class)
+                    {
+                        String returnType = candidate.getReturnType().getName();
+
+                        if (returnType.startsWith("mchorse.mappet.api.scripts."))
+                        {
+                            returns.put(candidate.getName(), returnType);
+                        }
+                    }
+                }
+            }
+            catch (Throwable ignored)
+            {}
+
+            typeReturns.put(type, returns);
+        }
+
+        return returns.get(method);
     }
 
     private static boolean isWordChar(char character)
@@ -534,7 +680,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.clearError();
         this.hideAutocomplete();
         this.validationDirty = true;
-        this.lastChangeTime = System.currentTimeMillis();
 
         /* It will be null before when it will get called from parent's constructor */
         this.resetHighlight();
@@ -557,7 +702,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.clearError();
         this.invalidateBracketPairs();
         this.validationDirty = true;
-        this.lastChangeTime = System.currentTimeMillis();
 
         String line = this.text.get(i).text;
 
@@ -578,7 +722,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.clearError();
         this.invalidateBracketPairs();
         this.validationDirty = true;
-        this.lastChangeTime = System.currentTimeMillis();
         super.changedLineAfter(i);
 
         while (i < this.text.size())
@@ -1282,13 +1425,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             {
                 GuiDraw.drawHorizontalGradientRect(x, this.area.y, x + 10, this.area.ey(), a << 24, 0);
             }
-        }
-
-        if (!this.errorMessage.isEmpty())
-        {
-            String message = this.font.trimToWidth(this.errorMessage, Math.max(10, this.area.w - 12));
-
-            GuiDraw.drawString(this.font, message, this.area.x + 6, this.area.ey() - 11, 0xFFFF5555, true);
         }
 
         this.drawAutocomplete();
