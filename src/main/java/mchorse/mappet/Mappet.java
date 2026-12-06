@@ -22,7 +22,6 @@ import mchorse.mappet.commands.scripts.ScriptProposalCommands;
 import mchorse.mappet.compat.ClientStatesHolder;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketClientStatesApply;
-import mchorse.mappet.server.ClientStatesStore;
 import mchorse.mappet.utils.ScriptProposalManager;
 import mchorse.mappet.compat.events.EventBus;
 import mchorse.mappet.entities.EntityNpc;
@@ -47,7 +46,6 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.api.EnvType;
 import net.minecraft.block.entity.BlockEntityType;
@@ -184,25 +182,11 @@ public final class Mappet implements ModInitializer
         });
         ServerLifecycleEvents.SERVER_STARTED.register(Mappet::serverStarted);
         ServerLifecycleEvents.SERVER_STOPPED.register(Mappet::serverStopped);
-        ServerTickEvents.END_SERVER_TICK.register(server -> ClientStatesStore.tick());
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
         {
             ServerPlayerEntity player = handler.player;
-            ClientStatesHolder holder = (ClientStatesHolder) player;
-            NbtCompound journal = ClientStatesStore.get(player.getUuid());
 
-            if (journal != null)
-            {
-                holder.mappet$getClientStates().deserializeNBT(journal);
-            }
-
-            Dispatcher.sendTo(new PacketClientStatesApply(holder.mappet$getClientStates().serializeNBT()), player);
-        });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-        {
-            ServerPlayerEntity player = handler.player;
-
-            ClientStatesStore.put(player.getUuid(), ((ClientStatesHolder) player).mappet$getClientStates().serializeNBT());
+            Dispatcher.sendTo(new PacketClientStatesApply(((ClientStatesHolder) player).mappet$getClientStates().serializeNBT()), player);
         });
         LOGGER.info("Mappet {} initialized", VERSION);
     }
@@ -230,7 +214,6 @@ public final class Mappet implements ModInitializer
         ScriptUtils.initiateScriptEngine();
         scripts.initiateAllScripts();
         clientScripts.loadDefinitions();
-        ClientStatesStore.load(server);
         if (!settings.serverLoad.isEmpty()) settings.serverLoad.trigger(new DataContext(server));
         EventHandler.getRegisteredEvents();
     }
@@ -301,9 +284,6 @@ public final class Mappet implements ModInitializer
         {
             clientSettings.save();
         }
-
-        ClientStatesStore.flush();
-        ClientStatesStore.clear();
 
         settings = null; clientSettings = null; states = null; schematics = null;
         expressions = null; npcs = null; factions = null;

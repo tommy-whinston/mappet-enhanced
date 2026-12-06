@@ -5,9 +5,7 @@ import mchorse.mappet.compat.ClientStatesHolder;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.PacketHandshake;
 import mchorse.mappet.network.common.content.PacketClientStatesApply;
-import mchorse.mappet.server.ClientStatesStore;
 import mchorse.mclib.network.ServerMessageHandler;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 
@@ -29,13 +27,6 @@ public class ServerHandlerHandshake extends ServerMessageHandler<PacketHandshake
             ));
 
             return;
-        }
-
-        NbtCompound states = ClientStatesStore.get(player.getUuid());
-
-        if (states != null)
-        {
-            ((ClientStatesHolder) player).mappet$getClientStates().deserializeNBT(states);
         }
 
         Dispatcher.sendTo(new PacketClientStatesApply(((ClientStatesHolder) player).mappet$getClientStates().serializeNBT()), player);
