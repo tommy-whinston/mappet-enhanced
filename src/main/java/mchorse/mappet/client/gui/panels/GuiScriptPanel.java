@@ -21,7 +21,9 @@ import mchorse.mappet.client.gui.scripts.utils.documentation.DocMethod;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
+import mchorse.mappet.client.gui.utils.GuiMappetUtils;
 import mchorse.mappet.client.scripts.ClientScriptManager;
+import mchorse.mappet.client.scripts.ClientScriptSources;
 import mchorse.mappet.utils.MPIcons;
 import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mclib.client.gui.framework.GuiBase;
@@ -75,6 +77,8 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
      * A map of last remembered vertical scrolled within other scripts
      */
     private Map<String, Integer> lastScrolls = new HashMap<String, Integer>();
+    private String pendingErrorScript;
+    private int pendingErrorLine = -1;
 
     /* Context menu stuff */
 
@@ -87,6 +91,8 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     {
         /* These GUI QoL features are getting out of hand... */
         GuiSimpleContextMenu menu = new GuiSimpleContextMenu(mc)
+                .action(Icons.MORE, IKey.lang("mappet.gui.scripts.context.paste_client_script"), () -> openScriptPicker(editor, ContentType.CLIENT_SCRIPTS))
+                .action(Icons.MORE, IKey.lang("mappet.gui.scripts.context.paste_server_script"), () -> openScriptPicker(editor, ContentType.SCRIPTS))
                 .action(Icons.POSE, IKey.lang("mappet.gui.scripts.context.paste_morph"), () -> openMorphPicker(editor))
                 .action(MMIcons.ITEM, IKey.lang("mappet.gui.scripts.context.paste_item"), () -> openItemPicker(editor))
                 .action(Icons.BLOCK, IKey.lang("mappet.gui.scripts.context.paste_player_pos"), () -> pastePlayerPosition(editor))
@@ -96,12 +102,51 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
                 .action(Icons.MATERIAL, IKey.lang("mappet.gui.scripts.context.paste_colorRGB"), () -> openColorPicker(editor, false))
                 .action(Icons.MATERIAL, IKey.lang("mappet.gui.scripts.context.paste_colorARGB"), () -> openColorPicker(editor, true));
 
+        if (editor.getImportErrorScript() != null)
+        {
+            String script = editor.getImportErrorScript();
+            int line = editor.getImportErrorLine();
+
+            menu.action(Icons.SEARCH, IKey.format("mappet.gui.scripts.context.import_error", script, line), () -> openScriptAt(mc, script, line, client));
+        }
+
         if (editor.isSelected())
         {
             setupDocumentation(editor, menu, client);
         }
 
         return menu;
+    }
+
+    private static void openScriptPicker(GuiTextEditor editor, ContentType type)
+    {
+        GuiMappetUtils.openPicker(type, null, (id) ->
+        {
+            if (id == null || id.isEmpty())
+            {
+                return;
+            }
+
+            String path = id.endsWith(".js") ? id : id + ".js";
+
+            editor.pasteText("import \"" + path + "\";\n");
+        });
+    }
+
+    private static void openScriptAt(MinecraftClient mc, String id, int line, boolean client)
+    {
+        GuiMappetDashboard dashboard = GuiMappetDashboard.get(mc);
+        GuiScriptPanel panel = client ? dashboard.clientScript : dashboard.script;
+
+        if (panel == null)
+        {
+            return;
+        }
+
+        dashboard.panels.setPanel(panel);
+        panel.pendingErrorScript = id;
+        panel.pendingErrorLine = line;
+        panel.pickData(id);
     }
 
     private static void setupDocumentation(GuiTextEditor editor, GuiSimpleContextMenu menu, boolean client)
@@ -383,6 +428,21 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
             this.unique.toggled(data.unique);
             this.code.clearError();
+
+            if (this.pendingErrorScript != null)
+            {
+                if (this.pendingErrorScript.equals(data.getId()))
+                {
+                    int line = Math.max(0, Math.min(this.pendingErrorLine - 1, this.code.getLines().size() - 1));
+
+                    this.code.cursor.set(line, 0);
+                    this.code.selection.set(-1, 0);
+                    this.code.moveViewportToCursor();
+                }
+
+                this.pendingErrorScript = null;
+                this.pendingErrorLine = -1;
+            }
         }
     }
 
@@ -407,13 +467,15 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
     private void validateCode()
     {
+        this.code.clearImportError();
+
         try
         {
             ScriptEngine engine = this.isClientScripts() ? ScriptUtils.createClientEngine() : ScriptUtils.createEngine();
             ScriptImportResolver.Result imports = null;
             String source;
 
-            if (this.isClientScripts() || Mappet.scripts != null)
+            if (this.canResolveImports())
             {
                 imports = ScriptImportResolver.compose(this.data == null ? "" : this.data.getId(), this.code.getText(), this::resolveImport);
                 source = imports.code;
@@ -472,6 +534,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
         if (!range.script.equals(current))
         {
+            this.code.setImportError(range.script, line);
             line = 1;
             message += " (in " + range.script + ")";
         }
@@ -489,10 +552,27 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         }
         else
         {
+            String code = ClientScriptSources.get(id);
+
+            if (code != null)
+            {
+                return code;
+            }
+
             script = Mappet.scripts == null ? null : Mappet.scripts.getCachedScript(id);
         }
 
         return script == null ? null : script.code;
+    }
+
+    private boolean canResolveImports()
+    {
+        return this.isClientScripts() || Mappet.scripts != null || ClientScriptSources.hasAny();
+    }
+
+    public void refreshImports()
+    {
+        this.code.refreshImports();
     }
 
     @Override
@@ -501,6 +581,11 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         super.open();
 
         updateStyle();
+
+        if (!this.isClientScripts() && this.mc != null && !this.mc.isIntegratedServerRunning())
+        {
+            ClientScriptSources.request();
+        }
     }
 
     public void updateStyle() {

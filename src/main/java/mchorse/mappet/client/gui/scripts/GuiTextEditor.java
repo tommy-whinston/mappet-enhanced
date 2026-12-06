@@ -49,6 +49,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private int errorLine = -1;
     private String errorMessage = "";
+    private String importErrorScript;
+    private int importErrorLine = -1;
 
     private Runnable validator;
     private boolean validationDirty;
@@ -230,6 +232,28 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.errorMessage = "";
     }
 
+    public void setImportError(String script, int line)
+    {
+        this.importErrorScript = script;
+        this.importErrorLine = line;
+    }
+
+    public void clearImportError()
+    {
+        this.importErrorScript = null;
+        this.importErrorLine = -1;
+    }
+
+    public String getImportErrorScript()
+    {
+        return this.importErrorScript;
+    }
+
+    public int getImportErrorLine()
+    {
+        return this.importErrorLine;
+    }
+
     public void setValidator(Runnable validator)
     {
         this.validator = validator;
@@ -243,6 +267,12 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     public void setImportResolver(Function<String, String> resolver)
     {
         this.importResolver = resolver;
+    }
+
+    public void refreshImports()
+    {
+        this.validationDirty = true;
+        this.hideAutocomplete();
     }
 
     @Override

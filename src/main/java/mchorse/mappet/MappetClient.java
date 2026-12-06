@@ -4,6 +4,7 @@ import mchorse.mappet.api.expressions.ExpressionManager;
 import mchorse.mappet.api.utils.logs.MappetLogger;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
 import mchorse.mappet.client.scripts.ClientScriptManager;
+import mchorse.mappet.client.scripts.ClientScriptSources;
 import mchorse.mappet.client.scripts.ClientTriggerManager;
 import mchorse.mappet.client.gui.scripts.themes.Themes;
 import mchorse.mappet.client.renders.entity.RenderNpc;
@@ -123,6 +124,7 @@ public class MappetClient implements ClientModInitializer
             resetServerBoundClientState();
             ClientTriggerManager.get().leave();
             ClientScriptManager.get().reset();
+            ClientScriptSources.clear();
             handshakePending = false;
         });
         ClientTickEvents.END_CLIENT_TICK.register(client ->

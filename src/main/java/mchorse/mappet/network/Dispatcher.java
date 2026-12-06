@@ -75,6 +75,8 @@ import mchorse.mappet.network.common.scripts.PacketClick;
 import mchorse.mappet.network.common.scripts.PacketClientData;
 import mchorse.mappet.network.common.scripts.PacketClientScriptExec;
 import mchorse.mappet.network.common.scripts.PacketClientScripts;
+import mchorse.mappet.network.common.scripts.PacketRequestScriptSources;
+import mchorse.mappet.network.common.scripts.PacketScriptSources;
 import mchorse.mappet.network.common.scripts.PacketServerData;
 import mchorse.mappet.network.common.scripts.PacketEntityRotations;
 import mchorse.mappet.network.common.scripts.PacketRepl;
@@ -117,6 +119,7 @@ import mchorse.mappet.network.server.npc.ServerHandlerNpcState;
 import mchorse.mappet.network.server.npc.ServerHandlerNpcTool;
 import mchorse.mappet.network.server.scripts.ServerHandlerClick;
 import mchorse.mappet.network.server.scripts.ServerHandlerClientData;
+import mchorse.mappet.network.server.scripts.ServerHandlerRequestScriptSources;
 import mchorse.mappet.network.server.scripts.ServerHandlerRepl;
 import mchorse.mappet.network.server.scripts.ServerHandlerScriptProposal;
 import mchorse.mappet.network.server.ui.ServerHandlerUI;
@@ -136,7 +139,7 @@ public class Dispatcher
      * Bump this whenever the packet layout changes in an incompatible way.
      * Both sides exchange it right after joining a world.
      */
-    public static final int PROTOCOL_VERSION = 6;
+    public static final int PROTOCOL_VERSION = 7;
 
     public static final AbstractDispatcher DISPATCHER = new AbstractDispatcher(Mappet.MOD_ID)
     {
@@ -225,6 +228,8 @@ public class Dispatcher
             this.register(PacketClientScriptExec.class, "mchorse.mappet.network.client.scripts.ClientHandlerClientScriptExec", Side.CLIENT);
             this.register(PacketClientData.class, ServerHandlerClientData.class, Side.SERVER);
             this.register(PacketServerData.class, "mchorse.mappet.network.client.scripts.ClientHandlerServerData", Side.CLIENT);
+            this.register(PacketRequestScriptSources.class, ServerHandlerRequestScriptSources.class, Side.SERVER);
+            this.register(PacketScriptSources.class, "mchorse.mappet.network.client.scripts.ClientHandlerScriptSources", Side.CLIENT);
 
             /* HUD & UI */
             this.register(PacketHUDScene.class, "mchorse.mappet.network.client.huds.ClientHandlerHUDScene", Side.CLIENT);
