@@ -1,11 +1,12 @@
 package mchorse.mappet.client.scripts;
 
-import mchorse.mappet.CommonProxy;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.ui.UIContext;
+import mchorse.mappet.network.Dispatcher;
+import mchorse.mappet.network.common.content.PacketClientStates;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
@@ -13,11 +14,6 @@ import net.minecraft.nbt.NbtList;
 import net.minecraft.text.Text;
 
 import javax.script.ScriptException;
-import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -35,7 +31,8 @@ public final class ClientScriptManager
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
     private ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     private States states;
-    private String statesScope;
+    private boolean statesDirty;
+    private long lastStatesSync;
     private int inlineCounter;
 
     private ClientScriptManager() {}
@@ -45,134 +42,80 @@ public final class ClientScriptManager
         return INSTANCE;
     }
 
-    /**
-     * Selects the local states file for the server or world that is being
-     * joined. States are personal to this client and are stored separately
-     * for every server and singleplayer world.
-     */
-    public void useStatesScope(String scope)
-    {
-        this.useStatesScope(scope, null);
-    }
-
-    /**
-     * Same as {@link #useStatesScope(String)}, but also moves a states file
-     * from an older scope name. Used to migrate files that contained the
-     * server address before it was hashed.
-     */
-    public void useStatesScope(String scope, String legacyScope)
-    {
-        String normalized = normalizeScope(scope);
-
-        if (normalized.equals(this.statesScope) && this.states != null)
-        {
-            return;
-        }
-
-        this.saveStates();
-
-        this.statesScope = normalized;
-        this.states = null;
-
-        if (legacyScope != null)
-        {
-            migrateScope(normalizeScope(legacyScope), normalized);
-        }
-    }
-
-    private static void migrateScope(String legacyScope, String scope)
-    {
-        if (legacyScope.equals(scope))
-        {
-            return;
-        }
-
-        File folder = new File(CommonProxy.configFolder, "client_states");
-        File legacy = new File(folder, legacyScope + ".json");
-        File target = new File(folder, scope + ".json");
-
-        if (!legacy.isFile() || target.isFile())
-        {
-            return;
-        }
-
-        try
-        {
-            Files.move(legacy.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            Mappet.LOGGER.info("Migrated Mappet client states to the hashed server scope");
-        }
-        catch (Exception e)
-        {
-            Mappet.LOGGER.warn("Failed to migrate Mappet client states", e);
-        }
-    }
-
-    /** Client-local states for the current server or world. */
+    /** Client states are kept in memory and mirrored to the server. */
     public States getStates()
     {
         if (this.states == null)
         {
-            File folder = new File(CommonProxy.configFolder, "client_states");
-            File file = new File(folder, (this.statesScope == null ? "default" : this.statesScope) + ".json");
-
-            folder.mkdirs();
-            migrateLegacyStates(file);
-
-            this.states = new States(file);
-            this.states.load();
+            this.states = new States();
         }
 
         return this.states;
     }
 
-    private static String normalizeScope(String scope)
+    public void setStates(NbtCompound data)
     {
-        if (scope == null || scope.isEmpty())
-        {
-            return "default";
-        }
-
-        String normalized = scope.replaceAll("[^a-zA-Z0-9._-]", "_");
-
-        return normalized.length() > 100 ? normalized.substring(0, 100) : normalized;
-    }
-
-    /**
-     * The old single client_states.json is moved into the first server/world
-     * scope that is opened after this update, so existing state progress is
-     * not lost.
-     */
-    private static void migrateLegacyStates(File target)
-    {
-        if (target.isFile())
-        {
-            return;
-        }
-
-        File legacy = new File(CommonProxy.configFolder, "client_states.json");
-
-        if (!legacy.isFile())
-        {
-            return;
-        }
-
-        try
-        {
-            Files.copy(legacy.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            Files.move(legacy.toPath(), new File(CommonProxy.configFolder, "client_states.legacy.json").toPath(), StandardCopyOption.REPLACE_EXISTING);
-            Mappet.LOGGER.info("Migrated Mappet client states to {}", target.getName());
-        }
-        catch (Exception e)
-        {
-            Mappet.LOGGER.warn("Failed to migrate Mappet client states", e);
-        }
+        this.getStates().deserializeNBT(data == null ? new NbtCompound() : data);
+        this.statesDirty = false;
     }
 
     public void saveStates()
     {
         if (this.states != null)
         {
-            this.states.save();
+            this.statesDirty = true;
+        }
+    }
+
+    /** Sends changed states to the server at most once per second. */
+    public void syncStates()
+    {
+        if (!this.statesDirty || this.states == null)
+        {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+
+        if (now - this.lastStatesSync < 1000)
+        {
+            return;
+        }
+
+        this.lastStatesSync = now;
+        this.statesDirty = false;
+
+        this.sendStates();
+    }
+
+    /** Best-effort save when leaving the world. */
+    public void flushStates()
+    {
+        if (this.states == null)
+        {
+            return;
+        }
+
+        this.statesDirty = false;
+        this.lastStatesSync = System.currentTimeMillis();
+
+        this.sendStates();
+    }
+
+    private void sendStates()
+    {
+        if (MinecraftClient.getInstance().player == null)
+        {
+            return;
+        }
+
+        try
+        {
+            Dispatcher.sendToServer(new PacketClientStates(this.states.serializeNBT()));
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.warn("Failed to sync Mappet client states", e);
         }
     }
 
@@ -452,9 +395,9 @@ public final class ClientScriptManager
 
     public void reset()
     {
-        this.saveStates();
+        this.flushStates();
         this.states = null;
-        this.statesScope = null;
+        this.statesDirty = false;
         this.scripts.clear();
         this.compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     }

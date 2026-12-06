@@ -42,8 +42,8 @@ public interface IScriptEvent
     void log(String message);
 
     /**
-     * Client states. They are stored locally and kept separately for every
-     * server and singleplayer world in {@code config/mappet/client_states/}.
+     * Client states. The server sends them from player data on join; the
+     * client keeps them in memory and sends changes back to the server.
      */
     IMappetStates getStates();
 
