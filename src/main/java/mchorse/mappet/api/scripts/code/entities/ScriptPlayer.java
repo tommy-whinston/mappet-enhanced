@@ -652,6 +652,13 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public boolean setMorph(AbstractMorph morph)
     {
+        ICharacter character = Character.get(this.entity);
+
+        if (character != null)
+        {
+            character.setLocalMorph(null);
+        }
+
         if (morph == null)
         {
             MorphAPI.demorph(this.entity);

@@ -2,6 +2,8 @@ package mchorse.mappet.utils;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.npcs.NpcState;
+import mchorse.mappet.capabilities.character.Character;
+import mchorse.mappet.capabilities.character.ICharacter;
 import mchorse.mappet.entities.EntityNpc;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.npc.PacketNpcStateChange;
@@ -335,6 +337,16 @@ public final class MorphVisibilityManager
         {
             if (event.player.getWorld() != null && !event.player.getWorld().isClient)
             {
+                if (event.player instanceof ServerPlayerEntity player)
+                {
+                    ICharacter character = Character.get(player);
+
+                    if (character != null)
+                    {
+                        character.setLocalMorph(null);
+                    }
+                }
+
                 onBaseMorphChanged(event.player, event.morph);
                 reapplyToViewers(event.player);
             }

@@ -9947,7 +9947,7 @@
         },
         {
           "name": "getLocalMorph",
-          "doc": "Get the local morph that was last set for this player using\n{@code setLocalMorph()}. This value is stored on the server, so it\ndoesn't include morphs changed directly by client-side scripts.\n\n@return the last local morph, or null if none was set.",
+          "doc": "Get the local morph that was last set for this player using\n{@code setLocalMorph()}. This value is stored on the server, so it\ndoesn't include morphs changed directly by client-side scripts.\nCalling {@code setMorph()} on this player clears it.\n\n@return the last local morph, or null if none was set.",
           "returns": {
             "type": "mchorse.metamorph.api.morphs.AbstractMorph",
             "doc": "the last local morph, or null if none was set."
@@ -9957,7 +9957,7 @@
         },
         {
           "name": "setLocalMorph",
-          "doc": "Set a morph that is only visible to this player. Unlike\n{@code setMorph()}, this doesn't change the server-side player and isn't\nsent to other players: the server only tells this player's client to\nrender the morph locally. The last set morph is remembered on the server\nand returned by {@code getLocalMorph()}.\n\n<pre>{@code\n   var player = c.getPlayer();\n\n   player.setLocalMorph(mappet.createMorph('{Name:\"blockbuster.fred\"}'));\n   player.setLocalMorph(null); // remove the local morph\n}</pre>\n\n@param morph morph to render locally, or null to demorph.",
+          "doc": "Set a morph that is only visible to this player. Unlike\n{@code setMorph()}, this doesn't change the server-side player and isn't\nsent to other players: the server only tells this player's client to\nrender the morph locally. The last set morph is remembered on the server\nand returned by {@code getLocalMorph()}. Calling {@code setMorph()} on\nthis player clears the local morph.\n\n<pre>{@code\n   var player = c.getPlayer();\n\n   player.setLocalMorph(mappet.createMorph('{Name:\"blockbuster.fred\"}'));\n   player.setLocalMorph(null); // remove the local morph\n}</pre>\n\n@param morph morph to render locally, or null to demorph.",
           "returns": {
             "type": "void",
             "doc": ""

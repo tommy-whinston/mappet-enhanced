@@ -384,6 +384,7 @@ public interface IScriptPlayer extends IScriptEntity
      * Get the local morph that was last set for this player using
      * {@code setLocalMorph()}. This value is stored on the server, so it
      * doesn't include morphs changed directly by client-side scripts.
+     * Calling {@code setMorph()} on this player clears it.
      *
      * @return the last local morph, or null if none was set.
      */
@@ -394,7 +395,8 @@ public interface IScriptPlayer extends IScriptEntity
      * {@code setMorph()}, this doesn't change the server-side player and isn't
      * sent to other players: the server only tells this player's client to
      * render the morph locally. The last set morph is remembered on the server
-     * and returned by {@code getLocalMorph()}.
+     * and returned by {@code getLocalMorph()}. Calling {@code setMorph()} on
+     * this player clears the local morph.
      *
      * <pre>{@code
      *    var player = c.getPlayer();
