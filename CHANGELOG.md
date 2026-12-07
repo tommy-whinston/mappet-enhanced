@@ -26,6 +26,9 @@
 - Изменения в API:
     - `sendToServer` и `sendToClient` принимают канал: `sendToServer("shop:buy", data)`. Канал читается в триггере через `c.getValue("channel")`.
     - В серверном `IScriptServer` добавлен `sendToAllClients()`: отправка данных всем онлайн-игрокам, с каналом и без.
+    - Добавлены `IScriptMath` и `IScriptFile`: математические helpers, работа с файлами и путями, `mappet.getWorldDir()`, `mappet.getMinecraftDir()`, `mappet.createPath()`.
+    - В `ScriptVector` добавлены `dotProduct`, `crossProduct`, `rotate`, `interpolation`, `distance`, `copy` и другие векторные операции.
+    - В `IScriptWorld` добавлены биомы, уровень света и загрузка чанков, а в `IScriptEntity` — дополнительные методы состояния, движения и урона.
     - Поля отправленного объекта доступны в принимающем событии напрямую: `sendToServer({id: 1})` → `c.getValue("id")`.
     - Добавлен `mappet.getIcons()`: возвращает список ID всех зарегистрированных клиентских иконок.
     - В клиентских скриптах `Java.type`, `Packages` и `JavaImporter` теперь также разрешают классы `mchorse.*`.

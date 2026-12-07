@@ -108,4 +108,121 @@ public class ScriptVector
         double length = this.length();
         return new ScriptVector(this.x / length, this.y / length, this.z / length);
     }
+
+    /** Computes the dot product with another vector. */
+    public double dotProduct(ScriptVector other)
+    {
+        return this.x * other.x + this.y * other.y + this.z * other.z;
+    }
+
+    /** Computes the cross product with another vector. */
+    public ScriptVector crossProduct(ScriptVector other)
+    {
+        return new ScriptVector(
+            this.y * other.z - this.z * other.y,
+            this.z * other.x - this.x * other.z,
+            this.x * other.y - this.y * other.x
+        );
+    }
+
+    /** Converts the direction from this vector to the target into pitch and yaw. */
+    public ScriptVector toRotations(ScriptVector target)
+    {
+        double dx = target.x - this.x;
+        double dy = target.y - this.y;
+        double dz = target.z - this.z;
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+        double yaw = Math.toDegrees(Math.atan2(dz, dx)) - 90.0;
+        double pitch = -Math.toDegrees(Math.atan2(dy, horizontal));
+
+        return new ScriptVector(pitch, yaw, 0);
+    }
+
+    /** Returns the angle between two normalized vectors in degrees. */
+    public double getAngle(ScriptVector other)
+    {
+        double length = this.length();
+        double otherLength = other.length();
+
+        if (Math.abs(length - 1) > 1e-6 || Math.abs(otherLength - 1) > 1e-6)
+        {
+            return Double.NaN;
+        }
+
+        double dot = Math.max(-1, Math.min(1, this.dotProduct(other) / (length * otherLength)));
+
+        return Math.toDegrees(Math.acos(dot));
+    }
+
+    /** Rotates this vector by pitch and yaw in degrees. */
+    public ScriptVector rotate(double pitch, double yaw)
+    {
+        Vec3d rotated = new Vec3d(this.x, this.y, this.z)
+            .rotateX((float) Math.toRadians(pitch))
+            .rotateY((float) Math.toRadians(yaw));
+
+        return new ScriptVector(rotated);
+    }
+
+    /** Linearly interpolates between this vector and the target. */
+    public ScriptVector interpolation(ScriptVector target, double coefficient)
+    {
+        return new ScriptVector(
+            this.x + (target.x - this.x) * coefficient,
+            this.y + (target.y - this.y) * coefficient,
+            this.z + (target.z - this.z) * coefficient
+        );
+    }
+
+    /** Multiplies this vector by components of another vector. */
+    public ScriptVector vectorMultiply(ScriptVector other)
+    {
+        return new ScriptVector(this.x * other.x, this.y * other.y, this.z * other.z);
+    }
+
+    /** Divides this vector by components of another vector. */
+    public ScriptVector divide(ScriptVector other)
+    {
+        return new ScriptVector(this.x / other.x, this.y / other.y, this.z / other.z);
+    }
+
+    /** Creates a copy of this vector. */
+    public ScriptVector copy()
+    {
+        return new ScriptVector(this.x, this.y, this.z);
+    }
+
+    /** Checks whether this vector equals another vector. */
+    public boolean equals(ScriptVector other)
+    {
+        return other != null && this.x == other.x && this.y == other.y && this.z == other.z;
+    }
+
+    /** Checks whether this vector equals the given coordinates. */
+    public boolean equals(double x, double y, double z)
+    {
+        return this.x == x && this.y == y && this.z == z;
+    }
+
+    /** Computes the distance to another vector. */
+    public double distance(ScriptVector other)
+    {
+        return this.distanceTo(other);
+    }
+
+    /** Computes the distance to the given coordinates. */
+    public double distance(double x, double y, double z)
+    {
+        double dx = this.x - x;
+        double dy = this.y - y;
+        double dz = this.z - z;
+
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    /** Creates a normalized vector from pitch and yaw in degrees. */
+    public ScriptVector getVectorForRotation(double pitch, double yaw)
+    {
+        return new ScriptVector(Vec3d.fromPolar((float) pitch, (float) yaw));
+    }
 }

@@ -370,6 +370,60 @@ public class ScriptWorld implements IScriptWorld
     }
 
     @Override
+    public String getBiome(int x, int y, int z)
+    {
+        return this.world.getBiome(new BlockPos(x, y, z)).getKey().map((key) -> key.getValue().toString()).orElse("");
+    }
+
+    @Override
+    public String getBiome(ScriptVector pos)
+    {
+        return this.getBiome((int) pos.x, (int) pos.y, (int) pos.z);
+    }
+
+    @Override
+    public int getLight(int x, int y, int z)
+    {
+        return this.world.getLightLevel(new BlockPos(x, y, z));
+    }
+
+    @Override
+    public int getLight(ScriptVector pos)
+    {
+        return this.getLight((int) pos.x, (int) pos.y, (int) pos.z);
+    }
+
+    @Override
+    public int getLight(int x, int y, int z, boolean checkNeighbors)
+    {
+        return this.world.getLightLevel(new BlockPos(x, y, z));
+    }
+
+    @Override
+    public int getLight(ScriptVector pos, boolean checkNeighbors)
+    {
+        return this.getLight((int) pos.x, (int) pos.y, (int) pos.z, checkNeighbors);
+    }
+
+    @Override
+    public boolean isChunkLoaded(int x, int z)
+    {
+        return this.world.isChunkLoaded(x >> 4, z >> 4);
+    }
+
+    @Override
+    public void loadChunk(int x, int z)
+    {
+        this.world.getChunk(x >> 4, z >> 4);
+    }
+
+    @Override
+    public void delete()
+    {
+        throw new UnsupportedOperationException("Cannot delete the vanilla dimension!");
+    }
+
+    @Override
     public void spawnParticles(ParticleType type, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed, int... args)
     {
         ((ServerWorld) this.world).spawnParticles((ParticleEffect) type, x, y, z, n, dx, dy, dz, speed);

@@ -10,6 +10,8 @@ import mchorse.mappet.api.scripts.code.mappet.MappetUIBuilder;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTList;
 import mchorse.mappet.api.scripts.user.IScriptFactory;
+import mchorse.mappet.api.scripts.user.IScriptFile;
+import mchorse.mappet.api.scripts.user.IScriptMath;
 import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
@@ -38,15 +40,18 @@ import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.particle.ParticleType;
 import net.minecraft.util.Identifier;
 import net.minecraft.registry.Registries;
+import net.minecraft.util.WorldSavePath;
 
 import javax.vecmath.Vector2d;
 import javax.vecmath.Vector4d;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
+import java.util.UUID;
 
 public class ScriptFactory implements IScriptFactory
 {
@@ -552,6 +557,56 @@ public class ScriptFactory implements IScriptFactory
     public MappetLogger getLogger()
     {
         return Mappet.logger;
+    }
+
+    private final IScriptMath math = new ScriptMath();
+
+    @Override
+    public IScriptMath getMath()
+    {
+        return this.math;
+    }
+
+    @Override
+    public IScriptFile getWorldDir()
+    {
+        if (Mappet.server != null)
+        {
+            return new ScriptFile(Mappet.server.getSavePath(WorldSavePath.ROOT));
+        }
+
+        return new ScriptFile(Paths.get("."));
+    }
+
+    @Override
+    public IScriptFile getMinecraftDir()
+    {
+        return new ScriptFile(Paths.get("."));
+    }
+
+    @Override
+    public IScriptFile createPath(String path)
+    {
+        return new ScriptFile(Paths.get(path));
+    }
+
+    @Override
+    public String getClassName(Object value)
+    {
+        if (value == null)
+        {
+            return "null";
+        }
+
+        String name = value.getClass().toString();
+
+        return name.substring(name.lastIndexOf('.') + 1);
+    }
+
+    @Override
+    public String createUniqueId()
+    {
+        return UUID.randomUUID().toString();
     }
 
     public IScriptEntity getMappetEntity(Entity minecraftEntity)

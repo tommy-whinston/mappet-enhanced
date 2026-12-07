@@ -925,6 +925,85 @@ public interface IScriptEntity
      */
     public void setFallDistance(float distance);
 
+    /* MappetExtras entity helpers */
+
+    /** Get the entity's age in ticks. */
+    public int getAge();
+
+    /** Set whether this entity glows. */
+    public void setGlowing(boolean glowing);
+
+    /** Check whether this entity glows. */
+    public boolean isGlowing();
+
+    /** Check whether the given player is spectating this entity. */
+    public boolean isSpectated(IScriptPlayer player);
+
+    /**
+     * Rotate this entity over time to the target rotation.
+     *
+     * @param interpolation interpolation name (linear, quad, etc.)
+     * @param durationTicks duration in ticks
+     * @param pitch target pitch
+     * @param yaw target yaw
+     * @param yawHead target head yaw
+     */
+    public void rotateTo(String interpolation, int durationTicks, float pitch, float yaw, float yawHead);
+
+    /** Make this entity jump. */
+    public void jump();
+
+    /** Check whether this entity is a child. */
+    public boolean isChild();
+
+    /** Check whether this entity is dead. */
+    public boolean isDead();
+
+    /** Check whether this entity is silent. */
+    public boolean isSilent();
+
+    /** Set whether this entity is silent. */
+    public void setSilent(boolean silent);
+
+    /** Check whether this entity can be attacked. */
+    public boolean isAttackable();
+
+    /** Check whether this entity is alive. */
+    public boolean isAlive();
+
+    /** Check whether this entity is undead. */
+    public boolean isUndead();
+
+    /** Get this entity's AI movement speed. */
+    public float getAIMoveSpeed();
+
+    /** Set this entity's AI movement speed. */
+    public void setAIMoveSpeed(float speed);
+
+    /** Set whether this entity can clip through blocks. */
+    public void setNoClip(boolean clip);
+
+    /** Check whether this entity can clip through blocks. */
+    public boolean getNoClip();
+
+    /** Damage this entity using the given damage type. */
+    public void damage(float health, String damageType);
+
+    /** Set whether this entity is sprinting. */
+    public void setSprinting(boolean sprinting);
+
+    /** Set whether this entity is sneaking. */
+    public void setSneaking(boolean sneaking);
+
+    /** Get the direction this entity is facing. */
+    public String getFacing();
+
+    /** Check whether this entity is walking. */
+    public boolean isWalking();
+
+    /** Get the dimension/world ID of this entity. */
+    public int getEntityWorldId();
+
     /**
      * Remove this entity from the server without any dead effects (essentially despawn).
      */

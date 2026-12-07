@@ -200,6 +200,51 @@ public interface IScriptWorld
     }
 
     /**
+     * Get the biome ID at the given block coordinates.
+     */
+    public String getBiome(int x, int y, int z);
+
+    /**
+     * Get the biome ID at the given position.
+     */
+    public String getBiome(ScriptVector pos);
+
+    /**
+     * Get the combined light level at the given block coordinates.
+     */
+    public int getLight(int x, int y, int z);
+
+    /**
+     * Get the combined light level at the given position.
+     */
+    public int getLight(ScriptVector pos);
+
+    /**
+     * Get the combined light level at the given block coordinates.
+     */
+    public int getLight(int x, int y, int z, boolean checkNeighbors);
+
+    /**
+     * Get the combined light level at the given position.
+     */
+    public int getLight(ScriptVector pos, boolean checkNeighbors);
+
+    /**
+     * Check whether the chunk with the given block coordinates is loaded.
+     */
+    public boolean isChunkLoaded(int x, int z);
+
+    /**
+     * Load the chunk with the given block coordinates.
+     */
+    public void loadChunk(int x, int z);
+
+    /**
+     * Delete a custom dimension. Vanilla dimensions cannot be deleted.
+     */
+    public void delete();
+
+    /**
      * Check whether there is an inventory tile entity at given XYZ.
      *
      * <pre>{@code

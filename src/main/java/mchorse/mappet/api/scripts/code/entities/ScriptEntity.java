@@ -937,6 +937,194 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     }
 
     @Override
+    public int getAge()
+    {
+        return this.entity.age;
+    }
+
+    @Override
+    public void setGlowing(boolean glowing)
+    {
+        this.entity.setGlowing(glowing);
+    }
+
+    @Override
+    public boolean isGlowing()
+    {
+        return this.entity.isGlowing();
+    }
+
+    @Override
+    public boolean isSpectated(IScriptPlayer player)
+    {
+        return player != null && player.getMinecraftPlayer() != null
+            && this.entity.canBeSpectated(player.getMinecraftPlayer());
+    }
+
+    @Override
+    public void rotateTo(String interpolation, int durationTicks, float pitch, float yaw, float yawHead)
+    {
+        Interpolation interp = Interpolation.valueOf(interpolation.toUpperCase());
+        float startPitch = this.entity.getPitch();
+        float startYaw = this.entity.getYaw();
+        float startYawHead = this.entity.getHeadYaw();
+
+        if (durationTicks <= 0)
+        {
+            this.setRotations(pitch, yaw, yawHead);
+
+            return;
+        }
+
+        for (int i = 0; i <= durationTicks; i++)
+        {
+            float progress = (float) i / (float) durationTicks;
+            float nextPitch = (float) interp.interpolate(startPitch, pitch, progress);
+            float nextYaw = (float) interp.interpolate(startYaw, yaw, progress);
+            float nextYawHead = (float) interp.interpolate(startYawHead, yawHead, progress);
+
+            CommonProxy.eventHandler.addExecutable(new RunnableExecutionFork(i, () -> this.setRotations(nextPitch, nextYaw, nextYawHead)));
+        }
+    }
+
+    @Override
+    public void jump()
+    {
+        if (this.entity instanceof LivingEntity living)
+        {
+            living.setJumping(true);
+        }
+    }
+
+    @Override
+    public boolean isChild()
+    {
+        return this.entity instanceof LivingEntity living && living.isBaby();
+    }
+
+    @Override
+    public boolean isDead()
+    {
+        return this.entity.isRemoved();
+    }
+
+    @Override
+    public boolean isSilent()
+    {
+        return this.entity.isSilent();
+    }
+
+    @Override
+    public void setSilent(boolean silent)
+    {
+        this.entity.setSilent(silent);
+    }
+
+    @Override
+    public boolean isAttackable()
+    {
+        return this.entity instanceof LivingEntity living && living.isAlive() && !living.isInvulnerable();
+    }
+
+    @Override
+    public boolean isAlive()
+    {
+        return this.entity.isAlive();
+    }
+
+    @Override
+    public boolean isUndead()
+    {
+        return this.entity instanceof LivingEntity living && living.isUndead();
+    }
+
+    @Override
+    public float getAIMoveSpeed()
+    {
+        return this.entity instanceof LivingEntity living ? living.getMovementSpeed() : 0;
+    }
+
+    @Override
+    public void setAIMoveSpeed(float speed)
+    {
+        if (this.entity instanceof LivingEntity living)
+        {
+            living.setMovementSpeed(speed);
+        }
+    }
+
+    @Override
+    public void setNoClip(boolean clip)
+    {
+        this.entity.noClip = clip;
+    }
+
+    @Override
+    public boolean getNoClip()
+    {
+        return this.entity.noClip;
+    }
+
+    @Override
+    public void damage(float health, String damageType)
+    {
+        DamageSource source = this.entity.getWorld().getDamageSources().generic();
+
+        switch (damageType.toUpperCase())
+        {
+            case "IN_FIRE": source = this.entity.getWorld().getDamageSources().inFire(); break;
+            case "LIGHTNING_BOLT": source = this.entity.getWorld().getDamageSources().lightningBolt(); break;
+            case "ON_FIRE": source = this.entity.getWorld().getDamageSources().onFire(); break;
+            case "LAVA": source = this.entity.getWorld().getDamageSources().lava(); break;
+            case "HOT_FLOOR": source = this.entity.getWorld().getDamageSources().hotFloor(); break;
+            case "IN_WALL": source = this.entity.getWorld().getDamageSources().inWall(); break;
+            case "CRAMMING": source = this.entity.getWorld().getDamageSources().cramming(); break;
+            case "DROWN": source = this.entity.getWorld().getDamageSources().drown(); break;
+            case "STARVE": source = this.entity.getWorld().getDamageSources().starve(); break;
+            case "CACTUS": source = this.entity.getWorld().getDamageSources().cactus(); break;
+            case "FALL": source = this.entity.getWorld().getDamageSources().fall(); break;
+            case "FLY_INTO_WALL": source = this.entity.getWorld().getDamageSources().flyIntoWall(); break;
+            case "OUT_OF_WORLD": source = this.entity.getWorld().getDamageSources().outOfWorld(); break;
+            case "MAGIC": source = this.entity.getWorld().getDamageSources().magic(); break;
+            case "WITHER": source = this.entity.getWorld().getDamageSources().wither(); break;
+            case "DRAGON_BREATH": source = this.entity.getWorld().getDamageSources().dragonBreath(); break;
+            default: break;
+        }
+
+        this.entity.damage(source, health);
+    }
+
+    @Override
+    public void setSprinting(boolean sprinting)
+    {
+        this.entity.setSprinting(sprinting);
+    }
+
+    @Override
+    public void setSneaking(boolean sneaking)
+    {
+        this.entity.setSneaking(sneaking);
+    }
+
+    @Override
+    public String getFacing()
+    {
+        return this.entity.getHorizontalFacing().getName();
+    }
+
+    @Override
+    public boolean isWalking()
+    {
+        return this.entity.horizontalSpeed - this.entity.prevHorizontalSpeed != 0;
+    }
+
+    @Override
+    public int getEntityWorldId()
+    {
+        return this.getDimension();
+    }
+
+    @Override
     public void remove()
     {
         this.entity.discard();

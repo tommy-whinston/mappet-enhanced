@@ -609,6 +609,36 @@ public interface IScriptFactory
     public IMappetLogger getLogger();
 
     /**
+     * Return common math helpers.
+     */
+    public IScriptMath getMath();
+
+    /**
+     * Return the current world save directory.
+     */
+    public IScriptFile getWorldDir();
+
+    /**
+     * Return the Minecraft game directory.
+     */
+    public IScriptFile getMinecraftDir();
+
+    /**
+     * Create a file path from the given string.
+     */
+    public IScriptFile createPath(String path);
+
+    /**
+     * Return the simple class name of the given value.
+     */
+    public String getClassName(Object value);
+
+    /**
+     * Create a random unique identifier.
+     */
+    public String createUniqueId();
+
+    /**
      * Return a mappet entity/player/npc by given minecraft entity.
      *
      * <pre>{@code
