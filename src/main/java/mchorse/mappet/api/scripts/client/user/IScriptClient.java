@@ -10,8 +10,6 @@ import net.minecraft.client.MinecraftClient;
  */
 public interface IScriptClient
 {
-    IScriptPlayer getPlayer();
-
     IScriptWorld getWorld();
 
     MinecraftClient getMinecraft();

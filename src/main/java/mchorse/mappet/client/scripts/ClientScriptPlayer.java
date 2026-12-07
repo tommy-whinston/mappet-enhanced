@@ -3,6 +3,10 @@ package mchorse.mappet.client.scripts;
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.metamorph.api.MorphAPI;
+import mchorse.metamorph.api.morphs.AbstractMorph;
+import mchorse.metamorph.capabilities.morphing.IMorphing;
+import mchorse.metamorph.capabilities.morphing.Morphing;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.text.Text;
@@ -189,5 +193,21 @@ public class ClientScriptPlayer implements IScriptPlayer
         {
             this.getMinecraftHUD(hud).reset();
         }
+    }
+
+    @Override
+    public AbstractMorph getMorph()
+    {
+        IMorphing morphing = Morphing.get(this.player);
+
+        return morphing == null ? null : morphing.getCurrentMorph();
+    }
+
+    @Override
+    public boolean setMorph(AbstractMorph morph)
+    {
+        /* On a client world MorphAPI only changes the local capability and
+         * doesn't send any packets to the server. */
+        return morph == null ? MorphAPI.demorph(this.player) : MorphAPI.morph(this.player, morph, true);
     }
 }

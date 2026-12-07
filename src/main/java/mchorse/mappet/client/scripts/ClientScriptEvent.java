@@ -79,7 +79,8 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
         return new ClientScriptServer(this.client);
     }
 
-    IScriptPlayer getPlayer()
+    @Override
+    public IScriptPlayer getPlayer()
     {
         return this.client.player == null ? null : new ClientScriptPlayer(this.client.player);
     }

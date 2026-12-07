@@ -31,7 +31,7 @@
     - В `IScriptWorld` добавлены биомы, уровень света и загрузка чанков, а в `IScriptEntity` — дополнительные методы состояния, движения и урона.
     - В `IScriptServer` добавлены сведения о сервере, операторы, сложность, остановка, онлайн-режим и список измерений; в `IScriptPlayer` — наблюдение, сон, пинг, ресурспак, сервер, еда/питьё и отключение.
     - Добавлены API триггеров, условий и NPC: `IScriptTrigger`, `IScriptCondition`, фабрики, блоки и методы патруля/триггеров NPC.
-    - В серверный `IScriptPlayer` добавлено управление клиентом игрока: перспектива, буфер обмена, ссылки, мышь, настройки и разрешение; в клиентском `IScriptPlayer` эти методы работают локально.
+    - В серверный `IScriptPlayer` добавлено управление клиентом игрока: перспектива, буфер обмена, ссылки, мышь, настройки и разрешение; в клиентском `IScriptPlayer` эти методы работают локально, а `getMorph()`/`setMorph()` меняют морф только на этом клиенте.
     - Добавлены `IMinecraftHUD` и `IMinecraftArmRender`: позиция, масштаб, поворот, видимость и анимации `moveTo`/`rotateTo` для элементов HUD и рук. Камера и тряска камеры также доступны через `getCamera()`.
     - Добавлены tile-API для триггерных, эмиттерных, модельных и condition-model блоков, UI-колбэки, `playAnimation` для Chameleon-морфов, `getLanguage`, `soundUpdate` и `textureUpdate`.
     - Константы настроек используют literal-ключи 1.20.1; `setRenderWithEntity` двигает камеру за сущностью, тряска влияет на FOV, а UI-колбэки срабатывают автоматически без handler-функции.
@@ -39,7 +39,7 @@
     - Поля отправленного объекта доступны в принимающем событии напрямую: `sendToServer({id: 1})` → `c.getValue("id")`.
     - Добавлен `mappet.getIcons()`: возвращает список ID всех зарегистрированных клиентских иконок.
     - В клиентских скриптах `Java.type`, `Packages` и `JavaImporter` теперь также разрешают классы `mchorse.*`.
-    - У клиентского `IScriptEvent` убраны `getPlayer()`, `getStates()`, `sendToServer()`, `log()` и `getMinecraft()`: игрок, состояния и Minecraft-клиент доступны через `c.getClient()`, отправка данных — через `c.getServer()`, а лог — через `mappet.getLogger()`.
+    - Клиентский `IScriptEvent` предоставляет `getPlayer()`, `getWorld()` и `getClient()`; состояния и Minecraft-клиент доступны через `c.getClient()`, отправка данных — через `c.getServer()`, а лог — через `mappet.getLogger()`. `IScriptClient.getPlayer()` удалён — используйте `c.getPlayer()`.
     - У клиентского `IScriptClient` убран `sendToServer()` — данные на сервер отправляются через `c.getServer().sendToServer()`.
     - В клиентском API `openUI()`, `closeUI()` и `getUIContext()` перенесены из `IScriptPlayer` в `IScriptClient`: используйте `c.getClient().openUI(...)`, `c.getClient().closeUI()` и `c.getClient().getUIContext()`.
 - Исправления:

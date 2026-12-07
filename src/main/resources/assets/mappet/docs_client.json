@@ -6,16 +6,6 @@
       "interfaces": [],
       "methods": [
         {
-          "name": "getPlayer",
-          "doc": "",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.client.user.IScriptPlayer",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
           "name": "getWorld",
           "doc": "",
           "returns": {
@@ -123,6 +113,16 @@
           "doc": "Local client.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.client.user.IScriptClient",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getPlayer",
+          "doc": "Local player, or null if no world is loaded.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptPlayer",
             "doc": ""
           },
           "arguments": [],
@@ -1553,6 +1553,32 @@
             "doc": ""
           },
           "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMorph",
+          "doc": "Get the local player's morph, or null if the player isn't morphed.\nThis only reads the morph that is currently rendered on this client.",
+          "returns": {
+            "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setMorph",
+          "doc": "Set the local player's morph. This is client-side only: the morph is\nrendered locally and isn't sent to the server. Pass null to demorph.\n\n@return whether the morph was changed.",
+          "returns": {
+            "type": "boolean",
+            "doc": "whether the morph was changed."
+          },
+          "arguments": [
+            {
+              "name": "morph",
+              "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+              "doc": ""
+            }
+          ],
           "annotations": []
         }
       ]

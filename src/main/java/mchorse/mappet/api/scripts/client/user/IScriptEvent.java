@@ -17,6 +17,9 @@ public interface IScriptEvent
     /** Local client. */
     IScriptClient getClient();
 
+    /** Local player, or null if no world is loaded. */
+    IScriptPlayer getPlayer();
+
     /** Server connection. */
     IScriptServer getServer();
 

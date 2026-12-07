@@ -1,7 +1,6 @@
 package mchorse.mappet.client.scripts;
 
 import mchorse.mappet.api.scripts.client.user.IScriptClient;
-import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.scripts.code.mappet.MappetStates;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIContext;
@@ -20,12 +19,6 @@ public class ClientScriptClient implements IScriptClient
     public ClientScriptClient(ClientScriptEvent event)
     {
         this.event = event;
-    }
-
-    @Override
-    public IScriptPlayer getPlayer()
-    {
-        return this.event.getPlayer();
     }
 
     @Override

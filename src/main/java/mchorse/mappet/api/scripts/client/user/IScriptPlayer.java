@@ -4,6 +4,7 @@ import mchorse.mappet.api.scripts.user.client.IMinecraftArmRender;
 import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
 import mchorse.mappet.api.scripts.user.client.IMinecraftHUD;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.metamorph.api.morphs.AbstractMorph;
 
 import java.util.function.Consumer;
 
@@ -86,4 +87,18 @@ public interface IScriptPlayer
 
     /** Reset all HUD transforms. */
     void resetAllMinecraftHUDs();
+
+    /**
+     * Get the local player's morph, or null if the player isn't morphed.
+     * This only reads the morph that is currently rendered on this client.
+     */
+    AbstractMorph getMorph();
+
+    /**
+     * Set the local player's morph. This is client-side only: the morph is
+     * rendered locally and isn't sent to the server. Pass null to demorph.
+     *
+     * @return whether the morph was changed.
+     */
+    boolean setMorph(AbstractMorph morph);
 }
