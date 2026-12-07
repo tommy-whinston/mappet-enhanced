@@ -1,5 +1,6 @@
 package mchorse.mappet.api.scripts.client.user;
 
+import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 
 import java.util.function.Consumer;
@@ -62,4 +63,7 @@ public interface IScriptPlayer
 
     /** Get the client resolution through a callback. */
     void getResolution(Consumer<Object> callback);
+
+    /** Get the client camera controller. */
+    IMinecraftCamera getCamera();
 }

@@ -4517,6 +4517,372 @@
       ]
     },
     {
+      "name": "mchorse.mappet.api.scripts.user.client.IMinecraftCamera",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getShake",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.client.IMinecraftCameraShake",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setYaw",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "yaw",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getYaw",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setPitch",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "pitch",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getPitch",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRoll",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "roll",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getRoll",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setEnabled",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isEnabled",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRenderWithEntity",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "entity",
+              "type": "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "rotateTo",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "interpolation",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "durationTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "pitch",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "yaw",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "roll",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "reset",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.client.IMinecraftCameraShake",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "setActive",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "active",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isActive",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRotate",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "angle",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getRotate",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVectorAngle",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRotation",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "rotation",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getRotation",
+          "doc": "",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setZoom",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "zoom",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getZoom",
+          "doc": "",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setSpeed",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "minus",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "plus",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setSpeed",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "speed",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getSpeed",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "reset",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptChecker",
       "doc": "",
       "interfaces": [],
@@ -5838,6 +6204,13 @@
           "annotations": []
         }
       ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.data.ScriptVectorAngle",
+      "doc": "Vector with an additional angle component.",
+      "superclass": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+      "interfaces": [],
+      "methods": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
@@ -10507,6 +10880,16 @@
               "doc": ""
             }
           ],
+          "annotations": []
+        },
+        {
+          "name": "getCamera",
+          "doc": "Get the client camera controller.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.client.IMinecraftCamera",
+            "doc": ""
+          },
+          "arguments": [],
           "annotations": []
         },
         {
@@ -18704,6 +19087,10 @@
     {
       "name": "mchorse.mappet.api.scripts.user.blocks",
       "doc": "This section covers Blocks. Here you can find all interfaces which relate to the blocks."
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.client",
+      "doc": ""
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions",

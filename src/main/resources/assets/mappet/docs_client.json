@@ -504,6 +504,16 @@
             }
           ],
           "annotations": []
+        },
+        {
+          "name": "getCamera",
+          "doc": "Get the client camera controller.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.client.IMinecraftCamera",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
         }
       ]
     },

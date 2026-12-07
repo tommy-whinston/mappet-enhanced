@@ -138,4 +138,10 @@ public class ClientScriptPlayer implements IScriptPlayer
             callback.accept(ClientControl.getResolution());
         }
     }
+
+    @Override
+    public mchorse.mappet.api.scripts.user.client.IMinecraftCamera getCamera()
+    {
+        return new ClientCamera();
+    }
 }

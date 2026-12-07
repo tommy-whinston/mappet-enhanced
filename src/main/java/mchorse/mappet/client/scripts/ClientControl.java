@@ -238,6 +238,10 @@ public final class ClientControl
                 }
                 break;
 
+            case "render_state":
+                ClientRenderState.apply(data.getString("type"), data.getCompound("state"));
+                break;
+
             default:
                 break;
         }

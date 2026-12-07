@@ -36,4 +36,10 @@ public abstract class MinecraftClientMixin
     {
         ClientScriptManager.get().pushStates();
     }
+
+    @Inject(method = "tick()V", at = @At("HEAD"))
+    private void mappet$tickRenderState(CallbackInfo ci)
+    {
+        mchorse.mappet.client.scripts.ClientRenderState.tick();
+    }
 }

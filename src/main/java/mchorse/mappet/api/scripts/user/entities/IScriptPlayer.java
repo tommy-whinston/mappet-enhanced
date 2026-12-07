@@ -1,6 +1,7 @@
 package mchorse.mappet.api.scripts.user.entities;
 
 import mchorse.mappet.api.scripts.user.IScriptServer;
+import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.items.IScriptInventory;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
@@ -762,6 +763,9 @@ public interface IScriptPlayer extends IScriptEntity
 
     /** Request the client resolution through a callback. */
     public void getResolution(java.util.function.Consumer<Object> callback);
+
+    /** Get the client camera controller. */
+    public IMinecraftCamera getCamera();
 
     /**
      * Send data to this client. The client trigger {@code server_data} runs
