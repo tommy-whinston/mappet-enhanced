@@ -66,6 +66,7 @@ import net.minecraft.world.GameMode;
 import net.minecraft.item.PotionItem;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -684,6 +685,34 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
         ICharacter character = Character.get(this.entity);
 
         return character == null ? null : character.getLocalMorph();
+    }
+
+    @Override
+    public void setMorphVisibleTo(AbstractMorph morph, IScriptPlayer viewer)
+    {
+        if (viewer != null)
+        {
+            mchorse.metamorph.network.Dispatcher.sendTo(new PacketMorphPlayer(this.entity.getId(), morph), viewer.getMinecraftPlayer());
+        }
+    }
+
+    @Override
+    public void setMorphVisibleTo(AbstractMorph morph, List<IScriptPlayer> viewers)
+    {
+        if (viewers == null || viewers.isEmpty())
+        {
+            return;
+        }
+
+        PacketMorphPlayer packet = new PacketMorphPlayer(this.entity.getId(), morph);
+
+        for (IScriptPlayer viewer : viewers)
+        {
+            if (viewer != null)
+            {
+                mchorse.metamorph.network.Dispatcher.sendTo(packet, viewer.getMinecraftPlayer());
+            }
+        }
     }
 
     @Override

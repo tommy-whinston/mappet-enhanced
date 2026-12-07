@@ -14,6 +14,7 @@ import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.server.network.ServerPlayerEntity;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -405,6 +406,47 @@ public interface IScriptPlayer extends IScriptEntity
      * @param morph morph to render locally, or null to demorph.
      */
     public void setLocalMorph(AbstractMorph morph);
+
+    /**
+     * Set a morph on this player that is visible only to the given viewer.
+     * Other players and the server-side player keep their normal appearance.
+     * The viewer's own client renders this player with the given morph; the
+     * morph isn't reapplied automatically if the viewer reconnects, changes
+     * dimension or starts tracking this player later.
+     *
+     * <pre>{@code
+     *    var target = c.getSubject();
+     *    var morph = mappet.createMorph('{Name:"blockbuster.fred"}');
+     *    var viewer = c.getServer().getPlayer("Notch");
+     *
+     *    target.setMorphVisibleTo(morph, viewer);
+     *    target.setMorphVisibleTo(null, viewer); // remove it for that viewer
+     * }</pre>
+     *
+     * @param morph morph to show, or null to remove it for the viewer.
+     * @param viewer player who should see this morph.
+     */
+    public void setMorphVisibleTo(AbstractMorph morph, IScriptPlayer viewer);
+
+    /**
+     * Set a morph on this player that is visible only to the given viewers.
+     * Other players and the server-side player keep their normal appearance.
+     * The morph isn't reapplied automatically if a viewer reconnects, changes
+     * dimension or starts tracking this player later.
+     *
+     * <pre>{@code
+     *    var target = c.getSubject();
+     *    var morph = mappet.createMorph('{Name:"blockbuster.fred"}');
+     *    var viewers = [c.getServer().getPlayer("Notch"), c.getServer().getPlayer("Steve")];
+     *
+     *    target.setMorphVisibleTo(morph, viewers);
+     *    target.setMorphVisibleTo(null, viewers); // remove it for those viewers
+     * }</pre>
+     *
+     * @param morph morph to show, or null to remove it for the viewers.
+     * @param viewers players who should see this morph.
+     */
+    public void setMorphVisibleTo(AbstractMorph morph, List<IScriptPlayer> viewers);
 
     /**
      * Send title and subtitle durations (in ticks, <code>20</code> ticks = <code>1</code> second).
