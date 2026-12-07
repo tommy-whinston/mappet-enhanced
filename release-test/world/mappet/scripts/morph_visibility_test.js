@@ -124,6 +124,19 @@ function base2(c)
     c.send("PLAYER base=iron_block; overrides must be gone even if base was already set");
 }
 
+function base3(c)
+{
+    var p = players(c);
+
+    if (!p)
+    {
+        return;
+    }
+
+    p.target.setMorph(block("lapis_block"));
+    c.send("PLAYER base=lapis_block; overrides must be gone");
+}
+
 function debug(c)
 {
     var manager = Java.type("mchorse.mappet.utils.MorphVisibilityManager");

@@ -52,6 +52,7 @@ mp script_server exec Tommy_Whinston morph_visibility_test clear
 mp script_server exec Tommy_Whinston morph_visibility_test clearA
 mp script_server exec Tommy_Whinston morph_visibility_test base
 mp script_server exec Tommy_Whinston morph_visibility_test base2
+mp script_server exec Tommy_Whinston morph_visibility_test base3
 mp script_server exec Tommy_Whinston morph_visibility_test localSet
 mp script_server exec Tommy_Whinston morph_visibility_test localClear
 mp script_server exec Tommy_Whinston morph_visibility_test npcSetup
@@ -137,25 +138,19 @@ world/data/mappet_MorphVisibility.dat
 ### 6. Сброс через setMorph
 
 1. Выполни `setup`.
-2. Выполни `base`.
+2. Выполни `state` и посмотри текущий `BASE`.
+3. Выполни `base` (золотой), `base2` (железный) или `base3` (лазуритовый) — выбери тот, который **отличается** от текущего `BASE`.
 
-Должно быть:
+Проверь:
 
-- Lilya и Tester видят золотой блок;
+- Lilya и Tester видят выбранный новый блок;
 - старые алмазный/изумрудный блоки не вернулись;
-- после перезахода кого-то из viewer'ов тоже должен остаться золотой блок.
+- `debug` показывает `overrides=0`;
+- после перезахода кого-то из viewer'ов тоже остаётся новый блок.
 
-Потом:
+Потом снова выполни `setup` и выбери **другой** базовый блок из `base`/`base2`/`base3`. Снова проверь, что старые морфы не вернулись.
 
-1. Снова выполни `setup`.
-2. Выполни `base2`.
-
-Должно быть:
-
-- Lilya и Tester видят железный блок;
-- старые морфы не вернулись.
-
-`base2` нужен потому, что повторный `setMorph` с тем же самым морфом не считается сменой морфа.
+`setMorph` с тем же самым морфом не считается сменой морфа и не сбрасывает override.
 
 ### 7. Локальный морф
 
