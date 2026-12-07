@@ -733,6 +733,36 @@ public interface IScriptPlayer extends IScriptEntity
     /** Disconnect this player with the given reason. */
     public void disconnect(String reason);
 
+    /** Set the client perspective (0 first person, 1 third back, 2 third front). */
+    public void setPerspective(Integer perspective);
+
+    /** Request the client perspective through a callback. */
+    public void getPerspective(java.util.function.Consumer<Object> callback);
+
+    /** Set the client clipboard. */
+    public void setClipboard(String text);
+
+    /** Request the client clipboard through a callback. */
+    public void getClipboard(java.util.function.Consumer<Object> callback);
+
+    /** Open a web link on the client. */
+    public void openWebLink(String address);
+
+    /** Set the client mouse position. */
+    public void setMousePosition(int x, int y, boolean insideWindow);
+
+    /** Request the client mouse position through a callback. */
+    public void getMousePosition(java.util.function.Consumer<Object> callback, boolean insideWindow);
+
+    /** Set a client setting. */
+    public void setSetting(String key, Object value);
+
+    /** Request a client setting through a callback. */
+    public void getSetting(String key, java.util.function.Consumer<Object> callback);
+
+    /** Request the client resolution through a callback. */
+    public void getResolution(java.util.function.Consumer<Object> callback);
+
     /**
      * Send data to this client. The client trigger {@code server_data} runs
      * automatically. Accepts an {@link INBTCompound} or a plain JS object,

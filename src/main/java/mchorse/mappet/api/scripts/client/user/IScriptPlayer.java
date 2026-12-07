@@ -2,6 +2,8 @@ package mchorse.mappet.api.scripts.client.user;
 
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 
+import java.util.function.Consumer;
+
 /**
  * Client-safe view of the local player.
  */
@@ -30,4 +32,34 @@ public interface IScriptPlayer
 
     /** Player's game mode ID (0 - survival, 1 - creative, etc.). */
     int getGameMode();
+
+    /** Set the client perspective. */
+    void setPerspective(Integer perspective);
+
+    /** Get the client perspective through a callback. */
+    void getPerspective(Consumer<Object> callback);
+
+    /** Set the client clipboard. */
+    void setClipboard(String text);
+
+    /** Get the client clipboard through a callback. */
+    void getClipboard(Consumer<Object> callback);
+
+    /** Open a web link. */
+    void openWebLink(String address);
+
+    /** Set the mouse position. */
+    void setMousePosition(int x, int y, boolean insideWindow);
+
+    /** Get the mouse position through a callback. */
+    void getMousePosition(Consumer<Object> callback, boolean insideWindow);
+
+    /** Set a client setting. */
+    void setSetting(String key, Object value);
+
+    /** Get a client setting through a callback. */
+    void getSetting(String key, Consumer<Object> callback);
+
+    /** Get the client resolution through a callback. */
+    void getResolution(Consumer<Object> callback);
 }

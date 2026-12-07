@@ -10325,6 +10325,191 @@
           "annotations": []
         },
         {
+          "name": "setPerspective",
+          "doc": "Set the client perspective (0 first person, 1 third back, 2 third front).",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "perspective",
+              "type": "java.lang.Integer",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getPerspective",
+          "doc": "Request the client perspective through a callback.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "callback",
+              "type": "java.util.function.Consumer<Object>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setClipboard",
+          "doc": "Set the client clipboard.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "text",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getClipboard",
+          "doc": "Request the client clipboard through a callback.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "callback",
+              "type": "java.util.function.Consumer<Object>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "openWebLink",
+          "doc": "Open a web link on the client.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "address",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setMousePosition",
+          "doc": "Set the client mouse position.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "insideWindow",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMousePosition",
+          "doc": "Request the client mouse position through a callback.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "callback",
+              "type": "java.util.function.Consumer<Object>",
+              "doc": ""
+            },
+            {
+              "name": "insideWindow",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setSetting",
+          "doc": "Set a client setting.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getSetting",
+          "doc": "Request a client setting through a callback.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "callback",
+              "type": "java.util.function.Consumer<Object>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getResolution",
+          "doc": "Request the client resolution through a callback.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "callback",
+              "type": "java.util.function.Consumer<Object>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "sendToClient",
           "doc": "Send data to this client. The client trigger {@code server_data} runs\nautomatically. Accepts an {@link INBTCompound} or a plain JS object,\nwhich is converted to NBT using the same rules as\n{@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.\n\n<pre>{@code\nc.getPlayer().sendToClient({action: \"ping\", value: 1});\n}</pre>",
           "returns": {

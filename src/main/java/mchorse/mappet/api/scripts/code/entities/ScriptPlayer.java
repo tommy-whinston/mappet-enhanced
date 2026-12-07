@@ -25,12 +25,14 @@ import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.capabilities.character.ICharacter;
 import mchorse.mappet.mixins.ServerPlayerEntityAccessor;
 import mchorse.mappet.network.Dispatcher;
+import mchorse.mappet.network.common.scripts.PacketClientControl;
 import mchorse.mappet.network.common.scripts.PacketEntityRotations;
 import mchorse.mappet.network.common.scripts.PacketServerData;
 import mchorse.mappet.network.common.scripts.PacketSound;
 import mchorse.mappet.network.common.ui.PacketCloseUI;
 import mchorse.mappet.network.common.ui.PacketUI;
 import mchorse.mappet.utils.WorldUtils;
+import mchorse.mappet.utils.ClientControlCallbacks;
 import mchorse.metamorph.api.MorphAPI;
 import mchorse.metamorph.api.MorphUtils;
 import mchorse.metamorph.api.morphs.AbstractMorph;
@@ -58,6 +60,8 @@ import net.minecraft.item.PotionItem;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
 
 public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IScriptPlayer
 {
@@ -164,6 +168,88 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     public void disconnect(String reason)
     {
         this.entity.networkHandler.disconnect(Text.literal(reason));
+    }
+
+    @Override
+    public void setPerspective(Integer perspective)
+    {
+        NbtCompound data = new NbtCompound();
+        data.putInt("value", perspective == null ? 0 : perspective);
+        this.sendControl("perspective_set", data, null);
+    }
+
+    @Override
+    public void getPerspective(Consumer<Object> callback)
+    {
+        this.sendControl("perspective_get", new NbtCompound(), ClientControlCallbacks.request(callback));
+    }
+
+    @Override
+    public void setClipboard(String text)
+    {
+        NbtCompound data = new NbtCompound();
+        data.putString("value", text == null ? "" : text);
+        this.sendControl("clipboard_set", data, null);
+    }
+
+    @Override
+    public void getClipboard(Consumer<Object> callback)
+    {
+        this.sendControl("clipboard_get", new NbtCompound(), ClientControlCallbacks.request(callback));
+    }
+
+    @Override
+    public void openWebLink(String address)
+    {
+        NbtCompound data = new NbtCompound();
+        data.putString("value", address == null ? "" : address);
+        this.sendControl("web_link", data, null);
+    }
+
+    @Override
+    public void setMousePosition(int x, int y, boolean insideWindow)
+    {
+        NbtCompound data = new NbtCompound();
+        data.putInt("x", x);
+        data.putInt("y", y);
+        data.putBoolean("inside", insideWindow);
+        this.sendControl("mouse_set", data, null);
+    }
+
+    @Override
+    public void getMousePosition(Consumer<Object> callback, boolean insideWindow)
+    {
+        NbtCompound data = new NbtCompound();
+        data.putBoolean("inside", insideWindow);
+        this.sendControl("mouse_get", data, ClientControlCallbacks.request(callback));
+    }
+
+    @Override
+    public void setSetting(String key, Object value)
+    {
+        NbtCompound data = new NbtCompound();
+        data.putString("key", key == null ? "" : key);
+        data.putString("value", value == null ? "" : String.valueOf(value));
+        this.sendControl("setting_set", data, null);
+    }
+
+    @Override
+    public void getSetting(String key, Consumer<Object> callback)
+    {
+        NbtCompound data = new NbtCompound();
+        data.putString("key", key == null ? "" : key);
+        this.sendControl("setting_get", data, ClientControlCallbacks.request(callback));
+    }
+
+    @Override
+    public void getResolution(Consumer<Object> callback)
+    {
+        this.sendControl("resolution_get", new NbtCompound(), ClientControlCallbacks.request(callback));
+    }
+
+    private void sendControl(String action, NbtCompound data, UUID request)
+    {
+        Dispatcher.sendTo(new PacketClientControl(action, request, data), this.entity);
     }
 
     @Override

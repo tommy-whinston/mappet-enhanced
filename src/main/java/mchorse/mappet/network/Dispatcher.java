@@ -74,6 +74,8 @@ import mchorse.mappet.network.common.npc.PacketNpcStateChange;
 import mchorse.mappet.network.common.npc.PacketNpcTool;
 import mchorse.mappet.network.common.scripts.PacketClick;
 import mchorse.mappet.network.common.scripts.PacketClientData;
+import mchorse.mappet.network.common.scripts.PacketClientControl;
+import mchorse.mappet.network.common.scripts.PacketClientControlResponse;
 import mchorse.mappet.network.common.scripts.PacketClientScriptExec;
 import mchorse.mappet.network.common.scripts.PacketClientScripts;
 import mchorse.mappet.network.common.scripts.PacketRequestScriptSources;
@@ -120,6 +122,7 @@ import mchorse.mappet.network.server.npc.ServerHandlerNpcList;
 import mchorse.mappet.network.server.npc.ServerHandlerNpcState;
 import mchorse.mappet.network.server.npc.ServerHandlerNpcTool;
 import mchorse.mappet.network.server.scripts.ServerHandlerClick;
+import mchorse.mappet.network.server.scripts.ServerHandlerClientControlResponse;
 import mchorse.mappet.network.server.scripts.ServerHandlerClientData;
 import mchorse.mappet.network.server.scripts.ServerHandlerRequestScriptSources;
 import mchorse.mappet.network.server.scripts.ServerHandlerRepl;
@@ -231,6 +234,8 @@ public class Dispatcher
             this.register(PacketClientScriptExec.class, "mchorse.mappet.network.client.scripts.ClientHandlerClientScriptExec", Side.CLIENT);
             this.register(PacketClientData.class, ServerHandlerClientData.class, Side.SERVER);
             this.register(PacketServerData.class, "mchorse.mappet.network.client.scripts.ClientHandlerServerData", Side.CLIENT);
+            this.register(PacketClientControl.class, "mchorse.mappet.network.client.scripts.ClientHandlerClientControl", Side.CLIENT);
+            this.register(PacketClientControlResponse.class, ServerHandlerClientControlResponse.class, Side.SERVER);
             this.register(PacketRequestScriptSources.class, ServerHandlerRequestScriptSources.class, Side.SERVER);
             this.register(PacketScriptSources.class, "mchorse.mappet.network.client.scripts.ClientHandlerScriptSources", Side.CLIENT);
 

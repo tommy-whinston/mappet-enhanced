@@ -63,4 +63,79 @@ public class ClientScriptPlayer implements IScriptPlayer
     {
         return net.minecraft.client.MinecraftClient.getInstance().interactionManager.getCurrentGameMode().getId();
     }
+
+    @Override
+    public void setPerspective(Integer perspective)
+    {
+        ClientControl.setPerspective(perspective == null ? 0 : perspective);
+    }
+
+    @Override
+    public void getPerspective(java.util.function.Consumer<Object> callback)
+    {
+        if (callback != null)
+        {
+            callback.accept(ClientControl.getPerspective());
+        }
+    }
+
+    @Override
+    public void setClipboard(String text)
+    {
+        ClientControl.setClipboard(text);
+    }
+
+    @Override
+    public void getClipboard(java.util.function.Consumer<Object> callback)
+    {
+        if (callback != null)
+        {
+            callback.accept(ClientControl.getClipboard());
+        }
+    }
+
+    @Override
+    public void openWebLink(String address)
+    {
+        ClientControl.openWebLink(address);
+    }
+
+    @Override
+    public void setMousePosition(int x, int y, boolean insideWindow)
+    {
+        ClientControl.setMousePosition(x, y);
+    }
+
+    @Override
+    public void getMousePosition(java.util.function.Consumer<Object> callback, boolean insideWindow)
+    {
+        if (callback != null)
+        {
+            callback.accept(ClientControl.getMousePosition());
+        }
+    }
+
+    @Override
+    public void setSetting(String key, Object value)
+    {
+        ClientControl.setSetting(key, value);
+    }
+
+    @Override
+    public void getSetting(String key, java.util.function.Consumer<Object> callback)
+    {
+        if (callback != null)
+        {
+            callback.accept(ClientControl.getSetting(key));
+        }
+    }
+
+    @Override
+    public void getResolution(java.util.function.Consumer<Object> callback)
+    {
+        if (callback != null)
+        {
+            callback.accept(ClientControl.getResolution());
+        }
+    }
 }
