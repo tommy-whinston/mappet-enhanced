@@ -3,8 +3,11 @@ package mchorse.mappet.api.scripts.code.entities;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.npcs.Npc;
 import mchorse.mappet.api.npcs.NpcState;
+import mchorse.mappet.api.scripts.code.triggers.ScriptTrigger;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.entities.IScriptNpc;
+import mchorse.mappet.api.scripts.user.triggers.IScriptTrigger;
+import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.entities.EntityNpc;
 import mchorse.metamorph.api.MorphUtils;
 import mchorse.metamorph.api.morphs.AbstractMorph;
@@ -429,6 +432,171 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
             }
         }
 
+        this.entity.setState(state, false);
+    }
+
+    @Override
+    public void setPatrolPoint(int index, int x, int y, int z, IScriptTrigger trigger)
+    {
+        NpcState state = this.entity.getState();
+
+        if (index < 0)
+        {
+            throw new IndexOutOfBoundsException("Invalid patrol point index: " + index);
+        }
+
+        while (state.patrol.size() <= index)
+        {
+            state.patrol.add(net.minecraft.util.math.BlockPos.ORIGIN);
+        }
+
+        while (state.patrolTriggers.size() <= index)
+        {
+            state.patrolTriggers.add(new Trigger());
+        }
+
+        state.patrol.set(index, new net.minecraft.util.math.BlockPos(x, y, z));
+        state.patrolTriggers.set(index, trigger == null ? new Trigger() : trigger.getTrigger());
+        this.entity.setState(state, false);
+    }
+
+    @Override
+    public ScriptVector getPatrolPoint(int index)
+    {
+        NpcState state = this.entity.getState();
+
+        if (index < 0 || index >= state.patrol.size())
+        {
+            throw new IndexOutOfBoundsException("Invalid patrol point index: " + index);
+        }
+
+        net.minecraft.util.math.BlockPos pos = state.patrol.get(index);
+
+        return new ScriptVector(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    @Override
+    public IScriptTrigger getPatrolTrigger(int index)
+    {
+        NpcState state = this.entity.getState();
+
+        if (index < 0 || index >= state.patrolTriggers.size())
+        {
+            throw new IndexOutOfBoundsException("Invalid patrol trigger index: " + index);
+        }
+
+        return new ScriptTrigger(state.patrolTriggers.get(index));
+    }
+
+    @Override
+    public IScriptTrigger getInitializationTrigger()
+    {
+        return new ScriptTrigger(this.entity.getState().triggerInitialize);
+    }
+
+    @Override
+    public void setInitializationTrigger(IScriptTrigger trigger)
+    {
+        NpcState state = this.entity.getState();
+        state.triggerInitialize = trigger == null ? new Trigger() : trigger.getTrigger();
+        this.entity.setState(state, false);
+    }
+
+    @Override
+    public IScriptTrigger getInteractionTrigger()
+    {
+        return new ScriptTrigger(this.entity.getState().triggerInteract);
+    }
+
+    @Override
+    public void setInteractionTrigger(IScriptTrigger trigger)
+    {
+        NpcState state = this.entity.getState();
+        state.triggerInteract = trigger == null ? new Trigger() : trigger.getTrigger();
+        this.entity.setState(state, false);
+    }
+
+    @Override
+    public IScriptTrigger getDamagedTrigger()
+    {
+        return new ScriptTrigger(this.entity.getState().triggerDamaged);
+    }
+
+    @Override
+    public void setDamagedTrigger(IScriptTrigger trigger)
+    {
+        NpcState state = this.entity.getState();
+        state.triggerDamaged = trigger == null ? new Trigger() : trigger.getTrigger();
+        this.entity.setState(state, false);
+    }
+
+    @Override
+    public IScriptTrigger getDeathTrigger()
+    {
+        return new ScriptTrigger(this.entity.getState().triggerDied);
+    }
+
+    @Override
+    public void setDeathTrigger(IScriptTrigger trigger)
+    {
+        NpcState state = this.entity.getState();
+        state.triggerDied = trigger == null ? new Trigger() : trigger.getTrigger();
+        this.entity.setState(state, false);
+    }
+
+    @Override
+    public IScriptTrigger getTickTrigger()
+    {
+        return new ScriptTrigger(this.entity.getState().triggerTick);
+    }
+
+    @Override
+    public void setTickTrigger(IScriptTrigger trigger)
+    {
+        NpcState state = this.entity.getState();
+        state.triggerTick = trigger == null ? new Trigger() : trigger.getTrigger();
+        this.entity.setState(state, false);
+    }
+
+    @Override
+    public IScriptTrigger getTargetTrigger()
+    {
+        return new ScriptTrigger(this.entity.getState().triggerTarget);
+    }
+
+    @Override
+    public void setTargetTrigger(IScriptTrigger trigger)
+    {
+        NpcState state = this.entity.getState();
+        state.triggerTarget = trigger == null ? new Trigger() : trigger.getTrigger();
+        this.entity.setState(state, false);
+    }
+
+    @Override
+    public IScriptTrigger getCollisionTrigger()
+    {
+        return new ScriptTrigger(this.entity.getState().triggerEntityCollision);
+    }
+
+    @Override
+    public void setCollisionTrigger(IScriptTrigger trigger)
+    {
+        NpcState state = this.entity.getState();
+        state.triggerEntityCollision = trigger == null ? new Trigger() : trigger.getTrigger();
+        this.entity.setState(state, false);
+    }
+
+    @Override
+    public IScriptTrigger getRespawnTrigger()
+    {
+        return new ScriptTrigger(this.entity.getState().triggerRespawn);
+    }
+
+    @Override
+    public void setRespawnTrigger(IScriptTrigger trigger)
+    {
+        NpcState state = this.entity.getState();
+        state.triggerRespawn = trigger == null ? new Trigger() : trigger.getTrigger();
         this.entity.setState(state, false);
     }
 }

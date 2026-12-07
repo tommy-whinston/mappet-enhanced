@@ -151,6 +151,9 @@ public interface IScriptServer
     /** Check whether the server is in online mode. */
     public boolean isServerInOnlineMode();
 
+    /** Get a global trigger by its type. */
+    public mchorse.mappet.api.scripts.user.triggers.IScriptTrigger getGlobalTrigger(String type);
+
     /** Get all registered dimension IDs. */
     public List<String> getRegisteredDimensions();
 

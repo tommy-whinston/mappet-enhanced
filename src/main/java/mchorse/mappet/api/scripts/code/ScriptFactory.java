@@ -4,7 +4,9 @@ import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.conditions.Checker;
 import mchorse.mappet.api.scripts.code.blocks.ScriptBlockState;
+import mchorse.mappet.api.scripts.code.blocks.ScriptTileEntity;
 import mchorse.mappet.api.scripts.code.entities.ScriptEntity;
+import mchorse.mappet.api.scripts.code.items.ScriptInventory;
 import mchorse.mappet.api.scripts.code.items.ScriptItemStack;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIBuilder;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
@@ -12,6 +14,8 @@ import mchorse.mappet.api.scripts.code.nbt.ScriptNBTList;
 import mchorse.mappet.api.scripts.user.IScriptFactory;
 import mchorse.mappet.api.scripts.user.IScriptFile;
 import mchorse.mappet.api.scripts.user.IScriptMath;
+import mchorse.mappet.api.scripts.user.IScriptServer;
+import mchorse.mappet.api.scripts.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
@@ -561,10 +565,50 @@ public class ScriptFactory implements IScriptFactory
 
     private final IScriptMath math = new ScriptMath();
 
+    private final mchorse.mappet.api.scripts.user.triggers.IScriptTriggerFactory triggerFactory = new mchorse.mappet.api.scripts.code.triggers.ScriptTriggerFactory();
+
+    private final mchorse.mappet.api.scripts.user.conditions.IScriptConditionFactory conditionFactory = new mchorse.mappet.api.scripts.code.conditions.ScriptConditionFactory();
+
     @Override
     public IScriptMath getMath()
     {
         return this.math;
+    }
+
+    @Override
+    public mchorse.mappet.api.scripts.user.triggers.IScriptTriggerFactory getTriggerFactory()
+    {
+        return this.triggerFactory;
+    }
+
+    @Override
+    public mchorse.mappet.api.scripts.user.conditions.IScriptConditionFactory getConditionFactory()
+    {
+        return this.conditionFactory;
+    }
+
+    @Override
+    public IScriptWorld getMappetWorld(net.minecraft.world.World world)
+    {
+        return new ScriptWorld(world);
+    }
+
+    @Override
+    public IScriptServer getMappetServer(net.minecraft.server.MinecraftServer server)
+    {
+        return new ScriptServer(server);
+    }
+
+    @Override
+    public mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity getMappetTileEntity(net.minecraft.block.entity.BlockEntity tileEntity)
+    {
+        return new ScriptTileEntity(tileEntity);
+    }
+
+    @Override
+    public mchorse.mappet.api.scripts.user.items.IScriptInventory getMappetInventory(net.minecraft.inventory.Inventory inventory)
+    {
+        return new ScriptInventory(inventory);
     }
 
     @Override

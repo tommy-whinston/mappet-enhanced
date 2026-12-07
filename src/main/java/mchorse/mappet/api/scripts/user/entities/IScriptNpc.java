@@ -1,6 +1,7 @@
 package mchorse.mappet.api.scripts.user.entities;
 
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.mappet.api.scripts.user.triggers.IScriptTrigger;
 import mchorse.mappet.entities.EntityNpc;
 
 import java.util.List;
@@ -542,4 +543,61 @@ public interface IScriptNpc extends IScriptEntity
      * }</pre>
      */
     public void clearPatrolPoints();
+
+    /** Set a patrol point and its trigger at the given index. */
+    public void setPatrolPoint(int index, int x, int y, int z, IScriptTrigger trigger);
+
+    /** Get a patrol point at the given index. */
+    public ScriptVector getPatrolPoint(int index);
+
+    /** Get the trigger attached to a patrol point. */
+    public IScriptTrigger getPatrolTrigger(int index);
+
+    /** Get the initialization trigger. */
+    public IScriptTrigger getInitializationTrigger();
+
+    /** Set the initialization trigger. */
+    public void setInitializationTrigger(IScriptTrigger trigger);
+
+    /** Get the interaction trigger. */
+    public IScriptTrigger getInteractionTrigger();
+
+    /** Set the interaction trigger. */
+    public void setInteractionTrigger(IScriptTrigger trigger);
+
+    /** Get the damaged trigger. */
+    public IScriptTrigger getDamagedTrigger();
+
+    /** Set the damaged trigger. */
+    public void setDamagedTrigger(IScriptTrigger trigger);
+
+    /** Get the death trigger. */
+    public IScriptTrigger getDeathTrigger();
+
+    /** Set the death trigger. */
+    public void setDeathTrigger(IScriptTrigger trigger);
+
+    /** Get the tick trigger. */
+    public IScriptTrigger getTickTrigger();
+
+    /** Set the tick trigger. */
+    public void setTickTrigger(IScriptTrigger trigger);
+
+    /** Get the target trigger. */
+    public IScriptTrigger getTargetTrigger();
+
+    /** Set the target trigger. */
+    public void setTargetTrigger(IScriptTrigger trigger);
+
+    /** Get the collision trigger. */
+    public IScriptTrigger getCollisionTrigger();
+
+    /** Set the collision trigger. */
+    public void setCollisionTrigger(IScriptTrigger trigger);
+
+    /** Get the respawn trigger. */
+    public IScriptTrigger getRespawnTrigger();
+
+    /** Set the respawn trigger. */
+    public void setRespawnTrigger(IScriptTrigger trigger);
 }

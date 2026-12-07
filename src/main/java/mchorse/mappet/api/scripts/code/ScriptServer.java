@@ -4,11 +4,14 @@ import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.code.entities.ScriptEntity;
 import mchorse.mappet.api.scripts.code.entities.ScriptPlayer;
 import mchorse.mappet.api.scripts.code.mappet.MappetStates;
+import mchorse.mappet.api.scripts.code.triggers.ScriptTrigger;
 import mchorse.mappet.api.scripts.user.IScriptServer;
 import mchorse.mappet.api.scripts.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
+import mchorse.mappet.api.scripts.user.triggers.IScriptTrigger;
+import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.api.utils.DataContext;
 import net.minecraft.command.EntitySelector;
 import net.minecraft.command.EntitySelectorReader;
@@ -157,6 +160,14 @@ public class ScriptServer implements IScriptServer
     public boolean isServerInOnlineMode()
     {
         return this.server.isOnlineMode();
+    }
+
+    @Override
+    public IScriptTrigger getGlobalTrigger(String type)
+    {
+        Trigger trigger = Mappet.settings == null ? null : Mappet.settings.registered.get(type);
+
+        return new ScriptTrigger(trigger);
     }
 
     @Override

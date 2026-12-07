@@ -1,6 +1,65 @@
 {
   "classes": [
     {
+      "name": "mchorse.mappet.api.scripts.user.IScriptConditionModel",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getMorph",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setMorph",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "morph",
+              "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getChecker",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.conditions.Checker",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setChecker",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "checker",
+              "type": "mchorse.mappet.api.conditions.Checker",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.scripts.user.IScriptEvent",
       "doc": "Script event.\n\n<p>This interface represent the event, the only argument that was passed\ninto script's function. It contains many different useful methods to\ninteract with MinecraftClient on the server side.</p>",
       "interfaces": [],
@@ -852,6 +911,90 @@
             "doc": ""
           },
           "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getTriggerFactory",
+          "doc": "Return the trigger factory.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTriggerFactory",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getConditionFactory",
+          "doc": "Return the condition factory.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptConditionFactory",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMappetWorld",
+          "doc": "Wrap a Minecraft world into a script world.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.IScriptWorld",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "world",
+              "type": "net.minecraft.world.World",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMappetServer",
+          "doc": "Wrap a Minecraft server into a script server.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.IScriptServer",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "server",
+              "type": "net.minecraft.server.MinecraftServer",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMappetTileEntity",
+          "doc": "Wrap a block entity into a script tile entity.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tileEntity",
+              "type": "net.minecraft.block.entity.BlockEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMappetInventory",
+          "doc": "Wrap a Minecraft inventory into a script inventory.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptInventory",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "inventory",
+              "type": "net.minecraft.inventory.Inventory",
+              "doc": ""
+            }
+          ],
           "annotations": []
         },
         {
@@ -1869,6 +2012,22 @@
             "doc": ""
           },
           "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getGlobalTrigger",
+          "doc": "Get a global trigger by its type.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "type",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
           "annotations": []
         },
         {
@@ -4354,6 +4513,823 @@
           },
           "arguments": [],
           "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.conditions.IScriptChecker",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getMode",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setMode",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "mode",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getExpression",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setExpression",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "expression",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getCondition",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.conditions.Condition",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setCondition",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "condition",
+              "type": "mchorse.mappet.api.conditions.Condition",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.conditions.IScriptCondition",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getCondition",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.conditions.Condition",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getBlocks",
+          "doc": "",
+          "returns": {
+            "type": "java.util.List<IScriptConditionBlock>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setBlocks",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "blocks",
+              "type": "java.util.List<IScriptConditionBlock>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "remove",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "add",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.scripts.user.conditions.utils.IScriptConditionBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "get",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.utils.IScriptConditionBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "set",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.scripts.user.conditions.utils.IScriptConditionBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isEmpty",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.conditions.IScriptConditionConditionBlock",
+      "doc": "",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.conditions.utils.IScriptConditionBlock"
+      ],
+      "methods": [
+        {
+          "name": "getCondition",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.conditions.Condition",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setCondition",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "condition",
+              "type": "mchorse.mappet.api.conditions.Condition",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.conditions.blocks.ConditionConditionBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": [
+            "java.lang.Override"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.conditions.IScriptConditionFactory",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "createChecker",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptChecker",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createChecker",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptChecker",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "checker",
+              "type": "mchorse.mappet.api.conditions.Checker",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createCondition",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptCondition",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createCondition",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptCondition",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "condition",
+              "type": "mchorse.mappet.api.conditions.Condition",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createConditionConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptConditionConditionBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createConditionConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptConditionConditionBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.conditions.blocks.ConditionConditionBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createExpressionConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptExpressionConditionBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createExpressionConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptExpressionConditionBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.conditions.blocks.ExpressionConditionBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createItemConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptItemConditionBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createItemConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptItemConditionBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.conditions.blocks.ItemConditionBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createMorphConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptMorphConditionBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createMorphConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptMorphConditionBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.conditions.blocks.MorphConditionBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createWorldTimeConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptWorldTimeConditionBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createWorldTimeConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptWorldTimeConditionBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.conditions.blocks.WorldTimeConditionBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.utils.IScriptConditionBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.conditions.blocks.AbstractConditionBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.conditions.IScriptExpressionConditionBlock",
+      "doc": "",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.conditions.utils.IScriptConditionBlock"
+      ],
+      "methods": [
+        {
+          "name": "getExpression",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setExpression",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "expression",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.conditions.blocks.ExpressionConditionBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": [
+            "java.lang.Override"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.conditions.IScriptItemConditionBlock",
+      "doc": "",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.conditions.utils.IScriptTargetConditionBlock"
+      ],
+      "methods": [
+        {
+          "name": "getItemStack",
+          "doc": "",
+          "returns": {
+            "type": "net.minecraft.item.ItemStack",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setItemStack",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "net.minecraft.item.ItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getCheckType",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setCheckType",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "type",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.conditions.IScriptMorphConditionBlock",
+      "doc": "",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.conditions.utils.IScriptTargetConditionBlock"
+      ],
+      "methods": [
+        {
+          "name": "isOnlyName",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setOnlyName",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "onlyName",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMorph",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setMorph",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "morph",
+              "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.conditions.IScriptWorldTimeConditionBlock",
+      "doc": "",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.conditions.utils.IScriptConditionBlock"
+      ],
+      "methods": [
+        {
+          "name": "getTime",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setTime",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "time",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMin",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setMin",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "min",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMax",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setMax",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "max",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.conditions.blocks.WorldTimeConditionBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": [
+            "java.lang.Override"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.conditions.utils.IScriptConditionBlock",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.conditions.blocks.AbstractConditionBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.conditions.utils.IScriptTargetConditionBlock",
+      "doc": "",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.conditions.utils.IScriptConditionBlock"
+      ],
+      "methods": [
+        {
+          "name": "getId",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setId",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getTarget",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setTarget",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "target",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getConditionBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.conditions.blocks.TargetConditionBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": [
+            "java.lang.Override"
+          ]
         }
       ]
     },
@@ -8080,6 +9056,282 @@
             "doc": ""
           },
           "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setPatrolPoint",
+          "doc": "Set a patrol point and its trigger at the given index.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "trigger",
+              "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getPatrolPoint",
+          "doc": "Get a patrol point at the given index.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getPatrolTrigger",
+          "doc": "Get the trigger attached to a patrol point.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getInitializationTrigger",
+          "doc": "Get the initialization trigger.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setInitializationTrigger",
+          "doc": "Set the initialization trigger.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "trigger",
+              "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getInteractionTrigger",
+          "doc": "Get the interaction trigger.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setInteractionTrigger",
+          "doc": "Set the interaction trigger.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "trigger",
+              "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getDamagedTrigger",
+          "doc": "Get the damaged trigger.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setDamagedTrigger",
+          "doc": "Set the damaged trigger.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "trigger",
+              "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getDeathTrigger",
+          "doc": "Get the death trigger.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setDeathTrigger",
+          "doc": "Set the death trigger.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "trigger",
+              "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getTickTrigger",
+          "doc": "Get the tick trigger.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setTickTrigger",
+          "doc": "Set the tick trigger.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "trigger",
+              "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getTargetTrigger",
+          "doc": "Get the target trigger.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setTargetTrigger",
+          "doc": "Set the target trigger.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "trigger",
+              "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getCollisionTrigger",
+          "doc": "Get the collision trigger.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setCollisionTrigger",
+          "doc": "Set the collision trigger.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "trigger",
+              "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getRespawnTrigger",
+          "doc": "Get the respawn trigger.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRespawnTrigger",
+          "doc": "Set the respawn trigger.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "trigger",
+              "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+              "doc": ""
+            }
+          ],
           "annotations": []
         }
       ]
@@ -12203,6 +13455,795 @@
           "returns": {
             "type": "java.lang.Object[]",
             "doc": "an array of the list's elements"
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+      "doc": "Script wrapper around a Mappet trigger.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getTrigger",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.triggers.Trigger",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getBlocks",
+          "doc": "",
+          "returns": {
+            "type": "java.util.List<IScriptTriggerBlock>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setBlocks",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "blocks",
+              "type": "java.util.List<IScriptTriggerBlock>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "remove",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "add",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptTriggerBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "get",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "set",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptTriggerBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isEmpty",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.triggers.IScriptTriggerFactory",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "createTrigger",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createTrigger",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "trigger",
+              "type": "mchorse.mappet.api.triggers.Trigger",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createCommandTriggerBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptCommandTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createCommandTriggerBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptCommandTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.triggers.blocks.CommandTriggerBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createItemTriggerBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptItemTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createItemTriggerBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptItemTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.triggers.blocks.ItemTriggerBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createMorphTriggerBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptMorphTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createMorphTriggerBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptMorphTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.triggers.blocks.MorphTriggerBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createScriptTriggerBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptScriptTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createScriptTriggerBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptScriptTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.triggers.blocks.ScriptTriggerBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createSoundTriggerBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptSoundTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createSoundTriggerBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptSoundTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.triggers.blocks.SoundTriggerBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createStateTriggerBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStateTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createStateTriggerBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStateTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.triggers.blocks.StateTriggerBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createTriggerBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "mchorse.mappet.api.triggers.blocks.AbstractTriggerBlock",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptCommandTriggerBlock",
+      "doc": "",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStringTriggerBlock"
+      ],
+      "methods": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptDataTriggerBlock",
+      "doc": "",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStringTriggerBlock"
+      ],
+      "methods": [
+        {
+          "name": "getData",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setData",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "data",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptItemTriggerBlock",
+      "doc": "",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptTriggerBlock"
+      ],
+      "methods": [
+        {
+          "name": "getTarget",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setTarget",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "target",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMode",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setMode",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "mode",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptMorphTriggerBlock",
+      "doc": "",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptTriggerBlock"
+      ],
+      "methods": [
+        {
+          "name": "getMorph",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setMorph",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "morph",
+              "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getTarget",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setTarget",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "target",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getSelector",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setSelector",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "selector",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptScriptTriggerBlock",
+      "doc": "",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptDataTriggerBlock"
+      ],
+      "methods": [
+        {
+          "name": "getFunction",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setFunction",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "function",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getInlineCode",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setInlineCode",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "code",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isInline",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setInline",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "inline",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptSoundTriggerBlock",
+      "doc": "",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStringTriggerBlock"
+      ],
+      "methods": [
+        {
+          "name": "getTarget",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setTarget",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "target",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStateTriggerBlock",
+      "doc": "",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStringTriggerBlock"
+      ],
+      "methods": [
+        {
+          "name": "getTarget",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setTarget",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "target",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getValue",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setValue",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMode",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setMode",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "mode",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStringTriggerBlock",
+      "doc": "",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptTriggerBlock"
+      ],
+      "methods": [
+        {
+          "name": "getString",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setString",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "string",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptTriggerBlock",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getTriggerBlock",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.triggers.blocks.AbstractTriggerBlock",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isEmpty",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
           },
           "arguments": [],
           "annotations": []
@@ -16480,6 +18521,14 @@
       "doc": "This section covers Blocks. Here you can find all interfaces which relate to the blocks."
     },
     {
+      "name": "mchorse.mappet.api.scripts.user.conditions",
+      "doc": ""
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.conditions.utils",
+      "doc": ""
+    },
+    {
       "name": "mchorse.mappet.api.scripts.user.data",
       "doc": ""
     },
@@ -16502,6 +18551,14 @@
     {
       "name": "mchorse.mappet.api.scripts.user.nbt",
       "doc": "This section covers NBT. Here you can find all interfaces which relate to the NBT."
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.triggers",
+      "doc": ""
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.triggers.blocks",
+      "doc": ""
     },
     {
       "name": "mchorse.mappet.api.ui.components",

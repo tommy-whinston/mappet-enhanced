@@ -614,6 +614,28 @@ public interface IScriptFactory
     public IScriptMath getMath();
 
     /**
+     * Return the trigger factory.
+     */
+    public mchorse.mappet.api.scripts.user.triggers.IScriptTriggerFactory getTriggerFactory();
+
+    /**
+     * Return the condition factory.
+     */
+    public mchorse.mappet.api.scripts.user.conditions.IScriptConditionFactory getConditionFactory();
+
+    /** Wrap a Minecraft world into a script world. */
+    public IScriptWorld getMappetWorld(net.minecraft.world.World world);
+
+    /** Wrap a Minecraft server into a script server. */
+    public IScriptServer getMappetServer(net.minecraft.server.MinecraftServer server);
+
+    /** Wrap a block entity into a script tile entity. */
+    public mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity getMappetTileEntity(net.minecraft.block.entity.BlockEntity tileEntity);
+
+    /** Wrap a Minecraft inventory into a script inventory. */
+    public mchorse.mappet.api.scripts.user.items.IScriptInventory getMappetInventory(net.minecraft.inventory.Inventory inventory);
+
+    /**
      * Return the current world save directory.
      */
     public IScriptFile getWorldDir();
