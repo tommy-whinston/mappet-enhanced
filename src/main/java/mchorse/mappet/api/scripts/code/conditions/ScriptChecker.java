@@ -18,6 +18,11 @@ public class ScriptChecker implements IScriptChecker
         this.checker = checker == null ? new Checker() : checker;
     }
 
+    public Checker getChecker()
+    {
+        return this.checker;
+    }
+
     @Override
     public String getMode()
     {

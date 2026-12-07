@@ -11,6 +11,7 @@ import mchorse.mappet.api.scripts.code.items.ScriptItemStack;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIBuilder;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTList;
+import mchorse.mappet.api.scripts.user.Constants;
 import mchorse.mappet.api.scripts.user.IScriptFactory;
 import mchorse.mappet.api.scripts.user.IScriptFile;
 import mchorse.mappet.api.scripts.user.IScriptMath;
@@ -602,7 +603,7 @@ public class ScriptFactory implements IScriptFactory
     @Override
     public mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity getMappetTileEntity(net.minecraft.block.entity.BlockEntity tileEntity)
     {
-        return new ScriptTileEntity(tileEntity);
+        return ScriptTileEntity.create(tileEntity);
     }
 
     @Override
@@ -651,6 +652,18 @@ public class ScriptFactory implements IScriptFactory
     public String createUniqueId()
     {
         return UUID.randomUUID().toString();
+    }
+
+    @Override
+    public Constants getConstants()
+    {
+        return new Constants();
+    }
+
+    @Override
+    public java.util.Set<String> getAllMinecraftHUDs()
+    {
+        return new Constants().getHuds();
     }
 
     public IScriptEntity getMappetEntity(Entity minecraftEntity)

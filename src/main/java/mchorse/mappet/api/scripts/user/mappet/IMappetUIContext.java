@@ -1,5 +1,6 @@
 package mchorse.mappet.api.scripts.user.mappet;
 
+import mchorse.mappet.api.scripts.user.IScriptEvent;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.ui.components.UIComponent;
@@ -159,6 +160,9 @@ public interface IMappetUIContext
      * See {@link UIComponent#context(String, String, String, int)} method for an example.</p>
      */
     public String getContext();
+
+    /** Handle callbacks registered on UI components. */
+    public void handleCallbacks(IScriptEvent event);
 
     /* Server side modification */
 

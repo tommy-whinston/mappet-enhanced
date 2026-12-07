@@ -32,6 +32,7 @@ import mchorse.mappet.client.morphs.WorldMorph;
 import mchorse.mappet.entities.EntityNpc;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.scripts.PacketEntityRotations;
+import mchorse.mappet.network.common.scripts.PacketPlayAnimation;
 import mchorse.mappet.network.common.scripts.PacketWorldMorph;
 import mchorse.mappet.utils.EntityUtils;
 import mchorse.mappet.utils.RunnableExecutionFork;
@@ -1122,6 +1123,31 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     public int getEntityWorldId()
     {
         return this.getDimension();
+    }
+
+    @Override
+    public void playAnimation(String animation)
+    {
+        if (animation == null || animation.isEmpty())
+        {
+            return;
+        }
+
+        PacketPlayAnimation packet = new PacketPlayAnimation(animation, this.entity.getUuidAsString());
+        net.minecraft.server.MinecraftServer server = this.entity.getServer();
+
+        if (server == null)
+        {
+            return;
+        }
+
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList())
+        {
+            if (player == this.entity || player.getWorld() == this.entity.getWorld())
+            {
+                Dispatcher.sendTo(packet, player);
+            }
+        }
     }
 
     @Override

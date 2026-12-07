@@ -715,6 +715,9 @@ public interface IScriptPlayer extends IScriptEntity
     /** Check whether this player is sleeping. */
     public boolean isSleeping();
 
+    /** Get the player's language code. */
+    public String getLanguage();
+
     /** Get this player's ping in milliseconds. */
     public int getPing();
 

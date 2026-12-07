@@ -76,6 +76,7 @@ import mchorse.mappet.network.common.scripts.PacketClick;
 import mchorse.mappet.network.common.scripts.PacketClientData;
 import mchorse.mappet.network.common.scripts.PacketClientControl;
 import mchorse.mappet.network.common.scripts.PacketClientControlResponse;
+import mchorse.mappet.network.common.scripts.PacketPlayAnimation;
 import mchorse.mappet.network.common.scripts.PacketClientScriptExec;
 import mchorse.mappet.network.common.scripts.PacketClientScripts;
 import mchorse.mappet.network.common.scripts.PacketRequestScriptSources;
@@ -236,6 +237,7 @@ public class Dispatcher
             this.register(PacketServerData.class, "mchorse.mappet.network.client.scripts.ClientHandlerServerData", Side.CLIENT);
             this.register(PacketClientControl.class, "mchorse.mappet.network.client.scripts.ClientHandlerClientControl", Side.CLIENT);
             this.register(PacketClientControlResponse.class, ServerHandlerClientControlResponse.class, Side.SERVER);
+            this.register(PacketPlayAnimation.class, "mchorse.mappet.network.client.scripts.ClientHandlerPlayAnimation", Side.CLIENT);
             this.register(PacketRequestScriptSources.class, ServerHandlerRequestScriptSources.class, Side.SERVER);
             this.register(PacketScriptSources.class, "mchorse.mappet.network.client.scripts.ClientHandlerScriptSources", Side.CLIENT);
 

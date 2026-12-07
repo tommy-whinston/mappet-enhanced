@@ -1,6 +1,23 @@
 {
   "classes": [
     {
+      "name": "mchorse.mappet.api.scripts.user.Constants",
+      "doc": "Constants exposed through {@code mappet.getConstants()}.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getHuds",
+          "doc": "",
+          "returns": {
+            "type": "java.util.Set<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.scripts.user.IScriptConditionModel",
       "doc": "",
       "interfaces": [],
@@ -1054,6 +1071,26 @@
           "doc": "Create a random unique identifier.",
           "returns": {
             "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getConstants",
+          "doc": "Get client option constants.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.Constants",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getAllMinecraftHUDs",
+          "doc": "Get all Minecraft HUD element names.",
+          "returns": {
+            "type": "java.util.Set<String>",
             "doc": ""
           },
           "arguments": [],
@@ -4432,6 +4469,594 @@
       ]
     },
     {
+      "name": "mchorse.mappet.api.scripts.user.blocks.IScriptConditionModelTileEntity",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getConditionModels",
+          "doc": "",
+          "returns": {
+            "type": "java.util.List<IScriptConditionModel>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setConditionModels",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "models",
+              "type": "java.util.List<IScriptConditionModel>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addNew",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.IScriptConditionModel",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "add",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "model",
+              "type": "mchorse.mappet.api.scripts.user.IScriptConditionModel",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "remove",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "set",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "model",
+              "type": "mchorse.mappet.api.scripts.user.IScriptConditionModel",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "get",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.IScriptConditionModel",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMinecraftTileEntity",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.tile.TileConditionModel",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getFrequency",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setFrequency",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "frequency",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isGlobal",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setGlobal",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "global",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isShadow",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setShadow",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "shadow",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.blocks.IScriptEmitterTileEntity",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getChecker",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptChecker",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setChecker",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "checker",
+              "type": "mchorse.mappet.api.scripts.user.conditions.IScriptChecker",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getRadius",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRadius",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getUpdate",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setUpdate",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "update",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isDisable",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setDisable",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "disable",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMinecraftTileEntity",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.tile.TileEmitter",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.blocks.IScriptModelTileEntity",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "setMorph",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "morph",
+              "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMorph",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getLight",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setLight",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "light",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isShadow",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setShadow",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "shadow",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isGlobal",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setGlobal",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "global",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setEnabled",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isEnabled",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setPreventReset",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "preventReset",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isPreventReset",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRenderLast",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "renderLast",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isRenderLast",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRenderAlways",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "renderAlways",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isRenderAlways",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setEnabledBlockHitbox",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isEnabledBlockHitbox",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMinecraftTileEntity",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.blockbuster.common.tileentity.TileEntityModel",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "sendToAll",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "merge",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity",
       "doc": "Tile entity interface.\n\n<p>This interface represents MinecraftClient tile entities, which are special\nkind of entities that exist within blocks (like crafting tables, chests,\nfurnance, etc.).</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var te = c.getWorld().getBlockEntity(371, 4, -100);\n\n       if (te.getId() === \"mappet:region\")\n       {\n           var data = te.getData();\n\n           // Replace on enter trigger of the tile entity to /toggledownfall\n           data.getCompound(\"Region\").setNBT(\"OnEnter\", '{Blocks:[{Command:\"/toggledownfall\",Type:\"command\"}]}');\n           te.setData(data);\n       }\n   }\n}</pre>",
       "interfaces": [],
@@ -4509,6 +5134,101 @@
           "doc": "Get Forge's custom tag compound in which you can story any\ndata you want.\n\n<p>There is no setter method as you can directly work with returned\nNBT compound. Any changes to returned compound <b>will be reflected\nupon tile entity's data</b>.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var BlockBlockEntity = c.getWorld().getBlockEntity(-218, 101, 199)\n\n    c.send(BlockBlockEntity.getTileData())\n}\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.blocks.IScriptTriggerTileEntity",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getLeft",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setLeft",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "trigger",
+              "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getRight",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRight",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "trigger",
+              "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isCollidable",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setCollidable",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "collidable",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMinecraftTileEntity",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.tile.TileTrigger",
             "doc": ""
           },
           "arguments": [],
@@ -8188,6 +8908,22 @@
           "annotations": []
         },
         {
+          "name": "playAnimation",
+          "doc": "Play a named Chameleon animation on this entity.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "animation",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "remove",
           "doc": "Remove this entity from the server without any dead effects (essentially despawn).",
           "returns": {
@@ -11114,6 +11850,16 @@
           "annotations": []
         },
         {
+          "name": "getLanguage",
+          "doc": "Get the player's language code.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "getPing",
           "doc": "Get this player's ping in milliseconds.",
           "returns": {
@@ -13308,6 +14054,22 @@
             "doc": ""
           },
           "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "handleCallbacks",
+          "doc": "Handle callbacks registered on UI components.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "event",
+              "type": "mchorse.mappet.api.scripts.user.IScriptEvent",
+              "doc": ""
+            }
+          ],
           "annotations": []
         },
         {
@@ -15890,6 +16652,119 @@
               "doc": "Background color highlight (in RGB hex format)."
             }
           ],
+          "annotations": []
+        },
+        {
+          "name": "callback",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "function",
+              "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "callback",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "action",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "function",
+              "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "context",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "icon",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "action",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "label",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "function",
+              "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getCallback",
+          "doc": "",
+          "returns": {
+            "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getContextCallbacks",
+          "doc": "",
+          "returns": {
+            "type": "java.util.Map<String,ScriptObjectMirror>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "hasCallback",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "hasContextCallbacks",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
           "annotations": []
         },
         {

@@ -14,6 +14,11 @@ public class ScriptConditionModel implements IScriptConditionModel
         this.model = model == null ? new ConditionModel() : model;
     }
 
+    public ConditionModel getConditionModel()
+    {
+        return this.model;
+    }
+
     @Override
     public AbstractMorph getMorph()
     {

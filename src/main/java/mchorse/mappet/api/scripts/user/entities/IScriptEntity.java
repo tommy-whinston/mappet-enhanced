@@ -1004,6 +1004,9 @@ public interface IScriptEntity
     /** Get the dimension/world ID of this entity. */
     public int getEntityWorldId();
 
+    /** Play a named Chameleon animation on this entity. */
+    public void playAnimation(String animation);
+
     /**
      * Remove this entity from the server without any dead effects (essentially despawn).
      */

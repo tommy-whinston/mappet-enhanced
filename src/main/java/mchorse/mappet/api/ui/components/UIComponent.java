@@ -4,6 +4,7 @@ import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
 import mchorse.mappet.api.ui.utils.UIContextItem;
+import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 import mchorse.mappet.api.ui.utils.UIKeybind;
 import mchorse.mappet.api.ui.utils.UIUnit;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
@@ -27,8 +28,10 @@ import org.lwjgl.input.Keyboard;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -46,6 +49,9 @@ public abstract class UIComponent implements INBTSerializable<NbtCompound>
     public String tooltip = "";
     public boolean visible = true;
     public boolean enabled = true;
+
+    private ScriptObjectMirror callback;
+    private final Map<String, ScriptObjectMirror> contextCallbacks = new HashMap<String, ScriptObjectMirror>();
 
     public int tooltipDirection;
     public int marginTop;
@@ -359,6 +365,47 @@ public abstract class UIComponent implements INBTSerializable<NbtCompound>
         this.context.add(new UIContextItem(icon, action, label, color));
 
         return this;
+    }
+
+    public UIComponent callback(ScriptObjectMirror function)
+    {
+        this.callback = function;
+
+        return this;
+    }
+
+    public UIComponent callback(String action, ScriptObjectMirror function)
+    {
+        this.contextCallbacks.put(action, function);
+
+        return this;
+    }
+
+    public UIComponent context(String icon, String action, String label, int color, ScriptObjectMirror function)
+    {
+        this.contextCallbacks.put(action, function);
+
+        return this.context(icon, action, label, color);
+    }
+
+    public ScriptObjectMirror getCallback()
+    {
+        return this.callback;
+    }
+
+    public Map<String, ScriptObjectMirror> getContextCallbacks()
+    {
+        return this.contextCallbacks;
+    }
+
+    public boolean hasCallback()
+    {
+        return this.callback != null;
+    }
+
+    public boolean hasContextCallbacks()
+    {
+        return !this.contextCallbacks.isEmpty();
     }
 
     /* Position and size */

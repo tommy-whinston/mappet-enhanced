@@ -36,6 +36,9 @@ public interface IScriptPlayer
     /** Player's game mode ID (0 - survival, 1 - creative, etc.). */
     int getGameMode();
 
+    /** Get the player's language code. */
+    String getLanguage();
+
     /** Set the client perspective. */
     void setPerspective(Integer perspective);
 

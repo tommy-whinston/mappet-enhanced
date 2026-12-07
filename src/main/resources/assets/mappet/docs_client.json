@@ -321,6 +321,16 @@
           "annotations": []
         },
         {
+          "name": "getLanguage",
+          "doc": "Get the player's language code.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "setPerspective",
           "doc": "Set the client perspective.",
           "returns": {
@@ -1510,6 +1520,22 @@
           "annotations": []
         },
         {
+          "name": "handleCallbacks",
+          "doc": "Handle callbacks registered on UI components.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "event",
+              "type": "mchorse.mappet.api.scripts.user.IScriptEvent",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "get",
           "doc": "Returns a UI component by given ID or <code>null</code>. You can use this\nin the handler script of the UI to change certain properties.\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.button(\"Push me\").id(\"button\");\n\n       // Place a button in the middle of the screen\n       button.rxy(0.5, 0.5).wh(80, 20).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n\n       if (uiContext.getLast() === \"button\")\n       {\n           uiContext.get(\"button\").label(\"Push me harder!\");\n       }\n   }\n}</pre>",
           "returns": {
@@ -2064,6 +2090,119 @@
               "doc": "Background color highlight (in RGB hex format)."
             }
           ],
+          "annotations": []
+        },
+        {
+          "name": "callback",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "function",
+              "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "callback",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "action",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "function",
+              "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "context",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "icon",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "action",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "label",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "function",
+              "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getCallback",
+          "doc": "",
+          "returns": {
+            "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getContextCallbacks",
+          "doc": "",
+          "returns": {
+            "type": "java.util.Map<String,ScriptObjectMirror>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "hasCallback",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "hasContextCallbacks",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
           "annotations": []
         },
         {

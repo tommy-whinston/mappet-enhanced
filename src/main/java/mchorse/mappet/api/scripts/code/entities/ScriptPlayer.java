@@ -30,6 +30,7 @@ import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.capabilities.character.ICharacter;
 import mchorse.mappet.mixins.ServerPlayerEntityAccessor;
+import mchorse.mappet.utils.ClientLanguage;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.scripts.PacketClientControl;
 import mchorse.mappet.network.common.scripts.PacketEntityRotations;
@@ -132,6 +133,12 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     public boolean isSleeping()
     {
         return this.entity.isSleeping();
+    }
+
+    @Override
+    public String getLanguage()
+    {
+        return ClientLanguage.get(this.entity.getUuid());
     }
 
     @Override

@@ -65,6 +65,12 @@ public class ClientScriptPlayer implements IScriptPlayer
     }
 
     @Override
+    public String getLanguage()
+    {
+        return net.minecraft.client.MinecraftClient.getInstance().options.language;
+    }
+
+    @Override
     public void setPerspective(Integer perspective)
     {
         ClientControl.setPerspective(perspective == null ? 0 : perspective);

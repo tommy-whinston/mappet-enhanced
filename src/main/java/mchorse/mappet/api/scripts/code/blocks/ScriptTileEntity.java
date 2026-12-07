@@ -3,6 +3,10 @@ package mchorse.mappet.api.scripts.code.blocks;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
+import mchorse.mappet.tile.TileConditionModel;
+import mchorse.mappet.tile.TileEmitter;
+import mchorse.mappet.tile.TileTrigger;
+import mchorse.blockbuster.common.tileentity.TileEntityModel;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.registry.Registries;
@@ -14,6 +18,36 @@ public class ScriptTileEntity implements IScriptTileEntity
     public ScriptTileEntity(BlockEntity tile)
     {
         this.tile = tile;
+    }
+
+    public static IScriptTileEntity create(BlockEntity tile)
+    {
+        if (tile == null)
+        {
+            return null;
+        }
+
+        if (tile instanceof TileTrigger)
+        {
+            return new ScriptTriggerTileEntity(tile);
+        }
+
+        if (tile instanceof TileEmitter)
+        {
+            return new ScriptEmitterTileEntity(tile);
+        }
+
+        if (tile instanceof TileConditionModel)
+        {
+            return new ScriptConditionModelTileEntity(tile);
+        }
+
+        if (tile instanceof TileEntityModel)
+        {
+            return new ScriptModelTileEntity(tile);
+        }
+
+        return new ScriptTileEntity(tile);
     }
 
     @Override

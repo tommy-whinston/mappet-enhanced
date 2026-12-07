@@ -306,7 +306,7 @@ public class ScriptWorld implements IScriptWorld
             return null;
         }
 
-        return new ScriptTileEntity(this.world.getBlockEntity(this.pos.set(x, y, z)));
+        return ScriptTileEntity.create(this.world.getBlockEntity(this.pos.set(x, y, z)));
     }
 
     @Override

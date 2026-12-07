@@ -660,6 +660,12 @@ public interface IScriptFactory
      */
     public String createUniqueId();
 
+    /** Get client option constants. */
+    public Constants getConstants();
+
+    /** Get all Minecraft HUD element names. */
+    public java.util.Set<String> getAllMinecraftHUDs();
+
     /**
      * Return a mappet entity/player/npc by given minecraft entity.
      *
