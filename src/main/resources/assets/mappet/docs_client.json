@@ -3234,6 +3234,653 @@
       ]
     },
     {
+      "name": "mchorse.mappet.api.scripts.user.items.IScriptInventory",
+      "doc": "This interface represents an inventory.\n\n<p>See {@link IScriptPlayer#getInventory()} and\n{@link IScriptWorld#getInventory(int, int, int)} for ways to get\ninventories from player and world, respectively.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       // Get player's inventory\n       if (c.getSubject().isPlayer())\n       {\n           var inventory = c.getSubject().getInventory();\n\n           // Do something with player's inventory\n       }\n\n       // Get chest's inventory in the world\n       if (c.getWorld().hasInventory(214, 4, 512))\n       {\n           var inventory = c.getWorld().getInventory(214, 4, 512);\n\n           // Do something with chest's inventory\n       }\n   }\n}</pre>",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getMinecraftInventory",
+          "doc": "Get MinecraftClient inventory instance. <b>BEWARE:</b> you need to know the MCP\nmappings in order to directly call methods on this instance!",
+          "returns": {
+            "type": "net.minecraft.inventory.Inventory",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isEmpty",
+          "doc": "Check whether this inventory is empty.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "size",
+          "doc": "Return the maximum amount of item stacks in this inventory.\n\n<pre>{@code\n   // Assuming that c.getSubject() is a player\n   var inventory = c.getSubject().getInventory();\n   var item = mappet.createItem(\"minecraft:stick\");\n\n   for (var i = 0; i < inventory.size(); i++)\n   {\n       // We do a little bit of trolling\n       inventory.setStack(i, item);\n   }\n}</pre>",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getStack",
+          "doc": "Get stack in slot at given index.\n\n<pre>{@code\n   // Assuming that c.getSubject() is a player\n   var inventory = c.getSubject().getInventory();\n   var first = inventory.getStack(0);\n\n   if (first.isEmpty())\n   {\n       // Give a stick into first player's hotbar slot\n       inventory.setStack(0, mappet.createItem(\"minecraft:stick\"));\n   }\n}</pre>\n\n@return an item stack at given index",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": "an item stack at given index"
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "removeStack",
+          "doc": "Remove a stack at given index\n\n<pre>{@code\n   // Assuming that c.getSubject() is a player\n   var inventory = c.getSubject().getInventory();\n   var first = inventory.removeStack(0);\n\n   if (first.isEmpty())\n   {\n       c.getSubject().send(\"Oh... you had nothing...\");\n   }\n   else\n   {\n       c.getSubject().send(\"Ha-ha, I stole your \" + first.getItem().getId());\n   }\n}</pre>\n\n@return removed item stack",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": "removed item stack"
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setStack",
+          "doc": "Replace given stack at index.\n\n<pre>{@code\n   // Assuming that c.getSubject() is a player\n   var inventory = c.getSubject().getInventory();\n\n   inventory.setStack(4, mappet.createItem(\"minecraft:diamond_sword\"));\n}</pre>",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clear",
+          "doc": "Empty the inventory.\n\n<pre>{@code\n   // Assuming that c.getSubject() is a player\n   c.getSubject().getInventory().clear();\n}</pre>",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getName",
+          "doc": "Get basic inventory's name. This works only for inventories that support\nnaming, like chests.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "hasCustomName",
+          "doc": "Whether this inventory has a name. This works only for inventories that\nsupport naming, like chests.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setName",
+          "doc": "Set basic inventory's name. This works only for inventories that\nsupport naming, like chests.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.items.IScriptItem",
+      "doc": "This interface represents an item",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getMinecraftItem",
+          "doc": "Get MinecraftClient item instance. <b>BEWARE:</b> you need to know the MCP\nmappings in order to directly call methods on this instance!",
+          "returns": {
+            "type": "net.minecraft.item.Item",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getId",
+          "doc": "Get item's ID like \"minecraft:stick\" or \"minecraft:diamond_hoe\"",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isSame",
+          "doc": "Check whether given item is same as this one",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "item",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptItem",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+      "doc": "This interface represents an item stack",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getMinecraftItemStack",
+          "doc": "Get MinecraftClient item stack instance. <b>BEWARE:</b> you need to know the MCP\nmappings in order to directly call methods on this instance!",
+          "returns": {
+            "type": "net.minecraft.item.ItemStack",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isEmpty",
+          "doc": "Whether this item is empty.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getItem",
+          "doc": "Get item stack's item.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItem",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "copy",
+          "doc": "Get a copy of item stack.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMaxCount",
+          "doc": "Get item stack's maximum size.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getCount",
+          "doc": "Get item stack's count.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setCount",
+          "doc": "Set item stack's count.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "count",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMeta",
+          "doc": "Get item stack's meta.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setMeta",
+          "doc": "Set item stack's meta.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "meta",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "hasData",
+          "doc": "Check whether an item stack has an NBT compound tag.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getData",
+          "doc": "Get item stack's NBT compound tag.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setData",
+          "doc": "Replace item stack's NBT compound tag.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "serialize",
+          "doc": "Serialize item stack to an NBT compound.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getDisplayName",
+          "doc": "Get display name of the item stack.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setDisplayName",
+          "doc": "Set display name of the item stack.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getLore",
+          "doc": "Get lore of the item stack.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getLoreList",
+          "doc": "Get all lore lines of the item stack as a list.",
+          "returns": {
+            "type": "java.util.List<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setLore",
+          "doc": "Set lore of the item stack.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "lore",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addLore",
+          "doc": "Add a lore line to the item stack.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "lore",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clearAllLores",
+          "doc": "Remove all lore lines from the item stack.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "clearLore",
+          "doc": "Remove a lore line from the item stack.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clearAllEnchantments",
+          "doc": "Clear all enchantments from the item stack.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getCanDestroyBlocks",
+          "doc": "Get a list of all blocks the item stack can destroy.",
+          "returns": {
+            "type": "java.util.List<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "addCanDestroyBlock",
+          "doc": "Add a block that the item stack can destroy.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clearAllCanDestroyBlocks",
+          "doc": "Clear all blocks that the item stack can destroy.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "clearCanDestroyBlock",
+          "doc": "Clear a block that the item stack can destroy.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getCanPlaceOnBlocks",
+          "doc": "Get a list of all blocks the item stack can place on.",
+          "returns": {
+            "type": "java.util.List<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "addCanPlaceOnBlock",
+          "doc": "Add a block that the item stack can place on.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clearAllCanPlaceOnBlocks",
+          "doc": "Clear all blocks that the item stack can place on.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "clearCanPlaceOnBlock",
+          "doc": "Clear a block that the item stack can place on.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "block",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getRepairCost",
+          "doc": "Get repair cost of the item stack.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRepairCost",
+          "doc": "Set repair cost of the item stack.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "cost",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isUnbreakable",
+          "doc": "Check if an item stack is unbreakable.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setUnbreakable",
+          "doc": "Set whether an item stack is unbreakable or not.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "unbreakable",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "add",
+          "doc": "Add/remove more items to the stack.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "amount",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "equals",
+          "doc": "Check if this item stack is equal to another item stack.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.code.items.ScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.scripts.user.logs.IMappetLogger",
       "doc": "This interface represents Mappet logger.\n\n<p>Use {@link IScriptFactory#getLogger()} to get Mappet logger instance.</p>\n\n<pre>{@code\n   var logger = mappet.getLogger();\n\n   logger.info(\"Hello world!\");\n}</pre>",
       "interfaces": [],
@@ -4125,6 +4772,1242 @@
           "returns": {
             "type": "void",
             "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.nbt.INBT",
+      "doc": "Common interface for NBT data types.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "isCompound",
+          "doc": "Check whether this NBT data is an NBT compound.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isList",
+          "doc": "Check whether this NBT data is an NBT list.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "stringify",
+          "doc": "Convert this NBT structure to string.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isEmpty",
+          "doc": "Check whether this NBT tag is empty.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "size",
+          "doc": "Get the size (amount of elements) in this NBT tag.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "copy",
+          "doc": "Create a copy of this NBT tag.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBT",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "combine",
+          "doc": "Add given NBT data's values on top of this one.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "nbt",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBT",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isSame",
+          "doc": "Check whether given NBT tag is same as this one.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "nbt",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBT",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+      "doc": "Interface that represents an NBT compound tag",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.nbt.INBT"
+      ],
+      "methods": [
+        {
+          "name": "getNbtCompound",
+          "doc": "Get raw NBT tag compound. <b>BEWARE:</b> you need to know the MCP\nmappings in order to directly call methods on this instance!",
+          "returns": {
+            "type": "net.minecraft.nbt.NbtCompound",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getNBTTagCompound",
+          "doc": "Legacy 1.12 API name retained so existing scripts keep working.",
+          "returns": {
+            "type": "net.minecraft.nbt.NbtCompound",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": [
+            "java.lang.Deprecated"
+          ]
+        },
+        {
+          "name": "getNBTTagComound",
+          "doc": "Deprecated version of {@link #getNbtCompound} to avoid errors\nin existing scripts. Use the other method!",
+          "returns": {
+            "type": "net.minecraft.nbt.NbtCompound",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": [
+            "java.lang.Deprecated"
+          ]
+        },
+        {
+          "name": "has",
+          "doc": "Check whether this NBT compound has a value by given key.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "remove",
+          "doc": "Remove a value by given key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "keys",
+          "doc": "Get all keys.",
+          "returns": {
+            "type": "java.util.Set<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getByte",
+          "doc": "Get byte (8-bit integer) value by given key.",
+          "returns": {
+            "type": "byte",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setByte",
+          "doc": "Set byte (8-bit integer) value by given key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "byte",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getShort",
+          "doc": "Get short (16-bit integer) value by given key.",
+          "returns": {
+            "type": "short",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setShort",
+          "doc": "Set short (16-bit integer) value by given key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "short",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getInt",
+          "doc": "Get integer (32-bit integer) value by given key.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setInt",
+          "doc": "Set integer (32-bit integer) value by given key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getLong",
+          "doc": "Get long (64-bit integer) value by given key.",
+          "returns": {
+            "type": "long",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setLong",
+          "doc": "Set long (64-bit integer) value by given key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "long",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getFloat",
+          "doc": "Get float (32-bit floating point number) value by given key.",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setFloat",
+          "doc": "Set float (32-bit floating point number) value by given key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getDouble",
+          "doc": "Get double (64-bit floating point number) value by given key.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setDouble",
+          "doc": "Set double (64-bit floating point number) value by given key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getString",
+          "doc": "Get string value by given key.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setString",
+          "doc": "Set string value by given key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getBoolean",
+          "doc": "Get boolean (true or false) value by given key.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setBoolean",
+          "doc": "Set boolean (true or false) value by given key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getCompound",
+          "doc": "Get NBT compound by given key.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setCompound",
+          "doc": "Set NBT compound by given key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getList",
+          "doc": "Get NBT list by given key.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setList",
+          "doc": "Set NBT list by given key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setNBT",
+          "doc": "Set arbitrary NBT.\n\n<pre>{@code\n   var compound = mappet.createCompound();\n\n   compound.setNBT(\"stack\", '{id:\"minecraft:diamond\",Count:64b}');\n\n   // {stack:{id:\"minecraft:diamond\",Count:64b}}\n   print(compound.stringify());\n}</pre>\n\n@return Whether given NBT code was successfully was inserted.",
+          "returns": {
+            "type": "boolean",
+            "doc": "Whether given NBT code was successfully was inserted."
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "nbt",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "get",
+          "doc": "Get the value of in this compound by given key of the raw type. Following\nvalue types are possible (depending on whatever was found in the compound):\nINBTCompound, INBTList, String, Double, Long, Float, Int, Short, Byte, or\nnull if the value is absent by given key.\n\n<pre>{@code\n    var tag = mappet.createCompound(\"{id:\\\"minecraft:diamond_hoe\\\",Count:1b}\");\n\n    c.send(tag.get(\"id\"));\n    c.send(tag.get(\"Count\"));\n}</pre>\n\n@param key the key of the value\n@return the value found by that key or null",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": "the value found by that key or null"
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": "the key of the value"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "equals",
+          "doc": "Check if this compound is equal to given compound (order of keys doesn't matter).\n\n<pre>{@code\n    var tag1 = mappet.createCompound(\"{id:\\\"minecraft:diamond_hoe\\\",Count:1b}\");\n    var tag2 = mappet.createCompound(\"{Count:1b,id:\\\"minecraft:diamond_hoe\\\"}\");\n\n    c.send(tag1.equals(tag2));\n}</pre>\n\n@param compound the compound to compare with\n@return whether this compound is equal to the given compound",
+          "returns": {
+            "type": "boolean",
+            "doc": "whether this compound is equal to the given compound"
+          },
+          "arguments": [
+            {
+              "name": "compound",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": "the compound to compare with"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addCompound",
+          "doc": "Adds a new compound to this compound.\n\n<pre>{@code\n   var tag = mappet.createCompound();\n   tag.addCompound(\"compound\");\n   tag.get(\"compound\").putString(\"x\", \"123\")\n   c.send(tag) //{compound:{x:\"123\"}}\n}</pre>",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "dumpJSON",
+          "doc": "Dumps to a JSON String.\nIt first replaces the key-value colons with the proper JSON format.\nThen, it creates a pattern to match the desired numeric literals and boolean values.\nIt checks if the current matched pattern is \"0b\" or \"1b\"\nand replaces them with \"false\" and \"true\" respectively.\nFor the other cases, it removes the last character from the matched pattern,\neffectively removing the type literal.\n\n<pre>{@code\n  var tag = mappet.createCompound(\"{id:\\\"minecraft:diamond_hoe\\\",Count:1b}\");\n  c.send(tag.dumpJSON());\n}</pre>",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.nbt.INBTList",
+      "doc": "Interface that represents an NBT list tag",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.nbt.INBT"
+      ],
+      "methods": [
+        {
+          "name": "getNbtList",
+          "doc": "Get raw NBT tag list. <b>BEWARE:</b> you need to know the MCP\nmappings in order to directly call methods on this instance!",
+          "returns": {
+            "type": "net.minecraft.nbt.NbtList",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getNBTTagList",
+          "doc": "Legacy 1.12 API name retained so existing scripts keep working.",
+          "returns": {
+            "type": "net.minecraft.nbt.NbtList",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": [
+            "java.lang.Deprecated"
+          ]
+        },
+        {
+          "name": "has",
+          "doc": "Check whether this list has an element at given index (instead of\nchecking manually for index to be within 0..size-1 range)",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "remove",
+          "doc": "Remove an element at given index",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getByte",
+          "doc": "Get byte (8-bit integer) value at given index",
+          "returns": {
+            "type": "byte",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setByte",
+          "doc": "Set byte (8-bit integer) value at given index",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "byte",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addByte",
+          "doc": "Add byte (8-bit integer) value at the end of the list",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "byte",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getShort",
+          "doc": "Get short (16-bit integer) value at given index",
+          "returns": {
+            "type": "short",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setShort",
+          "doc": "Set short (16-bit integer) value at given index",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "short",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addShort",
+          "doc": "Add short (16-bit integer) value at the end of the list",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "short",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getInt",
+          "doc": "Get integer (32-bit integer) value at given index",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setInt",
+          "doc": "Set integer (32-bit integer) value at given index",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addInt",
+          "doc": "Add integer (32-bit integer) value at the end of the list",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getLong",
+          "doc": "Get long (64-bit integer) value at given index",
+          "returns": {
+            "type": "long",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setLong",
+          "doc": "Set long (64-bit integer) value at given index",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "long",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addLong",
+          "doc": "Add long (64-bit integer) value at the end of the list",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "long",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getFloat",
+          "doc": "Get float (32-bit floating point number) value at given index",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setFloat",
+          "doc": "Set float (32-bit floating point number) value at given index",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addFloat",
+          "doc": "Add float (32-bit floating point number) value at the end of the list",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getDouble",
+          "doc": "Get double (64-bit floating point number) value at given index",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setDouble",
+          "doc": "Set double (64-bit floating point number) value at given index",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addDouble",
+          "doc": "Add double (64-bit floating point number) value at the end of the list",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getString",
+          "doc": "Get string value at given index",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setString",
+          "doc": "Set string value at given index",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addString",
+          "doc": "Add string value at the end of the list",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getBoolean",
+          "doc": "Get boolean (true or false) value at given index",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setBoolean",
+          "doc": "Set boolean (true or false) value at given index",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addBoolean",
+          "doc": "Add boolean (true or false) value at the end of the list",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getCompound",
+          "doc": "Get NBT compound at given index",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setCompound",
+          "doc": "Set NBT compound at given index",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addCompound",
+          "doc": "Add NBT compound at the end of the list",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getList",
+          "doc": "Get NBT list at given index",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setList",
+          "doc": "Set NBT list at given index",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addList",
+          "doc": "Add NBT list at the end of the list",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "toArray",
+          "doc": "Turns a NBT list into a Java array.\n\n<pre>{@code\n    var tag = mappet.createCompound(\"{id:[0,2,4]}\");\n\n    c.send(tag.get(\"id\").toArray()[1]); // 2\n}</pre>\n\n@return an array of the list's elements",
+          "returns": {
+            "type": "java.lang.Object[]",
+            "doc": "an array of the list's elements"
           },
           "arguments": [],
           "annotations": []
@@ -8843,12 +10726,20 @@
       "doc": ""
     },
     {
+      "name": "mchorse.mappet.api.scripts.user.items",
+      "doc": "This section covers Items. Here you can find all interfaces which relate to the items."
+    },
+    {
       "name": "mchorse.mappet.api.scripts.user.logs",
       "doc": ""
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet",
       "doc": "Welcome to Mappet's in-game scripting documentation!\n\n<p>Scripts are JavaScript (ES 5.1) programs that allow you to program game\nlogic.</p>\n\n<p>Scripts are stored in world's <code>mappet/scripts/</code> folder.\nThe filename without extension of the script is its ID. Depending on\nthe configuration of the script, there might be an additional JSON file\nwith extra non-code data.</p>\n\n<p>Here are global variable(s) that are provided by Mappet:</p>\n\n<ul>\n    <li><code>mappet</code>, it's a {@link mchorse.mappet.api.scripts.user.factory.IScriptFactory}.\n    It allows you to create and query different MinecraftClient or Mappet data structures.</li>\n</ul>\n\n<p>There are currently two packages available in Mappet:</p>\n\n<ul>\n    <li><code>Scripting API</code> section covers functions that allow you to interact with\n    MinecraftClient's mechanics to some extent and with Mappet.</li>\n    <li><code>UI API</code> section covers functions that allow you to create custom user\n    intrfaces (UI) which can be used for plethora of things.</li>\n</ul>\n\n<p>Big thanks to TorayLife for scripting API suggestions.</p>"
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.nbt",
+      "doc": "This section covers NBT. Here you can find all interfaces which relate to the NBT."
     },
     {
       "name": "mchorse.mappet.api.scripts.user.util",
