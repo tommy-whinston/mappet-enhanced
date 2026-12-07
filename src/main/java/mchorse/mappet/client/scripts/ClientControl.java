@@ -11,14 +11,14 @@ import net.minecraft.util.Util;
 import org.lwjgl.glfw.GLFW;
 
 import java.net.URI;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Consumer;
 
 /** Client-side implementation of the server-controlled client API. */
 public final class ClientControl
 {
-    private static final Map<String, SimpleOption<?>> SETTINGS = new HashMap<String, SimpleOption<?>>();
+    private static final Map<String, SimpleOption<?>> SETTINGS = new TreeMap<String, SimpleOption<?>>(String.CASE_INSENSITIVE_ORDER);
 
     private ClientControl() {}
 
@@ -224,7 +224,7 @@ public final class ClientControl
             SETTINGS.put("options.chunkBuilderMode", options.getChunkBuilderMode());
         }
 
-        return SETTINGS.get(key.toLowerCase());
+        return SETTINGS.get(key);
     }
 
     public static NbtCompound handle(String action, NbtCompound data)
