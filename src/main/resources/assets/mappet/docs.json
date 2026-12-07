@@ -1,23 +1,6 @@
 {
   "classes": [
     {
-      "name": "mchorse.mappet.api.scripts.user.Constants",
-      "doc": "Constants exposed through {@code mappet.getConstants()}.",
-      "interfaces": [],
-      "methods": [
-        {
-          "name": "getHuds",
-          "doc": "",
-          "returns": {
-            "type": "java.util.Set<String>",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        }
-      ]
-    },
-    {
       "name": "mchorse.mappet.api.scripts.user.IScriptConditionModel",
       "doc": "",
       "interfaces": [],
@@ -1080,7 +1063,7 @@
           "name": "getConstants",
           "doc": "Get client option constants.",
           "returns": {
-            "type": "mchorse.mappet.api.scripts.user.Constants",
+            "type": "mchorse.mappet.api.scripts.code.Constants",
             "doc": ""
           },
           "arguments": [],
