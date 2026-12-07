@@ -140,30 +140,10 @@
           "annotations": []
         },
         {
-          "name": "getPlayer",
-          "doc": "Local player, or null if no world is loaded.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.client.user.IScriptPlayer",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
           "name": "getWorld",
           "doc": "Local world, or null if no world is loaded.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.client.user.IScriptWorld",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "getMinecraft",
-          "doc": "Raw Minecraft client, for advanced use.",
-          "returns": {
-            "type": "net.minecraft.client.MinecraftClient",
             "doc": ""
           },
           "arguments": [],
@@ -199,32 +179,6 @@
               "doc": ""
             }
           ],
-          "annotations": []
-        },
-        {
-          "name": "log",
-          "doc": "Writes a message to the game log.",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "message",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getStates",
-          "doc": "Client states, stored locally in {@code config/mappet/states/} for the\ncurrent server or singleplayer world.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
-            "doc": ""
-          },
-          "arguments": [],
           "annotations": []
         },
         {
@@ -268,43 +222,6 @@
             },
             {
               "name": "value",
-              "type": "java.lang.Object",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "sendToServer",
-          "doc": "Sends data to the server. The server trigger {@code client_data} runs\nautomatically. Accepts an {@link mchorse.mappet.api.scripts.user.nbt.INBTCompound} or a plain JS object,\nwhich is converted to NBT using the same rules as\n{@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "data",
-              "type": "java.lang.Object",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "sendToServer",
-          "doc": "Sends data with a channel. The server trigger {@code client_data} sees\nit as {@code c.getValue(\"channel\")}.",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "channel",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "data",
               "type": "java.lang.Object",
               "doc": ""
             }
