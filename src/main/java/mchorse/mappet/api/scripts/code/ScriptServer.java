@@ -117,6 +117,62 @@ public class ScriptServer implements IScriptServer
     }
 
     @Override
+    public boolean isSinglePlayer()
+    {
+        return this.server.isSingleplayer();
+    }
+
+    @Override
+    public boolean isDedicatedServer()
+    {
+        return this.server.isDedicated();
+    }
+
+    @Override
+    public List<String> getOppedPlayerNames()
+    {
+        List<String> names = new ArrayList<String>();
+
+        for (String name : this.server.getPlayerManager().getOpList().getNames())
+        {
+            names.add(name);
+        }
+
+        return names;
+    }
+
+    @Override
+    public String getDifficulty()
+    {
+        return this.server.getSaveProperties().getDifficulty().getName();
+    }
+
+    @Override
+    public void stopServer()
+    {
+        this.server.stop(false);
+    }
+
+    @Override
+    public boolean isServerInOnlineMode()
+    {
+        return this.server.isOnlineMode();
+    }
+
+    @Override
+    public List<String> getRegisteredDimensions()
+    {
+        List<String> dimensions = new ArrayList<String>();
+
+        for (net.minecraft.server.world.ServerWorld world : this.server.getWorlds())
+        {
+            dimensions.add(world.getRegistryKey().getValue().toString());
+        }
+
+        return dimensions;
+    }
+
+    @Override
     public IMappetStates getStates()
     {
         if (this.states == null)

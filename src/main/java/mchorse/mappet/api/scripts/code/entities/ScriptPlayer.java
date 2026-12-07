@@ -4,11 +4,14 @@ import com.google.common.hash.Hashing;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import mchorse.aperture.network.common.PacketCameraState;
 import mchorse.mappet.api.scripts.code.ScriptFactory;
+import mchorse.mappet.api.scripts.code.ScriptServer;
 import mchorse.mappet.api.scripts.code.items.ScriptInventory;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIBuilder;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIContext;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.mappet.api.scripts.user.IScriptServer;
+import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.items.IScriptInventory;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
@@ -20,6 +23,7 @@ import mchorse.mappet.api.ui.UI;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.capabilities.character.ICharacter;
+import mchorse.mappet.mixins.ServerPlayerEntityAccessor;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.scripts.PacketEntityRotations;
 import mchorse.mappet.network.common.scripts.PacketServerData;
@@ -42,12 +46,14 @@ import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
 import net.minecraft.network.packet.s2c.play.SubtitleS2CPacket;
 import net.minecraft.network.packet.s2c.play.OverlayMessageS2CPacket;
 import net.minecraft.network.packet.s2c.play.StopSoundS2CPacket;
+import net.minecraft.network.packet.s2c.play.ResourcePackSendS2CPacket;
 import net.minecraft.util.Identifier;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.text.Text;
 import net.minecraft.world.GameMode;
+import net.minecraft.item.PotionItem;
 
 import java.util.HashSet;
 import java.util.Map;
@@ -101,6 +107,63 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     public int getGameMode()
     {
         return this.entity.interactionManager.getGameMode().getId();
+    }
+
+    @Override
+    public void setSpectating(IScriptEntity entity)
+    {
+        if (entity != null && this.entity.interactionManager.getGameMode() == GameMode.SPECTATOR)
+        {
+            this.entity.setCameraEntity(entity.getMinecraftEntity());
+        }
+    }
+
+    @Override
+    public boolean isSleeping()
+    {
+        return this.entity.isSleeping();
+    }
+
+    @Override
+    public int getPing()
+    {
+        return this.entity.pingMilliseconds;
+    }
+
+    @Override
+    public int getRespawnInvulnerability()
+    {
+        return ((ServerPlayerEntityAccessor) this.entity).mappet$getJoinInvulnerabilityTicks();
+    }
+
+    @Override
+    public void loadResourcePack(String url, String hash)
+    {
+        this.entity.networkHandler.sendPacket(new ResourcePackSendS2CPacket(url, hash, false, Text.empty()));
+    }
+
+    @Override
+    public IScriptServer getServer()
+    {
+        return new ScriptServer(this.entity.server);
+    }
+
+    @Override
+    public boolean isEat()
+    {
+        return this.entity.isUsingItem() && this.entity.getActiveItem().isFood();
+    }
+
+    @Override
+    public boolean isDrink()
+    {
+        return this.entity.isUsingItem() && this.entity.getActiveItem().getItem() instanceof PotionItem;
+    }
+
+    @Override
+    public void disconnect(String reason)
+    {
+        this.entity.networkHandler.disconnect(Text.literal(reason));
     }
 
     @Override

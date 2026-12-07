@@ -133,6 +133,27 @@ public interface IScriptServer
      */
     public void sendToAllClients(String channel, Object data);
 
+    /** Check whether this server is a singleplayer integrated server. */
+    public boolean isSinglePlayer();
+
+    /** Check whether this server is a dedicated server. */
+    public boolean isDedicatedServer();
+
+    /** Get names of all operators. */
+    public List<String> getOppedPlayerNames();
+
+    /** Get the current difficulty name. */
+    public String getDifficulty();
+
+    /** Stop the server. */
+    public void stopServer();
+
+    /** Check whether the server is in online mode. */
+    public boolean isServerInOnlineMode();
+
+    /** Get all registered dimension IDs. */
+    public List<String> getRegisteredDimensions();
+
     /**
      * Get global (server) states.
      *

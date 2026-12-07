@@ -29,6 +29,7 @@
     - Добавлены `IScriptMath` и `IScriptFile`: математические helpers, работа с файлами и путями, `mappet.getWorldDir()`, `mappet.getMinecraftDir()`, `mappet.createPath()`.
     - В `ScriptVector` добавлены `dotProduct`, `crossProduct`, `rotate`, `interpolation`, `distance`, `copy` и другие векторные операции.
     - В `IScriptWorld` добавлены биомы, уровень света и загрузка чанков, а в `IScriptEntity` — дополнительные методы состояния, движения и урона.
+    - В `IScriptServer` добавлены сведения о сервере, операторы, сложность, остановка, онлайн-режим и список измерений; в `IScriptPlayer` — наблюдение, сон, пинг, ресурспак, сервер, еда/питьё и отключение.
     - Поля отправленного объекта доступны в принимающем событии напрямую: `sendToServer({id: 1})` → `c.getValue("id")`.
     - Добавлен `mappet.getIcons()`: возвращает список ID всех зарегистрированных клиентских иконок.
     - В клиентских скриптах `Java.type`, `Packages` и `JavaImporter` теперь также разрешают классы `mchorse.*`.

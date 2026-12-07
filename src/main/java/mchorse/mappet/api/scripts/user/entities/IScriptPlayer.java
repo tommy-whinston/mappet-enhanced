@@ -1,5 +1,6 @@
 package mchorse.mappet.api.scripts.user.entities;
 
+import mchorse.mappet.api.scripts.user.IScriptServer;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.items.IScriptInventory;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
@@ -704,6 +705,33 @@ public interface IScriptPlayer extends IScriptEntity
      * the in-game pause menu (to avoid potential griefing).</p>
      */
     public void closeUI();
+
+    /** Make this player spectate the given entity (spectator mode only). */
+    public void setSpectating(IScriptEntity entity);
+
+    /** Check whether this player is sleeping. */
+    public boolean isSleeping();
+
+    /** Get this player's ping in milliseconds. */
+    public int getPing();
+
+    /** Get remaining respawn invulnerability ticks. */
+    public int getRespawnInvulnerability();
+
+    /** Send a resource pack to this player. */
+    public void loadResourcePack(String url, String hash);
+
+    /** Get the server this player is connected to. */
+    public IScriptServer getServer();
+
+    /** Check whether this player is currently eating. */
+    public boolean isEat();
+
+    /** Check whether this player is currently drinking a potion. */
+    public boolean isDrink();
+
+    /** Disconnect this player with the given reason. */
+    public void disconnect(String reason);
 
     /**
      * Send data to this client. The client trigger {@code server_data} runs

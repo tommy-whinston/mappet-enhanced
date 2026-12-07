@@ -1812,6 +1812,76 @@
           "annotations": []
         },
         {
+          "name": "isSinglePlayer",
+          "doc": "Check whether this server is a singleplayer integrated server.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isDedicatedServer",
+          "doc": "Check whether this server is a dedicated server.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getOppedPlayerNames",
+          "doc": "Get names of all operators.",
+          "returns": {
+            "type": "java.util.List<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getDifficulty",
+          "doc": "Get the current difficulty name.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "stopServer",
+          "doc": "Stop the server.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isServerInOnlineMode",
+          "doc": "Check whether the server is in online mode.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getRegisteredDimensions",
+          "doc": "Get all registered dimension IDs.",
+          "returns": {
+            "type": "java.util.List<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "getStates",
           "doc": "Get global (server) states.\n\n<pre>{@code\n   var states = c.getServer().getStates();\n\n   if (states.getNumber(\"total_money_earned\") > 1000000000)\n   {\n       // Give all players an achievement or something...\n   }\n}</pre>",
           "returns": {
@@ -8887,6 +8957,119 @@
             "doc": ""
           },
           "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setSpectating",
+          "doc": "Make this player spectate the given entity (spectator mode only).",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "entity",
+              "type": "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isSleeping",
+          "doc": "Check whether this player is sleeping.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getPing",
+          "doc": "Get this player's ping in milliseconds.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getRespawnInvulnerability",
+          "doc": "Get remaining respawn invulnerability ticks.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "loadResourcePack",
+          "doc": "Send a resource pack to this player.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "url",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "hash",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getServer",
+          "doc": "Get the server this player is connected to.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.IScriptServer",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isEat",
+          "doc": "Check whether this player is currently eating.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isDrink",
+          "doc": "Check whether this player is currently drinking a potion.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "disconnect",
+          "doc": "Disconnect this player with the given reason.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "reason",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
           "annotations": []
         },
         {
