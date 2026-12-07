@@ -331,6 +331,26 @@
           "annotations": []
         },
         {
+          "name": "soundUpdate",
+          "doc": "Reload client sounds.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "textureUpdate",
+          "doc": "Refresh the current client screen.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "setPerspective",
           "doc": "Set the client perspective.",
           "returns": {

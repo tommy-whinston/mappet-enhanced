@@ -95,6 +95,21 @@ public final class ClientControl
         return option == null ? null : option.getValue();
     }
 
+    public static void soundUpdate()
+    {
+        MinecraftClient.getInstance().getSoundManager().reloadSounds();
+    }
+
+    public static void textureUpdate()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.currentScreen != null)
+        {
+            client.currentScreen.resize(client, client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight());
+        }
+    }
+
     public static void setSetting(String key, Object value)
     {
         SimpleOption option = setting(key);
@@ -236,6 +251,14 @@ public final class ClientControl
                 {
                     response.putString("value", String.valueOf(value));
                 }
+                break;
+
+            case "sound_update":
+                soundUpdate();
+                break;
+
+            case "texture_update":
+                textureUpdate();
                 break;
 
             case "render_state":

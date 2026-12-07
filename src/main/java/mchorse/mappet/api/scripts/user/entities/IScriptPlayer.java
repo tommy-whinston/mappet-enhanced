@@ -718,6 +718,12 @@ public interface IScriptPlayer extends IScriptEntity
     /** Get the player's language code. */
     public String getLanguage();
 
+    /** Ask the client to reload sounds. */
+    public void soundUpdate();
+
+    /** Ask the client to refresh the current screen. */
+    public void textureUpdate();
+
     /** Get this player's ping in milliseconds. */
     public int getPing();
 

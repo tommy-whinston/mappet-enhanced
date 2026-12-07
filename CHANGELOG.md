@@ -33,7 +33,7 @@
     - Добавлены API триггеров, условий и NPC: `IScriptTrigger`, `IScriptCondition`, фабрики, блоки и методы патруля/триггеров NPC.
     - В серверный `IScriptPlayer` добавлено управление клиентом игрока: перспектива, буфер обмена, ссылки, мышь, настройки и разрешение; в клиентском `IScriptPlayer` эти методы работают локально.
     - Добавлены `IMinecraftHUD` и `IMinecraftArmRender`: позиция, масштаб, поворот, видимость и анимации `moveTo`/`rotateTo` для элементов HUD и рук. Камера и тряска камеры также доступны через `getCamera()`.
-    - Добавлены tile-API для триггерных, эмиттерных, модельных и condition-model блоков, UI-колбэки, `playAnimation` для Chameleon-морфов и `getLanguage`.
+    - Добавлены tile-API для триггерных, эмиттерных, модельных и condition-model блоков, UI-колбэки, `playAnimation` для Chameleon-морфов, `getLanguage`, `soundUpdate` и `textureUpdate`.
     - Поля отправленного объекта доступны в принимающем событии напрямую: `sendToServer({id: 1})` → `c.getValue("id")`.
     - Добавлен `mappet.getIcons()`: возвращает список ID всех зарегистрированных клиентских иконок.
     - В клиентских скриптах `Java.type`, `Packages` и `JavaImporter` теперь также разрешают классы `mchorse.*`.

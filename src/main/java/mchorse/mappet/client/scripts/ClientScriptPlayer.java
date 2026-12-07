@@ -71,6 +71,18 @@ public class ClientScriptPlayer implements IScriptPlayer
     }
 
     @Override
+    public void soundUpdate()
+    {
+        ClientControl.soundUpdate();
+    }
+
+    @Override
+    public void textureUpdate()
+    {
+        ClientControl.textureUpdate();
+    }
+
+    @Override
     public void setPerspective(Integer perspective)
     {
         ClientControl.setPerspective(perspective == null ? 0 : perspective);

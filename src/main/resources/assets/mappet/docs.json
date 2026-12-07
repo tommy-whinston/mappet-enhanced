@@ -11860,6 +11860,26 @@
           "annotations": []
         },
         {
+          "name": "soundUpdate",
+          "doc": "Ask the client to reload sounds.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "textureUpdate",
+          "doc": "Ask the client to refresh the current screen.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "getPing",
           "doc": "Get this player's ping in milliseconds.",
           "returns": {

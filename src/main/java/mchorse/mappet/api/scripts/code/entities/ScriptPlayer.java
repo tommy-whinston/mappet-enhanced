@@ -142,6 +142,18 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     }
 
     @Override
+    public void soundUpdate()
+    {
+        this.sendControl("sound_update", new NbtCompound(), null);
+    }
+
+    @Override
+    public void textureUpdate()
+    {
+        this.sendControl("texture_update", new NbtCompound(), null);
+    }
+
+    @Override
     public int getPing()
     {
         return this.entity.pingMilliseconds;

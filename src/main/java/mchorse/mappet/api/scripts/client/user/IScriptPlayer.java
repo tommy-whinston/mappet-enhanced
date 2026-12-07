@@ -39,6 +39,12 @@ public interface IScriptPlayer
     /** Get the player's language code. */
     String getLanguage();
 
+    /** Reload client sounds. */
+    void soundUpdate();
+
+    /** Refresh the current client screen. */
+    void textureUpdate();
+
     /** Set the client perspective. */
     void setPerspective(Integer perspective);
 
