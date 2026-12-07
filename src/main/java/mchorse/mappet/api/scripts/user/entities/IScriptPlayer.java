@@ -380,6 +380,23 @@ public interface IScriptPlayer extends IScriptEntity
     public String getSkin();
 
     /**
+     * Set a morph that is only visible to this player. Unlike
+     * {@code setMorph()}, this doesn't change the server-side player and isn't
+     * sent to other players: the server only tells this player's client to
+     * render the morph locally.
+     *
+     * <pre>{@code
+     *    var player = c.getPlayer();
+     *
+     *    player.setLocalMorph(mappet.createMorph('{Name:"blockbuster.fred"}'));
+     *    player.setLocalMorph(null); // remove the local morph
+     * }</pre>
+     *
+     * @param morph morph to render locally, or null to demorph.
+     */
+    public void setLocalMorph(AbstractMorph morph);
+
+    /**
      * Send title and subtitle durations (in ticks, <code>20</code> ticks = <code>1</code> second).
      * These must be sent before sending title or subtitle.
      *

@@ -9904,6 +9904,22 @@
           "annotations": []
         },
         {
+          "name": "setLocalMorph",
+          "doc": "Set a morph that is only visible to this player. Unlike\n{@code setMorph()}, this doesn't change the server-side player and isn't\nsent to other players: the server only tells this player's client to\nrender the morph locally.\n\n<pre>{@code\n   var player = c.getPlayer();\n\n   player.setLocalMorph(mappet.createMorph('{Name:\"blockbuster.fred\"}'));\n   player.setLocalMorph(null); // remove the local morph\n}</pre>\n\n@param morph morph to render locally, or null to demorph.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "morph",
+              "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+              "doc": "morph to render locally, or null to demorph."
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "sendTitleDurations",
           "doc": "Send title and subtitle durations (in ticks, <code>20</code> ticks = <code>1</code> second).\nThese must be sent before sending title or subtitle.\n\n<p><b>BEWARE</b>: these durations will stay the same until player logs out, so you may want\nto change them before every time you send title and subtitle.</p>\n\n<p>Default values are: fadeIn = <code>10</code> ticks, idle = <code>70</code> ticks,\nfadeOut = <code>20</code> ticks.</p>\n\n<pre>{@code\n   var player = c.getSubject();\n\n   player.sendTitleDurations(5, 10, 5);\n   player.sendTitle(\"Quick!\");\n   player.sendSubtitle(\"Get into cover!\");\n}</pre>\n\n@param fadeIn How many ticks it will take for title and subtitle to appear.\n@param idle For how many ticks will title and subtitle stay after fading in.\n@param fadeOut How many ticks it will take for title and subtitle to disappear after idling.",
           "returns": {

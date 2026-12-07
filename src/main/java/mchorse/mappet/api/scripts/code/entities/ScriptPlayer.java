@@ -45,6 +45,7 @@ import mchorse.metamorph.api.MorphUtils;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import mchorse.metamorph.capabilities.morphing.IMorphing;
 import mchorse.metamorph.capabilities.morphing.Morphing;
+import mchorse.metamorph.network.common.survival.PacketMorphPlayer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
@@ -659,6 +660,15 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
         }
 
         return true;
+    }
+
+    @Override
+    public void setLocalMorph(AbstractMorph morph)
+    {
+        /* PacketMorphPlayer changes only the target client's morph capability.
+         * Sending it to this player alone keeps the morph local: the server
+         * player and other clients aren't touched. */
+        mchorse.metamorph.network.Dispatcher.sendTo(new PacketMorphPlayer(this.entity.getId(), morph), this.entity);
     }
 
     @Override
