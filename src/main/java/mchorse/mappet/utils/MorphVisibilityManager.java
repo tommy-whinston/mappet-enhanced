@@ -5,6 +5,7 @@ import mchorse.mappet.api.npcs.NpcState;
 import mchorse.mappet.entities.EntityNpc;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.npc.PacketNpcStateChange;
+import mchorse.metamorph.api.MorphManager;
 import mchorse.metamorph.api.MorphUtils;
 import mchorse.metamorph.api.MetamorphEvents;
 import mchorse.metamorph.api.morphs.AbstractMorph;
@@ -14,8 +15,10 @@ import mchorse.metamorph.network.common.survival.PacketMorphPlayer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -35,10 +38,50 @@ public final class MorphVisibilityManager
 {
     private static final Map<UUID, Map<UUID, Override>> OVERRIDES = new HashMap<>();
 
+    private static MorphVisibilityState state;
+
     private static boolean morphListenerRegistered;
 
     private MorphVisibilityManager()
     {}
+
+    public static void load(MinecraftServer server)
+    {
+        state = MorphVisibilityState.get(server);
+        OVERRIDES.clear();
+
+        for (MorphVisibilityState.SavedOverride saved : state.overrides)
+        {
+            AbstractMorph morph;
+
+            try
+            {
+                morph = MorphManager.INSTANCE.morphFromNBT(saved.morph);
+            }
+            catch (Exception e)
+            {
+                continue;
+            }
+
+            if (morph == null)
+            {
+                continue;
+            }
+
+            OVERRIDES.computeIfAbsent(saved.target, key -> new HashMap<>())
+                .put(saved.viewer, new Override(morph, saved.baseMorph.copy()));
+        }
+
+        syncState();
+    }
+
+    public static void save(MinecraftServer server)
+    {
+        syncState();
+
+        state = null;
+        OVERRIDES.clear();
+    }
 
     /**
      * Set a morph override for one viewer. Passing null removes the override
@@ -55,6 +98,7 @@ public final class MorphVisibilityManager
         {
             removeOverride(target.getUuid(), viewer.getUuid());
             sendMorph(viewer, target, getBaseMorph(target));
+            syncState();
 
             return;
         }
@@ -63,6 +107,7 @@ public final class MorphVisibilityManager
 
         viewers.put(viewer.getUuid(), new Override(MorphUtils.copy(morph), morphNbt(getBaseMorph(target))));
         sendMorph(viewer, target, morph);
+        syncState();
     }
 
     public static void set(Entity target, List<ServerPlayerEntity> viewers, AbstractMorph morph)
@@ -116,6 +161,7 @@ public final class MorphVisibilityManager
             }
 
             sendMorph(viewer, target, base);
+            syncState();
 
             return;
         }
@@ -144,6 +190,7 @@ public final class MorphVisibilityManager
 
         NbtCompound base = morphNbt(morph);
         Iterator<Map.Entry<UUID, Override>> iterator = viewers.entrySet().iterator();
+        boolean changed = false;
 
         while (iterator.hasNext())
         {
@@ -155,6 +202,7 @@ public final class MorphVisibilityManager
             }
 
             iterator.remove();
+            changed = true;
 
             ServerPlayerEntity viewer = getViewer(entry.getKey());
 
@@ -167,6 +215,11 @@ public final class MorphVisibilityManager
         if (viewers.isEmpty())
         {
             OVERRIDES.remove(target.getUuid());
+        }
+
+        if (changed)
+        {
+            syncState();
         }
     }
 
@@ -191,6 +244,7 @@ public final class MorphVisibilityManager
 
         NbtCompound base = morphNbt(getBaseMorph(target));
         Iterator<Map.Entry<UUID, Override>> iterator = viewers.entrySet().iterator();
+        boolean changed = false;
 
         while (iterator.hasNext())
         {
@@ -199,6 +253,7 @@ public final class MorphVisibilityManager
             if (!sameMorph(entry.getValue().baseMorph, base))
             {
                 iterator.remove();
+                changed = true;
                 continue;
             }
 
@@ -213,6 +268,11 @@ public final class MorphVisibilityManager
         if (viewers.isEmpty())
         {
             OVERRIDES.remove(target.getUuid());
+        }
+
+        if (changed)
+        {
+            syncState();
         }
     }
 
@@ -254,6 +314,7 @@ public final class MorphVisibilityManager
             }
 
             sendMorph(viewer, viewer, base);
+            syncState();
 
             return;
         }
@@ -283,6 +344,34 @@ public final class MorphVisibilityManager
     public static void clear()
     {
         OVERRIDES.clear();
+        state = null;
+    }
+
+    private static void syncState()
+    {
+        if (state == null)
+        {
+            return;
+        }
+
+        List<MorphVisibilityState.SavedOverride> saved = new ArrayList<>();
+
+        for (Map.Entry<UUID, Map<UUID, Override>> targetEntry : OVERRIDES.entrySet())
+        {
+            for (Map.Entry<UUID, Override> viewerEntry : targetEntry.getValue().entrySet())
+            {
+                Override override = viewerEntry.getValue();
+
+                saved.add(new MorphVisibilityState.SavedOverride(
+                    targetEntry.getKey(),
+                    viewerEntry.getKey(),
+                    override.morph.toNBT(),
+                    override.baseMorph.copy()
+                ));
+            }
+        }
+
+        state.setOverrides(saved);
     }
 
     private static void removeOverride(UUID target, UUID viewer)

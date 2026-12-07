@@ -412,6 +412,7 @@ public interface IScriptPlayer extends IScriptEntity
      * Other players and the server-side player keep their normal appearance.
      * The override is remembered on the server and reapplied when the viewer
      * reconnects, changes dimension or starts tracking this player again.
+     * It is saved in the world and survives server restarts.
      * Changing the player's normal morph with {@code setMorph()} clears the
      * override, so the old visible-only morph won't come back. Passing null
      * removes the override and restores the player's normal morph for that
@@ -436,6 +437,7 @@ public interface IScriptPlayer extends IScriptEntity
      * Other players and the server-side player keep their normal appearance.
      * The overrides are remembered on the server and reapplied when a viewer
      * reconnects, changes dimension or starts tracking this player again.
+     * They are saved in the world and survive server restarts.
      * Changing the player's normal morph with {@code setMorph()} clears the
      * overrides. Passing null restores the player's normal morph for those
      * viewers.

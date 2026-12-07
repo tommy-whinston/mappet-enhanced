@@ -200,6 +200,7 @@ public final class Mappet implements ModInitializer
     private static void serverStarted(MinecraftServer server)
     {
         Mappet.server = server;
+        MorphVisibilityManager.load(server);
         MorphVisibilityManager.registerMorphListener();
         File root = server.getSavePath(WorldSavePath.ROOT).resolve(MOD_ID).toFile();
         root.mkdirs();
@@ -295,7 +296,7 @@ public final class Mappet implements ModInitializer
         settings = null; clientSettings = null; states = null; schematics = null;
         expressions = null; npcs = null; factions = null;
         data = null; scripts = null; clientScripts = null; huds = null;
-        MorphVisibilityManager.clear();
+        MorphVisibilityManager.save(server);
         if (CommonProxy.eventHandler != null) CommonProxy.eventHandler.reset();
         ScriptProposalManager.clear();
         closeLogger();

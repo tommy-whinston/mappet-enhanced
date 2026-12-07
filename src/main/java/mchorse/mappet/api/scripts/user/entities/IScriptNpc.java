@@ -71,10 +71,11 @@ public interface IScriptNpc extends IScriptEntity
      * Other players keep seeing the NPC's normal morph. The server-side NPC
      * isn't changed. The override is remembered on the server and reapplied
      * when the viewer reconnects, changes dimension or starts tracking this
-     * NPC again. Changing the NPC's normal morph (for example with
-     * {@code setMorph()} or by switching to a state with another morph) clears
-     * the override. Passing null removes the override and restores the NPC's
-     * normal morph for that viewer.
+     * NPC again. It is saved in the world and survives server restarts while
+     * the NPC keeps its UUID. Changing the NPC's normal morph (for example
+     * with {@code setMorph()} or by switching to a state with another morph)
+     * clears the override. Passing null removes the override and restores the
+     * NPC's normal morph for that viewer.
      *
      * <pre>{@code
      *    var npc = c.getSubject();
@@ -95,8 +96,10 @@ public interface IScriptNpc extends IScriptEntity
      * Other players keep seeing the NPC's normal morph. The server-side NPC
      * isn't changed. The overrides are remembered on the server and reapplied
      * when a viewer reconnects, changes dimension or starts tracking this NPC
-     * again. Changing the NPC's normal morph clears the overrides. Passing null
-     * restores the NPC's normal morph for those viewers.
+     * again. They are saved in the world and survive server restarts while the
+     * NPC keeps its UUID. Changing the NPC's normal morph clears the
+     * overrides. Passing null restores the NPC's normal morph for those
+     * viewers.
      *
      * <pre>{@code
      *    var npc = c.getSubject();
