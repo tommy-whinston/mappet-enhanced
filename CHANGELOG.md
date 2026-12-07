@@ -31,6 +31,7 @@
     - В клиентских скриптах `Java.type`, `Packages` и `JavaImporter` теперь также разрешают классы `mchorse.*`.
     - У клиентского `IScriptEvent` убраны `getPlayer()`, `getStates()`, `sendToServer()`, `log()` и `getMinecraft()`: игрок, состояния и Minecraft-клиент доступны через `c.getClient()`, отправка данных — через `c.getServer()`, а лог — через `mappet.getLogger()`.
     - У клиентского `IScriptClient` убран `sendToServer()` — данные на сервер отправляются через `c.getServer().sendToServer()`.
+    - В клиентском API `openUI()`, `closeUI()` и `getUIContext()` перенесены из `IScriptPlayer` в `IScriptClient`: используйте `c.getClient().openUI(...)`, `c.getClient().closeUI()` и `c.getClient().getUIContext()`.
 - Исправления:
     - В выборе скрипта скрыты пустые папки, файлы отображаются с расширением `.js`.
     - В редакторе действий выбранный скрипт отображается с расширением `.js`, а кнопка выбора остаётся с подсказкой.

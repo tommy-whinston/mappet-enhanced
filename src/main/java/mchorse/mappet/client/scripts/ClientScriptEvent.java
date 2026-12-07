@@ -81,7 +81,7 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
 
     IScriptPlayer getPlayer()
     {
-        return this.client.player == null ? null : new ClientScriptPlayer(this.client.player, this.getScript(), this.getFunction(), this.uiContext);
+        return this.client.player == null ? null : new ClientScriptPlayer(this.client.player);
     }
 
     @Override
@@ -93,6 +93,11 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
     MinecraftClient getMinecraft()
     {
         return this.client;
+    }
+
+    UIContext getUIContextInternal()
+    {
+        return this.uiContext;
     }
 
     @Override

@@ -4,7 +4,11 @@ import mchorse.mappet.api.scripts.client.user.IScriptClient;
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.scripts.code.mappet.MappetStates;
+import mchorse.mappet.api.scripts.code.mappet.MappetUIContext;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
+import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
+import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
+import mchorse.mappet.api.ui.UIContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.network.ServerInfo;
@@ -62,5 +66,25 @@ public class ClientScriptClient implements IScriptClient
     public IMappetStates getStates()
     {
         return new MappetStates(ClientScriptManager.get().getStates());
+    }
+
+    @Override
+    public IMappetUIContext getUIContext()
+    {
+        UIContext context = this.event.getUIContextInternal();
+
+        return context == null ? null : new MappetUIContext(context);
+    }
+
+    @Override
+    public void openUI(IMappetUIBuilder builder)
+    {
+        ClientUI.open(this.event.getMinecraft().player, builder, this.event.getScript(), this.event.getFunction());
+    }
+
+    @Override
+    public void closeUI()
+    {
+        ClientUI.close();
     }
 }

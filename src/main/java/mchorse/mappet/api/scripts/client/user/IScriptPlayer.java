@@ -1,8 +1,6 @@
 package mchorse.mappet.api.scripts.client.user;
 
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
-import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
-import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 
 /**
  * Client-safe view of the local player.
@@ -32,17 +30,4 @@ public interface IScriptPlayer
 
     /** Player's game mode ID (0 - survival, 1 - creative, etc.). */
     int getGameMode();
-
-    /** Local UI context while a client-side UI handler is running. */
-    IMappetUIContext getUIContext();
-
-    /**
-     * Opens a Mappet UI locally on this client. The UI handler is taken from
-     * the builder, or from the current client script when the builder has no
-     * function explicitly set.
-     */
-    void openUI(IMappetUIBuilder builder);
-
-    /** Closes the locally opened Mappet UI, if there is one. */
-    void closeUI();
 }
