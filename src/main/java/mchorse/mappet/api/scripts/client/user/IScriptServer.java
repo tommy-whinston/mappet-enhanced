@@ -24,7 +24,7 @@ public interface IScriptServer
      * Sends data to the server; the server trigger {@code client_data} runs
      * automatically. Accepts an {@link mchorse.mappet.api.scripts.user.nbt.INBTCompound}
      * or a plain JS object, which is converted to NBT using the same rules as
-     * {@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.
+     * {@link mchorse.mappet.api.scripts.user.factory.IScriptFactory#createCompoundFromJS(Object)}.
      *
      * <pre>{@code
      * server.sendToServer({action: "ping", value: 1});

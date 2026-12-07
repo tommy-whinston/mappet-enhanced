@@ -1,6 +1,6 @@
 package mchorse.mappet.api.scripts.user.logs;
 
-import mchorse.mappet.api.scripts.user.IScriptFactory;
+import mchorse.mappet.api.scripts.user.factory.IScriptFactory;
 
 /**
  * This interface represents Mappet logger.

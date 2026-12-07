@@ -12,7 +12,7 @@
  * <p>Here are global variable(s) that are provided by Mappet:</p>
  *
  * <ul>
- *     <li><code>mappet</code>, it's a {@link mchorse.mappet.api.scripts.user.IScriptFactory}.
+ *     <li><code>mappet</code>, it's a {@link mchorse.mappet.api.scripts.user.factory.IScriptFactory}.
  *     It allows you to create and query different MinecraftClient or Mappet data structures.</li>
  * </ul>
  *

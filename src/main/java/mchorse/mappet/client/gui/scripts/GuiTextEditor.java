@@ -84,7 +84,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private static final String SERVER_EVENT = "mchorse.mappet.api.scripts.user.IScriptEvent";
     private static final String CLIENT_EVENT = "mchorse.mappet.api.scripts.client.user.IScriptEvent";
-    private static final String SCRIPT_FACTORY = "mchorse.mappet.api.scripts.user.IScriptFactory";
+    private static final String SCRIPT_FACTORY = "mchorse.mappet.api.scripts.user.factory.IScriptFactory";
 
     private static final Pattern WORD_PATTERN = Pattern.compile("[A-Za-z_$][A-Za-z0-9_$]*");
     private static final Pattern DECL_PATTERN = Pattern.compile("\\b(?:var|let|const)\\s+([^;]+)");

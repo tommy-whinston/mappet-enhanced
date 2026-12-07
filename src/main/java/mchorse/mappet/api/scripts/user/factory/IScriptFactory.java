@@ -1,6 +1,9 @@
-package mchorse.mappet.api.scripts.user;
+package mchorse.mappet.api.scripts.user.factory;
 
 import mchorse.mappet.api.scripts.code.Constants;
+import mchorse.mappet.api.scripts.user.IScriptEvent;
+import mchorse.mappet.api.scripts.user.IScriptServer;
+import mchorse.mappet.api.scripts.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
 import mchorse.mappet.api.scripts.user.data.ScriptBox;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;

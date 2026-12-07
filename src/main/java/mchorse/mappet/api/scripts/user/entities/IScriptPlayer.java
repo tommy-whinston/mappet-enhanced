@@ -791,7 +791,7 @@ public interface IScriptPlayer extends IScriptEntity
      * Send data to this client. The client trigger {@code server_data} runs
      * automatically. Accepts an {@link INBTCompound} or a plain JS object,
      * which is converted to NBT using the same rules as
-     * {@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.
+     * {@link mchorse.mappet.api.scripts.user.factory.IScriptFactory#createCompoundFromJS(Object)}.
      *
      * <pre>{@code
      * c.getPlayer().sendToClient({action: "ping", value: 1});

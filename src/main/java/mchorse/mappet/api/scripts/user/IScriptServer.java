@@ -115,7 +115,7 @@ public interface IScriptServer
      * Send data to every online player. The client trigger {@code server_data}
      * runs automatically. Accepts an NBT compound or a plain JS object, which
      * is converted to NBT using the same rules as
-     * {@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.
+     * {@link mchorse.mappet.api.scripts.user.factory.IScriptFactory#createCompoundFromJS(Object)}.
      *
      * <pre>{@code
      * c.getServer().sendToAllClients({action: "ping"});
