@@ -6,13 +6,10 @@ import mchorse.mappet.api.scripts.client.user.IScriptEvent;
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptServer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
-import mchorse.mappet.api.scripts.code.ScriptFactory;
 import mchorse.mappet.api.scripts.code.ScriptNbtJS;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.Mappet;
-import mchorse.mappet.network.Dispatcher;
-import mchorse.mappet.network.common.scripts.PacketClientData;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.AbstractNbtNumber;
 import net.minecraft.nbt.NbtCompound;
@@ -200,15 +197,5 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
         {
             this.jsValues.put(key, value);
         }
-    }
-
-    void sendToServer(Object data)
-    {
-        Dispatcher.sendToServer(new PacketClientData(ScriptFactory.toNbtCompound(data)));
-    }
-
-    void sendToServer(String channel, Object data)
-    {
-        Dispatcher.sendToServer(new PacketClientData(ScriptFactory.toNbtCompound(data, channel)));
     }
 }

@@ -44,14 +44,14 @@ mods_dir_server=C:/path/to/server/mods
 
 ```
 c.getSubject().sendToClient("shop:open", { item: "sword" });
-c.getClient().sendToServer("shop:buy", { item: "sword" });
+c.getServer().sendToServer("shop:buy", { item: "sword" });
 ```
 
 В принимающем триггере канал доступен как `c.getValue("channel")`, а данные — как `c.getValue("obj")` или `c.getValue("nbt")`. Поля объекта также доступны напрямую:
 
 ```js
 // отправитель
-c.getClient().sendToServer("shop:buy", { id: 1, item: "sword" });
+c.getServer().sendToServer("shop:buy", { id: 1, item: "sword" });
 
 // получатель
 var id = c.getValue("id");

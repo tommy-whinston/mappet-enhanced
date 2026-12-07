@@ -63,16 +63,4 @@ public class ClientScriptClient implements IScriptClient
     {
         return new MappetStates(ClientScriptManager.get().getStates());
     }
-
-    @Override
-    public void sendToServer(Object data)
-    {
-        this.event.sendToServer(data);
-    }
-
-    @Override
-    public void sendToServer(String channel, Object data)
-    {
-        this.event.sendToServer(channel, data);
-    }
 }

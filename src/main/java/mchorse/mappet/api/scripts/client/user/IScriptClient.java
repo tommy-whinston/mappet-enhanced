@@ -22,21 +22,4 @@ public interface IScriptClient
      * current server or singleplayer world.
      */
     IMappetStates getStates();
-
-    /**
-     * Sends data to the server; the server trigger {@code client_data} runs
-     * automatically. Accepts an {@link mchorse.mappet.api.scripts.user.nbt.INBTCompound}
-     * or a plain JS object.
-     */
-    void sendToServer(Object data);
-
-    /**
-     * Sends data with a channel. The server trigger {@code client_data} sees
-     * it as {@code c.getValue("channel")}.
-     *
-     * <pre>{@code
-     * c.getClient().sendToServer("shop:buy", {item: "sword"});
-     * }</pre>
-     */
-    void sendToServer(String channel, Object data);
 }

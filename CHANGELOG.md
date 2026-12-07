@@ -28,7 +28,8 @@
     - Поля отправленного объекта доступны в принимающем событии напрямую: `sendToServer({id: 1})` → `c.getValue("id")`.
     - Добавлен `mappet.getIcons()`: возвращает список ID всех зарегистрированных клиентских иконок.
     - В клиентских скриптах `Java.type`, `Packages` и `JavaImporter` теперь также разрешают классы `mchorse.*`.
-    - У клиентского `IScriptEvent` убраны `getPlayer()`, `getStates()`, `sendToServer()`, `log()` и `getMinecraft()`: игрок, состояния, Minecraft-клиент и отправка данных доступны через `c.getClient()`, а лог — через `mappet.getLogger()`.
+    - У клиентского `IScriptEvent` убраны `getPlayer()`, `getStates()`, `sendToServer()`, `log()` и `getMinecraft()`: игрок, состояния и Minecraft-клиент доступны через `c.getClient()`, отправка данных — через `c.getServer()`, а лог — через `mappet.getLogger()`.
+    - У клиентского `IScriptClient` убран `sendToServer()` — данные на сервер отправляются через `c.getServer().sendToServer()`.
 - Исправления:
     - В выборе скрипта скрыты пустые папки, файлы отображаются с расширением `.js`.
     - В редакторе действий выбранный скрипт отображается с расширением `.js`, а кнопка выбора остаётся с подсказкой.
