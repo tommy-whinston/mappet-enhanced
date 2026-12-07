@@ -5,14 +5,18 @@ import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import mchorse.aperture.network.common.PacketCameraState;
 import mchorse.mappet.api.scripts.code.ScriptFactory;
 import mchorse.mappet.api.scripts.code.ScriptServer;
+import mchorse.mappet.api.scripts.code.client.MinecraftArmRender;
 import mchorse.mappet.api.scripts.code.client.MinecraftCamera;
+import mchorse.mappet.api.scripts.code.client.MinecraftHUD;
 import mchorse.mappet.api.scripts.code.items.ScriptInventory;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIBuilder;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIContext;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.IScriptServer;
+import mchorse.mappet.api.scripts.user.client.IMinecraftArmRender;
 import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
+import mchorse.mappet.api.scripts.user.client.IMinecraftHUD;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.items.IScriptInventory;
@@ -253,6 +257,34 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     public IMinecraftCamera getCamera()
     {
         return new MinecraftCamera(this.entity);
+    }
+
+    @Override
+    public IMinecraftHUD getMinecraftHUD(String hud)
+    {
+        return new MinecraftHUD(this.entity, hud);
+    }
+
+    @Override
+    public IMinecraftArmRender getArmRender(int hand)
+    {
+        return new MinecraftArmRender(this.entity, hand);
+    }
+
+    @Override
+    public void resetAllMinecraftHUDs()
+    {
+        String[] huds = {
+            "HELMET", "PORTAL", "CROSSHAIRS", "BOSSHEALTH", "BOSSINFO",
+            "ARMOR", "HEALTH", "FOOD", "AIR", "HOTBAR", "EXPERIENCE",
+            "TEXT", "HEALTHMOUNT", "JUMPBAR", "CHAT", "PLAYER_LIST",
+            "DEBUG", "POTION_ICONS", "SUBTITLES", "FPS_GRAPH", "VIGNETTE"
+        };
+
+        for (String hud : huds)
+        {
+            this.getMinecraftHUD(hud).reset();
+        }
     }
 
     private void sendControl(String action, NbtCompound data, UUID request)

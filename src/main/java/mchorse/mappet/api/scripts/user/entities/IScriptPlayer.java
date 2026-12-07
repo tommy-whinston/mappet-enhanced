@@ -1,7 +1,9 @@
 package mchorse.mappet.api.scripts.user.entities;
 
 import mchorse.mappet.api.scripts.user.IScriptServer;
+import mchorse.mappet.api.scripts.user.client.IMinecraftArmRender;
 import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
+import mchorse.mappet.api.scripts.user.client.IMinecraftHUD;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.items.IScriptInventory;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
@@ -766,6 +768,15 @@ public interface IScriptPlayer extends IScriptEntity
 
     /** Get the client camera controller. */
     public IMinecraftCamera getCamera();
+
+    /** Get a client HUD element by name. */
+    public IMinecraftHUD getMinecraftHUD(String hud);
+
+    /** Get a client hand render controller (0 main hand, 1 off hand). */
+    public IMinecraftArmRender getArmRender(int hand);
+
+    /** Reset all vanilla HUD transforms. */
+    public void resetAllMinecraftHUDs();
 
     /**
      * Send data to this client. The client trigger {@code server_data} runs

@@ -514,6 +514,48 @@
           },
           "arguments": [],
           "annotations": []
+        },
+        {
+          "name": "getMinecraftHUD",
+          "doc": "Get a client HUD element by name.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.client.IMinecraftHUD",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "hud",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getArmRender",
+          "doc": "Get a client hand render controller.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.client.IMinecraftArmRender",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "hand",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "resetAllMinecraftHUDs",
+          "doc": "Reset all HUD transforms.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
         }
       ]
     },

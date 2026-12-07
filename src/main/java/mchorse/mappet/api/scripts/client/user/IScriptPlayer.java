@@ -1,6 +1,8 @@
 package mchorse.mappet.api.scripts.client.user;
 
+import mchorse.mappet.api.scripts.user.client.IMinecraftArmRender;
 import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
+import mchorse.mappet.api.scripts.user.client.IMinecraftHUD;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 
 import java.util.function.Consumer;
@@ -66,4 +68,13 @@ public interface IScriptPlayer
 
     /** Get the client camera controller. */
     IMinecraftCamera getCamera();
+
+    /** Get a client HUD element by name. */
+    IMinecraftHUD getMinecraftHUD(String hud);
+
+    /** Get a client hand render controller. */
+    IMinecraftArmRender getArmRender(int hand);
+
+    /** Reset all HUD transforms. */
+    void resetAllMinecraftHUDs();
 }

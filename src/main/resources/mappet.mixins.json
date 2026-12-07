@@ -3,6 +3,6 @@
   "package": "mchorse.mappet.mixins",
   "compatibilityLevel": "JAVA_17",
   "mixins": ["BlockEntityMixin", "EntityMixin", "MobEntityAccessor", "PlayerEntityMixin", "ResourcePackManagerAccessor", "LivingEntityEventMixin", "LivingEntityFacadeSoundMixin", "ItemEntityEventMixin", "PlayerDropEventMixin", "ProjectileEventMixin", "BlockItemEventMixin", "ServerPlayerContainerEventMixin", "EntitySelectorOptionsAccessor", "ServerPlayerEntityAccessor"],
-  "client": ["ClientInteractionMixin", "MinecraftClientMixin", "ToastManagerMixin", "WorldRendererMixin", "BlockDustParticleMixin", "SpriteBillboardParticleAccessor", "ScreenAccessor", "CameraMixin"],
+  "client": ["ClientInteractionMixin", "MinecraftClientMixin", "ToastManagerMixin", "WorldRendererMixin", "BlockDustParticleMixin", "SpriteBillboardParticleAccessor", "ScreenAccessor", "CameraMixin", "InGameHudMixin", "HeldItemRendererMixin"],
   "injectors": { "defaultRequire": 1 }
 }

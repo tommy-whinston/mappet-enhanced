@@ -14,6 +14,8 @@ public final class ClientRenderStates
 {
     private static final Map<UUID, NbtCompound> CAMERAS = new HashMap<UUID, NbtCompound>();
     private static final Map<UUID, NbtCompound> SHAKES = new HashMap<UUID, NbtCompound>();
+    private static final Map<UUID, Map<String, NbtCompound>> HUDS = new HashMap<UUID, Map<String, NbtCompound>>();
+    private static final Map<UUID, Map<Integer, NbtCompound>> ARMS = new HashMap<UUID, Map<Integer, NbtCompound>>();
 
     private ClientRenderStates() {}
 
@@ -42,6 +44,45 @@ public final class ClientRenderStates
             tag.putDouble("zoom", 0);
             tag.putDouble("minus", 0);
             tag.putDouble("plus", 0);
+            return tag;
+        });
+    }
+
+    public static NbtCompound hud(UUID uuid, String name)
+    {
+        Map<String, NbtCompound> huds = HUDS.computeIfAbsent(uuid, (key) -> new HashMap<String, NbtCompound>());
+
+        return huds.computeIfAbsent(name.toUpperCase(), (key) -> {
+            NbtCompound tag = new NbtCompound();
+            tag.putString("name", key);
+            tag.putDouble("positionX", 0);
+            tag.putDouble("positionY", 0);
+            tag.putDouble("scaleX", 1);
+            tag.putDouble("scaleY", 1);
+            tag.putDouble("angle", 0);
+            tag.putDouble("rotateX", 0);
+            tag.putDouble("rotateY", 0);
+            tag.putDouble("rotateZ", 0);
+            tag.putBoolean("render", true);
+            return tag;
+        });
+    }
+
+    public static NbtCompound arm(UUID uuid, int hand)
+    {
+        Map<Integer, NbtCompound> arms = ARMS.computeIfAbsent(uuid, (key) -> new HashMap<Integer, NbtCompound>());
+
+        return arms.computeIfAbsent(hand, (key) -> {
+            NbtCompound tag = new NbtCompound();
+            tag.putInt("hand", key);
+            tag.putDouble("positionX", 0);
+            tag.putDouble("positionY", 0);
+            tag.putDouble("positionZ", 0);
+            tag.putDouble("angle", 0);
+            tag.putDouble("rotateX", 0);
+            tag.putDouble("rotateY", 0);
+            tag.putDouble("rotateZ", 0);
+            tag.putBoolean("render", true);
             return tag;
         });
     }

@@ -144,4 +144,32 @@ public class ClientScriptPlayer implements IScriptPlayer
     {
         return new ClientCamera();
     }
+
+    @Override
+    public mchorse.mappet.api.scripts.user.client.IMinecraftHUD getMinecraftHUD(String hud)
+    {
+        return new ClientHud(hud);
+    }
+
+    @Override
+    public mchorse.mappet.api.scripts.user.client.IMinecraftArmRender getArmRender(int hand)
+    {
+        return new ClientArmRender(hand);
+    }
+
+    @Override
+    public void resetAllMinecraftHUDs()
+    {
+        String[] huds = {
+            "HELMET", "PORTAL", "CROSSHAIRS", "BOSSHEALTH", "BOSSINFO",
+            "ARMOR", "HEALTH", "FOOD", "AIR", "HOTBAR", "EXPERIENCE",
+            "TEXT", "HEALTHMOUNT", "JUMPBAR", "CHAT", "PLAYER_LIST",
+            "DEBUG", "POTION_ICONS", "SUBTITLES", "FPS_GRAPH", "VIGNETTE"
+        };
+
+        for (String hud : huds)
+        {
+            this.getMinecraftHUD(hud).reset();
+        }
+    }
 }
