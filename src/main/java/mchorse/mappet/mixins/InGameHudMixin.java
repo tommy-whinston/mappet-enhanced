@@ -1,6 +1,7 @@
 package mchorse.mappet.mixins;
 
 import mchorse.mappet.client.scripts.ClientRenderState;
+import mchorse.mappet.client.scripts.HudTransform;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.hud.InGameHud;
 import net.minecraft.client.util.math.MatrixStack;
@@ -79,13 +80,13 @@ public abstract class InGameHudMixin
     @Inject(method = "renderStatusBars", at = @At("HEAD"))
     private void mappet$pushStatusBars(DrawContext context, CallbackInfo ci)
     {
-        mappet$push(context, "HEALTH");
+        HudTransform.push(context, "HEALTH", "ARMOR", "FOOD", "AIR");
     }
 
     @Inject(method = "renderStatusBars", at = @At("RETURN"))
     private void mappet$popStatusBars(DrawContext context, CallbackInfo ci)
     {
-        mappet$pop(context);
+        HudTransform.pop(context);
     }
 
     @Inject(method = "renderExperienceBar", at = @At("HEAD"))
