@@ -423,6 +423,7 @@ public final class ClientScriptManager
     public void reset()
     {
         this.pushStates();
+        ClientScriptFactory.clearObjects();
         this.states = null;
         this.statesLoaded = false;
         this.statesDirty = false;

@@ -4,14 +4,29 @@ import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.client.user.IScriptEvent;
 import mchorse.mappet.api.scripts.code.ScriptFactory;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIBuilder;
+import mchorse.mappet.api.scripts.user.IScriptServer;
+import mchorse.mappet.api.scripts.user.IScriptWorld;
+import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
+import mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity;
+import mchorse.mappet.api.scripts.user.conditions.IScriptConditionFactory;
+import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
+import mchorse.mappet.api.scripts.user.items.IScriptInventory;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
+import mchorse.mappet.api.scripts.user.triggers.IScriptTriggerFactory;
 import mchorse.mappet.api.ui.UI;
 import mchorse.mappet.api.utils.logs.MappetLogger;
 import mchorse.mclib.client.gui.utils.IconRegistry;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.inventory.Inventory;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.World;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Script factory exposed as {@code mappet} to client scripts. It inherits the
@@ -19,10 +34,88 @@ import java.util.List;
  */
 public class ClientScriptFactory extends ScriptFactory
 {
+    private static final Map<String, Object> OBJECTS = new HashMap<String, Object>();
+
+    public static void clearObjects()
+    {
+        OBJECTS.clear();
+    }
+
+    @Override
+    public Object get(String key)
+    {
+        return OBJECTS.get(key);
+    }
+
+    @Override
+    public void set(String key, Object object)
+    {
+        OBJECTS.put(key, object);
+    }
+
     @Override
     public MappetLogger getLogger()
     {
         return Mappet.clientLogger != null ? Mappet.clientLogger : Mappet.logger;
+    }
+
+    private static UnsupportedOperationException unavailable(String method)
+    {
+        return new UnsupportedOperationException(method + " is not available in client scripts");
+    }
+
+    @Override
+    public IScriptBlockState createBlockState(String blockId, int meta)
+    {
+        throw unavailable("createBlockState");
+    }
+
+    @Override
+    public IScriptBlockState createBlockState(String blockId)
+    {
+        throw unavailable("createBlockState");
+    }
+
+    @Override
+    public IScriptTriggerFactory getTriggerFactory()
+    {
+        throw unavailable("getTriggerFactory");
+    }
+
+    @Override
+    public IScriptConditionFactory getConditionFactory()
+    {
+        throw unavailable("getConditionFactory");
+    }
+
+    @Override
+    public IScriptWorld getMappetWorld(World world)
+    {
+        throw unavailable("getMappetWorld");
+    }
+
+    @Override
+    public IScriptServer getMappetServer(MinecraftServer server)
+    {
+        throw unavailable("getMappetServer");
+    }
+
+    @Override
+    public IScriptTileEntity getMappetTileEntity(BlockEntity tileEntity)
+    {
+        throw unavailable("getMappetTileEntity");
+    }
+
+    @Override
+    public IScriptInventory getMappetInventory(Inventory inventory)
+    {
+        throw unavailable("getMappetInventory");
+    }
+
+    @Override
+    public IScriptEntity getMappetEntity(Entity minecraftEntity)
+    {
+        throw unavailable("getMappetEntity");
     }
 
     public IMappetUIBuilder createUI(IScriptEvent event, String function)

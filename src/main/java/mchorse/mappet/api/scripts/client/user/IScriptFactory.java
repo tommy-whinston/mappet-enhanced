@@ -81,6 +81,12 @@ public interface IScriptFactory
 
     String style(String... codes);
 
+    /** Get a value from the client-side global object map. */
+    Object get(String key);
+
+    /** Store a value in the client-side global object map. */
+    void set(String key, Object object);
+
     IMappetLogger getLogger();
 
     IScriptMath getMath();
