@@ -99,6 +99,24 @@ public class ScriptServer implements IScriptServer
     }
 
     @Override
+    public void sendToAllClients(Object data)
+    {
+        for (IScriptPlayer player : this.getAllPlayers())
+        {
+            player.sendToClient(data);
+        }
+    }
+
+    @Override
+    public void sendToAllClients(String channel, Object data)
+    {
+        for (IScriptPlayer player : this.getAllPlayers())
+        {
+            player.sendToClient(channel, data);
+        }
+    }
+
+    @Override
     public IMappetStates getStates()
     {
         if (this.states == null)

@@ -112,6 +112,28 @@ public interface IScriptServer
     }
 
     /**
+     * Send data to every online player. The client trigger {@code server_data}
+     * runs automatically. Accepts an NBT compound or a plain JS object, which
+     * is converted to NBT using the same rules as
+     * {@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.
+     *
+     * <pre>{@code
+     * c.getServer().sendToAllClients({action: "ping"});
+     * }</pre>
+     */
+    public void sendToAllClients(Object data);
+
+    /**
+     * Send data to every online player with a channel. The client trigger
+     * {@code server_data} sees it as {@code c.getValue("channel")}.
+     *
+     * <pre>{@code
+     * c.getServer().sendToAllClients("shop:update", {discount: 10});
+     * }</pre>
+     */
+    public void sendToAllClients(String channel, Object data);
+
+    /**
      * Get global (server) states.
      *
      * <pre>{@code

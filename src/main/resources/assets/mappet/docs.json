@@ -1383,6 +1383,43 @@
           "annotations": []
         },
         {
+          "name": "sendToAllClients",
+          "doc": "Send data to every online player. The client trigger {@code server_data}\nruns automatically. Accepts an NBT compound or a plain JS object, which\nis converted to NBT using the same rules as\n{@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.\n\n<pre>{@code\nc.getServer().sendToAllClients({action: \"ping\"});\n}</pre>",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "data",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "sendToAllClients",
+          "doc": "Send data to every online player with a channel. The client trigger\n{@code server_data} sees it as {@code c.getValue(\"channel\")}.\n\n<pre>{@code\nc.getServer().sendToAllClients(\"shop:update\", {discount: 10});\n}</pre>",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "channel",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "data",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "getStates",
           "doc": "Get global (server) states.\n\n<pre>{@code\n   var states = c.getServer().getStates();\n\n   if (states.getNumber(\"total_money_earned\") > 1000000000)\n   {\n       // Give all players an achievement or something...\n   }\n}</pre>",
           "returns": {
@@ -7712,7 +7749,7 @@
         },
         {
           "name": "sendToClient",
-          "doc": "Send data to this client. The client trigger {@code server_data} runs\nautomatically. Accepts an {@link INBTCompound} or a plain JS object,\nwhich is converted to NBT using the same rules as\n{@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.\n\n<pre>{@code\nc.sendToClient({action: \"ping\", value: 1});\n}</pre>",
+          "doc": "Send data to this client. The client trigger {@code server_data} runs\nautomatically. Accepts an {@link INBTCompound} or a plain JS object,\nwhich is converted to NBT using the same rules as\n{@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.\n\n<pre>{@code\nc.getPlayer().sendToClient({action: \"ping\", value: 1});\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""

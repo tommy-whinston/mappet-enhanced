@@ -712,7 +712,7 @@ public interface IScriptPlayer extends IScriptEntity
      * {@link mchorse.mappet.api.scripts.user.IScriptFactory#createCompoundFromJS(Object)}.
      *
      * <pre>{@code
-     * c.sendToClient({action: "ping", value: 1});
+     * c.getPlayer().sendToClient({action: "ping", value: 1});
      * }</pre>
      */
     public void sendToClient(Object data);

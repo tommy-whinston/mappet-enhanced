@@ -47,6 +47,8 @@ c.getSubject().sendToClient("shop:open", { item: "sword" });
 c.getServer().sendToServer("shop:buy", { item: "sword" });
 ```
 
+На сервере можно отправить данные сразу всем игрокам: `c.getServer().sendToAllClients("shop:update", { discount: 10 })`.
+
 В принимающем триггере канал доступен как `c.getValue("channel")`, а данные — как `c.getValue("obj")` или `c.getValue("nbt")`. Поля объекта также доступны напрямую:
 
 ```js
