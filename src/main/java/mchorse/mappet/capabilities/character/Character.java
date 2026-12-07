@@ -12,6 +12,7 @@ import mchorse.mappet.utils.CurrentSession;
 import mchorse.mappet.utils.PositionCache;
 import mchorse.metamorph.api.Morph;
 import mchorse.metamorph.api.MorphManager;
+import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.nbt.NbtCompound;
@@ -46,6 +47,8 @@ public class Character implements ICharacter
     private CurrentSession session = new CurrentSession();
 
     private UIContext uiContext;
+
+    private AbstractMorph localMorph;
 
     private Map<String, List<HUDScene>> displayedHUDs = new HashMap<>();
 
@@ -137,6 +140,18 @@ public class Character implements ICharacter
     public void setUIContext(UIContext context)
     {
         this.uiContext = context;
+    }
+
+    @Override
+    public AbstractMorph getLocalMorph()
+    {
+        return this.localMorph == null ? null : this.localMorph.copy();
+    }
+
+    @Override
+    public void setLocalMorph(AbstractMorph morph)
+    {
+        this.localMorph = morph == null ? null : morph.copy();
     }
 
     /* HUDs */

@@ -5,6 +5,7 @@ import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.utils.CurrentSession;
 import mchorse.mappet.utils.PositionCache;
+import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import mchorse.mappet.compat.INBTSerializable;
@@ -38,6 +39,12 @@ public interface ICharacter extends INBTSerializable<NbtCompound>
     public UIContext getUIContext();
 
     public void setUIContext(UIContext context);
+
+    /* Local morph */
+
+    public AbstractMorph getLocalMorph();
+
+    public void setLocalMorph(AbstractMorph morph);
 
     /* HUDs */
     public boolean setupHUD(String id, boolean addToDisplayedList);

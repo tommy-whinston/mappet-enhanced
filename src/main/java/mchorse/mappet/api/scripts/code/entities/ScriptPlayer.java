@@ -665,10 +665,25 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public void setLocalMorph(AbstractMorph morph)
     {
+        ICharacter character = Character.get(this.entity);
+
+        if (character != null)
+        {
+            character.setLocalMorph(morph);
+        }
+
         /* PacketMorphPlayer changes only the target client's morph capability.
          * Sending it to this player alone keeps the morph local: the server
          * player and other clients aren't touched. */
         mchorse.metamorph.network.Dispatcher.sendTo(new PacketMorphPlayer(this.entity.getId(), morph), this.entity);
+    }
+
+    @Override
+    public AbstractMorph getLocalMorph()
+    {
+        ICharacter character = Character.get(this.entity);
+
+        return character == null ? null : character.getLocalMorph();
     }
 
     @Override
