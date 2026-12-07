@@ -14,6 +14,7 @@ import mchorse.metamorph.api.morphs.AbstractMorph;
 import mchorse.metamorph.capabilities.morphing.IMorphing;
 import mchorse.metamorph.capabilities.morphing.Morphing;
 import mchorse.metamorph.network.common.survival.PacketMorphPlayer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
@@ -40,9 +41,15 @@ public final class MorphVisibilityManager
 {
     private static final Map<UUID, Map<UUID, Override>> OVERRIDES = new HashMap<>();
 
+    private static final List<Pending> PENDING = new ArrayList<>();
+
     private static MorphVisibilityState state;
 
     private static boolean morphListenerRegistered;
+
+    private static int trackingEvents;
+
+    private static int reapplyEvents;
 
     private MorphVisibilityManager()
     {}
@@ -51,6 +58,9 @@ public final class MorphVisibilityManager
     {
         state = MorphVisibilityState.get(server);
         OVERRIDES.clear();
+        PENDING.clear();
+        trackingEvents = 0;
+        reapplyEvents = 0;
 
         for (MorphVisibilityState.SavedOverride saved : state.overrides)
         {
@@ -83,6 +93,7 @@ public final class MorphVisibilityManager
 
         state = null;
         OVERRIDES.clear();
+        PENDING.clear();
     }
 
     /**
@@ -132,6 +143,8 @@ public final class MorphVisibilityManager
      */
     public static void onStartedTracking(ServerPlayerEntity viewer, Entity target)
     {
+        trackingEvents++;
+
         if (viewer == null || target == null)
         {
             return;
@@ -151,24 +164,10 @@ public final class MorphVisibilityManager
             return;
         }
 
-        AbstractMorph base = getBaseMorph(target);
-
-        if (!sameMorph(override.baseMorph, morphNbt(base)))
-        {
-            viewers.remove(viewer.getUuid());
-
-            if (viewers.isEmpty())
-            {
-                OVERRIDES.remove(target.getUuid());
-            }
-
-            sendMorph(viewer, target, base);
-            syncState();
-
-            return;
-        }
-
-        sendMorph(viewer, target, override.morph);
+        /* The spawn packet bundle may not have been processed by the client yet.
+         * Defer the override by one server tick so the entity exists on the
+         * viewer's client when PacketMorphPlayer arrives. */
+        PENDING.add(new Pending(viewer, target));
     }
 
     /**
@@ -304,24 +303,7 @@ public final class MorphVisibilityManager
             return;
         }
 
-        AbstractMorph base = getBaseMorph(viewer);
-
-        if (!sameMorph(override.baseMorph, morphNbt(base)))
-        {
-            viewers.remove(viewer.getUuid());
-
-            if (viewers.isEmpty())
-            {
-                OVERRIDES.remove(viewer.getUuid());
-            }
-
-            sendMorph(viewer, viewer, base);
-            syncState();
-
-            return;
-        }
-
-        sendMorph(viewer, viewer, override.morph);
+        PENDING.add(new Pending(viewer, viewer));
     }
 
     public static void registerMorphListener()
@@ -351,12 +333,89 @@ public final class MorphVisibilityManager
                 reapplyToViewers(event.player);
             }
         });
+
+        ServerTickEvents.END_SERVER_TICK.register(server -> processPending());
     }
 
     public static void clear()
     {
         OVERRIDES.clear();
+        PENDING.clear();
         state = null;
+    }
+
+    public static String debugInfo()
+    {
+        int overrides = 0;
+
+        for (Map<UUID, Override> viewers : OVERRIDES.values())
+        {
+            overrides += viewers.size();
+        }
+
+        return "overrides=" + overrides
+            + " tracking=" + trackingEvents
+            + " applied=" + reapplyEvents
+            + " pending=" + PENDING.size();
+    }
+
+    private static void processPending()
+    {
+        if (PENDING.isEmpty())
+        {
+            return;
+        }
+
+        List<Pending> pending = new ArrayList<>(PENDING);
+
+        PENDING.clear();
+
+        for (Pending entry : pending)
+        {
+            if (entry.viewer.isRemoved() || entry.target.isRemoved())
+            {
+                continue;
+            }
+
+            apply(entry.viewer, entry.target);
+        }
+    }
+
+    private static void apply(ServerPlayerEntity viewer, Entity target)
+    {
+        Map<UUID, Override> viewers = OVERRIDES.get(target.getUuid());
+
+        if (viewers == null)
+        {
+            return;
+        }
+
+        Override override = viewers.get(viewer.getUuid());
+
+        if (override == null)
+        {
+            return;
+        }
+
+        AbstractMorph base = getBaseMorph(target);
+
+        if (!sameMorph(override.baseMorph, morphNbt(base)))
+        {
+            viewers.remove(viewer.getUuid());
+
+            if (viewers.isEmpty())
+            {
+                OVERRIDES.remove(target.getUuid());
+            }
+
+            sendMorph(viewer, target, base);
+            syncState();
+
+            return;
+        }
+
+        reapplyEvents++;
+        sendMorph(viewer, target, override.morph);
     }
 
     private static void syncState()
@@ -450,6 +509,18 @@ public final class MorphVisibilityManager
     private static boolean sameMorph(NbtCompound a, NbtCompound b)
     {
         return Objects.equals(a, b);
+    }
+
+    private static final class Pending
+    {
+        private final ServerPlayerEntity viewer;
+        private final Entity target;
+
+        private Pending(ServerPlayerEntity viewer, Entity target)
+        {
+            this.viewer = viewer;
+            this.target = target;
+        }
     }
 
     private static final class Override
