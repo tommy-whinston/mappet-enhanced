@@ -1,6 +1,6 @@
 package mchorse.mappet.api.scripts.code;
 
-import mchorse.mappet.api.scripts.user.IScriptFile;
+import mchorse.mappet.api.scripts.user.util.IScriptFile;
 import org.apache.commons.io.FileUtils;
 
 import java.io.IOException;

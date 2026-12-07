@@ -1,6 +1,6 @@
 package mchorse.mappet.api.scripts.code;
 
-import mchorse.mappet.api.scripts.user.IScriptMath;
+import mchorse.mappet.api.scripts.user.util.IScriptMath;
 
 public class ScriptMath implements IScriptMath
 {

@@ -757,6 +757,1459 @@
       ]
     },
     {
+      "name": "mchorse.mappet.api.scripts.user.client.IMinecraftArmRender",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "setRotate",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "angle",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setRotations",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "pitch",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "yaw",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "yawHead",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getRotations",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getRotate",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVectorAngle",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setPosition",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setPosition",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "pos",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getPosition",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isRender",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRender",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "render",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "moveTo",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "interpolation",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "durationTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "rotateTo",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "interpolation",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "durationTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "angle",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "reset",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.client.IMinecraftCamera",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getShake",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.client.IMinecraftCameraShake",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setYaw",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "yaw",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getYaw",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setPitch",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "pitch",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getPitch",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRoll",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "roll",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getRoll",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setEnabled",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isEnabled",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRenderWithEntity",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "entity",
+              "type": "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "rotateTo",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "interpolation",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "durationTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "pitch",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "yaw",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "roll",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "reset",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.client.IMinecraftCameraShake",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "setActive",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "active",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isActive",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRotate",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "angle",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getRotate",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVectorAngle",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRotation",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "rotation",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getRotation",
+          "doc": "",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setZoom",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "zoom",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getZoom",
+          "doc": "",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setSpeed",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "minus",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "plus",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setSpeed",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "speed",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getSpeed",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "reset",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.client.IMinecraftHUD",
+      "doc": "",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "setPosition",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setScale",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setRotate",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "angle",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getPosition",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getScale",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getRotate",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVectorAngle",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isRender",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRender",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "render",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setRotations",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "pitch",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "yaw",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "yawHead",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getRotations",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "moveTo",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "interpolation",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "durationTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "rotateTo",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "interpolation",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "durationTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "angle",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "reset",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.data.ScriptBox",
+      "doc": "Script box represents a box in the space\n\n<pre>{@code\nfunction main(c)\n{\n    var subject = c.getSubject();\n    var subjectPosition = subject.getPosition();\n    var box = mappet.box(-10, 4, -10, 10, 6, 10);\n    if (box.contains(subjectPosition)){\n        c.send(\"the player in in the box\")\n    }\n}\n}</pre>",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "toString",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": [
+            "java.lang.Override"
+          ]
+        },
+        {
+          "name": "isColliding",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "box",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptBox",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "offset",
+          "doc": "Offsets the box by given coordinates\n\n<pre>{@code\nfunction main(c)\n{\n    var box = mappet.box(-10, 4, -10, 10, 6, 10);\n    box.offset(10, 0, 10);\n    c.send(box.toString()); // ScriptBox(0.0, 4.0, 0.0, 20.0, 6.0, 20.0)\n}\n}</pre>",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "contains",
+          "doc": "Checks if given coordinates are inside of this box\n\n<pre>{@code\nfunction main(c)\n{\n    var box = mappet.box(-10, 4, -10, 10, 6, 10);\n    if (box.contains(0, 4, 0)){\n        c.send(\"this point is inside the box\")\n    }\n    if (box.contains(0, 7, 0)){\n        c.send(\"this point is outside the box\")\n    }\n}\n}</pre>",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "contains",
+          "doc": "Checks if given coordinates are inside of this box\n\n<pre>{@code\nfunction main(c)\n{\n    var subject = c.getSubject();\n    var subjectPosition = subject.getPosition();\n    var box = mappet.box(-10, 4, -10, 10, 6, 10);\n    if (box.contains(subjectPosition)){\n        c.send(\"the player in in the box\")\n    }\n}\n}</pre>",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "vector",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "contains",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "vector",
+              "type": "javax.vecmath.Vector3d",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getBlocksPositions",
+          "doc": "Returns a list of positions for blocks in the box that match a given block state in a given world.\n\n<pre>{@code\nfunction main(c)\n{\n    var world = c.getWorld();\n    var state = mappet.createBlockState(\"minecraft:stone\");\n    var box = mappet.box(-10, 4, -10, 10, 6, 10);\n    var blockPositions = box.getBlocksPositions(world, state);\n\n    var blockPositionsString = \"[\";\n    blockPositions.forEach(function(position) {\n        blockPositionsString += position.toArrayString() + \", \";\n    });\n    blockPositionsString = blockPositionsString.substring(0, blockPositionsString.length - 2);\n    blockPositionsString += \"]\";\n    print(blockPositions);\n}\n}</pre>\n\n@param scriptWorld The world in which to look for blocks.\n@param state The block state to match.\n@return A list of positions for blocks that match the given block state.",
+          "returns": {
+            "type": "java.util.List<ScriptVector>",
+            "doc": "A list of positions for blocks that match the given block state."
+          },
+          "arguments": [
+            {
+              "name": "scriptWorld",
+              "type": "mchorse.mappet.api.scripts.code.ScriptWorld",
+              "doc": "The world in which to look for blocks."
+            },
+            {
+              "name": "state",
+              "type": "mchorse.mappet.api.scripts.code.blocks.ScriptBlockState",
+              "doc": "The block state to match."
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+      "doc": "Script vector (position) represents a position in the space",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "toString",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": [
+            "java.lang.Override"
+          ]
+        },
+        {
+          "name": "toArrayString",
+          "doc": "Convert this vector to an array string\n\n<pre>{@code\nfunction main(c)\n{\n    var subject = c.getSubject();\n    var subjectPosition = subject.getPosition();\n    c.send(\"The player is at \" + subjectPosition.toArrayString() + \"!\");\n    // The player is at [x, y, z]!\n}\n}</pre>",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "distanceTo",
+          "doc": "Calculates the Euclidean distance between this vector and another vector.\n\n@param other vector to measure the distance to\n@return distance between the two vectors",
+          "returns": {
+            "type": "double",
+            "doc": "distance between the two vectors"
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": "vector to measure the distance to"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "add",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "subtract",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "multiply",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "scalar",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "length",
+          "doc": "",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "normalize",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "dotProduct",
+          "doc": "Computes the dot product with another vector.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "crossProduct",
+          "doc": "Computes the cross product with another vector.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "toRotations",
+          "doc": "Converts the direction from this vector to the target into pitch and yaw.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "target",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getAngle",
+          "doc": "Returns the angle between two normalized vectors in degrees.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "rotate",
+          "doc": "Rotates this vector by pitch and yaw in degrees.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "pitch",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "yaw",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "interpolation",
+          "doc": "Linearly interpolates between this vector and the target.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "target",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            },
+            {
+              "name": "coefficient",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "vectorMultiply",
+          "doc": "Multiplies this vector by components of another vector.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "divide",
+          "doc": "Divides this vector by components of another vector.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "copy",
+          "doc": "Creates a copy of this vector.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "equals",
+          "doc": "Checks whether this vector equals another vector.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "equals",
+          "doc": "Checks whether this vector equals the given coordinates.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "distance",
+          "doc": "Computes the distance to another vector.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "distance",
+          "doc": "Computes the distance to the given coordinates.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getVectorForRotation",
+          "doc": "Creates a normalized vector from pitch and yaw in degrees.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "pitch",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "yaw",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.data.ScriptVectorAngle",
+      "doc": "Vector with an additional angle component.",
+      "superclass": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+      "interfaces": [],
+      "methods": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.logs.IMappetLogger",
+      "doc": "This interface represents Mappet logger.\n\n<p>Use {@link IScriptFactory#getLogger()} to get Mappet logger instance.</p>\n\n<pre>{@code\n   var logger = mappet.getLogger();\n\n   logger.info(\"Hello world!\");\n}</pre>",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "error",
+          "doc": "Logging a message with <b>ERROR</b> level.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "message",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "warning",
+          "doc": "Logging a message with <b>WARNING</b> level.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "message",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "info",
+          "doc": "Logging a message with <b>INFO</b> level.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "message",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "debug",
+          "doc": "Logging a message with <b>DEBUG</b> level.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "message",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
       "doc": "This interface represents Mappet states.\n\n<p>Depending on the side, states can belong to the server, a player, an NPC,\nor the local client. Client states are stored locally in\n{@code config/mappet/states/}, separately for every server and singleplayer\nworld. Server scripts can request values from the client using\n{@code sendToClient} and receive them through the {@code client_data}\ntrigger with {@code sendToServer}.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getClient().getStates();\n\n       // Do something with client states...\n   }\n}</pre>",
       "interfaces": [],
@@ -1579,6 +3032,326 @@
             "doc": ""
           },
           "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.util.IScriptFile",
+      "doc": "File system helper exposed to scripts.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getPath",
+          "doc": "Returns the underlying Java {@link Path}.",
+          "returns": {
+            "type": "java.nio.file.Path",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getFullName",
+          "doc": "Returns the full name of the file or directory.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getName",
+          "doc": "Returns the name without the extension.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getExtension",
+          "doc": "Returns the extension including the leading dot, or an empty string.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "resolve",
+          "doc": "Resolves a path relative to this file or directory.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.util.IScriptFile",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "path",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isFile",
+          "doc": "Returns true if this path is a file.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isDirectory",
+          "doc": "Returns true if this path is a directory.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "write",
+          "doc": "Writes content to the file, replacing its contents.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "content",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "append",
+          "doc": "Appends content to the file.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "content",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "read",
+          "doc": "Reads the contents of the file.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "clear",
+          "doc": "Clears the contents of the file.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createFile",
+          "doc": "Creates an empty file.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createDirectory",
+          "doc": "Creates the directory.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "copy",
+          "doc": "Copies this file or directory to the target path.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "target",
+              "type": "mchorse.mappet.api.scripts.user.util.IScriptFile",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "delete",
+          "doc": "Deletes this file or directory.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "move",
+          "doc": "Moves this file or directory to the target path.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "target",
+              "type": "mchorse.mappet.api.scripts.user.util.IScriptFile",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "list",
+          "doc": "Lists the contents of the directory.",
+          "returns": {
+            "type": "java.util.List<IScriptFile>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.util.IScriptMath",
+      "doc": "Common math helpers exposed to scripts.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "toDegrees",
+          "doc": "Converts radians to degrees.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "radians",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "toRadians",
+          "doc": "Converts degrees to radians.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "degrees",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "sign",
+          "doc": "Returns the sign of the given number.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "number",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "factorial",
+          "doc": "Calculates the factorial of the given number.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "number",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "gcd",
+          "doc": "Calculates the greatest common divisor of the given numbers.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "a",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "b",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "lcm",
+          "doc": "Calculates the least common multiple of the given numbers.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "a",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "b",
+              "type": "double",
+              "doc": ""
+            }
+          ],
           "annotations": []
         }
       ]
@@ -5963,8 +7736,24 @@
       "doc": ""
     },
     {
+      "name": "mchorse.mappet.api.scripts.user.client",
+      "doc": ""
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.data",
+      "doc": ""
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.logs",
+      "doc": ""
+    },
+    {
       "name": "mchorse.mappet.api.scripts.user.mappet",
       "doc": "Welcome to Mappet's in-game scripting documentation!\n\n<p>Scripts are JavaScript (ES 5.1) programs that allow you to program game\nlogic.</p>\n\n<p>Scripts are stored in world's <code>mappet/scripts/</code> folder.\nThe filename without extension of the script is its ID. Depending on\nthe configuration of the script, there might be an additional JSON file\nwith extra non-code data.</p>\n\n<p>Here are global variable(s) that are provided by Mappet:</p>\n\n<ul>\n    <li><code>mappet</code>, it's a {@link mchorse.mappet.api.scripts.user.IScriptFactory}.\n    It allows you to create and query different MinecraftClient or Mappet data structures.</li>\n</ul>\n\n<p>There are currently two packages available in Mappet:</p>\n\n<ul>\n    <li><code>Scripting API</code> section covers functions that allow you to interact with\n    MinecraftClient's mechanics to some extent and with Mappet.</li>\n    <li><code>UI API</code> section covers functions that allow you to create custom user\n    intrfaces (UI) which can be used for plethora of things.</li>\n</ul>\n\n<p>Big thanks to TorayLife for scripting API suggestions.</p>"
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.util",
+      "doc": ""
     },
     {
       "name": "mchorse.mappet.api.ui.components",

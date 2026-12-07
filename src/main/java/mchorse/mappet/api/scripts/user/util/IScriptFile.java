@@ -1,4 +1,4 @@
-package mchorse.mappet.api.scripts.user;
+package mchorse.mappet.api.scripts.user.util;
 
 import java.nio.file.Path;
 import java.util.List;
