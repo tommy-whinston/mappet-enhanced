@@ -3,6 +3,7 @@ package mchorse.mappet.api.scripts.user.entities;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.triggers.IScriptTrigger;
 import mchorse.mappet.entities.EntityNpc;
+import mchorse.metamorph.api.morphs.AbstractMorph;
 
 import java.util.List;
 
@@ -64,6 +65,46 @@ public interface IScriptNpc extends IScriptEntity
      * @param stateId state ID
      */
     public void setNpcState(String stateId);
+
+    /**
+     * Set a morph on this NPC that is visible only to the given viewer.
+     * Other players keep seeing the NPC's normal morph. The server-side NPC
+     * isn't changed. The morph is applied once and isn't reapplied if the
+     * viewer reconnects, changes dimension or starts tracking this NPC later.
+     *
+     * <pre>{@code
+     *    var npc = c.getSubject();
+     *    var morph = mappet.createMorph('{Name:"blockbuster.fred"}');
+     *    var viewer = c.getServer().getPlayer("Notch");
+     *
+     *    npc.setMorphVisibleTo(morph, viewer);
+     *    npc.setMorphVisibleTo(null, viewer); // remove it for that viewer
+     * }</pre>
+     *
+     * @param morph morph to show, or null to remove it for the viewer.
+     * @param viewer player who should see this morph.
+     */
+    public void setMorphVisibleTo(AbstractMorph morph, IScriptPlayer viewer);
+
+    /**
+     * Set a morph on this NPC that is visible only to the given viewers.
+     * Other players keep seeing the NPC's normal morph. The server-side NPC
+     * isn't changed. The morph isn't reapplied if a viewer reconnects, changes
+     * dimension or starts tracking this NPC later.
+     *
+     * <pre>{@code
+     *    var npc = c.getSubject();
+     *    var morph = mappet.createMorph('{Name:"blockbuster.fred"}');
+     *    var viewers = [c.getServer().getPlayer("Notch"), c.getServer().getPlayer("Steve")];
+     *
+     *    npc.setMorphVisibleTo(morph, viewers);
+     *    npc.setMorphVisibleTo(null, viewers); // remove it for those viewers
+     * }</pre>
+     *
+     * @param morph morph to show, or null to remove it for the viewers.
+     * @param viewers players who should see this morph.
+     */
+    public void setMorphVisibleTo(AbstractMorph morph, List<IScriptPlayer> viewers);
 
     /**
      * Make NPC can pick up stuff.

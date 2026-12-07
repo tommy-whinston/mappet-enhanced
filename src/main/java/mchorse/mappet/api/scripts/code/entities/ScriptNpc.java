@@ -6,9 +6,12 @@ import mchorse.mappet.api.npcs.NpcState;
 import mchorse.mappet.api.scripts.code.triggers.ScriptTrigger;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.entities.IScriptNpc;
+import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.triggers.IScriptTrigger;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.entities.EntityNpc;
+import mchorse.mappet.network.Dispatcher;
+import mchorse.mappet.network.common.npc.PacketNpcStateChange;
 import mchorse.metamorph.api.MorphUtils;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.util.math.BlockPos;
@@ -43,6 +46,44 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
         this.entity.sendNpcStateChangePacket();
 
         return true;
+    }
+
+    @Override
+    public void setMorphVisibleTo(AbstractMorph morph, IScriptPlayer viewer)
+    {
+        if (viewer != null)
+        {
+            Dispatcher.sendTo(this.createMorphVisibilityPacket(morph), viewer.getMinecraftPlayer());
+        }
+    }
+
+    @Override
+    public void setMorphVisibleTo(AbstractMorph morph, List<IScriptPlayer> viewers)
+    {
+        if (viewers == null || viewers.isEmpty())
+        {
+            return;
+        }
+
+        PacketNpcStateChange packet = this.createMorphVisibilityPacket(morph);
+
+        for (IScriptPlayer viewer : viewers)
+        {
+            if (viewer != null)
+            {
+                Dispatcher.sendTo(packet, viewer.getMinecraftPlayer());
+            }
+        }
+    }
+
+    private PacketNpcStateChange createMorphVisibilityPacket(AbstractMorph morph)
+    {
+        NpcState state = new NpcState();
+
+        state.deserializeNBT(this.entity.getState().serializeNBT());
+        state.morph = MorphUtils.copy(morph);
+
+        return new PacketNpcStateChange(this.entity.getId(), state);
     }
 
     @Override
