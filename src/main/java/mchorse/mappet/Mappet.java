@@ -33,6 +33,7 @@ import mchorse.mappet.tile.TileTrigger;
 import mchorse.mappet.utils.NBTToJsonLike;
 import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mappet.utils.MappetNpcSelector;
+import mchorse.mappet.utils.MorphVisibilityManager;
 import mchorse.mappet.utils.ValueSyntaxStyle;
 import mchorse.mclib.McLib;
 import mchorse.mclib.commands.utils.L10n;
@@ -44,6 +45,8 @@ import mchorse.mclib.config.values.ValueInt;
 import mchorse.mclib.events.RegisterConfigEvent;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -182,11 +185,14 @@ public final class Mappet implements ModInitializer
         });
         ServerLifecycleEvents.SERVER_STARTED.register(Mappet::serverStarted);
         ServerLifecycleEvents.SERVER_STOPPED.register(Mappet::serverStopped);
+        ServerPlayerEvents.AFTER_RESPAWN.register((newPlayer, oldPlayer, alive) -> MorphVisibilityManager.onViewerChanged(newPlayer));
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> MorphVisibilityManager.onViewerChanged(player));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
         {
             ServerPlayerEntity player = handler.player;
 
             Dispatcher.sendTo(new PacketClientStatesApply(((ClientStatesHolder) player).mappet$getClientStates().serializeNBT()), player);
+            MorphVisibilityManager.onViewerChanged(player);
         });
         LOGGER.info("Mappet {} initialized", VERSION);
     }
@@ -194,6 +200,7 @@ public final class Mappet implements ModInitializer
     private static void serverStarted(MinecraftServer server)
     {
         Mappet.server = server;
+        MorphVisibilityManager.registerMorphListener();
         File root = server.getSavePath(WorldSavePath.ROOT).resolve(MOD_ID).toFile();
         root.mkdirs();
         closeLogger();
@@ -288,6 +295,7 @@ public final class Mappet implements ModInitializer
         settings = null; clientSettings = null; states = null; schematics = null;
         expressions = null; npcs = null; factions = null;
         data = null; scripts = null; clientScripts = null; huds = null;
+        MorphVisibilityManager.clear();
         if (CommonProxy.eventHandler != null) CommonProxy.eventHandler.reset();
         ScriptProposalManager.clear();
         closeLogger();

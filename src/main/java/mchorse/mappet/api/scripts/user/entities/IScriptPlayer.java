@@ -410,9 +410,12 @@ public interface IScriptPlayer extends IScriptEntity
     /**
      * Set a morph on this player that is visible only to the given viewer.
      * Other players and the server-side player keep their normal appearance.
-     * The viewer's own client renders this player with the given morph; the
-     * morph isn't reapplied automatically if the viewer reconnects, changes
-     * dimension or starts tracking this player later.
+     * The override is remembered on the server and reapplied when the viewer
+     * reconnects, changes dimension or starts tracking this player again.
+     * Changing the player's normal morph with {@code setMorph()} clears the
+     * override, so the old visible-only morph won't come back. Passing null
+     * removes the override and restores the player's normal morph for that
+     * viewer.
      *
      * <pre>{@code
      *    var target = c.getSubject();
@@ -431,8 +434,11 @@ public interface IScriptPlayer extends IScriptEntity
     /**
      * Set a morph on this player that is visible only to the given viewers.
      * Other players and the server-side player keep their normal appearance.
-     * The morph isn't reapplied automatically if a viewer reconnects, changes
-     * dimension or starts tracking this player later.
+     * The overrides are remembered on the server and reapplied when a viewer
+     * reconnects, changes dimension or starts tracking this player again.
+     * Changing the player's normal morph with {@code setMorph()} clears the
+     * overrides. Passing null restores the player's normal morph for those
+     * viewers.
      *
      * <pre>{@code
      *    var target = c.getSubject();

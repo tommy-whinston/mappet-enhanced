@@ -21,6 +21,7 @@ import mchorse.mappet.items.ItemNpcTool;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.npc.PacketNpcStateChange;
 import mchorse.mappet.utils.EntityUtils;
+import mchorse.mappet.utils.MorphVisibilityManager;
 import mchorse.mclib.utils.Interpolations;
 import mchorse.metamorph.api.Morph;
 import mchorse.metamorph.api.models.IMorphProvider;
@@ -470,6 +471,11 @@ public class EntityNpc extends PathAwareEntity implements IMorphProvider
         /* Morphing */
         this.morph.set(state.morph);
 
+        if (!this.getWorld().isClient)
+        {
+            MorphVisibilityManager.onBaseMorphChanged(this, state.morph);
+        }
+
         if (notify)
         {
             this.sendNpcStateChangePacket();
@@ -486,6 +492,7 @@ public class EntityNpc extends PathAwareEntity implements IMorphProvider
         if (this.getWorld() instanceof ServerWorld)
         {
             Dispatcher.sendToTracked(this, new PacketNpcStateChange(this));
+            MorphVisibilityManager.reapplyToViewers(this);
         }
     }
 
@@ -547,6 +554,11 @@ public class EntityNpc extends PathAwareEntity implements IMorphProvider
     {
         this.morph.set(morph);
         this.state.morph = morph;
+
+        if (!this.getWorld().isClient)
+        {
+            MorphVisibilityManager.onBaseMorphChanged(this, morph);
+        }
     }
 
     public void setMaxHealth(double value)

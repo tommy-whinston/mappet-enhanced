@@ -40,6 +40,7 @@ import mchorse.mappet.network.common.ui.PacketCloseUI;
 import mchorse.mappet.network.common.ui.PacketUI;
 import mchorse.mappet.utils.WorldUtils;
 import mchorse.mappet.utils.ClientControlCallbacks;
+import mchorse.mappet.utils.MorphVisibilityManager;
 import mchorse.metamorph.api.MorphAPI;
 import mchorse.metamorph.api.MorphUtils;
 import mchorse.metamorph.api.morphs.AbstractMorph;
@@ -692,7 +693,7 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     {
         if (viewer != null)
         {
-            mchorse.metamorph.network.Dispatcher.sendTo(new PacketMorphPlayer(this.entity.getId(), morph), viewer.getMinecraftPlayer());
+            MorphVisibilityManager.set(this.entity, viewer.getMinecraftPlayer(), morph);
         }
     }
 
@@ -704,13 +705,11 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
             return;
         }
 
-        PacketMorphPlayer packet = new PacketMorphPlayer(this.entity.getId(), morph);
-
         for (IScriptPlayer viewer : viewers)
         {
             if (viewer != null)
             {
-                mchorse.metamorph.network.Dispatcher.sendTo(packet, viewer.getMinecraftPlayer());
+                MorphVisibilityManager.set(this.entity, viewer.getMinecraftPlayer(), morph);
             }
         }
     }
