@@ -86,7 +86,6 @@ tasks.register('generateClientScriptDocs', JavaExec) {
             generatedClientDocsFile.absolutePath,
             file('src/main/java/mchorse/mappet/api/scripts/client/user').absolutePath,
             file('src/main/java/mchorse/mappet/api/scripts/user/client').absolutePath,
-            file('src/main/java/mchorse/mappet/api/scripts/user/factory').absolutePath,
             file('src/main/java/mchorse/mappet/api/scripts/user/logs').absolutePath,
             file('src/main/java/mchorse/mappet/api/scripts/user/data').absolutePath,
             file('src/main/java/mchorse/mappet/api/scripts/user/util').absolutePath,

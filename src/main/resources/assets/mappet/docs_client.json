@@ -230,6 +230,937 @@
       ]
     },
     {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptFactory",
+      "doc": "Client-side view of the {@code mappet} global.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "createCompound",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createCompound",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "nbt",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createCompoundFromJS",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "jsObject",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createList",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createList",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "nbt",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createListFromJS",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "jsObject",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createItemNBT",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "nbt",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createItem",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "compound",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createItem",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "itemId",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createItem",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "itemId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "count",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createItem",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "itemId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "count",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "meta",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createBlockItem",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "blockId",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createBlockItem",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "blockId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "count",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createBlockItem",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "blockId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "count",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "meta",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getParticleType",
+          "doc": "",
+          "returns": {
+            "type": "net.minecraft.particle.ParticleType",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "type",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getPotion",
+          "doc": "",
+          "returns": {
+            "type": "net.minecraft.entity.effect.StatusEffect",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "type",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createMorph",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "nbt",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createMorph",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "compound",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createUI",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createUI",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "event",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptEvent",
+              "doc": ""
+            },
+            {
+              "name": "function",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createUI",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "script",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "function",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "dump",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "object",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "dump",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "object",
+              "type": "java.lang.Object",
+              "doc": ""
+            },
+            {
+              "name": "simple",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "random",
+          "doc": "",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "max",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "random",
+          "doc": "",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "min",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "max",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "random",
+          "doc": "",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "min",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "max",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "seed",
+              "type": "long",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "style",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "codes",
+              "type": "java.lang.String...",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getLogger",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.logs.IMappetLogger",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMath",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.util.IScriptMath",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getWorldDir",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.util.IScriptFile",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMinecraftDir",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.util.IScriptFile",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createPath",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.util.IScriptFile",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "path",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getClassName",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createUniqueId",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getConstants",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.code.Constants",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getAllMinecraftHUDs",
+          "doc": "",
+          "returns": {
+            "type": "java.util.Set<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getIcons",
+          "doc": "",
+          "returns": {
+            "type": "java.util.List<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "vector",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "vector2",
+          "doc": "",
+          "returns": {
+            "type": "javax.vecmath.Vector2d",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "vector2",
+          "doc": "",
+          "returns": {
+            "type": "javax.vecmath.Vector2d",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "vector2",
+          "doc": "",
+          "returns": {
+            "type": "javax.vecmath.Vector2d",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "v",
+              "type": "javax.vecmath.Vector2d",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "vector3",
+          "doc": "",
+          "returns": {
+            "type": "javax.vecmath.Vector3d",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "vector3",
+          "doc": "",
+          "returns": {
+            "type": "javax.vecmath.Vector3d",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "vector3",
+          "doc": "",
+          "returns": {
+            "type": "javax.vecmath.Vector3d",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "v",
+              "type": "javax.vecmath.Vector3d",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "vector4",
+          "doc": "",
+          "returns": {
+            "type": "javax.vecmath.Vector4d",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "vector4",
+          "doc": "",
+          "returns": {
+            "type": "javax.vecmath.Vector4d",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "w",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "vector4",
+          "doc": "",
+          "returns": {
+            "type": "javax.vecmath.Vector4d",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "v",
+              "type": "javax.vecmath.Vector4d",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "matrix3",
+          "doc": "",
+          "returns": {
+            "type": "javax.vecmath.Matrix3d",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "matrix3",
+          "doc": "",
+          "returns": {
+            "type": "javax.vecmath.Matrix3d",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "m",
+              "type": "javax.vecmath.Matrix3d",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "matrix4",
+          "doc": "",
+          "returns": {
+            "type": "javax.vecmath.Matrix4d",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "matrix4",
+          "doc": "",
+          "returns": {
+            "type": "javax.vecmath.Matrix4d",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "m",
+              "type": "javax.vecmath.Matrix4d",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "box",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptBox",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "minX",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "minY",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "minZ",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "maxX",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "maxY",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "maxZ",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isPointInBounds",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "point",
+              "type": "java.lang.Object",
+              "doc": ""
+            },
+            {
+              "name": "bound1",
+              "type": "java.lang.Object",
+              "doc": ""
+            },
+            {
+              "name": "bound2",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "toNBT",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "object",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "format",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "format",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "args",
+              "type": "java.lang.Object...",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptPlayer",
       "doc": "Client-safe view of the local player.",
       "interfaces": [],
@@ -2137,1101 +3068,6 @@
       "superclass": "mchorse.mappet.api.scripts.user.data.ScriptVector",
       "interfaces": [],
       "methods": []
-    },
-    {
-      "name": "mchorse.mappet.api.scripts.user.factory.IScriptFactory",
-      "doc": "Scripting API factory that allows to initialize/create different stuff.\n\n<p>You can access it in the script as <code>mappet</code> global variable. Here is a\ncode example:</p>\n\n<pre>{@code\n   function main(c) {\n       // Create a diamond hoe using Mappet's factory\n       var item = mappet.createItem(\"minecraft:diamond_hoe\");\n\n       c.getSubject().setMainItem(item);\n   }\n}</pre>",
-      "interfaces": [],
-      "methods": [
-        {
-          "name": "createBlockState",
-          "doc": "Get a block state that can be used to place and compare blocks in\nthe {@link IScriptWorld}.\n\n<pre>{@code\n   var fence = mappet.createBlockState(\"minecraft:fence\", 0);\n\n   // minecraft:fence 0\n   c.send(fence.getBlockId() + \" \" + fence.getMeta());\n}</pre>",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.blocks.IScriptBlockState",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "blockId",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "meta",
-              "type": "int",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createBlockState",
-          "doc": "Create a block state that can with the default meta value.\n\n<pre>{@code\nvar fence = mappet.createBlockState(\"minecraft:fence\");\n\n// minecraft:fence 0\nc.send(fence.getBlockId() + \" \" + fence.getMeta());\n}</pre>",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.blocks.IScriptBlockState",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "blockId",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createCompound",
-          "doc": "Create an empty NBT compound.\n\n<pre>{@code\n   var tag = mappet.createCompound();\n\n   tag.putString(\"id\", \"minecraft:diamond_hoe\");\n   tag.putByte(\"Count\", 1);\n\n   var item = mappet.createItemNBT(tag);\n\n   // {id:\"minecraft:diamond_hoe\",Count:1b,Damage:0s}\n   c.send(item.serialize());\n}</pre>",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "createCompound",
-          "doc": "Parse an NBT compound data out of given string, if string NBT was\ninvalid then an empty compound will be returned.\n\n<pre>{@code\n   var tag = mappet.createCompound(\"{id:\\\"minecraft:diamond_hoe\\\",Count:1b}\");\n   var item = mappet.createItemNBT(tag);\n\n   // {id:\"minecraft:diamond_hoe\",Count:1b,Damage:0s}\n   c.send(item.serialize());\n}</pre>",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "nbt",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createCompoundFromJS",
-          "doc": "Turn a JS object into an NBT compound.\n\n<p><b>BEWARE</b>: when converting JS object to NBT keep in mind some\nlimitations of the NBT format:</p>\n\n<ul>\n    <li>NBT supports multiple number storage formats (byte, short, int, long, float,\n    double) so the converter will only be able to convert numbers to either\n    integer or double NBT tags, depending on how did you got the number, <code>42</code>\n    being an integer, and <code>42.0</code> being a double.</li>\n    <li>NBT lists support only storage of a <b>single type</b> at once, so if you\n    provide an JS array like <code>[0, 1, 2, \"test\", {a:1,b:2}, 4, [0, 0, 0], 5.5]</code>\n    then <b>only the the first element's</b> type will be taken in account, and the\n    resulted NBT list will turn out like <code>[0.0d, 1.0d, 2.0d, 4.0d, 5.5d]</code>.\n    <b>In case with numbers</b> if you had first integers, and somewhere in the\n    middle in the list you got a double, then the integer type <b>will get converted\n    to double</b>!</li>\n</ul>\n\n<pre>{@code\n   var tag = mappet.createCompoundFromJS({id:\"minecraft:diamond_hoe\",Count:1});\n   var item = mappet.createItemNBT(tag);\n\n   // {id:\"minecraft:diamond_hoe\",Count:1b,Damage:0s}\n   c.send(item.serialize());\n}</pre>",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "jsObject",
-              "type": "java.lang.Object",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createList",
-          "doc": "Create an empty NBT list.\n\n<pre>{@code\n   var list = mappet.createList();\n\n   list.addInt(1);\n   list.addInt(2);\n   list.addInt(3);\n   list.addInt(4);\n   list.addInt(5);\n   list.addInt(6);\n\n   // [1,2,3,4,5,6]\n   c.send(list.stringify());\n}</pre>",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "createList",
-          "doc": "Parse an NBT list data out of given string, if string NBT was\ninvalid then an empty list will be returned.\n\n<pre>{@code\n   var list = mappet.createList(\"[1, 2, 3, 4, 5, 6]\");\n\n   // [1,2,3,4,5,6]\n   c.send(list.stringify());\n}</pre>",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "nbt",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createListFromJS",
-          "doc": "Turn a JS object into an NBT compound.\n\n<p><b>Read carefully the description</b> of {@link #createCompoundFromJS(Object)}\nfor information about JS to NBT object conversion limitations!</p>\n\n<pre>{@code\n   var list = mappet.createListFromJS([1, 2, 3, 4, 5, 6]);\n\n   // [1,2,3,4,5,6]\n   c.send(list.stringify());\n}</pre>",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "jsObject",
-              "type": "java.lang.Object",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createItemNBT",
-          "doc": "Create an item stack out of string NBT.\n\n<pre>{@code\n   var item = mappet.createItemNBT(\"{id:\\\"minecraft:enchanted_book\\\",Count:1b,tag:{StoredEnchantments:[{lvl:4s,id:4s}]},Damage:0s}\");\n\n   // It will output \"minecraft:enchanted_book\"\n   c.send(item.getItem().getId());\n}</pre>\n\n@return an item stack from the string NBT data, or an empty item stack\nif the data doesn't have a valid reference to an existing item",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
-            "doc": "an item stack from the string NBT data, or an empty item stack\r\nif the data doesn't have a valid reference to an existing item"
-          },
-          "arguments": [
-            {
-              "name": "nbt",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createItem",
-          "doc": "Create an item stack out of string NBT.\n\n<pre>{@code\n   var tag = mappet.createCompound(\"{id:\\\"minecraft:diamond_hoe\\\",Count:1b}\");\n   var item = mappet.createItemNBT(tag);\n\n   // {id:\"minecraft:diamond_hoe\",Count:1b,Damage:0s}\n   c.send(item.serialize());\n}</pre>\n\n@return an item stack from the NBT data, or an empty item stack if the\ndata doesn't have a valid reference to an existing item",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
-            "doc": "an item stack from the NBT data, or an empty item stack if the\r\ndata doesn't have a valid reference to an existing item"
-          },
-          "arguments": [
-            {
-              "name": "compound",
-              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createItem",
-          "doc": "Create an item stack with item ID.\n\n<pre>{@code\n   var item = mappet.createItem(\"minecraft:diamond\");\n\n   // {id:\"minecraft:diamond\",Count:1b,Damage:0s}\n   c.send(item.serialize());\n}</pre>\n\n@return an item stack with an item specified by ID, or an empty item\nstack if the block doesn't exist",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
-            "doc": "an item stack with an item specified by ID, or an empty item\r\nstack if the block doesn't exist"
-          },
-          "arguments": [
-            {
-              "name": "itemId",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createItem",
-          "doc": "Create an item stack with item ID, count\n\n<pre>{@code\n   var item = mappet.createItem(\"minecraft:diamond\", 64);\n\n   // {id:\"minecraft:diamond\",Count:64b,Damage:0s}\n   c.send(item.serialize());\n}</pre>\n\n@return an item stack with an item specified by ID, or an empty item\nstack if the block doesn't exist",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
-            "doc": "an item stack with an item specified by ID, or an empty item\r\nstack if the block doesn't exist"
-          },
-          "arguments": [
-            {
-              "name": "itemId",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "count",
-              "type": "int",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createItem",
-          "doc": "Create an item stack with item ID, count and meta\n\n<pre>{@code\n   var damaged_hoe = mappet.createItem(\"minecraft:diamond_hoe\", 64, 5);\n\n   // {id:\"minecraft:diamond_hoe\",Count:64b,Damage:5s}\n   c.send(damaged_hoe.serialize());\n}</pre>\n\n@return an item stack with an item specified by ID, or an empty item\nstack if the block doesn't exist",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
-            "doc": "an item stack with an item specified by ID, or an empty item\r\nstack if the block doesn't exist"
-          },
-          "arguments": [
-            {
-              "name": "itemId",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "count",
-              "type": "int",
-              "doc": ""
-            },
-            {
-              "name": "meta",
-              "type": "int",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createBlockItem",
-          "doc": "Create an item stack with block ID.\n\n<pre>{@code\n   var stone = mappet.createBlockItem(\"minecraft:stone\");\n\n   // {id:\"minecraft:stone\",Count:1b,Damage:0s}\n   c.send(stone.serialize());\n}</pre>\n\n@return an item stack with an item specified by ID, or an empty item\nstack if the block doesn't exist",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
-            "doc": "an item stack with an item specified by ID, or an empty item\r\nstack if the block doesn't exist"
-          },
-          "arguments": [
-            {
-              "name": "blockId",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createBlockItem",
-          "doc": "Create an item stack with block ID and count.\n\n<pre>{@code\n   var stone = mappet.createBlockItem(\"minecraft:stone\", 64);\n\n   // {id:\"minecraft:stone\",Count:64b,Damage:0s}\n   c.send(stone.serialize());\n}</pre>\n\n@return an item stack with an item specified by ID, or an empty item\nstack if the block doesn't exist",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
-            "doc": "an item stack with an item specified by ID, or an empty item\r\nstack if the block doesn't exist"
-          },
-          "arguments": [
-            {
-              "name": "blockId",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "count",
-              "type": "int",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createBlockItem",
-          "doc": "Create an item stack with block ID, count and meta.\n\n<pre>{@code\n   var andesite = mappet.createBlockItem(\"minecraft:stone\", 64, 5);\n\n   // {id:\"minecraft:stone\",Count:64b,Damage:5s}\n   c.send(andesite.serialize());\n}</pre>\n\n@return an item stack with block specified by ID, or an empty item\nstack if the block doesn't exist",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
-            "doc": "an item stack with block specified by ID, or an empty item\r\nstack if the block doesn't exist"
-          },
-          "arguments": [
-            {
-              "name": "blockId",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "count",
-              "type": "int",
-              "doc": ""
-            },
-            {
-              "name": "meta",
-              "type": "int",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getParticleType",
-          "doc": "Get MinecraftClient particle type by its name.\n\n<p>You can find out all of the particle types by typing in <code>/particle</code>\ncommand, and looking up the completion of the first argument (i.e. press tab after\ntyping in <code>/particle</code> and a space).</p>\n\n<pre>{@code\n   var explode = mappet.getParticleType(\"explode\");\n   var pos = c.getSubject().getPosition();\n\n   c.getWorld().spawnParticles(explode, true, pos.x, pos.y + 1, pos.z, 50, 0.5, 0.5, 0.5, 0.1);\n}</pre>",
-          "returns": {
-            "type": "net.minecraft.particle.ParticleType",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "type",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getPotion",
-          "doc": "Get MinecraftClient potion effect by its name.\n\n<p>You can find out all of the particle types by typing in <code>/effect</code>\ncommand, and looking up the completion of the second argument (i.e. press tab after\ntyping in <code>/particle Player</code> and a space).</p>\n\n<pre>{@code\n   var slowness = mappet.getPotion(\"slowness\");\n\n   c.getSubject().applyPotion(slowness, 200, 1, false);\n}</pre>",
-          "returns": {
-            "type": "net.minecraft.entity.effect.StatusEffect",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "type",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createMorph",
-          "doc": "Create a morph out of string NBT.\n\n<pre>{@code\n   var morph = mappet.createMorph(\"{Name:\\\"blockbuster.alex\\\"}\");\n\n   // Assuming c.getSubject() is a player\n   c.getSubject().setMorph(morph);\n}</pre>",
-          "returns": {
-            "type": "mchorse.metamorph.api.morphs.AbstractMorph",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "nbt",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createMorph",
-          "doc": "Create a morph out of NBT.\n\n<pre>{@code\n   var tag = mappet.createCompound();\n\n   tag.putString(\"Name\", \"blockbuster.alex\");\n\n   var morph = mappet.createMorph(tag);\n\n   // Assuming c.getSubject() is a player\n   c.getSubject().setMorph(morph);\n}</pre>",
-          "returns": {
-            "type": "mchorse.metamorph.api.morphs.AbstractMorph",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "compound",
-              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createUI",
-          "doc": "Create a UI. You can send it to the player by using\n{@link IScriptPlayer#openUI(IMappetUIBuilder)} method.\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var label = ui.label(\"Hello, world!\").background(0x88000000);\n\n       label.rxy(0.5, 0.5).wh(80, 20).anchor(0.5).labelAnchor(0.5);\n\n       c.getSubject().openUI(ui);\n   }\n}</pre>",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "createUI",
-          "doc": "Create a UI with a script handler. You can send it to the\nplayer by using {@link IScriptPlayer#openUI(IMappetUIBuilder)} method.\n\n\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var label = ui.label(\"Hello, world!\").background(0x88000000);\n       var button = ui.button(\"Push me!\").id(\"button\");\n\n       label.rxy(0.5, 0.5).wh(80, 20).anchor(0.5).labelAnchor(0.5);\n       label.rx(0.5).ry(0.5, 25).wh(80, 20).anchor(0.5);\n\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n\n       if (uiContext.getLast() === \"button\")\n       {\n           // Button was pressed\n       }\n   }\n}</pre>\n\n@param event Script event (whose script ID will be used for UI's user input handler).\n@param function Given script's function that will be used as UI's user input handler.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "event",
-              "type": "mchorse.mappet.api.scripts.user.IScriptEvent",
-              "doc": "Script event (whose script ID will be used for UI's user input handler)."
-            },
-            {
-              "name": "function",
-              "type": "java.lang.String",
-              "doc": "Given script's function that will be used as UI's user input handler."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createUI",
-          "doc": "Create a UI with a script handler. You can send it to the\nplayer by using {@link IScriptPlayer#openUI(IMappetUIBuilder)} method.\n\n<p>Script and function arguments allow to point to the function in some\nscript, which it will be responsible for handling the user input from\nscripted UI.</p>\n\n<p>In the UI handler, you can access subject's UI context ({@link IMappetUIContext})\nwhich has all the necessary methods to handle user's input.</p>\n\n<pre>{@code\n   // ui.js\n   function main(c)\n   {\n       var ui = mappet.createUI(\"handler\", \"main\").background();\n       var label = ui.label(\"Hello, world!\").background(0x88000000);\n       var button = ui.button(\"Push me!\").id(\"button\");\n\n       label.rxy(0.5, 0.5).wh(80, 20).anchor(0.5).labelAnchor(0.5);\n       label.rx(0.5).ry(0.5, 25).wh(80, 20).anchor(0.5);\n\n       c.getSubject().openUI(ui);\n   }\n\n   // handler.js\n   function main(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n\n       if (uiContext.getLast() === \"button\")\n       {\n           // Button was pressed\n       }\n   }\n}</pre>\n\n@param script The script which will be used as UI's user input handler.\n@param function Given script's function that will be used as UI's user input handler.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "script",
-              "type": "java.lang.String",
-              "doc": "The script which will be used as UI's user input handler."
-            },
-            {
-              "name": "function",
-              "type": "java.lang.String",
-              "doc": "Given script's function that will be used as UI's user input handler."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "get",
-          "doc": "Get a global arbitrary object.\n\n<pre>{@code\n   var number = mappet.get(\"number\");\n\n   if (number === null || number === undefined)\n   {\n       number = 42;\n       mappet.set(\"number\", number);\n   }\n}</pre>",
-          "returns": {
-            "type": "java.lang.Object",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "key",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "set",
-          "doc": "Set a global arbitrary object during server's existence (other scripts\ncan access this data too).\n\n<pre>{@code\n   var number = mappet.get(\"number\");\n\n   if (number === null || number === undefined)\n   {\n       number = 42;\n       mappet.set(\"number\", number);\n   }\n}</pre>",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "key",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "object",
-              "type": "java.lang.Object",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "dump",
-          "doc": "Dump the simple representation of given non-JS object into the string (to see\nwhat fields and methods are available for use).\n\n<pre>{@code\n   var morph = mappet.createMorph(\"{Name:\\\"blockbuster.alex\\\"}\");\n\n   c.send(mappet.dump(morph));\n}</pre>",
-          "returns": {
-            "type": "java.lang.String",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "object",
-              "type": "java.lang.Object",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "dump",
-          "doc": "Dump given non-JS object into the string (to see what fields and methods are\navailable for use).\n\n<pre>{@code\n   var morph = mappet.createMorph(\"{Name:\\\"blockbuster.alex\\\"}\");\n\n   c.send(mappet.dump(morph, true));\n}</pre>\n\n@param simple Whether you want to see simple or full information about\nthe object.",
-          "returns": {
-            "type": "java.lang.String",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "object",
-              "type": "java.lang.Object",
-              "doc": ""
-            },
-            {
-              "name": "simple",
-              "type": "boolean",
-              "doc": "Whether you want to see simple or full information about\r\nthe object."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "random",
-          "doc": "Generate a random number between 0 and the given max value (but not\nincluding the maximum value).\n\n<pre>{@code\n   var randomNumber = mappet.random(10);\n\n   c.send(randomNumber);\n}</pre>\n\n@param max Maximum value.",
-          "returns": {
-            "type": "double",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "max",
-              "type": "double",
-              "doc": "Maximum value."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "random",
-          "doc": "Generate a random number between the given min value and the given max value\n(but not including the maximum value).\n\n<pre>{@code\n   var randomNumber = mappet.random(5, 10);\n\n   c.send(randomNumber);\n}</pre>\n\n@param min Minimum value.\n@param max Maximum value.",
-          "returns": {
-            "type": "double",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "min",
-              "type": "double",
-              "doc": "Minimum value."
-            },
-            {
-              "name": "max",
-              "type": "double",
-              "doc": "Maximum value."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "random",
-          "doc": "Generate a random number between the given min value and the given max value\n(but not including the maximum value) with given seed.\n\n<pre>{@code\n   var randomNumber = mappet.random(5, 10, 4141241);\n\n   c.send(randomNumber);\n}</pre>\n\n@param min Minimum value.\n@param max Maximum value.",
-          "returns": {
-            "type": "double",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "min",
-              "type": "double",
-              "doc": "Minimum value."
-            },
-            {
-              "name": "max",
-              "type": "double",
-              "doc": "Maximum value."
-            },
-            {
-              "name": "seed",
-              "type": "long",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "style",
-          "doc": "Return MinecraftClient's formatting code.\n\n<p>Following colors are supported: black, dark_blue, dark_green, dark_aqua,\ndark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red,\nlight_purple, yellow, white</p>\n\n<p>Following styles are supported: obfuscated, bold, strikethrough, underline,\nitalic, reset.</p>\n\n<pre>{@code\n   var style = mappet.style(\"dark_blue\", \"bold\", \"underline\");\n\n   c.send(style + \"This text is in blue!\");\n}</pre>\n\n@param codes An enumeration of formatting codes.",
-          "returns": {
-            "type": "java.lang.String",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "codes",
-              "type": "java.lang.String...",
-              "doc": "An enumeration of formatting codes."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getLogger",
-          "doc": "Return a mappet logger instance.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.logs.IMappetLogger",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "getMath",
-          "doc": "Return common math helpers.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.util.IScriptMath",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "getTriggerFactory",
-          "doc": "Return the trigger factory.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.triggers.IScriptTriggerFactory",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "getConditionFactory",
-          "doc": "Return the condition factory.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.conditions.IScriptConditionFactory",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "getMappetWorld",
-          "doc": "Wrap a Minecraft world into a script world.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.IScriptWorld",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "world",
-              "type": "net.minecraft.world.World",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getMappetServer",
-          "doc": "Wrap a Minecraft server into a script server.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.IScriptServer",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "server",
-              "type": "net.minecraft.server.MinecraftServer",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getMappetTileEntity",
-          "doc": "Wrap a block entity into a script tile entity.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tileEntity",
-              "type": "net.minecraft.block.entity.BlockEntity",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getMappetInventory",
-          "doc": "Wrap a Minecraft inventory into a script inventory.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.items.IScriptInventory",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "inventory",
-              "type": "net.minecraft.inventory.Inventory",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getWorldDir",
-          "doc": "Return the current world save directory.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.util.IScriptFile",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "getMinecraftDir",
-          "doc": "Return the Minecraft game directory.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.util.IScriptFile",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "createPath",
-          "doc": "Create a file path from the given string.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.util.IScriptFile",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "path",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getClassName",
-          "doc": "Return the simple class name of the given value.",
-          "returns": {
-            "type": "java.lang.String",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "java.lang.Object",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "createUniqueId",
-          "doc": "Create a random unique identifier.",
-          "returns": {
-            "type": "java.lang.String",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "getConstants",
-          "doc": "Get client option constants.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.code.Constants",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "getAllMinecraftHUDs",
-          "doc": "Get all Minecraft HUD element names.",
-          "returns": {
-            "type": "java.util.Set<String>",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "getMappetEntity",
-          "doc": "Return a mappet entity/player/npc by given minecraft entity.\n\n<pre>{@code\nfunction main(c)\n{\n    var s = c.getSubject();\n    var minecraftPlayer = s.minecraftPlayer;\n    var mappetPlayer = mappet.getMappetEntity(minecraftPlayer);\n    c.send(mappetPlayer.name);\n}\n}</pre>",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "minecraftEntity",
-              "type": "net.minecraft.entity.Entity",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "vector",
-          "doc": "Create a ScriptVector.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "x",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "z",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "vector2",
-          "doc": "Create an empty (0, 0) 2D vector.",
-          "returns": {
-            "type": "javax.vecmath.Vector2d",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "vector2",
-          "doc": "Create a 2D vector.\n\n<pre>{@code\n   var a = mappet.vector2(1, 0);\n   var b = mappet.vector2(-1, 1);\n\n   a.normalize();\n   b.normalize();\n\n   c.send(\"Dot product of a and b is: \" + a.dot(b));\n}</pre>",
-          "returns": {
-            "type": "javax.vecmath.Vector2d",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "x",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "vector2",
-          "doc": "Copy a 2D vector.\n\n<pre>{@code\n   var a = mappet.vector2(25, 17);\n   var b = mappet.vector2(a);\n\n   b.x += 40;\n   b.y -= 5;\n\n   var d = mappet.vector2(b);\n\n   d.sub(a);\n\n   c.send(\"Distance between a and b is: \" + d.length());\n}</pre>",
-          "returns": {
-            "type": "javax.vecmath.Vector2d",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "v",
-              "type": "javax.vecmath.Vector2d",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "vector3",
-          "doc": "Create an empty (0, 0, 0) 3D vector.",
-          "returns": {
-            "type": "javax.vecmath.Vector3d",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "vector3",
-          "doc": "Create a 3D vector.\n\n<pre>{@code\n   var look = c.getSubject().getLook();\n   var a = mappet.vector3(look.x, look.y, look.z);\n   var b = mappet.vector3(0, 0, 1);\n\n   a.normalize();\n   b.normalize();\n\n   c.send(\"Dot product of entity's look vector and positive Z is: \" + a.dot(b));\n}</pre>",
-          "returns": {
-            "type": "javax.vecmath.Vector3d",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "x",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "z",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "vector3",
-          "doc": "Copy a 3D vector.\n\n<pre>{@code\n   var pos = c.getSubject().getPosition();\n   var a = mappet.vector3(pos.x, pos.y, pos.z);\n   var b = mappet.vector3(10, 4, 50);\n\n   var d = mappet.vector3(b);\n\n   d.sub(a);\n\n   c.send(\"Distance between you and point (10, 4, 50) is: \" + d.length());\n}</pre>",
-          "returns": {
-            "type": "javax.vecmath.Vector3d",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "v",
-              "type": "javax.vecmath.Vector3d",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "vector4",
-          "doc": "Create a 4D vector.",
-          "returns": {
-            "type": "javax.vecmath.Vector4d",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "vector4",
-          "doc": "Create a 4D vector.",
-          "returns": {
-            "type": "javax.vecmath.Vector4d",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "x",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "z",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "w",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "vector4",
-          "doc": "Copy a 4D vector.",
-          "returns": {
-            "type": "javax.vecmath.Vector4d",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "v",
-              "type": "javax.vecmath.Vector4d",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "matrix3",
-          "doc": "Create an identity 3x3 matrix.\n\n<pre>{@code\n   var v = mappet.vector3(0, 0, 1);\n   var rotation = mappet.matrix3();\n\n   rotation.rotY(Math.PI / 2);\n   rotation.transform(v);\n\n   c.send(\"Final point is: \" + v);\n}</pre>",
-          "returns": {
-            "type": "javax.vecmath.Matrix3d",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "matrix3",
-          "doc": "Copy a 3x3 matrix.",
-          "returns": {
-            "type": "javax.vecmath.Matrix3d",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "m",
-              "type": "javax.vecmath.Matrix3d",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "matrix4",
-          "doc": "Create an identity 4x4 matrix.\n\n<pre>{@code\n   var v = mappet.vector4(0, 0, 1, 1);\n   var rotation = mappet.matrix4();\n\n   rotation.rotY(Math.PI / 2);\n\n   var translation = mappet.matrix4();\n\n   translation.setTranslation(mappet.vector3(0, 4, 0));\n   rotation.mul(translation);\n   rotation.transform(v);\n\n   c.send(\"Final point is: \" + v.x + \", \" + v.y + \", \" + v.z);\n}</pre>",
-          "returns": {
-            "type": "javax.vecmath.Matrix4d",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "matrix4",
-          "doc": "Copy a 4x4 matrix.",
-          "returns": {
-            "type": "javax.vecmath.Matrix4d",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "m",
-              "type": "javax.vecmath.Matrix4d",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "box",
-          "doc": "Create a bounding box.\n\n<pre>{@code\nfunction main(c)\n{\n    var subject = c.getSubject();\n    var subjectPosition = subject.getPosition();\n    var box = mappet.box(-10, 4, -10, 10, 6, 10);\n    if (box.contains(subjectPosition)){\n        c.send(\"the player in in the box\")\n    }\n}\n}</pre>",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.data.ScriptBox",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "minX",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "minY",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "minZ",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "maxX",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "maxY",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "maxZ",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "isPointInBounds",
-          "doc": "Determines whether a point is located inside a bounding volume specified by two corners.\nThis method works with different vector types (2D, 3D, and 4D).\n\n<pre>{@code\n  var pos = c.getSubject().getPosition();\n  var point = mappet.vector3(pos.x, pos.y, pos.z);\n  var bound1 = mappet.vector3(0, 0, 0);\n  var bound2 = mappet.vector3(10, 10, 10);\n  var isInside = mappet.isPointInBounds(point, bound1, bound2);\n  c.send(\"Is the point inside the bounding volume? \" + isInside);\n}</pre>\n\n@param point The position of the point to check.\n@param bound1 The position of one corner of the bounding volume.\n@param bound2 The position of the opposite corner of the bounding volume.\n@return true if the point is inside the bounding volume, false otherwise.\n@throws IllegalArgumentException if the input vectors have different dimensions.",
-          "returns": {
-            "type": "boolean",
-            "doc": "true if the point is inside the bounding volume, false otherwise."
-          },
-          "arguments": [
-            {
-              "name": "point",
-              "type": "java.lang.Object",
-              "doc": "The position of the point to check."
-            },
-            {
-              "name": "bound1",
-              "type": "java.lang.Object",
-              "doc": "The position of one corner of the bounding volume."
-            },
-            {
-              "name": "bound2",
-              "type": "java.lang.Object",
-              "doc": "The position of the opposite corner of the bounding volume."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "toNBT",
-          "doc": "Converts an object to an INBTCompound representation.\n\n@param object The object to convert to an INBTCompound.\n@return The INBTCompound representation of the object or null if the object is not of the expected types.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
-            "doc": "The INBTCompound representation of the object or null if the object is not of the expected types."
-          },
-          "arguments": [
-            {
-              "name": "object",
-              "type": "java.lang.Object",
-              "doc": "The object to convert to an INBTCompound."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "format",
-          "doc": "Formates strings (placeholders).\n\n<pre>{@code\n// Example:\nvar name = \"Steve\";\nvar age = 18;\nvar message = mappet.format(\"Hello %s, you are %d years old!\", name, age);\nc.send(message);\n\n// You can also use the positional arguments:\nvar s = c.getSubject();\nvar pos = s.getPosition();\nvar message = mappet.format(\"Hello %1$s, you are in x:%2$.2f, y:%3$.2f, z:%4$.2f!\", s.getName(), pos.x, pos.y, pos.z);\ns.send(message);\n}</pre>\n\n@param format string to format\n@param args arguments to replace\n@return formatted string",
-          "returns": {
-            "type": "java.lang.String",
-            "doc": "formatted string"
-          },
-          "arguments": [
-            {
-              "name": "format",
-              "type": "java.lang.String",
-              "doc": "string to format"
-            },
-            {
-              "name": "args",
-              "type": "java.lang.Object...",
-              "doc": "arguments to replace"
-            }
-          ],
-          "annotations": []
-        }
-      ]
     },
     {
       "name": "mchorse.mappet.api.scripts.user.items.IScriptInventory",
@@ -10719,10 +10555,6 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.data",
-      "doc": ""
-    },
-    {
-      "name": "mchorse.mappet.api.scripts.user.factory",
       "doc": ""
     },
     {
