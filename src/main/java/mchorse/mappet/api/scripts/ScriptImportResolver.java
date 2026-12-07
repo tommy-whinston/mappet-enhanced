@@ -12,14 +12,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Resolves Mappet script imports such as {@code import "player/script.js"}.
+ * Resolves Mappet script imports such as {@code import "player/script.js"},
+ * {@code import ["a.js", "b.js"]} and multiple imports on one line.
  *
  * <p>Imports are inlined in dependency order. Import statements are replaced
- * with blank lines, so line numbers in every script stay valid.</p>
+ * with spaces, so line numbers in every script stay valid.</p>
  */
 public final class ScriptImportResolver
 {
-    private static final Pattern IMPORT = Pattern.compile("^\\s*import\\s+([\"'])([^\"']+)\\1\\s*;?\\s*(?://.*)?$");
     private static final Pattern FUNCTION = Pattern.compile("\\bfunction\\s+([A-Za-z_$][A-Za-z0-9_$]*)\\s*\\(([^)]*)\\)");
     private static final Pattern VARIABLE = Pattern.compile("\\b(?:var|let|const)\\s+([A-Za-z_$][A-Za-z0-9_$]*)");
 
@@ -63,6 +63,22 @@ public final class ScriptImportResolver
         public final Set<String> scripts = new LinkedHashSet<String>();
     }
 
+    private static final class ScannedImport
+    {
+        private final List<String> paths;
+        private final int start;
+        private final int end;
+        private final int line;
+
+        private ScannedImport(List<String> paths, int start, int end, int line)
+        {
+            this.paths = paths;
+            this.start = start;
+            this.end = end;
+            this.line = line;
+        }
+    }
+
     public static List<ImportStatement> parseImports(String code)
     {
         List<ImportStatement> imports = new ArrayList<ImportStatement>();
@@ -72,17 +88,11 @@ public final class ScriptImportResolver
             return imports;
         }
 
-        String[] lines = code.split("\n", -1);
-
-        for (int i = 0; i < lines.length; i++)
+        for (ScannedImport statement : scanImports(code))
         {
-            Matcher matcher = IMPORT.matcher(lines[i]);
-
-            if (matcher.matches())
+            for (String path : statement.paths)
             {
-                String path = matcher.group(2).trim();
-
-                imports.add(new ImportStatement(path, normalizeId(path), i));
+                imports.add(new ImportStatement(path, normalizeId(path), statement.line));
             }
         }
 
@@ -96,17 +106,366 @@ public final class ScriptImportResolver
             return "";
         }
 
-        String[] lines = code.split("\n", -1);
+        List<ScannedImport> imports = scanImports(code);
 
-        for (int i = 0; i < lines.length; i++)
+        if (imports.isEmpty())
         {
-            if (IMPORT.matcher(lines[i]).matches())
+            return code;
+        }
+
+        char[] characters = code.toCharArray();
+
+        for (ScannedImport statement : imports)
+        {
+            for (int i = statement.start; i < statement.end; i++)
             {
-                lines[i] = "";
+                if (characters[i] != '\n' && characters[i] != '\r')
+                {
+                    characters[i] = ' ';
+                }
             }
         }
 
-        return String.join("\n", lines);
+        return new String(characters);
+    }
+
+    private static List<ScannedImport> scanImports(String code)
+    {
+        List<ScannedImport> imports = new ArrayList<ScannedImport>();
+        int length = code.length();
+        int line = 0;
+        int index = 0;
+        boolean lineComment = false;
+        boolean blockComment = false;
+        char quote = '\0';
+        char lastSignificant = '\0';
+        boolean escape = false;
+
+        while (index < length)
+        {
+            char character = code.charAt(index);
+            char next = index + 1 < length ? code.charAt(index + 1) : '\0';
+
+            if (character == '\n')
+            {
+                line += 1;
+                lineComment = false;
+
+                if (quote == '\0')
+                {
+                    lastSignificant = '\n';
+                }
+
+                index += 1;
+                continue;
+            }
+
+            if (lineComment)
+            {
+                index += 1;
+                continue;
+            }
+
+            if (blockComment)
+            {
+                if (character == '*' && next == '/')
+                {
+                    blockComment = false;
+                    index += 2;
+                }
+                else
+                {
+                    index += 1;
+                }
+
+                continue;
+            }
+
+            if (quote != '\0')
+            {
+                if (escape)
+                {
+                    escape = false;
+                }
+                else if (character == '\\')
+                {
+                    escape = true;
+                }
+                else if (character == quote)
+                {
+                    quote = '\0';
+                }
+
+                index += 1;
+                continue;
+            }
+
+            if (character == '/' && next == '/')
+            {
+                lineComment = true;
+                index += 2;
+                continue;
+            }
+
+            if (character == '/' && next == '*')
+            {
+                blockComment = true;
+                index += 2;
+                continue;
+            }
+
+            if (character == '\'' || character == '"' || character == '`')
+            {
+                quote = character;
+                lastSignificant = 's';
+                index += 1;
+                continue;
+            }
+
+            if (canStartStatement(lastSignificant) && isImportKeyword(code, index))
+            {
+                ScannedImport statement = parseImport(code, index, line);
+
+                if (statement != null)
+                {
+                    imports.add(statement);
+                    line += countLines(code, index, statement.end);
+                    lastSignificant = ';';
+                    index = statement.end;
+                    continue;
+                }
+            }
+
+            if (!Character.isWhitespace(character))
+            {
+                lastSignificant = character;
+            }
+
+            index += 1;
+        }
+
+        return imports;
+    }
+
+    private static boolean canStartStatement(char character)
+    {
+        return character == '\0' || character == ';' || character == '{' || character == '}' || character == '\n';
+    }
+
+    private static boolean isImportKeyword(String code, int index)
+    {
+        if (!code.startsWith("import", index))
+        {
+            return false;
+        }
+
+        int next = index + 6;
+
+        if (next >= code.length())
+        {
+            return false;
+        }
+
+        char character = code.charAt(next);
+
+        return Character.isWhitespace(character) || character == '[' || character == '\'' || character == '"';
+    }
+
+    private static ScannedImport parseImport(String code, int start, int line)
+    {
+        int length = code.length();
+        int index = skipSpaceAndComments(code, start + 6);
+
+        if (index >= length)
+        {
+            return null;
+        }
+
+        List<String> paths = new ArrayList<String>();
+        char character = code.charAt(index);
+
+        if (character == '\'' || character == '"')
+        {
+            int[] cursor = {index};
+            String path = readString(code, cursor);
+
+            if (path == null)
+            {
+                return null;
+            }
+
+            paths.add(path);
+            index = cursor[0];
+        }
+        else if (character == '[')
+        {
+            index += 1;
+
+            while (true)
+            {
+                index = skipSpaceAndComments(code, index);
+
+                if (index >= length)
+                {
+                    return null;
+                }
+
+                character = code.charAt(index);
+
+                if (character == ']')
+                {
+                    index += 1;
+                    break;
+                }
+
+                int[] cursor = {index};
+                String path = readString(code, cursor);
+
+                if (path == null)
+                {
+                    return null;
+                }
+
+                paths.add(path);
+                index = skipSpaceAndComments(code, cursor[0]);
+
+                if (index >= length)
+                {
+                    return null;
+                }
+
+                character = code.charAt(index);
+
+                if (character == ',')
+                {
+                    index += 1;
+                }
+                else if (character == ']')
+                {
+                    index += 1;
+                    break;
+                }
+                else
+                {
+                    return null;
+                }
+            }
+        }
+        else
+        {
+            return null;
+        }
+
+        index = skipSpaceAndComments(code, index);
+
+        if (index < length && code.charAt(index) == ';')
+        {
+            index += 1;
+        }
+
+        return new ScannedImport(paths, start, index, line);
+    }
+
+    private static String readString(String code, int[] cursor)
+    {
+        int index = cursor[0];
+        char quote = code.charAt(index);
+        StringBuilder builder = new StringBuilder();
+
+        index += 1;
+
+        while (index < code.length())
+        {
+            char character = code.charAt(index);
+
+            if (character == '\\' && index + 1 < code.length())
+            {
+                builder.append(code.charAt(index + 1));
+                index += 2;
+            }
+            else if (character == quote)
+            {
+                cursor[0] = index + 1;
+
+                return builder.toString();
+            }
+            else if (character == '\n' || character == '\r')
+            {
+                return null;
+            }
+            else
+            {
+                builder.append(character);
+                index += 1;
+            }
+        }
+
+        return null;
+    }
+
+    private static int skipSpaceAndComments(String code, int index)
+    {
+        int length = code.length();
+
+        while (index < length)
+        {
+            char character = code.charAt(index);
+
+            if (Character.isWhitespace(character))
+            {
+                index += 1;
+                continue;
+            }
+
+            if (character == '/' && index + 1 < length)
+            {
+                char next = code.charAt(index + 1);
+
+                if (next == '/')
+                {
+                    index += 2;
+
+                    while (index < length && code.charAt(index) != '\n')
+                    {
+                        index += 1;
+                    }
+
+                    continue;
+                }
+
+                if (next == '*')
+                {
+                    index += 2;
+
+                    while (index + 1 < length && !(code.charAt(index) == '*' && code.charAt(index + 1) == '/'))
+                    {
+                        index += 1;
+                    }
+
+                    index = Math.min(length, index + 2);
+                    continue;
+                }
+            }
+
+            break;
+        }
+
+        return index;
+    }
+
+    private static int countLines(String text, int start, int end)
+    {
+        int lines = 0;
+
+        for (int i = start; i < end; i++)
+        {
+            if (text.charAt(i) == '\n')
+            {
+                lines += 1;
+            }
+        }
+
+        return lines;
     }
 
     public static String normalizeId(String path)
