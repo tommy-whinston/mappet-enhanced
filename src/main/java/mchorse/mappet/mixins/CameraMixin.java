@@ -1,12 +1,15 @@
 package mchorse.mappet.mixins;
 
 import mchorse.mappet.client.scripts.ClientRenderState;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
+import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NbtCompound;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Camera.class)
@@ -23,6 +26,25 @@ public abstract class CameraMixin
 
     @Shadow
     public abstract org.joml.Quaternionf getRotation();
+
+    @ModifyVariable(method = "update", at = @At("HEAD"), argsOnly = true)
+    private Entity mappet$renderWithEntity(Entity entity)
+    {
+        int id = ClientRenderState.CAMERA.getInt("renderWithEntity");
+
+        if (id >= 0)
+        {
+            MinecraftClient client = MinecraftClient.getInstance();
+            Entity target = client.world == null ? null : client.world.getEntityById(id);
+
+            if (target != null)
+            {
+                return target;
+            }
+        }
+
+        return entity;
+    }
 
     @Inject(method = "update", at = @At("TAIL"))
     private void mappet$applyCameraState(CallbackInfo ci)

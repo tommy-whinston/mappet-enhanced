@@ -1,6 +1,8 @@
 package mchorse.mappet.api.ui;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.scripts.code.ScriptEvent;
+import mchorse.mappet.api.scripts.code.mappet.MappetUIContext;
 import mchorse.mappet.api.ui.components.UIComponent;
 import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.network.Dispatcher;
@@ -317,7 +319,12 @@ public class UIContext
         this.hotkey = data.getString("Hotkey");
         this.context = data.getString("Context");
 
-        if (this.handleScript(this.player))
+        if (this.script.isEmpty() || this.function.isEmpty())
+        {
+            new MappetUIContext(this).handleCallbacks(new ScriptEvent(new DataContext(this.player), null, null));
+            this.sendToPlayer();
+        }
+        else if (this.handleScript(this.player))
         {
             this.sendToPlayer();
         }
