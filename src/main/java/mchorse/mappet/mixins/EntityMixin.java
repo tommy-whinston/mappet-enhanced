@@ -5,7 +5,6 @@ import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.compat.EntityDataHolder;
 import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -42,10 +41,7 @@ public abstract class EntityMixin implements EntityDataHolder
             return;
         }
 
-        DataContext context = new DataContext(entity, vehicle)
-                .set("entity", vehicle.getUuidAsString())
-                .set("entity_name", vehicle.getName().getString())
-                .set("entity_type", Registries.ENTITY_TYPE.getId(vehicle.getType()).toString());
+        DataContext context = new DataContext(entity, vehicle);
 
         if (entity instanceof ServerPlayerEntity)
         {
@@ -86,10 +82,7 @@ public abstract class EntityMixin implements EntityDataHolder
             return;
         }
 
-        DataContext context = new DataContext(entity, vehicle)
-                .set("entity", vehicle.getUuidAsString())
-                .set("entity_name", vehicle.getName().getString())
-                .set("entity_type", Registries.ENTITY_TYPE.getId(vehicle.getType()).toString());
+        DataContext context = new DataContext(entity, vehicle);
 
         if (entity instanceof ServerPlayerEntity)
         {

@@ -1,6 +1,7 @@
 package mchorse.mappet.mixins;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.scripts.code.entities.ScriptEntity;
 import mchorse.mappet.api.utils.DataContext;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
@@ -53,9 +54,7 @@ public abstract class ExplosionMixin
 
             if (source != null)
             {
-                context.set("entity", source.getUuidAsString());
-                context.set("entity_name", source.getName().getString());
-                context.set("entity_type", Registries.ENTITY_TYPE.getId(source.getType()).toString());
+                context.getValues().put("entity", ScriptEntity.create(source));
             }
 
             Mappet.settings.blockExplode.trigger(context);

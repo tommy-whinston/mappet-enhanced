@@ -5,7 +5,6 @@ import mchorse.mappet.api.utils.DataContext;
 import net.minecraft.entity.passive.SheepEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -27,10 +26,7 @@ public abstract class SheepEntityMixin
             return;
         }
 
-        DataContext context = new DataContext(player)
-                .set("entity", entity.getUuidAsString())
-                .set("entity_name", entity.getName().getString())
-                .set("entity_type", Registries.ENTITY_TYPE.getId(entity.getType()).toString())
+        DataContext context = new DataContext(player, entity)
                 .set("color", entity.getColor().getName());
 
         Mappet.settings.playerShearEntity.trigger(context);

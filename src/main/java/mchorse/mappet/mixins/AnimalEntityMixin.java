@@ -1,10 +1,10 @@
 package mchorse.mappet.mixins;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.scripts.code.entities.ScriptEntity;
 import mchorse.mappet.api.utils.DataContext;
 import net.minecraft.entity.passive.AnimalEntity;
 import net.minecraft.entity.passive.PassiveEntity;
-import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,12 +36,9 @@ public abstract class AnimalEntityMixin
             return;
         }
 
-        DataContext context = new DataContext(player, other)
-                .set("entity", other.getUuidAsString())
-                .set("entity_name", other.getName().getString())
-                .set("entity_type", Registries.ENTITY_TYPE.getId(other.getType()).toString())
-                .set("baby", child.getUuidAsString())
-                .set("baby_type", Registries.ENTITY_TYPE.getId(child.getType()).toString());
+        DataContext context = new DataContext(player, other);
+
+        context.getValues().put("baby", ScriptEntity.create(child));
 
         Mappet.settings.playerBreedEntity.trigger(context);
 

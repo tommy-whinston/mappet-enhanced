@@ -714,9 +714,6 @@ public class EventHandler
         }
 
         DataContext context = new DataContext(entity)
-                .set("entity", entity.getUuidAsString())
-                .set("entity_name", entity.getName().getString())
-                .set("entity_type", net.minecraft.registry.Registries.ENTITY_TYPE.getId(entity.getType()).toString())
                 .set("dimension", destination.getRegistryKey().getValue().toString())
                 .set("from", origin.getRegistryKey().getValue().toString());
 
@@ -840,10 +837,7 @@ public class EventHandler
         if (attacker instanceof ServerPlayerEntity killer && attacker != event.getEntity() && !Mappet.settings.playerKillEntity.isEmpty())
         {
             Entity victim = event.getEntity();
-            DataContext context = new DataContext(killer, victim)
-                    .set("entity", victim.getUuidAsString())
-                    .set("entity_name", victim.getName().getString())
-                    .set("entity_type", net.minecraft.registry.Registries.ENTITY_TYPE.getId(victim.getType()).toString());
+            DataContext context = new DataContext(killer, victim);
 
             context.getValues().put("damageType", damageType);
             Mappet.settings.playerKillEntity.trigger(context);
@@ -1317,13 +1311,6 @@ public class EventHandler
 
             context.getValues().put("pos", new ScriptVector(event.getRayTraceResult().getPos()));
             context.getValues().put("projectile", ScriptEntity.create(event.getEntity()));
-
-            if (hitEntity != null)
-            {
-                context.set("entity", hitEntity.getUuidAsString());
-                context.set("entity_name", hitEntity.getName().getString());
-                context.set("entity_type", net.minecraft.registry.Registries.ENTITY_TYPE.getId(hitEntity.getType()).toString());
-            }
 
             Mappet.settings.playerProjectileHit.trigger(context);
         }

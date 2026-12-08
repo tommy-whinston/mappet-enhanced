@@ -4,7 +4,6 @@ import mchorse.mappet.Mappet;
 import mchorse.mappet.api.utils.DataContext;
 import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,10 +22,7 @@ public abstract class TameableEntityMixin
         }
 
         TameableEntity entity = (TameableEntity) (Object) this;
-        DataContext context = new DataContext(player)
-                .set("entity", entity.getUuidAsString())
-                .set("entity_name", entity.getName().getString())
-                .set("entity_type", Registries.ENTITY_TYPE.getId(entity.getType()).toString());
+        DataContext context = new DataContext(player, entity);
 
         Mappet.settings.playerTameEntity.trigger(context);
 
