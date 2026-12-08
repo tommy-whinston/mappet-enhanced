@@ -1,6 +1,9 @@
 <div align="center">
   <h1>Mappet Enhanced</h1>
   <p><b>Adventure map toolset for Minecraft 1.20.1 · Fabric</b></p>
+  <p>
+    <sub><a href="https://github.com/Bay4lly/mappet-reforged">forked from <b>Bay4lly/mappet-reforged</b></a></sub>
+  </p>
 
   <a href="https://discord.gg/jThCnm8kGr">
     <img src="https://img.shields.io/badge/Discord-join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord">
