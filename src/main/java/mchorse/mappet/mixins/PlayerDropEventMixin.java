@@ -13,16 +13,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(PlayerEntity.class)
 public class PlayerDropEventMixin
 {
-    @Inject(method="dropItem(Lnet/minecraft/item/ItemStack;ZZ)Lnet/minecraft/entity/ItemEntity;", at=@At("RETURN"))
+    @Inject(method = "dropItem(Lnet/minecraft/item/ItemStack;ZZ)Lnet/minecraft/entity/ItemEntity;", at = @At("RETURN"))
     private void mappet$toss(ItemStack stack, boolean throwRandomly, boolean retainOwnership, CallbackInfoReturnable<ItemEntity> cir)
     {
-        PlayerEntity player=(PlayerEntity)(Object)this; ItemEntity item=cir.getReturnValue();
+        PlayerEntity player = (PlayerEntity) (Object) this;
+        ItemEntity item = cir.getReturnValue();
+
         if (!player.getWorld().isClient && item != null)
         {
-            ItemTossEvent event=new ItemTossEvent(player,item);
+            ItemTossEvent event = new ItemTossEvent(player, item);
+
             CommonProxy.eventHandler.onPlayerToss(event);
             CommonProxy.scriptedItemEventHandler.onPlayerTossScriptedItem(event);
-            if(event.isCanceled()) item.discard();
+
+            if (event.isCanceled())
+            {
+                ItemStack dropped = item.getStack().copy();
+
+                item.discard();
+                player.getInventory().offerOrDrop(dropped);
+            }
         }
     }
 }

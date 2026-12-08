@@ -11,6 +11,7 @@ import net.minecraft.network.packet.c2s.play.ClientSettingsC2SPacket;
 import net.minecraft.network.packet.c2s.play.CommandExecutionC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
+import net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import org.spongepowered.asm.mixin.Mixin;
@@ -70,6 +71,7 @@ public abstract class ServerPlayNetworkHandlerMixin
 
             if (context.isCanceled())
             {
+                handler.sendPacket(new UpdateSelectedSlotS2CPacket(previous));
                 ci.cancel();
             }
         }

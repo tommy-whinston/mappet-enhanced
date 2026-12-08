@@ -354,7 +354,7 @@
     "mappet.gui.settings.triggers.descriptions.player_rmb":  "This gets triggered when a player right clicks in the air (no whatsoever interaction with blocks, entities or items).",
     "mappet.gui.settings.triggers.variables.player_rmb":  "§7N/A§r",
     "mappet.gui.settings.triggers.player_death":  "Player: death",
-    "mappet.gui.settings.triggers.descriptions.player_death":  "This cancelable event gets triggered when a player dies.\n\nProTip: if you want to cancel the death, make sure to give some health to the player, or otherwise the player will end up in eternal dying cycle.",
+    "mappet.gui.settings.triggers.descriptions.player_death":  "This cancelable event gets triggered when a player dies. Canceling it leaves the player alive with 1 HP.",
     "mappet.gui.settings.triggers.variables.player_death":  "§6damageType§r, the type of reacieved damage.",
     "mappet.gui.settings.triggers.player_respawn":  "Player: respawn",
     "mappet.gui.settings.triggers.descriptions.player_respawn":  "This gets triggered when a player respawns. ",

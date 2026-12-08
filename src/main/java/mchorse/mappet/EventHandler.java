@@ -797,11 +797,9 @@ public class EventHandler
 
         Entity source = event.getSource().getAttacker();
         String damageType = event.getSource().getName();
-        Trigger trigger = event.getEntity() instanceof PlayerEntity
-                ? Mappet.settings.playerDeath
-                : Mappet.settings.entityDeath;
 
-        if (!trigger.isEmpty())
+        /* Player deaths are handled before death in ServerPlayerEntityDeathMixin. */
+        if (!(event.getEntity() instanceof PlayerEntity) && !Mappet.settings.entityDeath.isEmpty())
         {
             DataContext context = new DataContext(event.getMobEntity(), source);
 
@@ -824,7 +822,7 @@ public class EventHandler
                 context.getValues().put("thrower", ScriptEntity.create(thrower));
             }
 
-            this.trigger(event, trigger, context);
+            this.trigger(event, Mappet.settings.entityDeath, context);
         }
 
         Entity attacker = source;
@@ -1312,7 +1310,7 @@ public class EventHandler
             context.getValues().put("pos", new ScriptVector(event.getRayTraceResult().getPos()));
             context.getValues().put("projectile", ScriptEntity.create(event.getEntity()));
 
-            Mappet.settings.playerProjectileHit.trigger(context);
+            this.trigger(event, Mappet.settings.playerProjectileHit, context);
         }
     }
 
