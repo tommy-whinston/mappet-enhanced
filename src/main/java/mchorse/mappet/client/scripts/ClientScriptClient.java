@@ -56,6 +56,29 @@ public class ClientScriptClient implements IScriptClient
     }
 
     @Override
+    public String getServerAddress()
+    {
+        MinecraftClient client = this.event.getMinecraft();
+        ServerInfo info = client.getCurrentServerEntry();
+
+        return info == null ? "" : info.address;
+    }
+
+    @Override
+    public boolean isSingleplayer()
+    {
+        return this.event.getMinecraft().isInSingleplayer();
+    }
+
+    @Override
+    public int getPlayerCount()
+    {
+        MinecraftClient client = this.event.getMinecraft();
+
+        return client.getNetworkHandler() == null ? 0 : client.getNetworkHandler().getPlayerList().size();
+    }
+
+    @Override
     public IMappetStates getStates()
     {
         return new MappetStates(ClientScriptManager.get().getStates());

@@ -103,7 +103,22 @@ public interface IScriptEntity
     /** Dimension ID: 0 - overworld, -1 - nether, 1 - end. */
     int getDimension();
 
+    /** Bounding box of this entity. */
     ScriptBox getBoundingBox();
+
+    /** Item in the main hand, or null for non-living entities. */
+    IScriptItemStack getMainItem();
+
+    /** Item in the offhand, or null for non-living entities. */
+    IScriptItemStack getOffItem();
+
+    IScriptItemStack getHelmet();
+
+    IScriptItemStack getChestplate();
+
+    IScriptItemStack getLeggings();
+
+    IScriptItemStack getBoots();
 
     /** Vehicle this entity rides, or null. */
     IScriptEntity getVehicle();

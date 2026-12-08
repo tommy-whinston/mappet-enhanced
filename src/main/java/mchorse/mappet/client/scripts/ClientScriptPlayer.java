@@ -1,6 +1,7 @@
 package mchorse.mappet.client.scripts;
 
 import mchorse.mappet.api.scripts.client.user.IScriptEntity;
+import mchorse.mappet.api.scripts.client.user.IScriptItemStack;
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
@@ -11,6 +12,9 @@ import mchorse.metamorph.capabilities.morphing.Morphing;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.text.Text;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class ClientScriptPlayer implements IScriptPlayer
 {
@@ -25,6 +29,12 @@ public class ClientScriptPlayer implements IScriptPlayer
     public String getName()
     {
         return this.player.getName().getString();
+    }
+
+    @Override
+    public ClientPlayerEntity getMinecraftPlayer()
+    {
+        return this.player;
     }
 
     @Override
@@ -61,6 +71,96 @@ public class ClientScriptPlayer implements IScriptPlayer
     public IScriptEntity getVehicle()
     {
         return this.player.getVehicle() == null ? null : new ClientScriptEntity(this.player.getVehicle());
+    }
+
+    @Override
+    public float getHealth()
+    {
+        return this.player.getHealth();
+    }
+
+    @Override
+    public float getMaxHealth()
+    {
+        return this.player.getMaxHealth();
+    }
+
+    @Override
+    public int getFoodLevel()
+    {
+        return this.player.getHungerManager().getFoodLevel();
+    }
+
+    @Override
+    public float getSaturation()
+    {
+        return this.player.getHungerManager().getSaturationLevel();
+    }
+
+    @Override
+    public int getXPLevel()
+    {
+        return this.player.experienceLevel;
+    }
+
+    @Override
+    public int getXP()
+    {
+        return this.player.totalExperience;
+    }
+
+    @Override
+    public int getArmor()
+    {
+        return this.player.getArmor();
+    }
+
+    @Override
+    public int getAir()
+    {
+        return this.player.getAir();
+    }
+
+    @Override
+    public int getSelectedSlot()
+    {
+        return this.player.getInventory().selectedSlot;
+    }
+
+    @Override
+    public List<IScriptItemStack> getInventory()
+    {
+        List<IScriptItemStack> items = new ArrayList<>();
+
+        for (int i = 0; i < this.player.getInventory().size(); i++)
+        {
+            items.add(new ClientScriptItemStack(this.player.getInventory().getStack(i)));
+        }
+
+        return items;
+    }
+
+    @Override
+    public IScriptItemStack getItem(int slot)
+    {
+        if (slot < 0 || slot >= this.player.getInventory().size())
+        {
+            return new ClientScriptItemStack(null);
+        }
+
+        return new ClientScriptItemStack(this.player.getInventory().getStack(slot));
+    }
+
+    @Override
+    public IScriptItemStack getMainItem()
+    {
+        return new ClientScriptItemStack(this.player.getMainHandStack());
+    }
+
+    @Override
+    public IScriptItemStack getOffItem()
+    {
+        return new ClientScriptItemStack(this.player.getOffHandStack());
     }
 
     @Override

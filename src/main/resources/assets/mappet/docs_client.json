@@ -36,6 +36,36 @@
           "annotations": []
         },
         {
+          "name": "getServerAddress",
+          "doc": "Server address, or an empty string in singleplayer.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isSingleplayer",
+          "doc": "Whether the client is in singleplayer.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getPlayerCount",
+          "doc": "Number of players currently listed in the tab list.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "getStates",
           "doc": "Client states, stored locally in {@code config/mappet/states/} for the\ncurrent server or singleplayer world.",
           "returns": {
@@ -498,9 +528,69 @@
         },
         {
           "name": "getBoundingBox",
-          "doc": "",
+          "doc": "Bounding box of this entity.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.data.ScriptBox",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMainItem",
+          "doc": "Item in the main hand, or null for non-living entities.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getOffItem",
+          "doc": "Item in the offhand, or null for non-living entities.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getHelmet",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getChestplate",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getLeggings",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getBoots",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
             "doc": ""
           },
           "arguments": [],
@@ -1826,10 +1916,127 @@
       ]
     },
     {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+      "doc": "Client-safe view of an item stack. It only reads the local item copy.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getMinecraftItemStack",
+          "doc": "Direct Minecraft item stack.",
+          "returns": {
+            "type": "net.minecraft.item.ItemStack",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getItemId",
+          "doc": "Item registry ID, e.g. {@code minecraft:stone}.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getName",
+          "doc": "Localized item name.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getCount",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMaxCount",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getDamage",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMaxDamage",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isEmpty",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isDamageable",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getNBT",
+          "doc": "Item NBT data, or an empty compound if the item has no NBT.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptPlayer",
       "doc": "Client-safe view of the local player.",
       "interfaces": [],
       "methods": [
+        {
+          "name": "getMinecraftPlayer",
+          "doc": "Local player entity instance.",
+          "returns": {
+            "type": "net.minecraft.client.network.ClientPlayerEntity",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
         {
           "name": "getName",
           "doc": "Player's profile name.",
@@ -1895,6 +2102,142 @@
           "doc": "Entity the player is currently riding, or null.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getHealth",
+          "doc": "Player's health.",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMaxHealth",
+          "doc": "Player's maximum health.",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getFoodLevel",
+          "doc": "Player's food level.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getSaturation",
+          "doc": "Player's saturation.",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getXPLevel",
+          "doc": "Player's experience level.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getXP",
+          "doc": "Player's total experience.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getArmor",
+          "doc": "Player's armor value.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getAir",
+          "doc": "Player's remaining air.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getSelectedSlot",
+          "doc": "Currently selected hotbar slot (0-8).",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getInventory",
+          "doc": "Local player inventory: 36 main slots, 4 armor slots and offhand.",
+          "returns": {
+            "type": "java.util.List<IScriptItemStack>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getItem",
+          "doc": "Item in the given inventory slot, or an empty stack.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "slot",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMainItem",
+          "doc": "Item in the main hand.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getOffItem",
+          "doc": "Item in the offhand.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
             "doc": ""
           },
           "arguments": [],
@@ -2365,6 +2708,94 @@
           "doc": "Returns the block registry ID at the given position, e.g.\n{@code minecraft:stone}.",
           "returns": {
             "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getDimensionKey",
+          "doc": "Dimension registry key, e.g. {@code minecraft:overworld}.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isAir",
+          "doc": "Whether the block at the given position is air.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getBlockLight",
+          "doc": "Block light level at the given position.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getSkyLight",
+          "doc": "Sky light level at the given position.",
+          "returns": {
+            "type": "int",
             "doc": ""
           },
           "arguments": [

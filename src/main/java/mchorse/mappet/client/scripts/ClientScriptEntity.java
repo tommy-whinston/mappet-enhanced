@@ -1,12 +1,14 @@
 package mchorse.mappet.client.scripts;
 
 import mchorse.mappet.api.scripts.client.user.IScriptEntity;
+import mchorse.mappet.api.scripts.client.user.IScriptItemStack;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.data.ScriptBox;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.utils.EntityUtils;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -270,6 +272,42 @@ public class ClientScriptEntity implements IScriptEntity
         Box box = this.entity.getBoundingBox();
 
         return new ScriptBox(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+    }
+
+    @Override
+    public IScriptItemStack getMainItem()
+    {
+        return this.entity instanceof LivingEntity living ? new ClientScriptItemStack(living.getMainHandStack()) : null;
+    }
+
+    @Override
+    public IScriptItemStack getOffItem()
+    {
+        return this.entity instanceof LivingEntity living ? new ClientScriptItemStack(living.getOffHandStack()) : null;
+    }
+
+    @Override
+    public IScriptItemStack getHelmet()
+    {
+        return this.entity instanceof LivingEntity living ? new ClientScriptItemStack(living.getEquippedStack(EquipmentSlot.HEAD)) : null;
+    }
+
+    @Override
+    public IScriptItemStack getChestplate()
+    {
+        return this.entity instanceof LivingEntity living ? new ClientScriptItemStack(living.getEquippedStack(EquipmentSlot.CHEST)) : null;
+    }
+
+    @Override
+    public IScriptItemStack getLeggings()
+    {
+        return this.entity instanceof LivingEntity living ? new ClientScriptItemStack(living.getEquippedStack(EquipmentSlot.LEGS)) : null;
+    }
+
+    @Override
+    public IScriptItemStack getBoots()
+    {
+        return this.entity instanceof LivingEntity living ? new ClientScriptItemStack(living.getEquippedStack(EquipmentSlot.FEET)) : null;
     }
 
     @Override

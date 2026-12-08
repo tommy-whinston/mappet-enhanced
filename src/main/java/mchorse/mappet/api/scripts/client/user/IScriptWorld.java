@@ -22,6 +22,18 @@ public interface IScriptWorld
      */
     String getBlock(int x, int y, int z);
 
+    /** Dimension registry key, e.g. {@code minecraft:overworld}. */
+    String getDimensionKey();
+
+    /** Whether the block at the given position is air. */
+    boolean isAir(int x, int y, int z);
+
+    /** Block light level at the given position. */
+    int getBlockLight(int x, int y, int z);
+
+    /** Sky light level at the given position. */
+    int getSkyLight(int x, int y, int z);
+
     /**
      * Find a locally known entity by UUID. Returns null if the client doesn't
      * know about this entity.

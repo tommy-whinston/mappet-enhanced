@@ -57,6 +57,30 @@ public class ClientScriptWorld implements IScriptWorld
     }
 
     @Override
+    public String getDimensionKey()
+    {
+        return this.world.getRegistryKey().getValue().toString();
+    }
+
+    @Override
+    public boolean isAir(int x, int y, int z)
+    {
+        return this.world.getBlockState(new BlockPos(x, y, z)).isAir();
+    }
+
+    @Override
+    public int getBlockLight(int x, int y, int z)
+    {
+        return this.world.getLightLevel(net.minecraft.world.LightType.BLOCK, new BlockPos(x, y, z));
+    }
+
+    @Override
+    public int getSkyLight(int x, int y, int z)
+    {
+        return this.world.getLightLevel(net.minecraft.world.LightType.SKY, new BlockPos(x, y, z));
+    }
+
+    @Override
     public IScriptEntity getEntity(String uuid)
     {
         if (uuid == null || uuid.isEmpty())

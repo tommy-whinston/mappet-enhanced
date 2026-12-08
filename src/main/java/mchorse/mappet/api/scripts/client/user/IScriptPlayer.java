@@ -5,7 +5,9 @@ import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
 import mchorse.mappet.api.scripts.user.client.IMinecraftHUD;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.metamorph.api.morphs.AbstractMorph;
+import net.minecraft.client.network.ClientPlayerEntity;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -13,6 +15,9 @@ import java.util.function.Consumer;
  */
 public interface IScriptPlayer
 {
+    /** Local player entity instance. */
+    ClientPlayerEntity getMinecraftPlayer();
+
     /** Player's profile name. */
     String getName();
 
@@ -33,6 +38,45 @@ public interface IScriptPlayer
 
     /** Entity the player is currently riding, or null. */
     IScriptEntity getVehicle();
+
+    /** Player's health. */
+    float getHealth();
+
+    /** Player's maximum health. */
+    float getMaxHealth();
+
+    /** Player's food level. */
+    int getFoodLevel();
+
+    /** Player's saturation. */
+    float getSaturation();
+
+    /** Player's experience level. */
+    int getXPLevel();
+
+    /** Player's total experience. */
+    int getXP();
+
+    /** Player's armor value. */
+    int getArmor();
+
+    /** Player's remaining air. */
+    int getAir();
+
+    /** Currently selected hotbar slot (0-8). */
+    int getSelectedSlot();
+
+    /** Local player inventory: 36 main slots, 4 armor slots and offhand. */
+    List<IScriptItemStack> getInventory();
+
+    /** Item in the given inventory slot, or an empty stack. */
+    IScriptItemStack getItem(int slot);
+
+    /** Item in the main hand. */
+    IScriptItemStack getMainItem();
+
+    /** Item in the offhand. */
+    IScriptItemStack getOffItem();
 
     /** Sends a chat message to this player. */
     void send(String message);
