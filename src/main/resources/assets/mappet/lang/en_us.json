@@ -299,7 +299,7 @@
     "mappet.gui.settings.triggers.variables.player_anvil_item":  "§6item§r — the item ID.\n§6count§r — the item count.",
     "mappet.gui.settings.triggers.descriptions.player_fish":  "This cancelable event gets triggered when a player catches something while fishing.",
     "mappet.gui.settings.triggers.variables.player_fish":  "§6item§r — the caught item ID.\n§6count§r — the item count.",
-    "mappet.gui.settings.triggers.descriptions.player_tame_entity":  "This gets triggered when a player tames an animal.",
+    "mappet.gui.settings.triggers.descriptions.player_tame_entity":  "This cancelable event gets triggered when a player tames an animal.",
     "mappet.gui.settings.triggers.variables.player_tame_entity":  "§6entity§r — the tamed entity UUID.\n§6entity_name§r — the entity name.\n§6entity_type§r — the entity type ID.",
     "mappet.gui.settings.triggers.descriptions.player_breed_entity":  "This cancelable event gets triggered when a player breeds two animals.",
     "mappet.gui.settings.triggers.variables.player_breed_entity":  "§6entity§r — the other parent UUID.\n§6entity_name§r — the other parent name.\n§6entity_type§r — the other parent type ID.\n§6baby§r — the baby UUID.\n§6baby_type§r — the baby type ID.",

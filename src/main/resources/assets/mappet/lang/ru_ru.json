@@ -299,7 +299,7 @@
     "mappet.gui.settings.triggers.variables.player_anvil_item":  "§6item§r — ID предмета.\n§6count§r — количество предметов.",
     "mappet.gui.settings.triggers.descriptions.player_fish":  "Это отменяемое событие срабатывает когда игрок что-то вылавливает.",
     "mappet.gui.settings.triggers.variables.player_fish":  "§6item§r — ID выловленного предмета.\n§6count§r — количество предметов.",
-    "mappet.gui.settings.triggers.descriptions.player_tame_entity":  "Это событие срабатывает когда игрок приручает животное.",
+    "mappet.gui.settings.triggers.descriptions.player_tame_entity":  "Это отменяемое событие срабатывает когда игрок приручает животное.",
     "mappet.gui.settings.triggers.variables.player_tame_entity":  "§6entity§r — UUID приручённой сущности.\n§6entity_name§r — имя сущности.\n§6entity_type§r — ID типа сущности.",
     "mappet.gui.settings.triggers.descriptions.player_breed_entity":  "Это отменяемое событие срабатывает когда игрок разводит двух животных.",
     "mappet.gui.settings.triggers.variables.player_breed_entity":  "§6entity§r — UUID второго родителя.\n§6entity_name§r — имя второго родителя.\n§6entity_type§r — ID типа второго родителя.\n§6baby§r — UUID детёныша.\n§6baby_type§r — ID типа детёныша.",

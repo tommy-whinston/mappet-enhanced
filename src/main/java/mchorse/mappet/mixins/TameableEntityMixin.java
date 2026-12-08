@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(TameableEntity.class)
 public abstract class TameableEntityMixin
 {
-    @Inject(method = "setOwner", at = @At("TAIL"))
+    @Inject(method = "setOwner", at = @At("HEAD"), cancellable = true)
     private void mappet$setOwner(PlayerEntity player, CallbackInfo ci)
     {
         if (!(player instanceof ServerPlayerEntity) || Mappet.settings == null || Mappet.settings.playerTameEntity.isEmpty())
@@ -23,17 +23,16 @@ public abstract class TameableEntityMixin
         }
 
         TameableEntity entity = (TameableEntity) (Object) this;
-
-        if (!entity.isTamed())
-        {
-            return;
-        }
-
         DataContext context = new DataContext(player)
                 .set("entity", entity.getUuidAsString())
                 .set("entity_name", entity.getName().getString())
                 .set("entity_type", Registries.ENTITY_TYPE.getId(entity.getType()).toString());
 
         Mappet.settings.playerTameEntity.trigger(context);
+
+        if (context.isCanceled())
+        {
+            ci.cancel();
+        }
     }
 }
