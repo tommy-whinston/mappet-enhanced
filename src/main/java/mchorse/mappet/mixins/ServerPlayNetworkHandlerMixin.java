@@ -1,7 +1,14 @@
 package mchorse.mappet.mixins;
 
+import mchorse.mappet.Mappet;
+import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.utils.ClientLanguage;
+import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.c2s.play.ClientSettingsC2SPacket;
+import net.minecraft.network.packet.c2s.play.CommandExecutionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
+import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,5 +24,63 @@ public abstract class ServerPlayNetworkHandlerMixin
         ServerPlayNetworkHandler handler = (ServerPlayNetworkHandler) (Object) this;
 
         ClientLanguage.set(handler.player.getUuid(), packet.language());
+    }
+
+    @Inject(method = "onUpdateSelectedSlot", at = @At("HEAD"))
+    private void mappet$selectedSlot(UpdateSelectedSlotC2SPacket packet, CallbackInfo ci)
+    {
+        ServerPlayNetworkHandler handler = (ServerPlayNetworkHandler) (Object) this;
+
+        if (handler.player == null || Mappet.settings == null || Mappet.settings.playerHotbarSlot.isEmpty())
+        {
+            return;
+        }
+
+        int previous = handler.player.getInventory().selectedSlot;
+        int slot = packet.getSelectedSlot();
+
+        if (slot != previous)
+        {
+            Mappet.settings.playerHotbarSlot.trigger(new DataContext(handler.player).set("slot", slot).set("previous", previous));
+        }
+    }
+
+    @Inject(method = "onPlayerAction", at = @At("HEAD"))
+    private void mappet$swapHands(PlayerActionC2SPacket packet, CallbackInfo ci)
+    {
+        ServerPlayNetworkHandler handler = (ServerPlayNetworkHandler) (Object) this;
+
+        if (packet.getAction() != PlayerActionC2SPacket.Action.SWAP_ITEM_WITH_OFFHAND || handler.player == null || Mappet.settings == null || Mappet.settings.playerSwapHands.isEmpty())
+        {
+            return;
+        }
+
+        ItemStack main = handler.player.getMainHandStack();
+        ItemStack off = handler.player.getOffHandStack();
+        DataContext context = new DataContext(handler.player)
+                .set("main", Registries.ITEM.getId(main.getItem()).toString())
+                .set("off", Registries.ITEM.getId(off.getItem()).toString());
+
+        Mappet.settings.playerSwapHands.trigger(context);
+    }
+
+    @Inject(method = "onCommandExecution", at = @At("HEAD"))
+    private void mappet$command(CommandExecutionC2SPacket packet, CallbackInfo ci)
+    {
+        ServerPlayNetworkHandler handler = (ServerPlayNetworkHandler) (Object) this;
+
+        if (handler.player == null || Mappet.settings == null || Mappet.settings.playerCommand.isEmpty())
+        {
+            return;
+        }
+
+        String command = packet.command();
+
+        if (command.startsWith("/"))
+        {
+            command = command.substring(1);
+        }
+
+        Mappet.settings.playerCommand.trigger(new DataContext(handler.player).set("command", command));
     }
 }

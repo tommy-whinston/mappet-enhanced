@@ -52,6 +52,74 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
 
     public final Trigger playerTick;
 
+    public final Trigger playerDimensionChange;
+
+    public final Trigger playerSleep;
+
+    public final Trigger playerWakeUp;
+
+    public final Trigger playerUseItem;
+
+    public final Trigger playerStopUseItem;
+
+    public final Trigger playerFinishUseItem;
+
+    public final Trigger playerKillEntity;
+
+    public final Trigger playerLevelChange;
+
+    public final Trigger playerFoodChange;
+
+    public final Trigger playerGuiOpen;
+
+    public final Trigger playerGuiClose;
+
+    public final Trigger playerHealthChange;
+
+    public final Trigger playerXpChange;
+
+    public final Trigger playerHotbarSlot;
+
+    public final Trigger playerSwapHands;
+
+    public final Trigger playerSneak;
+
+    public final Trigger playerSprint;
+
+    public final Trigger playerElytra;
+
+    public final Trigger playerSwim;
+
+    public final Trigger playerRideEntity;
+
+    public final Trigger playerItemBreak;
+
+    public final Trigger playerProjectileHit;
+
+    public final Trigger playerAdvancement;
+
+    public final Trigger playerCraftItem;
+
+    public final Trigger playerSmeltItem;
+
+    public final Trigger playerEnchantItem;
+
+    public final Trigger playerAnvilItem;
+
+    public final Trigger playerFish;
+
+    public final Trigger playerTameEntity;
+
+    public final Trigger playerBreedEntity;
+
+    public final Trigger playerShearEntity;
+
+    public final Trigger playerCommand;
+
+    public final Trigger entityDimensionChange;
+
+    public final Trigger serverStop;
+
     public final Trigger playerLogIn;
 
     public final Trigger playerLogOut;
@@ -128,6 +196,40 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
 
         this.playerChat = this.register("player_chat", "chat", new Trigger());
         this.playerTick = this.register("player_tick", new Trigger());
+        this.playerDimensionChange = this.register("player_dimension_change", new Trigger());
+        this.playerSleep = this.register("player_sleep", new Trigger());
+        this.playerWakeUp = this.register("player_wake_up", new Trigger());
+        this.playerUseItem = this.register("player_use_item", new Trigger());
+        this.playerStopUseItem = this.register("player_stop_use_item", new Trigger());
+        this.playerFinishUseItem = this.register("player_finish_use_item", new Trigger());
+        this.playerKillEntity = this.register("player_kill_entity", new Trigger());
+        this.playerLevelChange = this.register("player_level_change", new Trigger());
+        this.playerFoodChange = this.register("player_food_change", new Trigger());
+        this.playerGuiOpen = this.register("player_gui_open", new Trigger());
+        this.playerGuiClose = this.register("player_gui_close", new Trigger());
+        this.playerHealthChange = this.register("player_health_change", new Trigger());
+        this.playerXpChange = this.register("player_xp_change", new Trigger());
+        this.playerHotbarSlot = this.register("player_hotbar_slot", new Trigger());
+        this.playerSwapHands = this.register("player_swap_hands", new Trigger());
+        this.playerSneak = this.register("player_sneak", new Trigger());
+        this.playerSprint = this.register("player_sprint", new Trigger());
+        this.playerElytra = this.register("player_elytra", new Trigger());
+        this.playerSwim = this.register("player_swim", new Trigger());
+        this.playerRideEntity = this.register("player_ride_entity", new Trigger());
+        this.playerItemBreak = this.register("player_item_break", new Trigger());
+        this.playerProjectileHit = this.register("player_projectile_hit", new Trigger());
+        this.playerAdvancement = this.register("player_advancement", new Trigger());
+        this.playerCraftItem = this.register("player_craft_item", new Trigger());
+        this.playerSmeltItem = this.register("player_smelt_item", new Trigger());
+        this.playerEnchantItem = this.register("player_enchant_item", new Trigger());
+        this.playerAnvilItem = this.register("player_anvil_item", new Trigger());
+        this.playerFish = this.register("player_fish", new Trigger());
+        this.playerTameEntity = this.register("player_tame_entity", new Trigger());
+        this.playerBreedEntity = this.register("player_breed_entity", new Trigger());
+        this.playerShearEntity = this.register("player_shear_entity", new Trigger());
+        this.playerCommand = this.register("player_command", new Trigger());
+        this.entityDimensionChange = this.register("entity_dimension_change", new Trigger());
+        this.serverStop = this.register("server_stop", new Trigger());
         this.playerLogIn = this.register("player_login", new Trigger());
         this.playerLogOut = this.register("player_logout", new Trigger());
         this.playerLeftClick = this.register("player_lmb", new Trigger());

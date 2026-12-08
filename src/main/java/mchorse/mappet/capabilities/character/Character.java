@@ -67,6 +67,21 @@ public class Character implements ICharacter
     private boolean hudTickDirty;
     private boolean hasExpiringHUDs;
 
+    /* Last values used by player state triggers. Not persisted. */
+    public boolean sleepTracked;
+    public boolean lastSleeping;
+    public int lastFoodLevel = -1;
+    public int lastExperienceLevel = -1;
+
+    public boolean stateTracked;
+    public float lastHealth;
+    public int lastTotalExperience;
+    public boolean lastSneaking;
+    public boolean lastSprinting;
+    public boolean lastFallFlying;
+    public boolean lastSwimming;
+    public int lastVehicleId = Integer.MIN_VALUE;
+
     private static final long HUD_SCENE_CACHE_INTERVAL = 500L;
 
     @Override
@@ -112,6 +127,18 @@ public class Character implements ICharacter
         this.hudTickDirty = false;
         PENDING_HUDS.remove(this);
         this.updateExpiringHUDsFlag();
+        this.sleepTracked = false;
+        this.lastSleeping = false;
+        this.lastFoodLevel = -1;
+        this.lastExperienceLevel = -1;
+        this.stateTracked = false;
+        this.lastHealth = 0;
+        this.lastTotalExperience = 0;
+        this.lastSneaking = false;
+        this.lastSprinting = false;
+        this.lastFallFlying = false;
+        this.lastSwimming = false;
+        this.lastVehicleId = Integer.MIN_VALUE;
     }
 
     @Override

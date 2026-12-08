@@ -4,9 +4,11 @@ import mchorse.mappet.CommonProxy;
 import mchorse.mappet.compat.events.legacy.LegacyEvents.*;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -53,6 +55,9 @@ public final class FabricEventBridge
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> CommonProxy.eventHandler.onPlayerLogsOut(new PlayerEvent.PlayerLoggedOutEvent(handler.player)));
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> CommonProxy.eventHandler.onPlayerClone(new PlayerEvent.Clone(newPlayer, oldPlayer)));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> CommonProxy.eventHandler.onPlayerSpawn(new PlayerEvent.PlayerRespawnEvent(newPlayer)));
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> CommonProxy.eventHandler.onPlayerChangeDimension(player, origin, destination));
+        ServerEntityWorldChangeEvents.AFTER_ENTITY_CHANGE_WORLD.register((original, entity, origin, destination) -> CommonProxy.eventHandler.onEntityChangeDimension(original, entity, origin, destination));
+        ServerLifecycleEvents.SERVER_STOPPING.register(CommonProxy.eventHandler::onServerStopping);
 
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
             BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(world, pos, state, player);

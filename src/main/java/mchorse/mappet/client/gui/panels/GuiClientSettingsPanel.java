@@ -406,6 +406,19 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             case "client_jump":
             case "client_death":
             case "client_respawn":
+            case "client_damage":
+            case "client_sneak":
+            case "client_sprint":
+            case "client_hotbar_slot":
+            case "client_riding":
+            case "client_sleep":
+            case "client_item_use":
+            case "client_health_change":
+            case "client_food_change":
+            case "client_xp_change":
+            case "client_elytra":
+            case "client_swim":
+            case "client_ride_entity":
                 return "player";
 
             case "client_block_break":

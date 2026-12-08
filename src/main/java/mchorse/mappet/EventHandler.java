@@ -692,6 +692,84 @@ public class EventHandler
         }
     }
 
+    public void onPlayerChangeDimension(ServerPlayerEntity player, ServerWorld origin, ServerWorld destination)
+    {
+        if (Mappet.settings == null || Mappet.settings.playerDimensionChange.isEmpty())
+        {
+            return;
+        }
+
+        DataContext context = new DataContext(player)
+                .set("dimension", destination.getRegistryKey().getValue().toString())
+                .set("from", origin.getRegistryKey().getValue().toString());
+
+        Mappet.settings.playerDimensionChange.trigger(context);
+    }
+
+    public void onEntityChangeDimension(Entity original, Entity entity, ServerWorld origin, ServerWorld destination)
+    {
+        if (Mappet.settings == null || Mappet.settings.entityDimensionChange.isEmpty() || entity == null || entity instanceof ServerPlayerEntity)
+        {
+            return;
+        }
+
+        DataContext context = new DataContext(entity)
+                .set("entity", entity.getUuidAsString())
+                .set("entity_name", entity.getName().getString())
+                .set("entity_type", net.minecraft.registry.Registries.ENTITY_TYPE.getId(entity.getType()).toString())
+                .set("dimension", destination.getRegistryKey().getValue().toString())
+                .set("from", origin.getRegistryKey().getValue().toString());
+
+        Mappet.settings.entityDimensionChange.trigger(context);
+    }
+
+    public void onServerStopping(MinecraftServer server)
+    {
+        if (Mappet.settings == null || Mappet.settings.serverStop.isEmpty())
+        {
+            return;
+        }
+
+        Mappet.settings.serverStop.trigger(new DataContext(server));
+    }
+
+    public void onPlayerUseItemStart(LivingEntityUseItemEvent.Start event)
+    {
+        this.onPlayerUseItem(event, Mappet.settings == null ? null : Mappet.settings.playerUseItem);
+    }
+
+    public void onPlayerUseItemStop(LivingEntityUseItemEvent.Stop event)
+    {
+        this.onPlayerUseItem(event, Mappet.settings == null ? null : Mappet.settings.playerStopUseItem);
+    }
+
+    public void onPlayerUseItemFinish(LivingEntityUseItemEvent.Finish event)
+    {
+        this.onPlayerUseItem(event, Mappet.settings == null ? null : Mappet.settings.playerFinishUseItem);
+    }
+
+    private void onPlayerUseItem(LivingEntityUseItemEvent event, Trigger trigger)
+    {
+        if (trigger == null || trigger.isEmpty() || !(event.getEntity() instanceof ServerPlayerEntity player))
+        {
+            return;
+        }
+
+        ItemStack stack = event.getItem();
+
+        if (stack.isEmpty())
+        {
+            return;
+        }
+
+        DataContext context = new DataContext(player)
+                .set("item", net.minecraft.registry.Registries.ITEM.getId(stack.getItem()).toString())
+                .set("count", stack.getCount())
+                .set("duration", event.getDuration());
+
+        trigger.trigger(context);
+    }
+
     @SubscribeEvent
     public void onMobKilled(LivingDeathEvent event)
     {
@@ -732,6 +810,24 @@ public class EventHandler
             this.trigger(event, trigger, context);
         }
 
+        Entity attacker = source;
+
+        if (attacker instanceof ProjectileEntity projectile && projectile.getOwner() != null)
+        {
+            attacker = projectile.getOwner();
+        }
+
+        if (attacker instanceof ServerPlayerEntity killer && attacker != event.getEntity() && !Mappet.settings.playerKillEntity.isEmpty())
+        {
+            Entity victim = event.getEntity();
+            DataContext context = new DataContext(killer, victim)
+                    .set("entity", victim.getUuidAsString())
+                    .set("entity_name", victim.getName().getString())
+                    .set("entity_type", net.minecraft.registry.Registries.ENTITY_TYPE.getId(victim.getType()).toString());
+
+            context.getValues().put("damageType", damageType);
+            Mappet.settings.playerKillEntity.trigger(context);
+        }
     }
 
     @SubscribeEvent
@@ -898,6 +994,127 @@ public class EventHandler
         {
             character.getPositionCache().updatePlayer(event.player);
             ((Character) character).updateDisplayedHUDsList();
+        }
+
+        if (character != null && !event.player.getWorld().isClient && Mappet.settings != null)
+        {
+            Character data = (Character) character;
+            boolean sleeping = event.player.isSleeping();
+
+            if (data.sleepTracked && sleeping != data.lastSleeping)
+            {
+                Trigger trigger = sleeping ? Mappet.settings.playerSleep : Mappet.settings.playerWakeUp;
+
+                if (!trigger.isEmpty())
+                {
+                    trigger.trigger(new DataContext(event.player));
+                }
+            }
+
+            data.sleepTracked = true;
+            data.lastSleeping = sleeping;
+
+            int food = event.player.getHungerManager().getFoodLevel();
+
+            if (data.lastFoodLevel >= 0 && food != data.lastFoodLevel && !Mappet.settings.playerFoodChange.isEmpty())
+            {
+                DataContext context = new DataContext(event.player)
+                        .set("food", food)
+                        .set("previous", data.lastFoodLevel)
+                        .set("saturation", event.player.getHungerManager().getSaturationLevel());
+
+                Mappet.settings.playerFoodChange.trigger(context);
+            }
+
+            data.lastFoodLevel = food;
+
+            int level = event.player.experienceLevel;
+
+            if (data.lastExperienceLevel >= 0 && level != data.lastExperienceLevel && !Mappet.settings.playerLevelChange.isEmpty())
+            {
+                DataContext context = new DataContext(event.player)
+                        .set("level", level)
+                        .set("previous", data.lastExperienceLevel);
+
+                Mappet.settings.playerLevelChange.trigger(context);
+            }
+
+            data.lastExperienceLevel = level;
+
+            float health = event.player.getHealth();
+            int experience = event.player.totalExperience;
+            boolean sneaking = event.player.isSneaking();
+            boolean sprinting = event.player.isSprinting();
+            boolean fallFlying = event.player.isFallFlying();
+            boolean swimming = event.player.isSwimming();
+            Entity vehicle = event.player.getVehicle();
+            int vehicleId = vehicle == null ? -1 : vehicle.getId();
+
+            if (data.stateTracked)
+            {
+                if (health != data.lastHealth && !Mappet.settings.playerHealthChange.isEmpty())
+                {
+                    DataContext context = new DataContext(event.player)
+                            .set("health", health)
+                            .set("previous", data.lastHealth)
+                            .set("change", health - data.lastHealth);
+
+                    Mappet.settings.playerHealthChange.trigger(context);
+                }
+
+                if (experience != data.lastTotalExperience && !Mappet.settings.playerXpChange.isEmpty())
+                {
+                    DataContext context = new DataContext(event.player)
+                            .set("experience", experience)
+                            .set("level", event.player.experienceLevel)
+                            .set("previous", data.lastTotalExperience);
+
+                    Mappet.settings.playerXpChange.trigger(context);
+                }
+
+                if (sneaking != data.lastSneaking && !Mappet.settings.playerSneak.isEmpty())
+                {
+                    Mappet.settings.playerSneak.trigger(new DataContext(event.player).set("sneaking", sneaking ? 1 : 0));
+                }
+
+                if (sprinting != data.lastSprinting && !Mappet.settings.playerSprint.isEmpty())
+                {
+                    Mappet.settings.playerSprint.trigger(new DataContext(event.player).set("sprinting", sprinting ? 1 : 0));
+                }
+
+                if (fallFlying != data.lastFallFlying && !Mappet.settings.playerElytra.isEmpty())
+                {
+                    Mappet.settings.playerElytra.trigger(new DataContext(event.player).set("flying", fallFlying ? 1 : 0));
+                }
+
+                if (swimming != data.lastSwimming && !Mappet.settings.playerSwim.isEmpty())
+                {
+                    Mappet.settings.playerSwim.trigger(new DataContext(event.player).set("swimming", swimming ? 1 : 0));
+                }
+
+                if (vehicleId != data.lastVehicleId && !Mappet.settings.playerRideEntity.isEmpty())
+                {
+                    DataContext context = new DataContext(event.player).set("riding", vehicle != null ? 1 : 0);
+
+                    if (vehicle != null)
+                    {
+                        context.set("entity", vehicle.getUuidAsString());
+                        context.set("entity_name", vehicle.getName().getString());
+                        context.set("entity_type", net.minecraft.registry.Registries.ENTITY_TYPE.getId(vehicle.getType()).toString());
+                    }
+
+                    Mappet.settings.playerRideEntity.trigger(context);
+                }
+            }
+
+            data.stateTracked = true;
+            data.lastHealth = health;
+            data.lastTotalExperience = experience;
+            data.lastSneaking = sneaking;
+            data.lastSprinting = sprinting;
+            data.lastFallFlying = fallFlying;
+            data.lastSwimming = swimming;
+            data.lastVehicleId = vehicleId;
         }
 
         if (!event.player.getWorld().isClient && Mappet.settings != null && !Mappet.settings.playerTick.isEmpty())
@@ -1077,15 +1294,17 @@ public class EventHandler
     @SubscribeEvent
     public void onProjectileImpact(ProjectileImpactEvent event)
     {
-        if (event.getEntity().getWorld().isClient)
+        if (event.getEntity().getWorld().isClient || Mappet.settings == null)
         {
             return;
         }
 
+        Entity hitEntity = event.getRayTraceResult() instanceof net.minecraft.util.hit.EntityHitResult hit ? hit.getEntity() : null;
+        Entity thrower = event.getEntity() instanceof ProjectileEntity ? ((ProjectileEntity) event.getEntity()).getOwner() : null;
         Trigger trigger = Mappet.settings.projectileImpact;
+
         if (!trigger.isEmpty())
         {
-            Entity hitEntity = event.getRayTraceResult() instanceof net.minecraft.util.hit.EntityHitResult hit ? hit.getEntity() : null;
             DataContext context = new DataContext(event.getEntity(), hitEntity);
 
             context.getValues().put("pos", new ScriptVector(event.getRayTraceResult().getPos()));
@@ -1096,19 +1315,29 @@ public class EventHandler
                 context.getValues().put("entity", ScriptEntity.create(hitEntity));
             }
 
-            Entity thrower = null;
-
-            if (event.getEntity() instanceof ProjectileEntity)
-            {
-                thrower = ((ProjectileEntity) event.getEntity()).getOwner();
-            }
-
             if (thrower != null)
             {
                 context.getValues().put("thrower", ScriptEntity.create(thrower));
             }
 
             this.trigger(event, trigger, context);
+        }
+
+        if (thrower instanceof ServerPlayerEntity player && !Mappet.settings.playerProjectileHit.isEmpty())
+        {
+            DataContext context = new DataContext(player, hitEntity);
+
+            context.getValues().put("pos", new ScriptVector(event.getRayTraceResult().getPos()));
+            context.getValues().put("projectile", ScriptEntity.create(event.getEntity()));
+
+            if (hitEntity != null)
+            {
+                context.set("entity", hitEntity.getUuidAsString());
+                context.set("entity_name", hitEntity.getName().getString());
+                context.set("entity_type", net.minecraft.registry.Registries.ENTITY_TYPE.getId(hitEntity.getType()).toString());
+            }
+
+            Mappet.settings.playerProjectileHit.trigger(context);
         }
     }
 

@@ -537,10 +537,44 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
             case "server_load":
             case "server_tick":
+            case "server_stop":
             case "client_data":
                 return "server";
 
             case "player_chat":
+            case "player_tick":
+            case "player_dimension_change":
+            case "player_sleep":
+            case "player_wake_up":
+            case "player_use_item":
+            case "player_stop_use_item":
+            case "player_finish_use_item":
+            case "player_kill_entity":
+            case "player_level_change":
+            case "player_food_change":
+            case "player_gui_open":
+            case "player_gui_close":
+            case "player_health_change":
+            case "player_xp_change":
+            case "player_hotbar_slot":
+            case "player_swap_hands":
+            case "player_sneak":
+            case "player_sprint":
+            case "player_elytra":
+            case "player_swim":
+            case "player_ride_entity":
+            case "player_item_break":
+            case "player_projectile_hit":
+            case "player_advancement":
+            case "player_craft_item":
+            case "player_smelt_item":
+            case "player_enchant_item":
+            case "player_anvil_item":
+            case "player_fish":
+            case "player_tame_entity":
+            case "player_breed_entity":
+            case "player_shear_entity":
+            case "player_command":
             case "player_login":
             case "player_logout":
             case "player_lmb":
@@ -560,6 +594,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             case "entity_damaged":
             case "entity_attacked":
             case "entity_death":
+            case "entity_dimension_change":
             case "living_knockback":
             case "living_equipment_change":
             case "projectile_impact":

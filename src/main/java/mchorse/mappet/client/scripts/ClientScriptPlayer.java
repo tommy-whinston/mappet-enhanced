@@ -59,7 +59,18 @@ public class ClientScriptPlayer implements IScriptPlayer
     @Override
     public void send(String message)
     {
-        this.player.sendMessage(Text.literal(message), false);
+        ClientTriggerManager manager = ClientTriggerManager.get();
+
+        manager.pushChatSuppression();
+
+        try
+        {
+            this.player.sendMessage(Text.literal(message), false);
+        }
+        finally
+        {
+            manager.popChatSuppression();
+        }
     }
 
     @Override

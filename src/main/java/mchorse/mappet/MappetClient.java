@@ -137,6 +137,11 @@ public class MappetClient implements ClientModInitializer
         });
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) ->
         {
+            if (ClientTriggerManager.get().isChatSuppressed())
+            {
+                return;
+            }
+
             NbtCompound data = new NbtCompound();
 
             data.putString("message", message.getString());
@@ -145,6 +150,11 @@ public class MappetClient implements ClientModInitializer
         });
         ClientReceiveMessageEvents.GAME.register((message, overlay) ->
         {
+            if (ClientTriggerManager.get().isChatSuppressed())
+            {
+                return;
+            }
+
             NbtCompound data = new NbtCompound();
 
             data.putString("message", message.getString());

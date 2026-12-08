@@ -106,7 +106,18 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
     {
         if (this.client.player != null)
         {
-            this.client.player.sendMessage(Text.literal(message), false);
+            ClientTriggerManager manager = ClientTriggerManager.get();
+
+            manager.pushChatSuppression();
+
+            try
+            {
+                this.client.player.sendMessage(Text.literal(message), false);
+            }
+            finally
+            {
+                manager.popChatSuppression();
+            }
         }
     }
 

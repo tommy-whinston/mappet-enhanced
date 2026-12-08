@@ -60,6 +60,7 @@ import mchorse.mappet.network.common.content.PacketStates;
 import mchorse.mappet.network.common.events.PacketEventHotkey;
 import mchorse.mappet.network.common.events.PacketEventHotkeys;
 import mchorse.mappet.network.common.events.PacketPlayerJournal;
+import mchorse.mappet.network.common.events.PacketPlayerGUI;
 import mchorse.mappet.network.common.factions.PacketFactions;
 import mchorse.mappet.network.common.factions.PacketRequestFactions;
 import mchorse.mappet.network.common.huds.PacketHUDMorph;
@@ -115,6 +116,7 @@ import mchorse.mappet.network.server.content.ServerHandlerServerSettings;
 import mchorse.mappet.network.server.content.ServerHandlerStates;
 import mchorse.mappet.network.server.events.ServerHandlerEventHotkey;
 import mchorse.mappet.network.server.events.ServerHandlerPlayerJournal;
+import mchorse.mappet.network.server.events.ServerHandlerPlayerGUI;
 import mchorse.mappet.network.server.factions.ServerHandlerRequestFactions;
 import mchorse.mappet.network.server.items.ServerHandlerScriptedItemInfo;
 import mchorse.mappet.network.server.logs.ServerHandlerLogs;
@@ -145,7 +147,7 @@ public class Dispatcher
      * Bump this whenever the packet layout changes in an incompatible way.
      * Both sides exchange it right after joining a world.
      */
-    public static final int PROTOCOL_VERSION = 7;
+    public static final int PROTOCOL_VERSION = 8;
 
     public static final AbstractDispatcher DISPATCHER = new AbstractDispatcher(Mappet.MOD_ID)
     {
@@ -221,6 +223,7 @@ public class Dispatcher
             this.register(PacketEventHotkey.class, ServerHandlerEventHotkey.class, Side.SERVER);
             this.register(PacketPlayerJournal.class, "mchorse.mappet.network.client.events.ClientHandlerPlayerJournal", Side.CLIENT);
             this.register(PacketPlayerJournal.class, ServerHandlerPlayerJournal.class, Side.SERVER);
+            this.register(PacketPlayerGUI.class, ServerHandlerPlayerGUI.class, Side.SERVER);
 
             /* Scripts */
             this.register(PacketEntityRotations.class, "mchorse.mappet.network.client.scripts.ClientHandlerEntityRotations", Side.CLIENT);

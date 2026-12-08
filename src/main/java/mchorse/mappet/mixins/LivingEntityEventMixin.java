@@ -115,13 +115,14 @@ public abstract class LivingEntityEventMixin
     {
         if (!mappet$self().getWorld().isClient)
         {
-            CommonProxy.scriptedItemEventHandler.onScriptedItemUseStart(
-                new LivingEntityUseItemEvent.Start(
-                    mappet$self(),
-                    mappet$self().getActiveItem(),
-                    mappet$self().getItemUseTimeLeft()
-                )
+            LivingEntityUseItemEvent.Start event = new LivingEntityUseItemEvent.Start(
+                mappet$self(),
+                mappet$self().getActiveItem(),
+                mappet$self().getItemUseTimeLeft()
             );
+
+            CommonProxy.scriptedItemEventHandler.onScriptedItemUseStart(event);
+            CommonProxy.eventHandler.onPlayerUseItemStart(event);
         }
     }
 
@@ -133,13 +134,14 @@ public abstract class LivingEntityEventMixin
             !mappet$self().getActiveItem().isEmpty()
         )
         {
-            CommonProxy.scriptedItemEventHandler.onScriptedItemUseStop(
-                new LivingEntityUseItemEvent.Stop(
-                    mappet$self(),
-                    mappet$self().getActiveItem(),
-                    mappet$self().getItemUseTimeLeft()
-                )
+            LivingEntityUseItemEvent.Stop event = new LivingEntityUseItemEvent.Stop(
+                mappet$self(),
+                mappet$self().getActiveItem(),
+                mappet$self().getItemUseTimeLeft()
             );
+
+            CommonProxy.scriptedItemEventHandler.onScriptedItemUseStop(event);
+            CommonProxy.eventHandler.onPlayerUseItemStop(event);
         }
     }
 
@@ -169,13 +171,14 @@ public abstract class LivingEntityEventMixin
             !mappet$self().getActiveItem().isEmpty()
         )
         {
-            CommonProxy.scriptedItemEventHandler.onScriptedItemUseFinish(
-                new LivingEntityUseItemEvent.Finish(
-                    mappet$self(),
-                    mappet$self().getActiveItem().copy(),
-                    mappet$self().getItemUseTimeLeft()
-                )
+            LivingEntityUseItemEvent.Finish event = new LivingEntityUseItemEvent.Finish(
+                mappet$self(),
+                mappet$self().getActiveItem().copy(),
+                mappet$self().getItemUseTimeLeft()
             );
+
+            CommonProxy.scriptedItemEventHandler.onScriptedItemUseFinish(event);
+            CommonProxy.eventHandler.onPlayerUseItemFinish(event);
         }
     }
 }

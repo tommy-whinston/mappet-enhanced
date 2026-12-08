@@ -2,7 +2,7 @@
   "required": true,
   "package": "mchorse.mappet.mixins",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["BlockEntityMixin", "EntityMixin", "EntityTrackerEntryMixin", "MobEntityAccessor", "PlayerEntityMixin", "ResourcePackManagerAccessor", "LivingEntityEventMixin", "LivingEntityFacadeSoundMixin", "ItemEntityEventMixin", "PlayerDropEventMixin", "ProjectileEventMixin", "BlockItemEventMixin", "ServerPlayerContainerEventMixin", "EntitySelectorOptionsAccessor", "ServerPlayerEntityAccessor", "ServerPlayNetworkHandlerMixin"],
+  "mixins": ["BlockEntityMixin", "EntityMixin", "EntityTrackerEntryMixin", "MobEntityAccessor", "PlayerEntityMixin", "ResourcePackManagerAccessor", "LivingEntityEventMixin", "LivingEntityFacadeSoundMixin", "ItemEntityEventMixin", "PlayerDropEventMixin", "ProjectileEventMixin", "BlockItemEventMixin", "ServerPlayerContainerEventMixin", "EntitySelectorOptionsAccessor", "ServerPlayerEntityAccessor", "ServerPlayNetworkHandlerMixin", "ItemStackMixin", "PlayerAdvancementTrackerMixin", "CraftingResultSlotMixin", "FurnaceOutputSlotMixin", "AnvilScreenHandlerMixin", "EnchantmentScreenHandlerMixin", "TameableEntityMixin", "AnimalEntityMixin", "SheepEntityMixin", "LootTableMixin"],
   "client": ["ClientInteractionMixin", "MinecraftClientMixin", "ToastManagerMixin", "WorldRendererMixin", "BlockDustParticleMixin", "SpriteBillboardParticleAccessor", "ScreenAccessor", "CameraMixin", "InGameHudMixin", "HeldItemRendererMixin", "ChatHudMixin", "PlayerListHudMixin", "SubtitlesHudMixin", "BossBarHudMixin", "DebugHudMixin", "GameRendererMixin"],
   "injectors": { "defaultRequire": 1 }
 }

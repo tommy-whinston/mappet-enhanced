@@ -296,7 +296,18 @@ public final class ClientScriptManager
 
         if (mc.player != null)
         {
-            mc.player.sendMessage(Text.translatable(key, args), false);
+            ClientTriggerManager manager = ClientTriggerManager.get();
+
+            manager.pushChatSuppression();
+
+            try
+            {
+                mc.player.sendMessage(Text.translatable(key, args), false);
+            }
+            finally
+            {
+                manager.popChatSuppression();
+            }
         }
     }
 

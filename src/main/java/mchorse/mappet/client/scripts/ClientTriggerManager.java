@@ -12,11 +12,16 @@ import mchorse.mappet.api.triggers.blocks.MorphTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.ScriptTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.SoundTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.StateTriggerBlock;
+import mchorse.mappet.network.Dispatcher;
+import mchorse.mappet.network.common.events.PacketPlayerGUI;
 import mchorse.metamorph.api.MorphAPI;
 import mchorse.metamorph.api.MorphManager;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.entity.Entity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKey;
@@ -47,6 +52,24 @@ public final class ClientTriggerManager
     private boolean initialized;
     private boolean wasAlive;
     private RegistryKey<World> lastDimension;
+    private float lastHealth = -1;
+    private boolean lastSneaking;
+    private boolean lastSprinting;
+    private int lastHotbarSlot = -1;
+    private int lastVehicleId = Integer.MIN_VALUE;
+    private boolean lastSleeping;
+    private String lastGui;
+    private boolean lastWasContainer;
+    private boolean lastUsingItem;
+    private ItemStack lastUseItem = ItemStack.EMPTY;
+    private int lastUseTimeLeft;
+    private int lastFoodLevel = -1;
+    private int lastExperienceLevel = -1;
+    private int lastTotalExperience = -1;
+    private boolean lastFallFlying;
+    private boolean lastSwimming;
+    private int chatSuppressDepth;
+    private boolean runningChat;
 
     private ClientTriggerManager() {}
 
@@ -114,6 +137,22 @@ public final class ClientTriggerManager
             this.initialized = true;
             this.wasAlive = alive;
             this.lastDimension = dimension;
+            this.lastHealth = client.player.getHealth();
+            this.lastSneaking = client.player.isSneaking();
+            this.lastSprinting = client.player.isSprinting();
+            this.lastHotbarSlot = client.player.getInventory().selectedSlot;
+            this.lastVehicleId = client.player.getVehicle() == null ? -1 : client.player.getVehicle().getId();
+            this.lastSleeping = client.player.isSleeping();
+            this.lastGui = client.currentScreen == null ? "" : client.currentScreen.getClass().getName();
+            this.lastWasContainer = client.currentScreen instanceof HandledScreen;
+            this.lastUsingItem = client.player.isUsingItem();
+            this.lastUseItem = client.player.getActiveItem().copy();
+            this.lastUseTimeLeft = client.player.getItemUseTimeLeft();
+            this.lastFoodLevel = client.player.getHungerManager().getFoodLevel();
+            this.lastExperienceLevel = client.player.experienceLevel;
+            this.lastTotalExperience = client.player.totalExperience;
+            this.lastFallFlying = client.player.isFallFlying();
+            this.lastSwimming = client.player.isSwimming();
 
             return;
         }
@@ -138,6 +177,228 @@ public final class ClientTriggerManager
         }
 
         this.lastDimension = dimension;
+
+        float health = client.player.getHealth();
+
+        if (health != this.lastHealth)
+        {
+            if (health < this.lastHealth)
+            {
+                NbtCompound data = new NbtCompound();
+
+                data.putFloat("damage", this.lastHealth - health);
+                data.putFloat("health", health);
+                this.run("client_damage", data);
+            }
+
+            NbtCompound data = new NbtCompound();
+
+            data.putFloat("health", health);
+            data.putFloat("previous", this.lastHealth);
+            data.putFloat("change", health - this.lastHealth);
+            this.run("client_health_change", data);
+        }
+
+        this.lastHealth = health;
+
+        boolean sneaking = client.player.isSneaking();
+
+        if (sneaking != this.lastSneaking)
+        {
+            NbtCompound data = new NbtCompound();
+
+            data.putBoolean("sneaking", sneaking);
+            this.run("client_sneak", data);
+        }
+
+        this.lastSneaking = sneaking;
+
+        boolean sprinting = client.player.isSprinting();
+
+        if (sprinting != this.lastSprinting)
+        {
+            NbtCompound data = new NbtCompound();
+
+            data.putBoolean("sprinting", sprinting);
+            this.run("client_sprint", data);
+        }
+
+        this.lastSprinting = sprinting;
+
+        int food = client.player.getHungerManager().getFoodLevel();
+
+        if (food != this.lastFoodLevel)
+        {
+            NbtCompound data = new NbtCompound();
+
+            data.putInt("food", food);
+            data.putInt("previous", this.lastFoodLevel);
+            data.putFloat("saturation", client.player.getHungerManager().getSaturationLevel());
+            this.run("client_food_change", data);
+        }
+
+        this.lastFoodLevel = food;
+
+        int level = client.player.experienceLevel;
+        int totalExperience = client.player.totalExperience;
+
+        if (level != this.lastExperienceLevel || totalExperience != this.lastTotalExperience)
+        {
+            NbtCompound data = new NbtCompound();
+
+            data.putInt("level", level);
+            data.putInt("experience", totalExperience);
+            data.putInt("previous_level", this.lastExperienceLevel);
+            data.putInt("previous_experience", this.lastTotalExperience);
+            this.run("client_xp_change", data);
+        }
+
+        this.lastExperienceLevel = level;
+        this.lastTotalExperience = totalExperience;
+
+        boolean fallFlying = client.player.isFallFlying();
+
+        if (fallFlying != this.lastFallFlying)
+        {
+            NbtCompound data = new NbtCompound();
+
+            data.putBoolean("flying", fallFlying);
+            this.run("client_elytra", data);
+        }
+
+        this.lastFallFlying = fallFlying;
+
+        boolean swimming = client.player.isSwimming();
+
+        if (swimming != this.lastSwimming)
+        {
+            NbtCompound data = new NbtCompound();
+
+            data.putBoolean("swimming", swimming);
+            this.run("client_swim", data);
+        }
+
+        this.lastSwimming = swimming;
+
+        boolean usingItem = client.player.isUsingItem();
+
+        if (usingItem && !this.lastUsingItem)
+        {
+            ItemStack item = client.player.getActiveItem();
+            NbtCompound data = new NbtCompound();
+
+            data.putString("state", "start");
+            data.putString("item", Registries.ITEM.getId(item.getItem()).toString());
+            data.putInt("count", item.getCount());
+            data.putInt("duration", client.player.getItemUseTimeLeft());
+            this.run("client_item_use", data);
+        }
+        else if (!usingItem && this.lastUsingItem)
+        {
+            ItemStack item = this.lastUseItem;
+            boolean finished = this.lastUseTimeLeft <= 1;
+            NbtCompound data = new NbtCompound();
+
+            data.putString("state", finished ? "finish" : "stop");
+            data.putString("item", Registries.ITEM.getId(item.getItem()).toString());
+            data.putInt("count", item.getCount());
+            data.putInt("duration", this.lastUseTimeLeft);
+            this.run("client_item_use", data);
+        }
+
+        if (usingItem)
+        {
+            this.lastUseItem = client.player.getActiveItem().copy();
+            this.lastUseTimeLeft = client.player.getItemUseTimeLeft();
+        }
+
+        this.lastUsingItem = usingItem;
+
+        int slot = client.player.getInventory().selectedSlot;
+
+        if (slot != this.lastHotbarSlot)
+        {
+            NbtCompound data = new NbtCompound();
+
+            data.putInt("slot", slot);
+            data.putInt("previous", this.lastHotbarSlot);
+            this.run("client_hotbar_slot", data);
+        }
+
+        this.lastHotbarSlot = slot;
+
+        Entity vehicle = client.player.getVehicle();
+        int vehicleId = vehicle == null ? -1 : vehicle.getId();
+
+        if (vehicleId != this.lastVehicleId)
+        {
+            NbtCompound data = new NbtCompound();
+
+            data.putBoolean("riding", vehicle != null);
+
+            if (vehicle != null)
+            {
+                data.putString("entity", vehicle.getUuidAsString());
+                data.putString("entity_name", vehicle.getName().getString());
+                data.putString("entity_type", Registries.ENTITY_TYPE.getId(vehicle.getType()).toString());
+            }
+
+            this.run("client_riding", data);
+            this.run("client_ride_entity", data.copy());
+        }
+
+        this.lastVehicleId = vehicleId;
+
+        boolean sleeping = client.player.isSleeping();
+
+        if (sleeping != this.lastSleeping)
+        {
+            NbtCompound data = new NbtCompound();
+
+            data.putBoolean("sleeping", sleeping);
+            this.run("client_sleep", data);
+        }
+
+        this.lastSleeping = sleeping;
+
+        String gui = client.currentScreen == null ? "" : client.currentScreen.getClass().getName();
+        boolean container = client.currentScreen instanceof HandledScreen;
+
+        if (!gui.equals(this.lastGui))
+        {
+            if (!this.lastGui.isEmpty())
+            {
+                NbtCompound data = new NbtCompound();
+
+                data.putString("gui", this.lastGui);
+                this.run("client_gui_close", data);
+
+                if (this.lastWasContainer)
+                {
+                    this.run("client_container_close", data.copy());
+                }
+
+                Dispatcher.sendToServer(new PacketPlayerGUI(false, this.lastGui));
+            }
+
+            if (!gui.isEmpty())
+            {
+                NbtCompound data = new NbtCompound();
+
+                data.putString("gui", gui);
+                this.run("client_gui_open", data);
+
+                if (container)
+                {
+                    this.run("client_container_open", data.copy());
+                }
+
+                Dispatcher.sendToServer(new PacketPlayerGUI(true, gui));
+            }
+        }
+
+        this.lastGui = gui;
+        this.lastWasContainer = container;
     }
 
     public void leave()
@@ -160,7 +421,47 @@ public final class ClientTriggerManager
             return;
         }
 
+        if ("client_chat".equals(id))
+        {
+            if (this.runningChat)
+            {
+                return;
+            }
+
+            this.runningChat = true;
+
+            try
+            {
+                this.execute(id, trigger, data);
+            }
+            finally
+            {
+                this.runningChat = false;
+            }
+
+            return;
+        }
+
         this.execute(id, trigger, data);
+    }
+
+    /** Prevents chat messages sent by a client script from re-triggering client_chat. */
+    public void pushChatSuppression()
+    {
+        this.chatSuppressDepth++;
+    }
+
+    public void popChatSuppression()
+    {
+        if (this.chatSuppressDepth > 0)
+        {
+            this.chatSuppressDepth--;
+        }
+    }
+
+    public boolean isChatSuppressed()
+    {
+        return this.chatSuppressDepth > 0;
     }
 
     public void runHotkey(TriggerHotkey hotkey, boolean down)
@@ -375,5 +676,23 @@ public final class ClientTriggerManager
         this.initialized = false;
         this.wasAlive = false;
         this.lastDimension = null;
+        this.lastHealth = -1;
+        this.lastSneaking = false;
+        this.lastSprinting = false;
+        this.lastHotbarSlot = -1;
+        this.lastVehicleId = Integer.MIN_VALUE;
+        this.lastSleeping = false;
+        this.lastGui = null;
+        this.lastWasContainer = false;
+        this.lastUsingItem = false;
+        this.lastUseItem = ItemStack.EMPTY;
+        this.lastUseTimeLeft = 0;
+        this.lastFoodLevel = -1;
+        this.lastExperienceLevel = -1;
+        this.lastTotalExperience = -1;
+        this.lastFallFlying = false;
+        this.lastSwimming = false;
+        this.chatSuppressDepth = 0;
+        this.runningChat = false;
     }
 }
