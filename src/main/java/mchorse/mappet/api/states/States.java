@@ -17,6 +17,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -63,11 +64,21 @@ public class States implements INBTSerializable<NbtCompound>
 
     public void add(String id, double value)
     {
+        if (Double.isNaN(value)) return;
+
         Object previous = this.values.get(id);
 
         if (previous == null || previous instanceof Number)
         {
-            this.values.put(id, (previous == null ? 0 : ((Number) previous).doubleValue()) + value);
+            double current = previous == null ? 0 : ((Number) previous).doubleValue();
+            double next = current + value;
+
+            if (previous != null && Double.compare(current, next) == 0)
+            {
+                return;
+            }
+
+            this.values.put(id, next);
             this.post(id, previous, value);
         }
     }
@@ -78,6 +89,11 @@ public class States implements INBTSerializable<NbtCompound>
 
         Object previous = this.values.get(id);
 
+        if (previous instanceof Number && Double.compare(((Number) previous).doubleValue(), value) == 0)
+        {
+            return;
+        }
+
         this.values.put(id, value);
         this.post(id, previous, value);
     }
@@ -85,6 +101,11 @@ public class States implements INBTSerializable<NbtCompound>
     public void setString(String id, String value)
     {
         Object previous = this.values.get(id);
+
+        if (Objects.equals(previous, value))
+        {
+            return;
+        }
 
         this.values.put(id, value);
         this.post(id, previous, value);

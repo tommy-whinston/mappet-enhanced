@@ -1,6 +1,6 @@
 package mchorse.mappet.client.gui.utils.graphics;
 
-import mchorse.mclib.client.gui.utils.Area;
+import mchorse.mappet.api.ui.utils.UIArea;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
 import net.fabricmc.api.EnvType;
@@ -26,7 +26,7 @@ public class TextGraphic extends Graphic
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void drawGraphic(Area area)
+    public void drawGraphic(UIArea area)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
 

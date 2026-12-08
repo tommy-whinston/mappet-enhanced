@@ -7257,6 +7257,30 @@
           "annotations": []
         },
         {
+          "name": "apply",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mclib.client.gui.framework.elements.GuiElement",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "element",
+              "type": "mchorse.mclib.client.gui.framework.elements.GuiElement",
+              "doc": ""
+            },
+            {
+              "name": "context",
+              "type": "mchorse.mappet.api.ui.UIContext",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "mchorse.mappet.api.ui.utils.DiscardMethod",
+            "net.fabricmc.api.Environment"
+          ]
+        },
+        {
           "name": "clearChanges",
           "doc": "",
           "returns": {
@@ -8304,6 +8328,30 @@
           "annotations": []
         },
         {
+          "name": "apply",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mclib.client.gui.framework.elements.GuiElement",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "element",
+              "type": "mchorse.mclib.client.gui.framework.elements.GuiElement",
+              "doc": ""
+            },
+            {
+              "name": "context",
+              "type": "mchorse.mappet.api.ui.UIContext",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "net.fabricmc.api.Environment"
+          ]
+        },
+        {
           "name": "serializeNBT",
           "doc": "",
           "returns": {
@@ -8737,7 +8785,7 @@
           "name": "create",
           "doc": "",
           "returns": {
-            "type": "mchorse.mclib.client.gui.framework.elements.GuiElement",
+            "type": "java.lang.Object",
             "doc": ""
           },
           "arguments": [
@@ -8755,24 +8803,6 @@
           "annotations": [
             "java.lang.Override",
             "mchorse.mappet.api.ui.utils.DiscardMethod",
-            "net.fabricmc.api.Environment"
-          ]
-        },
-        {
-          "name": "copyCameraProperties",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "renderer",
-              "type": "mchorse.mappet.client.gui.utils.GuiMorphRenderer",
-              "doc": ""
-            }
-          ],
-          "annotations": [
             "net.fabricmc.api.Environment"
           ]
         },
@@ -10362,7 +10392,7 @@
           "arguments": [
             {
               "name": "area",
-              "type": "mchorse.mclib.client.gui.utils.Area",
+              "type": "mchorse.mappet.api.ui.utils.UIArea",
               "doc": ""
             }
           ],
@@ -10425,7 +10455,7 @@
           "arguments": [
             {
               "name": "area",
-              "type": "mchorse.mclib.client.gui.utils.Area",
+              "type": "mchorse.mappet.api.ui.utils.UIArea",
               "doc": ""
             }
           ],
@@ -10488,7 +10518,7 @@
           "arguments": [
             {
               "name": "area",
-              "type": "mchorse.mclib.client.gui.utils.Area",
+              "type": "mchorse.mappet.api.ui.utils.UIArea",
               "doc": ""
             }
           ],
@@ -10559,7 +10589,7 @@
           "arguments": [
             {
               "name": "area",
-              "type": "mchorse.mclib.client.gui.utils.Area",
+              "type": "mchorse.mappet.api.ui.utils.UIArea",
               "doc": ""
             }
           ],

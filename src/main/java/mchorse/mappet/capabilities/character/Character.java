@@ -22,10 +22,14 @@ import mchorse.mappet.compat.Constants;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 public class Character implements ICharacter
 {
@@ -51,6 +55,19 @@ public class Character implements ICharacter
     private AbstractMorph localMorph;
 
     private Map<String, List<HUDScene>> displayedHUDs = new HashMap<>();
+
+    /* The first HUD change in a tick is sent immediately. Further changes to
+     * the same or other HUDs are coalesced and flushed at the end of the tick. */
+    private static final Set<Character> PENDING_HUDS = Collections.newSetFromMap(new IdentityHashMap<Character, Boolean>());
+
+    private final Map<String, PendingHUDMorph> pendingHUDMorphs = new HashMap<>();
+    private final Map<String, NbtCompound> sentHUDMorphs = new HashMap<>();
+    private final Map<String, HUDScene> hudSceneCache = new HashMap<>();
+    private final Map<String, Long> hudSceneCacheTimes = new HashMap<>();
+    private boolean hudTickDirty;
+    private boolean hasExpiringHUDs;
+
+    private static final long HUD_SCENE_CACHE_INTERVAL = 500L;
 
     @Override
     public States getStates()
@@ -88,6 +105,13 @@ public class Character implements ICharacter
         this.states.copy(character.getStates());
         this.lastClear = character.getLastClear();
         this.displayedHUDs = character.getDisplayedHUDs();
+        this.pendingHUDMorphs.clear();
+        this.sentHUDMorphs.clear();
+        this.hudSceneCache.clear();
+        this.hudSceneCacheTimes.clear();
+        this.hudTickDirty = false;
+        PENDING_HUDS.remove(this);
+        this.updateExpiringHUDsFlag();
     }
 
     @Override
@@ -172,6 +196,13 @@ public class Character implements ICharacter
                     if (player != this.player)
                     {
                         Dispatcher.sendTo(new PacketHUDScene(scene.getId(), scene.serializeNBT()), (ServerPlayerEntity) player);
+
+                        Character character = get(player);
+
+                        if (character != null)
+                        {
+                            character.clearHUDMorphs(scene.getId());
+                        }
                     }
                 }
             }
@@ -180,46 +211,94 @@ public class Character implements ICharacter
             if (addToDisplayedList)
             {
                 getDisplayedHUDs().put(id, Arrays.asList(scene));
+                this.updateExpiringHUDsFlag();
             }
+
+            this.clearHUDMorphs(id);
+
             return true;
         }
 
         return false;
     }
 
+    private HUDScene getCachedHUDScene(String id)
+    {
+        long now = System.currentTimeMillis();
+        HUDScene scene = this.hudSceneCache.get(id);
+        Long cachedAt = this.hudSceneCacheTimes.get(id);
+
+        if (scene != null && cachedAt != null && now - cachedAt < HUD_SCENE_CACHE_INTERVAL)
+        {
+            return scene;
+        }
+
+        scene = Mappet.huds.load(id);
+
+        if (scene != null)
+        {
+            this.hudSceneCache.put(id, scene);
+            this.hudSceneCacheTimes.put(id, now);
+        }
+        else
+        {
+            this.hudSceneCache.remove(id);
+            this.hudSceneCacheTimes.remove(id);
+        }
+
+        return scene;
+    }
+
     @Override
     public void changeHUDMorph(String id, int index, NbtCompound tag)
     {
-        Dispatcher.sendTo(new PacketHUDMorph(id, index, tag), (ServerPlayerEntity) this.player);
+        HUDScene scene = null;
+        List<HUDScene> scenes = getDisplayedHUDs().get(id);
+
+        if (scenes != null && !scenes.isEmpty())
+        {
+            scene = scenes.get(0);
+        }
+        else
+        {
+            scene = this.getCachedHUDScene(id);
+        }
+
+        HUDMorph current = scene != null && index >= 0 && index < scene.morphs.size() ? scene.morphs.get(index) : null;
+
+        /* HUD morphs can be updated every tick by scripts. Do not send a
+         * packet or rebuild the morph when the NBT did not change. */
+        if (current != null && Objects.equals(current.morph.toNBT(), tag))
+        {
+            return;
+        }
+
+        if (current != null)
+        {
+            HUDMorph newMorph = current.copy();
+            newMorph.morph = new Morph(MorphManager.INSTANCE.morphFromNBT(tag));
+            scene.morphs.set(index, newMorph);
+
+            if (newMorph.expire > 0)
+            {
+                this.hasExpiringHUDs = true;
+            }
+        }
+
+        this.sendOrQueueHUDMorph(id, index, tag);
 
         //if the hud is global, display change it for all players as well
-        HUDScene scene = Mappet.huds.load(id);
-
         if (scene != null && scene.global)
         {
             for (PlayerEntity player : this.player.getWorld().getPlayers())
             {
                 if (player != this.player)
                 {
-                    Dispatcher.sendTo(new PacketHUDMorph(id, index, tag), (ServerPlayerEntity) player);
-                }
-            }
-        }
+                    Character character = get(player);
 
-        // Changing the HUDMorph in the displayedHUDs list
-        for (Map.Entry<String, List<HUDScene>> entry : getDisplayedHUDs().entrySet())
-        {
-            if (entry.getKey().equals(id))
-            {
-                List<HUDScene> scenes = entry.getValue();
-                if (!scenes.isEmpty())
-                {
-                    scene = scenes.get(0);
-                    if (scene.morphs.size() > index)
+                    if (character != null)
                     {
-                        HUDMorph newMorph = scene.morphs.get(index).copy();
-                        newMorph.morph = new Morph(MorphManager.INSTANCE.morphFromNBT(tag));
-                        scene.morphs.set(index, newMorph);
+                        character.sendOrQueueHUDMorph(id, index, tag);
                     }
                 }
             }
@@ -241,11 +320,20 @@ public class Character implements ICharacter
                 if (player != this.player)
                 {
                     Dispatcher.sendTo(new PacketHUDScene(id == null ? "" : id, null), (ServerPlayerEntity) player);
+
+                    Character character = get(player);
+
+                    if (character != null)
+                    {
+                        character.clearHUDMorphs(id);
+                    }
                 }
             }
         }
 
+        this.clearHUDMorphs(id);
         getDisplayedHUDs().remove(id);
+        this.updateExpiringHUDsFlag();
     }
 
     @Override
@@ -263,12 +351,21 @@ public class Character implements ICharacter
                     if (player != this.player)
                     {
                         Dispatcher.sendTo(new PacketHUDScene(entry.getKey(), null), (ServerPlayerEntity) player);
+
+                        Character character = get(player);
+
+                        if (character != null)
+                        {
+                            character.clearHUDMorphs(entry.getKey());
+                        }
                     }
                 }
             }
         }
 
         getDisplayedHUDs().clear();
+        this.clearHUDMorphs(null);
+        this.hasExpiringHUDs = false;
     }
 
     @Override
@@ -298,6 +395,14 @@ public class Character implements ICharacter
             }
             displayedHUDs.put(key, scenes);
         }
+
+        this.pendingHUDMorphs.clear();
+        this.sentHUDMorphs.clear();
+        this.hudSceneCache.clear();
+        this.hudSceneCacheTimes.clear();
+        this.hudTickDirty = false;
+        PENDING_HUDS.remove(this);
+        this.updateExpiringHUDsFlag();
     }
 
     public NbtCompound getDisplayedHUDsTag()
@@ -342,11 +447,18 @@ public class Character implements ICharacter
      */
     public void updateDisplayedHUDsList()
     {
-        if (getDisplayedHUDs().isEmpty())
+        if (!this.hasExpiringHUDs)
         {
             return;
         }
 
+        if (getDisplayedHUDs().isEmpty())
+        {
+            this.hasExpiringHUDs = false;
+            return;
+        }
+
+        boolean hasExpiring = false;
         Iterator<Map.Entry<String, List<HUDScene>>> iterator = getDisplayedHUDs().entrySet().iterator();
         while (iterator.hasNext())
         {
@@ -363,7 +475,11 @@ public class Character implements ICharacter
                     if (morph.expire > 0)
                     {
                         morph.expire--;
-                        if (morph.expire == 0)
+                        if (morph.expire > 0)
+                        {
+                            hasExpiring = true;
+                        }
+                        else
                         {
                             morphs.remove(i);
                             i--;
@@ -371,16 +487,180 @@ public class Character implements ICharacter
                         }
                     }
                 }
-                if (updated && morphs.isEmpty())
+                if (updated)
                 {
-                    removeScene = true;
-                    break;
+                    /* The client removes expired morphs on its own, so the
+                     * cached "last sent" values for this HUD are no longer
+                     * valid. A later, identical morph has to be sent again. */
+                    this.clearSentHUDMorphs(entry.getKey());
+
+                    if (morphs.isEmpty())
+                    {
+                        removeScene = true;
+                        break;
+                    }
                 }
             }
             if (removeScene)
             {
                 iterator.remove();
+                this.clearHUDMorphs(entry.getKey());
             }
+        }
+
+        this.hasExpiringHUDs = hasExpiring;
+    }
+
+    private static String hudMorphKey(String id, int index)
+    {
+        return id + '\u0000' + index;
+    }
+
+    private void sendOrQueueHUDMorph(String id, int index, NbtCompound tag)
+    {
+        String key = hudMorphKey(id, index);
+        PendingHUDMorph pending = this.pendingHUDMorphs.get(key);
+
+        if (pending != null && Objects.equals(pending.tag, tag))
+        {
+            return;
+        }
+
+        NbtCompound sent = this.sentHUDMorphs.get(key);
+
+        if (sent != null && Objects.equals(sent, tag))
+        {
+            /* The client already has this exact morph. This also reverts a
+             * not-yet-flushed change when a script sets the value back. */
+            this.pendingHUDMorphs.remove(key);
+
+            return;
+        }
+
+        PENDING_HUDS.add(this);
+
+        if (!this.hudTickDirty)
+        {
+            this.hudTickDirty = true;
+            this.sendHUDMorph(id, index, tag);
+
+            return;
+        }
+
+        this.pendingHUDMorphs.put(key, new PendingHUDMorph(id, index, tag.copy()));
+    }
+
+    private void sendHUDMorph(String id, int index, NbtCompound tag)
+    {
+        if (this.player instanceof ServerPlayerEntity player && !player.isRemoved())
+        {
+            String key = hudMorphKey(id, index);
+            NbtCompound sent = this.sentHUDMorphs.get(key);
+
+            if (sent != null && Objects.equals(sent, tag))
+            {
+                return;
+            }
+
+            Dispatcher.sendTo(new PacketHUDMorph(id, index, tag), player);
+            this.sentHUDMorphs.put(key, tag.copy());
+        }
+    }
+
+    private void clearHUDMorphs(String id)
+    {
+        if (id == null)
+        {
+            this.pendingHUDMorphs.clear();
+            this.sentHUDMorphs.clear();
+            this.hudSceneCache.clear();
+            this.hudSceneCacheTimes.clear();
+        }
+        else
+        {
+            String prefix = id + '\u0000';
+
+            this.pendingHUDMorphs.keySet().removeIf(key -> key.startsWith(prefix));
+            this.sentHUDMorphs.keySet().removeIf(key -> key.startsWith(prefix));
+            this.hudSceneCache.remove(id);
+            this.hudSceneCacheTimes.remove(id);
+        }
+    }
+
+    private void clearSentHUDMorphs(String id)
+    {
+        String prefix = id + '\u0000';
+
+        this.sentHUDMorphs.keySet().removeIf(key -> key.startsWith(prefix));
+    }
+
+    private void updateExpiringHUDsFlag()
+    {
+        this.hasExpiringHUDs = false;
+
+        for (List<HUDScene> scenes : this.displayedHUDs.values())
+        {
+            for (HUDScene scene : scenes)
+            {
+                for (HUDMorph morph : scene.morphs)
+                {
+                    if (morph.expire > 0)
+                    {
+                        this.hasExpiringHUDs = true;
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    public void flushHUDMorphs()
+    {
+        if (!this.pendingHUDMorphs.isEmpty())
+        {
+            if (!(this.player instanceof ServerPlayerEntity player) || player.isRemoved())
+            {
+                this.pendingHUDMorphs.clear();
+            }
+            else
+            {
+                for (PendingHUDMorph pending : this.pendingHUDMorphs.values())
+                {
+                    this.sendHUDMorph(pending.id, pending.index, pending.tag);
+                }
+
+                this.pendingHUDMorphs.clear();
+            }
+        }
+
+        this.hudTickDirty = false;
+        PENDING_HUDS.remove(this);
+    }
+
+    public static void flushAllHUDMorphs()
+    {
+        if (PENDING_HUDS.isEmpty())
+        {
+            return;
+        }
+
+        for (Character character : new ArrayList<Character>(PENDING_HUDS))
+        {
+            character.flushHUDMorphs();
+        }
+    }
+
+    private static final class PendingHUDMorph
+    {
+        public final String id;
+        public final int index;
+        public final NbtCompound tag;
+
+        private PendingHUDMorph(String id, int index, NbtCompound tag)
+        {
+            this.id = id;
+            this.index = index;
+            this.tag = tag;
         }
     }
 }

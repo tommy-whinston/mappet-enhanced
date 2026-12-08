@@ -8,6 +8,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -63,7 +64,7 @@ public final class ClientScriptSources
 
                 if (!id.isEmpty())
                 {
-                    sources.put(id, entry.getString("Code"));
+                    sources.put(id, new String(entry.getByteArray("Code"), StandardCharsets.UTF_8));
                 }
             }
         }

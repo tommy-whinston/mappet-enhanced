@@ -10,6 +10,8 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.server.network.ServerPlayerEntity;
 
+import java.nio.charset.StandardCharsets;
+
 public class ServerHandlerRequestScriptSources extends ServerMessageHandler<PacketRequestScriptSources>
 {
     @Override
@@ -28,7 +30,9 @@ public class ServerHandlerRequestScriptSources extends ServerMessageHandler<Pack
             NbtCompound entry = new NbtCompound();
 
             entry.putString("Id", script.getId());
-            entry.putString("Code", script.code);
+            /* NBT strings are limited to 65535 bytes by their 16-bit length
+             * prefix, so large scripts must travel as a byte array. */
+            entry.putByteArray("Code", script.code.getBytes(StandardCharsets.UTF_8));
             list.add(entry);
         }
 

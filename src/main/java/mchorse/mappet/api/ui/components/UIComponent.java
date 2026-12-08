@@ -683,7 +683,7 @@ public abstract class UIComponent implements INBTSerializable<NbtCompound>
 
     @DiscardMethod
     @Environment(EnvType.CLIENT)
-    protected GuiElement apply(GuiElement element, UIContext context)
+    public GuiElement apply(GuiElement element, UIContext context)
     {
         if (!this.tooltip.isEmpty())
         {

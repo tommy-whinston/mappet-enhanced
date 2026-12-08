@@ -532,9 +532,12 @@ public final class ScriptImportResolver
                 continue;
             }
 
+            /* Legacy script libraries are mutually recursive (for example
+             * CommonLibrary <-> GameAllList). Include each script only once
+             * instead of failing the whole compose step on a cycle. */
             if (stack.contains(statement.id))
             {
-                throw new ScriptException("Circular import: " + statement.id, scriptId, statement.line + 1);
+                continue;
             }
 
             String imported = loader.apply(statement.id);

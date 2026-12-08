@@ -1,7 +1,7 @@
 package mchorse.mappet.client.gui.utils.graphics;
 
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
-import mchorse.mclib.client.gui.utils.Area;
+import mchorse.mappet.api.ui.utils.UIArea;
 import net.minecraft.nbt.NbtCompound;
 
 public class ShadowGraphic extends Graphic
@@ -21,7 +21,7 @@ public class ShadowGraphic extends Graphic
     }
 
     @Override
-    protected void drawGraphic(Area area)
+    protected void drawGraphic(UIArea area)
     {
         GuiDraw.drawDropShadow(area.x, area.y, area.ex(), area.ey(), this.offset, this.primary, this.secondary);
     }

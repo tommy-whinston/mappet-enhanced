@@ -68,7 +68,7 @@ public final class UIComponentClientBridge
     {
         if (Mappet.scriptUIDebug.get())
         {
-            menu.action(Icons.SEARCH, IKey.lang("mappet.gui.context.copy_camera"), () -> component.copyCameraProperties(renderer));
+            menu.action(Icons.SEARCH, IKey.lang("mappet.gui.context.copy_camera"), () -> UIMorphComponentRenderer.copyCameraProperties(component, renderer));
         }
     }
 }

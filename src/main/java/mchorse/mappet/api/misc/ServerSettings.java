@@ -50,6 +50,8 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
     /* Player triggers */
     public final Trigger playerChat;
 
+    public final Trigger playerTick;
+
     public final Trigger playerLogIn;
 
     public final Trigger playerLogOut;
@@ -125,6 +127,7 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
         this.serverTick = this.register("server_tick", new Trigger());
 
         this.playerChat = this.register("player_chat", "chat", new Trigger());
+        this.playerTick = this.register("player_tick", new Trigger());
         this.playerLogIn = this.register("player_login", new Trigger());
         this.playerLogOut = this.register("player_logout", new Trigger());
         this.playerLeftClick = this.register("player_lmb", new Trigger());

@@ -880,6 +880,8 @@ public class EventHandler
             Mappet.settings.serverTick.trigger(this.context);
             this.context.cancel(false);
         }
+
+        Character.flushAllHUDMorphs();
     }
 
     @SubscribeEvent
@@ -896,6 +898,11 @@ public class EventHandler
         {
             character.getPositionCache().updatePlayer(event.player);
             ((Character) character).updateDisplayedHUDsList();
+        }
+
+        if (!event.player.getWorld().isClient && Mappet.settings != null && !Mappet.settings.playerTick.isEmpty())
+        {
+            Mappet.settings.playerTick.trigger(new DataContext(event.player));
         }
 
         if (event.player.getWorld().isClient && event.player == MinecraftClient.getInstance().player)

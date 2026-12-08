@@ -33,6 +33,7 @@ public class DataContext
 
     private TriggerSender sender;
     private Map<String, Object> values = new HashMap<String, Object>();
+    private boolean setup;
 
     public DataContext(Entity subject, Entity object)
     {
@@ -40,8 +41,6 @@ public class DataContext
 
         this.subject = subject;
         this.object = object;
-
-        this.setup();
     }
 
     public DataContext(Entity subject)
@@ -49,7 +48,6 @@ public class DataContext
         this(subject.getWorld());
 
         this.subject = subject;
-        this.setup();
     }
 
     public DataContext(World world)
@@ -70,8 +68,6 @@ public class DataContext
     public DataContext(MinecraftServer server)
     {
         this.server = server;
-
-        this.setup();
     }
 
     public void cancel()
@@ -89,20 +85,32 @@ public class DataContext
         return this.canceled;
     }
 
-    private void setup()
+    /**
+     * Fill the standard event values only when a script actually asks for
+     * them. Most scripts use {@link #getPlayer()}/{@link #getSubject()} and
+     * never read the string values, so doing this in every constructor is
+     * wasted work on hot triggers such as {@code player_tick}.
+     */
+    private void ensureSetup()
     {
+        if (this.setup)
+        {
+            return;
+        }
+
+        this.setup = true;
+
         PlayerEntity player = this.getPlayer();
         EntityNpc npc = this.getNpc();
 
-        this.set("subject", this.subject == null ? "" : this.subject.getUuidAsString());
-        this.set("subject_name", this.subject == null ? "" : this.subject.getName().getString());
-        this.set("object", this.object == null ? "" : this.object.getUuidAsString());
-        this.set("object_name", this.object == null ? "" : this.object.getName().getString());
-        this.set("player", player == null ? "" : player.getUuidAsString());
-        this.set("player_name", player == null ? "" : player.getName().getString());
-        this.set("npc", npc == null ? "" : npc.getUuidAsString());
-        this.set("npc_name", npc == null ? "" : npc.getName().getString());
-
+        this.values.putIfAbsent("subject", this.subject == null ? "" : this.subject.getUuidAsString());
+        this.values.putIfAbsent("subject_name", this.subject == null ? "" : this.subject.getName().getString());
+        this.values.putIfAbsent("object", this.object == null ? "" : this.object.getUuidAsString());
+        this.values.putIfAbsent("object_name", this.object == null ? "" : this.object.getName().getString());
+        this.values.putIfAbsent("player", player == null ? "" : player.getUuidAsString());
+        this.values.putIfAbsent("player_name", player == null ? "" : player.getName().getString());
+        this.values.putIfAbsent("npc", npc == null ? "" : npc.getUuidAsString());
+        this.values.putIfAbsent("npc_name", npc == null ? "" : npc.getName().getString());
     }
 
     public DataContext set(String key, double value)
@@ -152,10 +160,23 @@ public class DataContext
 
     public Map<String, Object> getValues()
     {
+        this.ensureSetup();
+
         return this.values;
     }
 
     public Object getValue(String key)
+    {
+        this.ensureSetup();
+
+        return this.values.get(key);
+    }
+
+    /**
+     * Read an explicitly supplied value without running the lazy standard
+     * setup. Used by event preparation for the optional {@code nbt} payload.
+     */
+    public Object getRawValue(String key)
     {
         return this.values.get(key);
     }
@@ -215,6 +236,8 @@ public class DataContext
 
     public Set<String> getKeys()
     {
+        this.ensureSetup();
+
         return this.values.keySet();
     }
 
@@ -251,7 +274,7 @@ public class DataContext
         context.pos = this.pos;
         context.world = this.world;
         context.values.putAll(this.values);
-        context.setup();
+        context.setup = this.setup;
 
         return context;
     }

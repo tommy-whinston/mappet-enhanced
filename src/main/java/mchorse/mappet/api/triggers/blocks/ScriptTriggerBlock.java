@@ -1,6 +1,8 @@
 package mchorse.mappet.api.triggers.blocks;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.scripts.Script;
+import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.utils.ScriptUtils;
 import net.minecraft.nbt.NbtCompound;
@@ -10,10 +12,20 @@ import javax.script.ScriptException;
 
 public class ScriptTriggerBlock extends DataTriggerBlock
 {
+    private static final long ERROR_LOG_INTERVAL = 5000L;
+
     public String function = "";
 
     public boolean inline = false;
     public String code = "";
+
+    private transient long lastErrorLog;
+    private transient int suppressedErrors;
+
+    private transient Script cachedScript;
+    private transient ScriptManager cachedManager;
+    private transient int cachedGeneration = Integer.MIN_VALUE;
+    private transient String cachedId;
 
     public ScriptTriggerBlock()
     {
@@ -62,7 +74,7 @@ public class ScriptTriggerBlock extends DataTriggerBlock
             }
             catch (ScriptException scriptException)
             {
-                Mappet.logger.error(scriptException.getMessage());
+                this.logError(scriptException);
             }
         }
 
@@ -71,8 +83,12 @@ public class ScriptTriggerBlock extends DataTriggerBlock
             try
             {
                 DataContext data = this.apply(context);
+                Script script = this.resolveScript();
 
-                Mappet.scripts.execute(this.string, this.function.trim(), data);
+                if (script != null)
+                {
+                    Mappet.scripts.execute(script, this.function.trim(), data);
+                }
 
                 if (!context.isCanceled())
                 {
@@ -81,8 +97,54 @@ public class ScriptTriggerBlock extends DataTriggerBlock
             }
             catch (Exception e)
             {
-                e.printStackTrace();
+                this.logError(e);
             }
+        }
+    }
+
+    private Script resolveScript()
+    {
+        ScriptManager manager = Mappet.scripts;
+
+        if (manager == null || this.string.isEmpty())
+        {
+            return null;
+        }
+
+        int generation = manager.getGeneration();
+
+        if (this.cachedManager == manager && this.cachedGeneration == generation && this.string.equals(this.cachedId))
+        {
+            return this.cachedScript;
+        }
+
+        this.cachedManager = manager;
+        this.cachedGeneration = generation;
+        this.cachedId = this.string;
+        this.cachedScript = manager.getCompiledScript(this.string);
+
+        return this.cachedScript;
+    }
+
+    private void logError(Throwable error)
+    {
+        long now = System.currentTimeMillis();
+        String id = this.string.isEmpty() ? "<inline>" : this.string;
+
+        if (this.lastErrorLog == 0L || now - this.lastErrorLog >= ERROR_LOG_INTERVAL)
+        {
+            if (this.suppressedErrors > 0)
+            {
+                Mappet.LOGGER.error("Script trigger {}:{} suppressed {} errors", id, this.function, this.suppressedErrors);
+            }
+
+            this.lastErrorLog = now;
+            this.suppressedErrors = 0;
+            Mappet.LOGGER.error("Script trigger {}:{} failed", id, this.function, error);
+        }
+        else
+        {
+            this.suppressedErrors++;
         }
     }
 
@@ -118,5 +180,10 @@ public class ScriptTriggerBlock extends DataTriggerBlock
         {
             this.code = tag.getString("Code");
         }
+
+        this.cachedScript = null;
+        this.cachedManager = null;
+        this.cachedGeneration = Integer.MIN_VALUE;
+        this.cachedId = null;
     }
 }

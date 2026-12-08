@@ -16,6 +16,7 @@ import net.minecraft.text.Text;
 import javax.script.ScriptException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -29,7 +30,7 @@ public final class ClientScriptManager
     private static final ClientScriptManager INSTANCE = new ClientScriptManager();
 
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
-    private ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
+    private final ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     private static final long STATE_SYNC_INTERVAL = 5000L;
 
     private States states;
@@ -146,7 +147,6 @@ public final class ClientScriptManager
     {
         this.scripts.clear();
 
-        ScriptManager next = new ScriptManager(null, true, true, new ClientScriptFactory());
         NbtList list = data == null ? null : data.getList("Scripts", NbtElement.COMPOUND_TYPE);
 
         if (list != null)
@@ -168,12 +168,11 @@ public final class ClientScriptManager
                 script.deserializeNBT(entry);
                 script.setId(id);
                 this.scripts.put(id, script);
-                next.putInMemory(id, script);
             }
         }
 
-        this.compiler = next;
-        this.compiler.compileInMemory();
+        /* Reuse compiled scripts whose source did not change. */
+        this.compiler.replaceInMemory(this.scripts.values());
 
         Mappet.LOGGER.info("Received {} Mappet client script(s)", this.scripts.size());
     }
@@ -195,21 +194,12 @@ public final class ClientScriptManager
             script.setId(id);
             script.code = code;
             this.scripts.put(id, script);
+            this.compiler.replaceInMemory(this.scripts.values());
         }
-
-        if (script != null && code != null && !code.equals(script.code))
+        else if (script != null && code != null && !code.equals(script.code))
         {
             script.code = code;
-
-            ScriptManager next = new ScriptManager(null, true, true, new ClientScriptFactory());
-
-            for (Map.Entry<String, Script> entry : this.scripts.entrySet())
-            {
-                next.putInMemory(entry.getKey(), entry.getValue());
-            }
-
-            this.compiler = next;
-            this.compiler.compileInMemory();
+            this.compiler.replaceInMemory(this.scripts.values());
         }
 
         this.execute(id, function, null, null, true);
@@ -429,6 +419,6 @@ public final class ClientScriptManager
         this.statesDirty = false;
         this.lastSyncedStates = null;
         this.scripts.clear();
-        this.compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
+        this.compiler.replaceInMemory(Collections.emptyList());
     }
 }

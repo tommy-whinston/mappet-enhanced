@@ -240,109 +240,18 @@ public class UIMorphComponent extends UIComponent
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
-    protected void applyProperty(UIContext context, String key, GuiElement element)
+    public Object create(Object client, UIContext context)
     {
-        super.applyProperty(context, key, element);
-
-        GuiMorphRenderer renderer = (GuiMorphRenderer) element;
-
-        if (key.equals("Morph"))
+        try
         {
-            renderer.morph.set(MorphManager.INSTANCE.morphFromNBT(this.morph));
+            Class<?> renderer = Class.forName("mchorse.mappet.client.gui.utils.UIMorphComponentRenderer");
+
+            return renderer.getMethod("create", UIMorphComponent.class, Object.class, UIContext.class).invoke(null, this, client, context);
         }
-        else if (key.equals("Editing"))
+        catch (Exception e)
         {
-            renderer.getChildren(GuiNestedEdit.class).get(0).setVisible(this.editing);
+            throw new RuntimeException(e);
         }
-        else if (key.equals("Position") && this.pos != null)
-        {
-            renderer.setPosition(this.pos.x, this.pos.y, this.pos.z);
-        }
-        else if (key.equals("Rotation") && this.rot != null)
-        {
-            renderer.setRotation(this.rot.y, this.rot.x);
-        }
-        else if (key.equals("Distance"))
-        {
-            renderer.scale = this.distance;
-        }
-        else if (key.equals("Fov"))
-        {
-            renderer.fov = this.fov;
-        }
-    }
-
-    @Override
-    @DiscardMethod
-    @Environment(EnvType.CLIENT)
-    public GuiElement create(Object client, UIContext context)
-    {
-        MinecraftClient mc = (MinecraftClient) client;
-        GuiMorphRenderer renderer = new GuiMorphRenderer(mc);
-
-        if (this.morph != null)
-        {
-            renderer.morph.set(MorphManager.INSTANCE.morphFromNBT(this.morph));
-        }
-
-        GuiNestedEdit edit = new GuiNestedEdit(mc, (editing) ->
-        {
-            GuiMappetDashboard.get(mc).openMorphMenu(renderer.getRoot(), editing, renderer.morph.copy(), (morph) ->
-            {
-                if (this.id.isEmpty())
-                {
-                    return;
-                }
-
-                AbstractMorph copy = MorphUtils.copy(morph);
-                NbtCompound copyTag = MorphUtils.toNBT(copy);
-
-                renderer.morph.setDirect(copy);
-                context.data.put(this.id, copyTag == null ? new NbtCompound() : copyTag);
-                context.dirty(this.id, this.updateDelay);
-            });
-        });
-
-        edit.flex().relative(renderer).x(0.5F).y(1F, -30).wh(100, 20).anchorX(0.5F);
-        edit.setVisible(this.editing);
-        renderer.add(edit);
-
-        if (this.pos != null)
-        {
-            renderer.setPosition(this.pos.x, this.pos.y, this.pos.z);
-        }
-
-        if (this.rot != null)
-        {
-            renderer.setRotation(this.rot.y, this.rot.x);
-        }
-
-        renderer.scale = this.distance;
-        renderer.fov = this.fov;
-
-        return this.apply(renderer, context);
-    }
-
-    @Override
-    @Environment(EnvType.CLIENT)
-    protected void resetContext(GuiElement element, UIContext context)
-    {
-        mchorse.mappet.client.gui.utils.UIComponentClientBridge.resetMorphContext(this, element, context);
-    }
-
-    @Environment(EnvType.CLIENT)
-    public void copyCameraProperties(GuiMorphRenderer renderer)
-    {
-        DecimalFormat formatter = GuiTrackpadElement.FORMAT;
-
-        mchorse.mclib.client.gui.utils.GuiUtils.setClipboardString(".position(" +
-                formatter.format(renderer.pos.x) + ", " +
-                formatter.format(renderer.pos.y) + ", " +
-                formatter.format(renderer.pos.z) + ").rotation(" +
-                formatter.format(renderer.pitch) + ", " +
-                formatter.format(renderer.yaw) + ").distance(" +
-                formatter.format(renderer.scale) + ").fov(" +
-                formatter.format(renderer.fov) + ")");
     }
 
     @Override

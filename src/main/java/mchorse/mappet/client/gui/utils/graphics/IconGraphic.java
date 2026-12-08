@@ -1,6 +1,6 @@
 package mchorse.mappet.client.gui.utils.graphics;
 
-import mchorse.mclib.client.gui.utils.Area;
+import mchorse.mappet.api.ui.utils.UIArea;
 import mchorse.mclib.client.gui.utils.Icon;
 import mchorse.mclib.client.gui.utils.IconRegistry;
 import mchorse.mclib.client.gui.utils.Icons;
@@ -14,9 +14,6 @@ public class IconGraphic extends Graphic
     public String id;
     public float anchorX;
     public float anchorY;
-
-    @Environment(EnvType.CLIENT)
-    private Icon icon;
 
     public IconGraphic()
     {}
@@ -33,20 +30,18 @@ public class IconGraphic extends Graphic
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void drawGraphic(Area area)
+    public void drawGraphic(UIArea area)
     {
         mchorse.mclib.client.gui.framework.elements.utils.GuiDraw.bindColor(this.primary);
 
-        if (this.icon == null)
-        {
-            this.icon = IconRegistry.icons.get(this.id);
-            this.icon = this.icon == null ? Icons.NONE : this.icon;
-        }
+        Icon icon = IconRegistry.icons.get(this.id);
+
+        icon = icon == null ? Icons.NONE : icon;
 
         int left = area.x(this.anchorX);
         int top = area.y(this.anchorY);
 
-        this.icon.render(left, top, this.anchorX, this.anchorY);
+        icon.render(left, top, this.anchorX, this.anchorY);
     }
 
     @Override

@@ -1,7 +1,7 @@
 package mchorse.mappet.client.gui.utils.graphics;
 
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
-import mchorse.mclib.client.gui.utils.Area;
+import mchorse.mappet.api.ui.utils.UIArea;
 import mchorse.mclib.utils.ColorUtils;
 import mchorse.mclib.utils.resources.RLUtils;
 import net.minecraft.client.MinecraftClient;
@@ -31,7 +31,7 @@ public class ImageGraphic extends Graphic
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void drawGraphic(Area area)
+    public void drawGraphic(UIArea area)
     {
         if (this.picture != null)
         {

@@ -1,7 +1,7 @@
 package mchorse.mappet.client.gui.utils.graphics;
 
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
-import mchorse.mclib.client.gui.utils.Area;
+import mchorse.mappet.api.ui.utils.UIArea;
 import net.minecraft.nbt.NbtCompound;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -24,7 +24,7 @@ public class GradientGraphic extends Graphic
 
     @Override
     @Environment(EnvType.CLIENT)
-    protected void drawGraphic(Area area)
+    protected void drawGraphic(UIArea area)
     {
         if (this.horizontal)
         {

@@ -23,5 +23,6 @@ Thumbs.db
 # Local release drafting notes
 /RELEASE_NOTES*.md
 /CHANGELOG_RULES.md
+/release-test/
 /release-test.zip
 

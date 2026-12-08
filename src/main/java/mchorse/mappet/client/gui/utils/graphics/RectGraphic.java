@@ -1,6 +1,6 @@
 package mchorse.mappet.client.gui.utils.graphics;
 
-import mchorse.mclib.client.gui.utils.Area;
+import mchorse.mappet.api.ui.utils.UIArea;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -18,7 +18,7 @@ public class RectGraphic extends Graphic
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void drawGraphic(Area area)
+    public void drawGraphic(UIArea area)
     {
         GuiDraw.drawRect(area.x, area.y, area.ex(), area.ey(), this.primary);
     }

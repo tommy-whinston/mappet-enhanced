@@ -137,7 +137,7 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
     @Override
     public void prepareJSData(ScriptEngine engine)
     {
-        Object data = this.context.getValue("nbt");
+        Object data = this.context.getRawValue("nbt");
 
         if (!(data instanceof INBTCompound))
         {

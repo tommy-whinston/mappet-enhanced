@@ -42,6 +42,7 @@ public class ScriptManager extends BaseManager<Script>
     private boolean migratedJsMetadata;
     /** Only successfully compiled scripts are published here. */
     private final Map<String, Script> compiledScripts = new HashMap<String, Script>();
+    private int generation;
     /**
      * REPL engines, keyed by the UUID of whoever opened the REPL rather than by
      * the entity itself: keying by entity kept the whole player object (and its
@@ -221,6 +222,23 @@ public class ScriptManager extends BaseManager<Script>
         return script == null ? null : script.execute(function, context, args);
     }
 
+    /** Fast path for trigger blocks which already resolved a compiled Script. */
+    public Object execute(Script script, String function, DataContext context) throws ScriptException, NoSuchMethodException
+    {
+        return script == null ? null : script.execute(function, context);
+    }
+
+    /** Fast path for trigger blocks which already resolved a compiled Script. */
+    public Object execute(Script script, String function, DataContext context, Object... args) throws ScriptException, NoSuchMethodException
+    {
+        return script == null ? null : script.execute(function, context, args);
+    }
+
+    public int getGeneration()
+    {
+        return this.generation;
+    }
+
     private Script getScript(String id)
     {
         return this.compiledScripts.get(normalizeId(id));
@@ -238,7 +256,30 @@ public class ScriptManager extends BaseManager<Script>
         this.scripts.put(normalizeId(id), script);
     }
 
-    /** Recompiles all in-memory definitions (used by the client runtime). */
+    /** Replaces all in-memory definitions and rebuilds only what changed. */
+    public void replaceInMemory(Collection<Script> definitions)
+    {
+        Collection<Script> copy = new ArrayList<Script>(definitions);
+
+        this.scripts.clear();
+
+        for (Script script : copy)
+        {
+            String id = normalizeId(script.getId());
+
+            if (id != null && !id.isEmpty())
+            {
+                this.scripts.put(id, script);
+            }
+        }
+
+        if (this.compileEnabled)
+        {
+            this.rebuildCompiledScripts();
+        }
+    }
+
+    /** Recompiles changed in-memory definitions (used by the client runtime). */
     public void compileInMemory()
     {
         this.rebuildCompiledScripts();
@@ -247,7 +288,7 @@ public class ScriptManager extends BaseManager<Script>
     /** Returns a successfully compiled script, or null if compilation failed. */
     public Script getCompiledScript(String id)
     {
-        return this.compiledScripts.get(id);
+        return id == null ? null : this.compiledScripts.get(normalizeId(id));
     }
 
     /** Snapshot of all loaded definitions for synchronization. */
@@ -356,6 +397,16 @@ public class ScriptManager extends BaseManager<Script>
 
         NbtCompound definitionTag = tag.copy();
         String code = normalizeCode(new String(definitionTag.getByteArray("Code"), StandardCharsets.UTF_8));
+        boolean unique = definitionTag.getBoolean("Unique");
+        Script current = this.scripts.get(id);
+
+        /* Editor synchronization sends every script on join. Nothing changed,
+         * so do not rewrite the file or rebuild the script cache. */
+        if (current != null && current.unique == unique && current.code.equals(code) && (!this.compileEnabled || this.compiledScripts.containsKey(id)))
+        {
+            return true;
+        }
+
         NbtCompound metadataTag = definitionTag.copy();
         metadataTag.remove("Code");
 
@@ -617,24 +668,47 @@ public class ScriptManager extends BaseManager<Script>
     private void rebuildCompiledScripts()
     {
         Map<String, Script> nextCompiled = new HashMap<String, Script>();
+        boolean changed = false;
 
         for (Map.Entry<String, Script> entry : this.scripts.entrySet())
         {
-            Script script = entry.getValue();
-            script.clearCompiled();
+            String id = entry.getKey();
+            Script definition = entry.getValue();
 
             try
             {
-                script.compile(this);
-                nextCompiled.put(entry.getKey(), script);
+                ScriptImportResolver.Result source = definition.composeSource(this);
+                Script previous = this.compiledScripts.get(id);
+
+                if (previous != null && previous.isCompiled() && previous.unique == definition.unique && previous.getCompiledFingerprint() == Script.fingerprint(source))
+                {
+                    /* Source and imports are unchanged, so keep the live Nashorn
+                     * context (including its global state and warm functions). */
+                    nextCompiled.put(id, previous);
+                    continue;
+                }
+
+                definition.clearCompiled();
+                definition.compile(this, source);
+                nextCompiled.put(id, definition);
+                changed = true;
             }
             catch (Exception e)
             {
-                Mappet.LOGGER.error("Mappet script '{}' was not compiled: {}", entry.getKey(), e.getMessage());
+                /* A previously compiled script disappears from the cache when
+                 * its new source fails, which the key set comparison catches. */
+                Mappet.LOGGER.error("Mappet script '{}' was not compiled: {}", id, e.getMessage());
             }
         }
 
+        changed |= !this.compiledScripts.keySet().equals(nextCompiled.keySet());
+
         this.compiledScripts.clear();
         this.compiledScripts.putAll(nextCompiled);
+
+        if (changed)
+        {
+            this.generation++;
+        }
     }
 }

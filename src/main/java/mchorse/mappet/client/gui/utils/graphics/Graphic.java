@@ -3,6 +3,7 @@ package mchorse.mappet.client.gui.utils.graphics;
 import mchorse.mappet.api.ui.components.UIComponent;
 import mchorse.mappet.api.ui.components.UIGraphicsComponent;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
+import mchorse.mappet.api.ui.utils.UIArea;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.utils.Area;
 import net.minecraft.nbt.NbtCompound;
@@ -20,9 +21,9 @@ import net.fabricmc.api.Environment;
  */
 public abstract class Graphic implements INBTSerializable<NbtCompound>
 {
-    private static Area computed = new Area();
+    private static UIArea computed = new UIArea();
 
-    public Area pixels = new Area();
+    public UIArea pixels = new UIArea();
     public float relativeX;
     public float relativeY;
     public float relativeW;
@@ -345,7 +346,7 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
         computed.x -= computed.w * this.anchorX;
         computed.y -= computed.h * this.anchorY;
 
-        if (!this.hover || computed.isInside(context))
+        if (!this.hover || computed.isInside(context.mouseX, context.mouseY))
         {
             this.drawGraphic(computed);
         }
@@ -353,7 +354,7 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
 
     @DiscardMethod
     @Environment(EnvType.CLIENT)
-    protected abstract void drawGraphic(Area area);
+    protected abstract void drawGraphic(UIArea area);
 
     @Override
     @DiscardMethod

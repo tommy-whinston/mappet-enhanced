@@ -13,6 +13,13 @@ import java.io.File;
  */
 public abstract class BaseManager <T extends AbstractData> extends FolderManager<T>
 {
+    /**
+     * External file edits are only detected this often per cached entry. This
+     * avoids a {@link File#lastModified()} syscall on every load, which is
+     * especially expensive on Windows when HUDs/scripts are queried per tick.
+     */
+    private static final long CACHE_VALIDATION_INTERVAL = 500L;
+
     public BaseManager(File folder)
     {
         super(folder);
@@ -56,7 +63,7 @@ public abstract class BaseManager <T extends AbstractData> extends FolderManager
         NbtCompound tag = null;
         File file = this.getFile(id);
         boolean isCaching = Mappet.generalDataCaching.get();
-        long lastUpdated = file.lastModified();
+        long lastUpdated = -1L;
 
         if (isCaching)
         {
@@ -64,25 +71,41 @@ public abstract class BaseManager <T extends AbstractData> extends FolderManager
 
             if (cache != null)
             {
-                /* This is necessary for update if the files were edited externally,
-                 * because dashboard save will clear the cache for sure */
-                if (cache.lastUpdated < lastUpdated)
+                long now = System.currentTimeMillis();
+
+                /* Checking the file timestamp on every load is expensive (and
+                 * especially so on Windows). Dashboard saves clear the cache
+                 * directly, so external edits can safely be picked up with a
+                 * small delay instead. */
+                if (now - cache.lastChecked >= CACHE_VALIDATION_INTERVAL)
                 {
-                    this.cache.remove(id);
+                    cache.lastChecked = now;
+                    lastUpdated = file.lastModified();
+
+                    if (cache.lastUpdated < lastUpdated)
+                    {
+                        this.cache.remove(id);
+                        cache = null;
+                    }
                 }
-                else
+
+                if (cache != null)
                 {
                     tag = cache.tag;
 
                     cache.update();
+                    this.doExpirationCheck();
                 }
-
-                this.doExpirationCheck();
             }
         }
 
         if (tag == null)
         {
+            if (lastUpdated < 0L)
+            {
+                lastUpdated = file.lastModified();
+            }
+
             tag = NBTToJsonLike.read(file);
 
             if (isCaching)

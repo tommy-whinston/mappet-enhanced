@@ -94,7 +94,7 @@ public abstract class UILabelBaseComponent extends UIComponent
 
     @Override
     @Environment(EnvType.CLIENT)
-    protected GuiElement apply(GuiElement element, UIContext context)
+    public GuiElement apply(GuiElement element, UIContext context)
     {
         if (element instanceof ITextColoring && this.color != null)
         {
