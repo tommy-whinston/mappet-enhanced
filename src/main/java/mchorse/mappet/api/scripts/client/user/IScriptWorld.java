@@ -28,6 +28,15 @@ public interface IScriptWorld
     /** Block state at the given position. */
     IScriptBlockState getBlock(ScriptVector pos);
 
+    /**
+     * Set a block locally. This only changes the client world; the server is
+     * not notified and may overwrite it later.
+     */
+    void setBlock(IScriptBlockState state, int x, int y, int z);
+
+    /** Remove a block locally. The server is not notified. */
+    void removeBlock(int x, int y, int z);
+
     /** Whether a block entity exists at the given position. */
     boolean hasBlockEntity(int x, int y, int z);
 

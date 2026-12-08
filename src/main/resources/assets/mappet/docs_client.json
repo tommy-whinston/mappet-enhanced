@@ -3418,6 +3418,63 @@
           "annotations": []
         },
         {
+          "name": "setBlock",
+          "doc": "Set a block locally. This only changes the client world; the server is\nnot notified and may overwrite it later.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "state",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "removeBlock",
+          "doc": "Remove a block locally. The server is not notified.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "hasBlockEntity",
           "doc": "Whether a block entity exists at the given position.",
           "returns": {

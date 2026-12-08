@@ -71,6 +71,21 @@ public class ClientScriptWorld implements IScriptWorld
     }
 
     @Override
+    public void setBlock(IScriptBlockState state, int x, int y, int z)
+    {
+        if (state != null)
+        {
+            this.world.setBlockState(new BlockPos(x, y, z), state.getMinecraftBlockState(), net.minecraft.block.Block.NOTIFY_ALL);
+        }
+    }
+
+    @Override
+    public void removeBlock(int x, int y, int z)
+    {
+        this.world.removeBlock(new BlockPos(x, y, z), false);
+    }
+
+    @Override
     public boolean hasBlockEntity(int x, int y, int z)
     {
         return this.world.getBlockEntity(new BlockPos(x, y, z)) != null;
