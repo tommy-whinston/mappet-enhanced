@@ -1,6 +1,126 @@
 {
   "classes": [
     {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
+      "doc": "Client-safe view of a block state.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getMinecraftBlockState",
+          "doc": "Direct Minecraft block state.",
+          "returns": {
+            "type": "net.minecraft.block.BlockState",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getBlockId",
+          "doc": "Block registry ID, e.g. {@code minecraft:stone}.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMeta",
+          "doc": "Block state meta/index.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isSame",
+          "doc": "Whether this state is exactly the same as another state.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "state",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isSameBlock",
+          "doc": "Whether both states use the same block, ignoring meta.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "state",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isOpaque",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "hasCollision",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "world",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptWorld",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isAir",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptClient",
       "doc": "Client-side view of the local game client.",
       "interfaces": [],
@@ -2768,6 +2888,16 @@
       "interfaces": [],
       "methods": [
         {
+          "name": "getMinecraftWorld",
+          "doc": "Direct Minecraft world instance.",
+          "returns": {
+            "type": "net.minecraft.world.World",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "getDimensionId",
           "doc": "Dimension ID: 0 - overworld, -1 - nether, 1 - end.",
           "returns": {
@@ -2799,9 +2929,9 @@
         },
         {
           "name": "getBlock",
-          "doc": "Returns the block registry ID at the given position, e.g.\n{@code minecraft:stone}.",
+          "doc": "Block state at the given position.",
           "returns": {
-            "type": "java.lang.String",
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
             "doc": ""
           },
           "arguments": [
@@ -2818,6 +2948,22 @@
             {
               "name": "z",
               "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getBlock",
+          "doc": "Block state at the given position.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "pos",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
               "doc": ""
             }
           ],

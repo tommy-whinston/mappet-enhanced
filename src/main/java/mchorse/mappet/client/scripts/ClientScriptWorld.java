@@ -1,11 +1,12 @@
 package mchorse.mappet.client.scripts;
 
+import mchorse.mappet.api.scripts.client.user.IScriptBlockState;
 import mchorse.mappet.api.scripts.client.user.IScriptEntity;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
+import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.registry.Registries;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
@@ -20,6 +21,12 @@ public class ClientScriptWorld implements IScriptWorld
     public ClientScriptWorld(ClientWorld world)
     {
         this.world = world;
+    }
+
+    @Override
+    public World getMinecraftWorld()
+    {
+        return this.world;
     }
 
     @Override
@@ -51,9 +58,15 @@ public class ClientScriptWorld implements IScriptWorld
     }
 
     @Override
-    public String getBlock(int x, int y, int z)
+    public IScriptBlockState getBlock(int x, int y, int z)
     {
-        return Registries.BLOCK.getId(this.world.getBlockState(new BlockPos(x, y, z)).getBlock()).toString();
+        return new ClientScriptBlockState(this.world.getBlockState(new BlockPos(x, y, z)));
+    }
+
+    @Override
+    public IScriptBlockState getBlock(ScriptVector pos)
+    {
+        return this.getBlock((int) pos.x, (int) pos.y, (int) pos.z);
     }
 
     @Override

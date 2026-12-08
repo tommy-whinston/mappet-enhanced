@@ -1,5 +1,8 @@
 package mchorse.mappet.api.scripts.client.user;
 
+import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import net.minecraft.world.World;
+
 import java.util.List;
 
 /**
@@ -7,6 +10,9 @@ import java.util.List;
  */
 public interface IScriptWorld
 {
+    /** Direct Minecraft world instance. */
+    World getMinecraftWorld();
+
     /** Dimension ID: 0 - overworld, -1 - nether, 1 - end. */
     int getDimensionId();
 
@@ -16,11 +22,11 @@ public interface IScriptWorld
     /** Whether it is currently raining. */
     boolean isRaining();
 
-    /**
-     * Returns the block registry ID at the given position, e.g.
-     * {@code minecraft:stone}.
-     */
-    String getBlock(int x, int y, int z);
+    /** Block state at the given position. */
+    IScriptBlockState getBlock(int x, int y, int z);
+
+    /** Block state at the given position. */
+    IScriptBlockState getBlock(ScriptVector pos);
 
     /** Dimension registry key, e.g. {@code minecraft:overworld}. */
     String getDimensionKey();
