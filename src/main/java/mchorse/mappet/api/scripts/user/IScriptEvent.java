@@ -1,5 +1,6 @@
 package mchorse.mappet.api.scripts.user;
 
+import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.scripts.user.entities.IScriptNpc;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
@@ -205,16 +206,13 @@ public interface IScriptEvent
      *    }
      * }</pre>
      */
-    public void scheduleScript(int delay, Object function);
+    public void scheduleScript(int delay, ScriptObjectMirror function);
 
     /**
      * Schedule a function (instead of script). Once the timer has expired,
      * given function will be called with this context as the only argument.
-     *
-     * <p>This overload is meant for Java code. Scripts should keep using
-     * {@link #scheduleScript(int, Object)} with a JavaScript function.</p>
      */
-    public void scheduleScriptConsumer(int delay, Consumer<IScriptEvent> consumer);
+    public void scheduleScript(int delay, Consumer<IScriptEvent> consumer);
 
     /**
      * Execute a command.

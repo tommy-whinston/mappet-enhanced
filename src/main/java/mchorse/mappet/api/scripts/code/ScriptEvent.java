@@ -1,5 +1,6 @@
 package mchorse.mappet.api.scripts.code;
 
+import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 import mchorse.mappet.CommonProxy;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.IJSDataEvent;
@@ -13,8 +14,6 @@ import mchorse.mappet.api.scripts.user.entities.IScriptNpc;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.utils.DataContext;
-import mchorse.mappet.utils.JSFunction;
-import mchorse.mappet.utils.ScriptUtils;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.text.Text;
@@ -167,7 +166,7 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
                 {
                     if (!key.equals("obj") && !key.equals("channel") && !key.equals("nbt"))
                     {
-                        values.put(key, ScriptUtils.getJSProperty(converted, key));
+                        values.put(key, ScriptNbtJS.toJS(engine, tag.get(key)));
                     }
                 }
 
@@ -223,13 +222,11 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
     }
 
     @Override
-    public void scheduleScript(int delay, Object function)
+    public void scheduleScript(int delay, ScriptObjectMirror function)
     {
-        JSFunction callback = JSFunction.create(function);
-
-        if (callback != null && callback.isValid())
+        if (function != null && function.isFunction())
         {
-            CommonProxy.eventHandler.addExecutable(new ScriptExecutionFork(this.context.copy(), callback, delay));
+            CommonProxy.eventHandler.addExecutable(new ScriptExecutionFork(this.context.copy(), function, delay));
         }
         else
         {
@@ -238,7 +235,7 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
     }
 
     @Override
-    public void scheduleScriptConsumer(int delay, Consumer<IScriptEvent> consumer)
+    public void scheduleScript(int delay, Consumer<IScriptEvent> consumer)
     {
         if (consumer != null)
         {

@@ -23,7 +23,7 @@ import java.util.Map;
 /**
  * Client-side registry of server-stored client scripts. The server sends a
  * snapshot on join and after every change; this class compiles the snapshot
- * with the normal Rhino pipeline and runs each script's {@code main}.
+ * with the normal Nashorn pipeline and runs each script's {@code main}.
  */
 public final class ClientScriptManager
 {

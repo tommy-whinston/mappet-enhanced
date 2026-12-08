@@ -6,8 +6,6 @@ import mchorse.mappet.api.scripts.code.ScriptFactory;
 import mchorse.mappet.api.utils.AbstractData;
 import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.events.RegisterScriptVariablesEvent;
-import mchorse.mappet.utils.ScriptUtils;
-import mchorse.mappet.utils.rhino.MappetRhinoEngine;
 import net.minecraft.nbt.NbtCompound;
 import javax.script.Bindings;
 import javax.script.Compilable;
@@ -21,6 +19,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.openjdk.nashorn.api.scripting.NashornException;
+import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
+
 public class Script extends AbstractData
 {
     public String code = "";
@@ -31,9 +32,8 @@ public class Script extends AbstractData
     private CompiledScript compiled;
     private Bindings baseBindings;
     private Invocable invocable;
-    private final Map<String, Object> functions = new HashMap<String, Object>();
+    private final Map<String, ScriptObjectMirror> functions = new HashMap<String, ScriptObjectMirror>();
     private long compiledFingerprint;
-    private boolean initialized;
 
     private List<ScriptRange> ranges;
 
@@ -57,43 +57,19 @@ public class Script extends AbstractData
      */
     void compile(ScriptManager manager, ScriptImportResolver.Result source) throws ScriptException
     {
-        this.prepare(manager, source);
-
-        try
-        {
-            this.initialize();
-        }
-        catch (ScriptException e)
-        {
-            this.clearCompiled();
-
-            throw e;
-        }
-    }
-
-    /**
-     * Creates the engine and compiles the source without evaluating unique
-     * scripts' top level code. Used by the manager to compile scripts in
-     * parallel and run their top level code on the server thread afterwards.
-     */
-    void prepare(ScriptManager manager, ScriptImportResolver.Result source) throws ScriptException
-    {
         ScriptEngine newEngine = manager.createEngine();
         newEngine.getContext().setAttribute("javax.script.filename", this.getId(), ScriptContext.ENGINE_SCOPE);
-
-        /* Script extension listeners usually register engine variables.
-         * Serializing the event keeps parallel compilation from invoking
-         * plugins concurrently. */
-        synchronized (Mappet.EVENT_BUS)
-        {
-            Mappet.EVENT_BUS.post(new RegisterScriptVariablesEvent(newEngine));
-        }
-
+        Mappet.EVENT_BUS.post(new RegisterScriptVariablesEvent(newEngine));
         newEngine.put("mappet", manager.createScriptFactory());
 
         CompiledScript newCompiled = ((Compilable) newEngine).compile(source.code);
         Bindings newBaseBindings = newEngine.createBindings();
         newBaseBindings.putAll(newEngine.getBindings(ScriptContext.ENGINE_SCOPE));
+
+        if (this.unique)
+        {
+            newCompiled.eval();
+        }
 
         this.engine = newEngine;
         this.compiled = newCompiled;
@@ -102,26 +78,6 @@ public class Script extends AbstractData
         this.functions.clear();
         this.ranges = source.ranges;
         this.compiledFingerprint = fingerprint(source);
-        this.initialized = false;
-    }
-
-    /**
-     * Evaluates a unique script's top level code once. Non-unique scripts are
-     * evaluated per execution, so there is nothing to initialize here.
-     */
-    void initialize() throws ScriptException
-    {
-        if (this.initialized)
-        {
-            return;
-        }
-
-        if (this.unique)
-        {
-            this.compiled.eval();
-        }
-
-        this.initialized = true;
     }
 
     /** Kept for compatibility with existing callers. */
@@ -131,20 +87,11 @@ public class Script extends AbstractData
         {
             this.compile(manager);
         }
-        else
-        {
-            this.initialize();
-        }
     }
 
     public boolean isCompiled()
     {
         return this.compiled != null;
-    }
-
-    boolean isInitialized()
-    {
-        return this.initialized;
     }
 
     public void clearCompiled()
@@ -156,7 +103,6 @@ public class Script extends AbstractData
         this.functions.clear();
         this.ranges = null;
         this.compiledFingerprint = 0L;
-        this.initialized = false;
     }
 
     ScriptImportResolver.Result composeSource(ScriptManager manager) throws ScriptException
@@ -219,17 +165,23 @@ public class Script extends AbstractData
             throw new ScriptException("Script is not compiled: " + this.getId());
         }
 
-        if (!this.initialized)
-        {
-            this.initialize();
-        }
-
         if (!this.unique)
         {
             Bindings bindings = this.engine.createBindings();
             bindings.putAll(this.baseBindings);
             this.compiled.eval(bindings);
             this.engine.setBindings(bindings, ScriptContext.ENGINE_SCOPE);
+        }
+
+        /*
+         * The varargs overload can also be selected by a scripting engine's
+         * overload resolution when the caller did not pass extra arguments.
+         * In that case the function still has to receive the default ScriptEvent,
+         * matching the execute(function, context) overload.
+         */
+        if (args.length == 0)
+        {
+            args = new Object[] { new ScriptEvent(context, this.getId(), function) };
         }
 
         this.prepareEvents(args);
@@ -253,22 +205,35 @@ public class Script extends AbstractData
     {
         if (this.unique)
         {
-            Object cached = this.functions.get(function);
+            ScriptObjectMirror cached = this.functions.get(function);
 
             if (cached == null)
             {
                 Object value = this.engine.get(function);
 
-                if (ScriptUtils.isFunction(value))
+                if (value instanceof ScriptObjectMirror && ((ScriptObjectMirror) value).isFunction())
                 {
-                    cached = value;
+                    cached = (ScriptObjectMirror) value;
                     this.functions.put(function, cached);
                 }
             }
 
             if (cached != null)
             {
-                return ((MappetRhinoEngine) this.engine).callFunction(cached, args);
+                try
+                {
+                    return cached.call(null, args);
+                }
+                catch (NashornException e)
+                {
+                    /* Mirror NashornScriptEngine.throwAsScriptException() so
+                     * callers keep receiving line-aware ScriptExceptions. */
+                    ScriptException exception = new ScriptException(e.getMessage(), e.getFileName(), e.getLineNumber(), e.getColumnNumber());
+
+                    exception.initCause(e);
+
+                    throw exception;
+                }
             }
         }
 
@@ -294,11 +259,6 @@ public class Script extends AbstractData
         if (this.compiled == null || this.engine == null)
         {
             throw new ScriptException("Script is not compiled: " + this.getId());
-        }
-
-        if (!this.initialized)
-        {
-            this.initialize();
         }
 
         if (!this.unique)
@@ -354,14 +314,6 @@ public class Script extends AbstractData
 
         if (range != null)
         {
-            /* The root script with no imports already reports the correct
-             * file and line. Re-wrapping it would duplicate the location
-             * suffix (Rhino's message already includes it). */
-            if (range.script.equals(this.getId()) && range.lineOffset == 0)
-            {
-                return null;
-            }
-
             String message = e.getMessage();
             int lineNumber = e.getLineNumber() - range.lineOffset;
             message = message.replaceFirst(this.getId(), range.script + " (in " + this.getId() + ")");

@@ -13,113 +13,71 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-import mchorse.mappet.utils.rhino.MappetRhinoEngine;
-import org.mozilla.javascript.Callable;
-import org.mozilla.javascript.NativeArray;
-import org.mozilla.javascript.NativeObject;
-import org.mozilla.javascript.Scriptable;
-import org.mozilla.javascript.ScriptableObject;
-import org.mozilla.javascript.Undefined;
+import org.openjdk.nashorn.api.scripting.ClassFilter;
+import org.openjdk.nashorn.api.scripting.NashornScriptEngineFactory;
 
+import javax.script.Bindings;
+import javax.script.ScriptContext;
 import javax.script.ScriptEngine;
-import javax.script.ScriptException;
 import java.util.function.Supplier;
 
 import static mchorse.mappet.network.Dispatcher.DISPATCHER;
 
 public class ScriptUtils
 {
-    /** Creates the JavaScript engine used by Mappet. */
+    private static final NashornScriptEngineFactory NASHORN = new NashornScriptEngineFactory();
+    private static final String[] NASHORN_OPTIONS = {"--language=es6", "-scripting"};
+
+    /** Creates the only script engine supported by Mappet: Nashorn JavaScript. */
     public static ScriptEngine createEngine()
     {
-        return new MappetRhinoEngine(false);
+        return sanitize(NASHORN.getScriptEngine(NASHORN_OPTIONS));
     }
 
     /**
-     * Creates an engine for client scripts. Java class lookup is restricted to
-     * Minecraft, Mojang and mchorse classes plus the JDK types that regularly
-     * cross the Mappet API boundary, so a client script cannot reach the JDK,
+     * Creates an engine for client scripts. {@code Java.type()},
+     * {@code Packages} and {@code JavaImporter} are restricted to Minecraft,
+     * Mojang and mchorse classes, so a client script cannot reach the JDK,
      * file system, processes or reflection through Java interop.
      */
     public static ScriptEngine createClientEngine()
     {
-        return new MappetRhinoEngine(true);
+        return sanitize(NASHORN.getScriptEngine(NASHORN_OPTIONS, ScriptUtils.class.getClassLoader(), new MinecraftClassFilter()));
     }
 
-    /** Run a tiny script once during startup to warm up Rhino classes. */
+    private static final class MinecraftClassFilter implements ClassFilter
+    {
+        @Override
+        public boolean exposeToScripts(String className)
+        {
+            return className.startsWith("net.minecraft.") || className.startsWith("com.mojang.") || className.startsWith("mchorse.");
+        }
+    }
+
+    /** Run a tiny script once during startup to warm up Nashorn classes. */
     public static void initiateScriptEngine()
     {
         try
         {
             createEngine().eval("true");
         }
-        catch (ScriptException e)
+        catch (Exception e)
         {
-            throw new IllegalStateException("Failed to initialize the Rhino script engine", e);
+            throw new IllegalStateException("Failed to initialize the Nashorn script engine", e);
         }
     }
 
-    public static MappetRhinoEngine getCurrentEngine()
+    public static ScriptEngine sanitize(ScriptEngine engine)
     {
-        return MappetRhinoEngine.getCurrentEngine();
-    }
+        /* Remove */
+        Bindings bindings = engine.getBindings(ScriptContext.ENGINE_SCOPE);
 
-    public static MappetRhinoEngine getRhinoEngine(ScriptEngine engine)
-    {
-        if (engine instanceof MappetRhinoEngine)
-        {
-            return (MappetRhinoEngine) engine;
-        }
+        bindings.remove("load");
+        bindings.remove("loadWithNewGlobal");
+        bindings.remove("exit");
+        bindings.remove("quit");
 
-        throw new IllegalStateException("Expected a Mappet Rhino script engine, got " + (engine == null ? "null" : engine.getClass().getName()));
-    }
-
-    public static boolean isFunction(Object object)
-    {
-        return object instanceof Callable;
-    }
-
-    public static boolean isUndefined(Object object)
-    {
-        return object == Undefined.instance;
-    }
-
-    public static boolean isJSObject(Object object)
-    {
-        return object instanceof NativeObject || object instanceof NativeArray;
-    }
-
-    public static boolean isJSArray(Object object)
-    {
-        return object instanceof NativeArray;
-    }
-
-    public static String[] getJSKeys(Object object)
-    {
-        Object[] ids = ((Scriptable) object).getIds();
-        String[] keys = new String[ids.length];
-
-        for (int i = 0; i < ids.length; i++)
-        {
-            keys[i] = String.valueOf(ids[i]);
-        }
-
-        return keys;
-    }
-
-    public static Object getJSProperty(Object object, String key)
-    {
-        return ScriptableObject.getProperty((Scriptable) object, key);
-    }
-
-    public static int getJSArrayLength(Object object)
-    {
-        return (int) ((NativeArray) object).getLength();
-    }
-
-    public static Object getJSArrayValue(Object object, int index)
-    {
-        return ScriptableObject.getProperty((Scriptable) object, index);
+        return engine;
     }
 
 

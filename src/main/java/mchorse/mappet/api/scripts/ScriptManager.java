@@ -7,7 +7,6 @@ import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.api.utils.manager.BaseManager;
 import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mappet.utils.Utils;
-import mchorse.mappet.utils.rhino.MappetRhinoEngine;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -16,8 +15,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Formatting;
 import org.apache.commons.io.FileUtils;
 
-import javax.script.Bindings;
-import javax.script.CompiledScript;
 import javax.script.ScriptEngine;
 import javax.script.ScriptException;
 import java.io.File;
@@ -28,14 +25,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
 public class ScriptManager extends BaseManager<Script>
 {
@@ -88,7 +80,7 @@ public class ScriptManager extends BaseManager<Script>
         this.scriptFactory = scriptFactory == null ? new ScriptFactory() : scriptFactory;
     }
 
-    /** Creates the Rhino engine used for this manager's scripts. */
+    /** Creates the Nashorn engine used for this manager's scripts. */
     public ScriptEngine createEngine()
     {
         return this.restrictJavaTypes ? ScriptUtils.createClientEngine() : ScriptUtils.createEngine();
@@ -178,25 +170,6 @@ public class ScriptManager extends BaseManager<Script>
         return engine.eval(code);
     }
 
-    /**
-     * Execute a compiled inline trigger script in a fresh scope while reusing
-     * an existing Rhino engine. This avoids creating a complete engine and its
-     * standard objects for every trigger execution.
-     */
-    public Object eval(MappetRhinoEngine engine, CompiledScript compiled, DataContext context) throws ScriptException
-    {
-        Bindings bindings = engine.createBindings();
-        bindings.put("mappet", this.scriptFactory);
-
-        ScriptEvent event = new ScriptEvent(context, "", "");
-
-        return engine.evalCompiledFresh(compiled, bindings, () ->
-        {
-            event.prepareJSData(engine);
-            engine.put("c", event);
-        });
-    }
-
     public DataContext prepareContext(Object key)
     {
         DataContext context;
@@ -224,7 +197,7 @@ public class ScriptManager extends BaseManager<Script>
 
     public void replPrint(Object object)
     {
-        if (object == null || ScriptUtils.isUndefined(object))
+        if (object == null)
         {
             object = Formatting.GRAY + "undefined";
         }
@@ -691,18 +664,13 @@ public class ScriptManager extends BaseManager<Script>
     /**
      * Rebuilds the executable cache entirely from in-memory definitions.
      * Scripts with syntax/library errors are logged and deliberately omitted.
-     *
-     * <p>Changed sources are compiled in parallel, but unique scripts' top
-     * level code is evaluated sequentially on the calling thread afterwards.
-     * Top level script code is allowed to touch Mappet/Minecraft state and
-     * must not run concurrently.</p>
      */
-    private synchronized void rebuildCompiledScripts()
+    private void rebuildCompiledScripts()
     {
         Map<String, Script> nextCompiled = new HashMap<String, Script>();
-        List<ScriptJob> pending = new ArrayList<ScriptJob>();
+        boolean changed = false;
 
-        for (Map.Entry<String, Script> entry : new ArrayList<Map.Entry<String, Script>>(this.scripts.entrySet()))
+        for (Map.Entry<String, Script> entry : this.scripts.entrySet())
         {
             String id = entry.getKey();
             Script definition = entry.getValue();
@@ -712,16 +680,18 @@ public class ScriptManager extends BaseManager<Script>
                 ScriptImportResolver.Result source = definition.composeSource(this);
                 Script previous = this.compiledScripts.get(id);
 
-                if (previous != null && previous.isCompiled() && previous.isInitialized() && previous.unique == definition.unique && previous.getCompiledFingerprint() == Script.fingerprint(source))
+                if (previous != null && previous.isCompiled() && previous.unique == definition.unique && previous.getCompiledFingerprint() == Script.fingerprint(source))
                 {
-                    /* Source and imports are unchanged, so keep the live Rhino
+                    /* Source and imports are unchanged, so keep the live Nashorn
                      * context (including its global state and warm functions). */
                     nextCompiled.put(id, previous);
                     continue;
                 }
 
                 definition.clearCompiled();
-                pending.add(new ScriptJob(id, definition, source));
+                definition.compile(this, source);
+                nextCompiled.put(id, definition);
+                changed = true;
             }
             catch (Exception e)
             {
@@ -731,119 +701,7 @@ public class ScriptManager extends BaseManager<Script>
             }
         }
 
-        if (!pending.isEmpty())
-        {
-            boolean changed = false;
-            List<ScriptJob> prepared = new ArrayList<ScriptJob>();
-            int threads = Math.min(4, Math.max(1, Runtime.getRuntime().availableProcessors() - 1));
-
-            if (pending.size() > 1 && threads > 1)
-            {
-                ExecutorService executor = Executors.newFixedThreadPool(threads, runnable ->
-                {
-                    Thread thread = new Thread(runnable, "Mappet Script Compiler");
-
-                    thread.setDaemon(true);
-
-                    return thread;
-                });
-                List<Callable<Boolean>> tasks = new ArrayList<Callable<Boolean>>(pending.size());
-
-                for (ScriptJob job : pending)
-                {
-                    tasks.add(() ->
-                    {
-                        try
-                        {
-                            job.script.prepare(this, job.source);
-
-                            return Boolean.TRUE;
-                        }
-                        catch (Exception e)
-                        {
-                            Mappet.LOGGER.error("Mappet script '{}' was not compiled: {}", job.id, e.getMessage());
-
-                            return Boolean.FALSE;
-                        }
-                    });
-                }
-
-                try
-                {
-                    List<Future<Boolean>> results = executor.invokeAll(tasks);
-
-                    for (int i = 0; i < results.size(); i++)
-                    {
-                        try
-                        {
-                            if (results.get(i).get())
-                            {
-                                prepared.add(pending.get(i));
-                            }
-                        }
-                        catch (Exception e)
-                        {
-                            Mappet.LOGGER.error("Mappet script compilation failed: {}", e.getMessage());
-                        }
-                    }
-                }
-                catch (InterruptedException e)
-                {
-                    Thread.currentThread().interrupt();
-                    Mappet.LOGGER.error("Mappet script compilation was interrupted");
-                }
-                finally
-                {
-                    executor.shutdown();
-                }
-            }
-            else
-            {
-                for (ScriptJob job : pending)
-                {
-                    try
-                    {
-                        job.script.prepare(this, job.source);
-                        prepared.add(job);
-                    }
-                    catch (Exception e)
-                    {
-                        Mappet.LOGGER.error("Mappet script '{}' was not compiled: {}", job.id, e.getMessage());
-                    }
-                }
-            }
-
-            /* Top level code of unique scripts must run on the server/client
-             * thread, in the original definition order. */
-            for (ScriptJob job : prepared)
-            {
-                try
-                {
-                    job.script.initialize();
-                    nextCompiled.put(job.id, job.script);
-                    changed = true;
-                }
-                catch (Exception e)
-                {
-                    job.script.clearCompiled();
-                    Mappet.LOGGER.error("Mappet script '{}' was not initialized: {}", job.id, e.getMessage());
-                }
-            }
-
-            changed |= !this.compiledScripts.keySet().equals(nextCompiled.keySet());
-
-            this.compiledScripts.clear();
-            this.compiledScripts.putAll(nextCompiled);
-
-            if (changed)
-            {
-                this.generation++;
-            }
-
-            return;
-        }
-
-        boolean changed = !this.compiledScripts.keySet().equals(nextCompiled.keySet());
+        changed |= !this.compiledScripts.keySet().equals(nextCompiled.keySet());
 
         this.compiledScripts.clear();
         this.compiledScripts.putAll(nextCompiled);
@@ -851,20 +709,6 @@ public class ScriptManager extends BaseManager<Script>
         if (changed)
         {
             this.generation++;
-        }
-    }
-
-    private static final class ScriptJob
-    {
-        private final String id;
-        private final Script script;
-        private final ScriptImportResolver.Result source;
-
-        private ScriptJob(String id, Script script, ScriptImportResolver.Result source)
-        {
-            this.id = id;
-            this.script = script;
-            this.source = source;
         }
     }
 }

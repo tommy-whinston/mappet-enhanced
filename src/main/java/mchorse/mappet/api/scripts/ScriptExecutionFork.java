@@ -1,35 +1,35 @@
 package mchorse.mappet.api.scripts;
 
+import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.code.ScriptEvent;
 import mchorse.mappet.api.scripts.user.IScriptEvent;
 import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.api.utils.IExecutable;
-import mchorse.mappet.utils.JSFunction;
 
 import java.util.function.Consumer;
 
 public class ScriptExecutionFork implements IExecutable
 {
     public DataContext context;
-    public JSFunction function;
+    public ScriptObjectMirror object;
     public Consumer<IScriptEvent> consumer;
     public String script;
-    public String functionName;
+    public String function;
     public int timer;
 
     public ScriptExecutionFork(DataContext context, String script, String function, int timer)
     {
         this.context = context;
         this.script = script;
-        this.functionName = function;
+        this.function = function;
         this.timer = timer;
     }
 
-    public ScriptExecutionFork(DataContext context, JSFunction function, int timer)
+    public ScriptExecutionFork(DataContext context, ScriptObjectMirror object, int timer)
     {
         this.context = context;
-        this.function = function;
+        this.object = object;
         this.timer = timer;
     }
 
@@ -53,9 +53,9 @@ public class ScriptExecutionFork implements IExecutable
         {
             try
             {
-                if (this.function != null)
+                if (this.object != null)
                 {
-                    this.function.call(new ScriptEvent(this.context, null, null));
+                    this.object.call(null, new ScriptEvent(this.context, null, null));
                 }
                 else if (this.consumer != null)
                 {
@@ -63,7 +63,7 @@ public class ScriptExecutionFork implements IExecutable
                 }
                 else
                 {
-                    Mappet.scripts.execute(this.script, this.functionName, this.context);
+                    Mappet.scripts.execute(this.script, this.function, this.context);
                 }
             }
             catch (Exception e)
