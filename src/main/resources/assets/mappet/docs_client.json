@@ -139,7 +139,7 @@
           "annotations": []
         },
         {
-          "name": "getUUID",
+          "name": "getUniqueId",
           "doc": "Entity UUID as a string.",
           "returns": {
             "type": "java.lang.String",
@@ -597,7 +597,7 @@
           "annotations": []
         },
         {
-          "name": "getVehicle",
+          "name": "getMount",
           "doc": "Vehicle this entity rides, or null.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
@@ -762,8 +762,8 @@
           },
           "arguments": [
             {
-              "name": "burning",
-              "type": "boolean",
+              "name": "seconds",
+              "type": "int",
               "doc": ""
             }
           ],
@@ -1916,6 +1916,116 @@
       ]
     },
     {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptInventory",
+      "doc": "Client-safe view of a local inventory. Changes affect only the local copy.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getMinecraftInventory",
+          "doc": "",
+          "returns": {
+            "type": "net.minecraft.inventory.Inventory",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isEmpty",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "size",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getStack",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "removeStack",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setStack",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clear",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getName",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
       "doc": "Client-safe view of an item stack. It only reads the local item copy.",
       "interfaces": [],
@@ -1931,17 +2041,17 @@
           "annotations": []
         },
         {
-          "name": "getItemId",
-          "doc": "Item registry ID, e.g. {@code minecraft:stone}.",
+          "name": "getItem",
+          "doc": "Item type.",
           "returns": {
-            "type": "java.lang.String",
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItem",
             "doc": ""
           },
           "arguments": [],
           "annotations": []
         },
         {
-          "name": "getName",
+          "name": "getDisplayName",
           "doc": "Localized item name.",
           "returns": {
             "type": "java.lang.String",
@@ -1971,7 +2081,7 @@
           "annotations": []
         },
         {
-          "name": "getDamage",
+          "name": "getMeta",
           "doc": "",
           "returns": {
             "type": "int",
@@ -2011,7 +2121,7 @@
           "annotations": []
         },
         {
-          "name": "getNBT",
+          "name": "getData",
           "doc": "Item NBT data, or an empty compound if the item has no NBT.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
@@ -2048,7 +2158,7 @@
           "annotations": []
         },
         {
-          "name": "getUUID",
+          "name": "getUniqueId",
           "doc": "Player's UUID as a string.",
           "returns": {
             "type": "java.lang.String",
@@ -2098,7 +2208,7 @@
           "annotations": []
         },
         {
-          "name": "getVehicle",
+          "name": "getMount",
           "doc": "Entity the player is currently riding, or null.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
@@ -2108,7 +2218,7 @@
           "annotations": []
         },
         {
-          "name": "getHealth",
+          "name": "getHp",
           "doc": "Player's health.",
           "returns": {
             "type": "float",
@@ -2118,7 +2228,7 @@
           "annotations": []
         },
         {
-          "name": "getMaxHealth",
+          "name": "getMaxHp",
           "doc": "Player's maximum health.",
           "returns": {
             "type": "float",
@@ -2148,7 +2258,7 @@
           "annotations": []
         },
         {
-          "name": "getXPLevel",
+          "name": "getXpLevel",
           "doc": "Player's experience level.",
           "returns": {
             "type": "int",
@@ -2158,7 +2268,7 @@
           "annotations": []
         },
         {
-          "name": "getXP",
+          "name": "getXpPoints",
           "doc": "Player's total experience.",
           "returns": {
             "type": "int",
@@ -2188,7 +2298,7 @@
           "annotations": []
         },
         {
-          "name": "getSelectedSlot",
+          "name": "getHotbarIndex",
           "doc": "Currently selected hotbar slot (0-8).",
           "returns": {
             "type": "int",
@@ -2199,28 +2309,12 @@
         },
         {
           "name": "getInventory",
-          "doc": "Local player inventory: 36 main slots, 4 armor slots and offhand.",
+          "doc": "Local player inventory.",
           "returns": {
-            "type": "java.util.List<IScriptItemStack>",
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptInventory",
             "doc": ""
           },
           "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "getItem",
-          "doc": "Item in the given inventory slot, or an empty stack.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "slot",
-              "type": "int",
-              "doc": ""
-            }
-          ],
           "annotations": []
         },
         {

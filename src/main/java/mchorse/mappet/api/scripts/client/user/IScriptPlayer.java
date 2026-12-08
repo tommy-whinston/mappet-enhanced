@@ -7,7 +7,6 @@ import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.client.network.ClientPlayerEntity;
 
-import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -22,7 +21,7 @@ public interface IScriptPlayer
     String getName();
 
     /** Player's UUID as a string. */
-    String getUUID();
+    String getUniqueId();
 
     /** Player's position as a script vector ({@code .x}, {@code .y}, {@code .z}). */
     ScriptVector getPosition();
@@ -37,13 +36,13 @@ public interface IScriptPlayer
     IScriptWorld getWorld();
 
     /** Entity the player is currently riding, or null. */
-    IScriptEntity getVehicle();
+    IScriptEntity getMount();
 
     /** Player's health. */
-    float getHealth();
+    float getHp();
 
     /** Player's maximum health. */
-    float getMaxHealth();
+    float getMaxHp();
 
     /** Player's food level. */
     int getFoodLevel();
@@ -52,10 +51,10 @@ public interface IScriptPlayer
     float getSaturation();
 
     /** Player's experience level. */
-    int getXPLevel();
+    int getXpLevel();
 
     /** Player's total experience. */
-    int getXP();
+    int getXpPoints();
 
     /** Player's armor value. */
     int getArmor();
@@ -64,13 +63,10 @@ public interface IScriptPlayer
     int getAir();
 
     /** Currently selected hotbar slot (0-8). */
-    int getSelectedSlot();
+    int getHotbarIndex();
 
-    /** Local player inventory: 36 main slots, 4 armor slots and offhand. */
-    List<IScriptItemStack> getInventory();
-
-    /** Item in the given inventory slot, or an empty stack. */
-    IScriptItemStack getItem(int slot);
+    /** Local player inventory. */
+    IScriptInventory getInventory();
 
     /** Item in the main hand. */
     IScriptItemStack getMainItem();

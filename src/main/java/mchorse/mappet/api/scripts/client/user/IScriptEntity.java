@@ -22,7 +22,7 @@ public interface IScriptEntity
     IScriptWorld getWorld();
 
     /** Entity UUID as a string. */
-    String getUUID();
+    String getUniqueId();
 
     /** Entity display name. */
     String getName();
@@ -121,7 +121,7 @@ public interface IScriptEntity
     IScriptItemStack getBoots();
 
     /** Vehicle this entity rides, or null. */
-    IScriptEntity getVehicle();
+    IScriptEntity getMount();
 
     /** Passengers of this entity. */
     List<IScriptEntity> getPassengers();
@@ -144,5 +144,5 @@ public interface IScriptEntity
 
     void setSilent(boolean silent);
 
-    void setBurning(boolean burning);
+    void setBurning(int seconds);
 }

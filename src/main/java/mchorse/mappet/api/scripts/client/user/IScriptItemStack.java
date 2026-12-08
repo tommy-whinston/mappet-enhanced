@@ -1,5 +1,6 @@
 package mchorse.mappet.api.scripts.client.user;
 
+import mchorse.mappet.api.scripts.user.items.IScriptItem;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import net.minecraft.item.ItemStack;
 
@@ -11,17 +12,17 @@ public interface IScriptItemStack
     /** Direct Minecraft item stack. */
     ItemStack getMinecraftItemStack();
 
-    /** Item registry ID, e.g. {@code minecraft:stone}. */
-    String getItemId();
+    /** Item type. */
+    IScriptItem getItem();
 
     /** Localized item name. */
-    String getName();
+    String getDisplayName();
 
     int getCount();
 
     int getMaxCount();
 
-    int getDamage();
+    int getMeta();
 
     int getMaxDamage();
 
@@ -30,5 +31,5 @@ public interface IScriptItemStack
     boolean isDamageable();
 
     /** Item NBT data, or an empty compound if the item has no NBT. */
-    INBTCompound getNBT();
+    INBTCompound getData();
 }

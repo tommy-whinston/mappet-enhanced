@@ -2,10 +2,10 @@ package mchorse.mappet.client.scripts;
 
 import mchorse.mappet.api.scripts.client.user.IScriptItemStack;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
+import mchorse.mappet.api.scripts.user.items.IScriptItem;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.Registries;
 
 public class ClientScriptItemStack implements IScriptItemStack
 {
@@ -23,13 +23,13 @@ public class ClientScriptItemStack implements IScriptItemStack
     }
 
     @Override
-    public String getItemId()
+    public IScriptItem getItem()
     {
-        return Registries.ITEM.getId(this.stack.getItem()).toString();
+        return new ClientScriptItem(this.stack.getItem());
     }
 
     @Override
-    public String getName()
+    public String getDisplayName()
     {
         return this.stack.getName().getString();
     }
@@ -47,7 +47,7 @@ public class ClientScriptItemStack implements IScriptItemStack
     }
 
     @Override
-    public int getDamage()
+    public int getMeta()
     {
         return this.stack.getDamage();
     }
@@ -71,7 +71,7 @@ public class ClientScriptItemStack implements IScriptItemStack
     }
 
     @Override
-    public INBTCompound getNBT()
+    public INBTCompound getData()
     {
         NbtCompound tag = this.stack.getNbt();
 

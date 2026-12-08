@@ -40,7 +40,7 @@ public class ClientScriptEntity implements IScriptEntity
     }
 
     @Override
-    public String getUUID()
+    public String getUniqueId()
     {
         return this.entity.getUuidAsString();
     }
@@ -311,7 +311,7 @@ public class ClientScriptEntity implements IScriptEntity
     }
 
     @Override
-    public IScriptEntity getVehicle()
+    public IScriptEntity getMount()
     {
         Entity vehicle = this.entity.getVehicle();
 
@@ -374,8 +374,8 @@ public class ClientScriptEntity implements IScriptEntity
     }
 
     @Override
-    public void setBurning(boolean burning)
+    public void setBurning(int seconds)
     {
-        this.entity.setOnFire(burning);
+        this.entity.setFireTicks(seconds * 20);
     }
 }

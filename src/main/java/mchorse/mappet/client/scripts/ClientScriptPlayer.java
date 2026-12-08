@@ -1,6 +1,7 @@
 package mchorse.mappet.client.scripts;
 
 import mchorse.mappet.api.scripts.client.user.IScriptEntity;
+import mchorse.mappet.api.scripts.client.user.IScriptInventory;
 import mchorse.mappet.api.scripts.client.user.IScriptItemStack;
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
@@ -12,9 +13,6 @@ import mchorse.metamorph.capabilities.morphing.Morphing;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.text.Text;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class ClientScriptPlayer implements IScriptPlayer
 {
@@ -38,7 +36,7 @@ public class ClientScriptPlayer implements IScriptPlayer
     }
 
     @Override
-    public String getUUID()
+    public String getUniqueId()
     {
         return this.player.getUuidAsString();
     }
@@ -68,19 +66,19 @@ public class ClientScriptPlayer implements IScriptPlayer
     }
 
     @Override
-    public IScriptEntity getVehicle()
+    public IScriptEntity getMount()
     {
         return this.player.getVehicle() == null ? null : new ClientScriptEntity(this.player.getVehicle());
     }
 
     @Override
-    public float getHealth()
+    public float getHp()
     {
         return this.player.getHealth();
     }
 
     @Override
-    public float getMaxHealth()
+    public float getMaxHp()
     {
         return this.player.getMaxHealth();
     }
@@ -98,13 +96,13 @@ public class ClientScriptPlayer implements IScriptPlayer
     }
 
     @Override
-    public int getXPLevel()
+    public int getXpLevel()
     {
         return this.player.experienceLevel;
     }
 
     @Override
-    public int getXP()
+    public int getXpPoints()
     {
         return this.player.totalExperience;
     }
@@ -122,33 +120,15 @@ public class ClientScriptPlayer implements IScriptPlayer
     }
 
     @Override
-    public int getSelectedSlot()
+    public int getHotbarIndex()
     {
         return this.player.getInventory().selectedSlot;
     }
 
     @Override
-    public List<IScriptItemStack> getInventory()
+    public IScriptInventory getInventory()
     {
-        List<IScriptItemStack> items = new ArrayList<>();
-
-        for (int i = 0; i < this.player.getInventory().size(); i++)
-        {
-            items.add(new ClientScriptItemStack(this.player.getInventory().getStack(i)));
-        }
-
-        return items;
-    }
-
-    @Override
-    public IScriptItemStack getItem(int slot)
-    {
-        if (slot < 0 || slot >= this.player.getInventory().size())
-        {
-            return new ClientScriptItemStack(null);
-        }
-
-        return new ClientScriptItemStack(this.player.getInventory().getStack(slot));
+        return new ClientScriptInventory(this.player.getInventory());
     }
 
     @Override
