@@ -1,5 +1,7 @@
 package mchorse.mappet.api.scripts.client.user;
 
+import java.util.List;
+
 /**
  * Client-safe view of the local world.
  */
@@ -19,4 +21,22 @@ public interface IScriptWorld
      * {@code minecraft:stone}.
      */
     String getBlock(int x, int y, int z);
+
+    /**
+     * Find a locally known entity by UUID. Returns null if the client doesn't
+     * know about this entity.
+     */
+    IScriptEntity getEntity(String uuid);
+
+    /** Find a locally known entity by network entity ID. */
+    IScriptEntity getEntityById(int id);
+
+    /** All entities the client currently knows about. */
+    List<IScriptEntity> getEntities();
+
+    /** All locally known players. */
+    List<IScriptEntity> getPlayers();
+
+    /** Locally known entities within the given radius. */
+    List<IScriptEntity> getEntitiesInRadius(double x, double y, double z, double radius);
 }

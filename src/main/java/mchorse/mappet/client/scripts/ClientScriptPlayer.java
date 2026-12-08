@@ -1,5 +1,6 @@
 package mchorse.mappet.client.scripts;
 
+import mchorse.mappet.api.scripts.client.user.IScriptEntity;
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
@@ -54,6 +55,12 @@ public class ClientScriptPlayer implements IScriptPlayer
     public IScriptWorld getWorld()
     {
         return new ClientScriptWorld((ClientWorld) this.player.getWorld());
+    }
+
+    @Override
+    public IScriptEntity getVehicle()
+    {
+        return this.player.getVehicle() == null ? null : new ClientScriptEntity(this.player.getVehicle());
     }
 
     @Override

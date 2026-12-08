@@ -1,7 +1,5 @@
 package mchorse.mappet.api.scripts.client.user;
 
-import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
-
 import java.util.Map;
 
 /**

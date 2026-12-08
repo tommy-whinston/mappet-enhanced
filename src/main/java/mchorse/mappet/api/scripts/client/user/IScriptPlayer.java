@@ -31,6 +31,9 @@ public interface IScriptPlayer
     /** World in which the player currently is. */
     IScriptWorld getWorld();
 
+    /** Entity the player is currently riding, or null. */
+    IScriptEntity getVehicle();
+
     /** Sends a chat message to this player. */
     void send(String message);
 

@@ -1,10 +1,17 @@
 package mchorse.mappet.client.scripts;
 
+import mchorse.mappet.api.scripts.client.user.IScriptEntity;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 public class ClientScriptWorld implements IScriptWorld
 {
@@ -48,4 +55,85 @@ public class ClientScriptWorld implements IScriptWorld
     {
         return Registries.BLOCK.getId(this.world.getBlockState(new BlockPos(x, y, z)).getBlock()).toString();
     }
+
+    @Override
+    public IScriptEntity getEntity(String uuid)
+    {
+        if (uuid == null || uuid.isEmpty())
+        {
+            return null;
+        }
+
+        try
+        {
+            UUID id = UUID.fromString(uuid);
+
+            for (Entity entity : this.world.getEntities())
+            {
+                if (entity.getUuid().equals(id))
+                {
+                    return new ClientScriptEntity(entity);
+                }
+            }
+        }
+        catch (Exception e)
+        {}
+
+        return null;
+    }
+
+    @Override
+    public IScriptEntity getEntityById(int id)
+    {
+        Entity entity = this.world.getEntityById(id);
+
+        return entity == null ? null : new ClientScriptEntity(entity);
+    }
+
+    @Override
+    public List<IScriptEntity> getEntities()
+    {
+        List<IScriptEntity> entities = new ArrayList<>();
+
+        for (Entity entity : this.world.getEntities())
+        {
+            entities.add(new ClientScriptEntity(entity));
+        }
+
+        return entities;
+    }
+
+    @Override
+    public List<IScriptEntity> getPlayers()
+    {
+        List<IScriptEntity> players = new ArrayList<>();
+
+        for (Entity entity : this.world.getEntities())
+        {
+            if (entity instanceof PlayerEntity)
+            {
+                players.add(new ClientScriptEntity(entity));
+            }
+        }
+
+        return players;
+    }
+
+    @Override
+    public List<IScriptEntity> getEntitiesInRadius(double x, double y, double z, double radius)
+    {
+        List<IScriptEntity> entities = new ArrayList<>();
+        double radiusSquared = radius * radius;
+
+        for (Entity entity : this.world.getEntities())
+        {
+            if (entity.getPos().squaredDistanceTo(x, y, z) <= radiusSquared)
+            {
+                entities.add(new ClientScriptEntity(entity));
+            }
+        }
+
+        return entities;
+    }
 }
+

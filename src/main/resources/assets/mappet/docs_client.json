@@ -84,6 +84,604 @@
       ]
     },
     {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+      "doc": "Client-safe view of an entity that the client currently knows about.\n\n<p>The client only receives entities within its tracking range. This wrapper\nexposes local entity state and local-only changes; it never sends anything to\nthe server.</p>",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getMinecraftEntity",
+          "doc": "Direct Minecraft entity instance.",
+          "returns": {
+            "type": "net.minecraft.entity.Entity",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getWorld",
+          "doc": "World in which this entity currently is.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorld",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getUUID",
+          "doc": "Entity UUID as a string.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getName",
+          "doc": "Entity display name.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getEntityId",
+          "doc": "Registry ID of the entity type, e.g. {@code minecraft:zombie}.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getPosition",
+          "doc": "Entity position.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setPosition",
+          "doc": "Local-only teleport.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMotion",
+          "doc": "Entity motion.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setMotion",
+          "doc": "Local-only motion change.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getRotations",
+          "doc": "Pitch, yaw and head yaw.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setRotations",
+          "doc": "Local-only rotation change.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "pitch",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "yaw",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "yawHead",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getPitch",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getYaw",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getYawHead",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getLook",
+          "doc": "Direction the entity is looking at.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getEyeHeight",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getWidth",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getHeight",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getHp",
+          "doc": "Health of a living entity, or 0.",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMaxHp",
+          "doc": "Maximum health of a living entity, or 0.",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isAlive",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isDead",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isLivingBase",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isPlayer",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isItem",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isSneaking",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isSprinting",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isOnGround",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isInWater",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isInLava",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isBurning",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isChild",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isGlowing",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isSilent",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getAge",
+          "doc": "Age in ticks.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getDimension",
+          "doc": "Dimension ID: 0 - overworld, -1 - nether, 1 - end.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getBoundingBox",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptBox",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getVehicle",
+          "doc": "Vehicle this entity rides, or null.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getPassengers",
+          "doc": "Passengers of this entity.",
+          "returns": {
+            "type": "java.util.List<IScriptEntity>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "distanceTo",
+          "doc": "Distance to another entity.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "entity",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isInArea",
+          "doc": "Whether this entity intersects the given area.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x1",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y1",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z1",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "x2",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y2",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z2",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setSneaking",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "sneaking",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setSprinting",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "sprinting",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setInvisible",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "invisible",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setGlowing",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "glowing",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setSilent",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "silent",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setBurning",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "burning",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptEvent",
       "doc": "Client-side script event passed to the script's {@code main} function as\nthe {@code c} variable.",
       "interfaces": [],
@@ -152,7 +750,7 @@
           "name": "getSubject",
           "doc": "Local entity that caused the event, if the client knows it.",
           "returns": {
-            "type": "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
             "doc": ""
           },
           "arguments": [],
@@ -162,7 +760,7 @@
           "name": "getObject",
           "doc": "Local entity the event targets, if the client knows it.",
           "returns": {
-            "type": "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
             "doc": ""
           },
           "arguments": [],
@@ -1293,6 +1891,16 @@
           "annotations": []
         },
         {
+          "name": "getVehicle",
+          "doc": "Entity the player is currently riding, or null.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "send",
           "doc": "Sends a chat message to this player.",
           "returns": {
@@ -1773,6 +2381,89 @@
             {
               "name": "z",
               "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getEntity",
+          "doc": "Find a locally known entity by UUID. Returns null if the client doesn't\nknow about this entity.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "uuid",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getEntityById",
+          "doc": "Find a locally known entity by network entity ID.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getEntities",
+          "doc": "All entities the client currently knows about.",
+          "returns": {
+            "type": "java.util.List<IScriptEntity>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getPlayers",
+          "doc": "All locally known players.",
+          "returns": {
+            "type": "java.util.List<IScriptEntity>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getEntitiesInRadius",
+          "doc": "Locally known entities within the given radius.",
+          "returns": {
+            "type": "java.util.List<IScriptEntity>",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "radius",
+              "type": "double",
               "doc": ""
             }
           ],
