@@ -1,110 +1,151 @@
-# Mappet Enhanced (Fabric 1.20.1)
+<div align="center">
+  <img src="assets/readme/banner.svg" alt="Mappet Enhanced — adventure map toolset for Minecraft 1.20.1" width="100%">
+  <br><br>
 
-[Репозиторий на GitHub](https://github.com/tommy-whinston/mappet-enhanced)
+  <a href="https://discord.gg/fQA5mxaE2N">
+    <img src="https://img.shields.io/badge/Discord-join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord">
+  </a>
+  <a href="https://github.com/tommy-whinston/mappet-enhanced/releases">
+    <img src="https://img.shields.io/github/v/release/tommy-whinston/mappet-enhanced?style=for-the-badge&logo=github&label=release" alt="Latest release">
+  </a>
+  <a href="CHANGELOG.md">
+    <img src="https://img.shields.io/badge/changelog-open-0ea5e9?style=for-the-badge" alt="Changelog">
+  </a>
 
-Fabric-порт набора инструментов для приключенческих карт **Mappet** от McHorse для Minecraft 1.20.1 с добавлениями Enhanced: клиентские скрипты, локальный клиентский UI, клиентские states, раздельная документация и исправления стабильности.
+  <br><br>
 
-> **Проект разрабатывается с помощью ИИ.** Код, документация и сборка создаются с использованием ИИ. Оригинальные Mappet, Blockbuster, McLib, Metamorph и Aperture принадлежат их авторам.
+  <img src="https://img.shields.io/badge/Minecraft-1.20.1-4caf50?style=flat-square" alt="Minecraft 1.20.1">
+  <img src="https://img.shields.io/badge/Fabric-0.16.14%2B-1976d2?style=flat-square" alt="Fabric">
+  <img src="https://img.shields.io/badge/License-MIT-facc15?style=flat-square" alt="MIT License">
+  <img src="https://img.shields.io/badge/AI-assisted-8b5cf6?style=flat-square" alt="AI-assisted development">
+</div>
+
+---
+
+**Mappet Enhanced** — поддерживаемый форк **Mappet Reforged** (порта оригинального **Mappet** от [McHorse](https://github.com/mchorse/mappet) на Minecraft 1.20.1 от [Bay4lly](https://github.com/Bay4lly/mappet-reforged)).
+
+Проект ориентирован исключительно на профессиональных создателей приключенческих карт. Чтобы сфокусироваться на ключевых инструментах, стабильности и оптимизации, часть устаревшего функционала оригинала сознательно убрана.
+
+> [!IMPORTANT]
+> **Проект развивается с помощью ИИ.** Код и документация создаются с использованием ИИ-инструментов. Если вы принципиально против такого подхода — пожалуйста, не используйте проект.
+
+## Что внутри
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🧠 Клиентские скрипты</h3>
+      <p>Полноценный клиентский scripting API: события, сущности, предметы, инвентари, блоки и локальный мир.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🪄 Локальный UI и states</h3>
+      <p>Клиентский UI без пакетов на сервер, клиентские states и синхронизация между клиентом и сервером.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🎬 Редактор и документация</h3>
+      <p>Автодополнение с сигнатурами, подсветка ошибок, импорты скриптов и встроенная документация API.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>⚡ Производительность</h3>
+      <p>Кэширование, меньше лишних синхронизаций и оптимизации серверных скриптов и HUD-сцен.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🧩 События</h3>
+      <p>70+ серверных и 30+ клиентских событий: игрок, мир, блоки, сущности, GUI, предметы и контейнеры.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🔧 Для карт, а не для всего</h3>
+      <p>Фокус на инструментах для приключенческих карт и RP-режимов, без устаревшего балласта оригинала.</p>
+    </td>
+  </tr>
+</table>
 
 ## Требования
 
-- JDK 21 (на нём работает Gradle; сам мод собирается в байткод Java 17)
-- Minecraft 1.20.1 с Fabric Loader 0.16.14+
-- Blockbuster 2.7.2 для 1.20.1 во время игры
+| Компонент | Версия |
+| --- | --- |
+| Minecraft | 1.20.1 |
+| Fabric Loader | 0.16.14+ |
+| Fabric API | для 1.20.1 |
+| Blockbuster | 2.7.2+ |
+| Java | 17+ |
 
-## Сборка
+## Установка
 
-```
+1. Установите Fabric Loader для Minecraft 1.20.1.
+2. Добавьте в `mods` Fabric API и Blockbuster.
+3. Положите `mappet-*.jar` в папку `mods`.
+4. Используйте одну и ту же версию Mappet Enhanced на клиенте и сервере.
+
+## Полезные ссылки
+
+| | |
+| --- | --- |
+| 💬 Discord | [Сервер сообщества](https://discord.gg/fQA5mxaE2N) |
+| 🚀 Релизы | [GitHub Releases](https://github.com/tommy-whinston/mappet-enhanced/releases) |
+| 📜 Changelog | [Полный список изменений](CHANGELOG.md) |
+| 🐞 Ошибки и идеи | [GitHub Issues](https://github.com/tommy-whinston/mappet-enhanced/issues) |
+| 🧩 Исходники | [GitHub](https://github.com/tommy-whinston/mappet-enhanced) |
+
+## Разработка
+
+<details>
+<summary><b>Сборка из исходников</b></summary>
+
+### Требования для сборки
+
+- JDK 21 — на нём работает Gradle; сам мод собирается в байткод Java 17.
+- Minecraft 1.20.1 с Fabric Loader 0.16.14+.
+- Blockbuster 2.7.2 для 1.20.1.
+
+### Сборка
+
+```bash
 gradlew.bat build
 ```
 
-Готовый jar появляется в `build/libs/mappet-<версия>.jar`.
+Готовый jar появится в `build/libs/mappet-<версия>.jar`.
 
-После успешной сборки задача `deployMod` копирует remapped jar в папки, указанные в `mods_dir`, `mods_dir_extra` и `mods_dir_server`. Это локальные пути, поэтому они хранятся в `local.properties` (файл не попадает в git):
+Для запуска клиента:
 
+```bash
+gradlew.bat runClient
 ```
+
+### Деплой в локальные папки
+
+Задача `deployMod` копирует remapped jar в папки из `local.properties`:
+
+```properties
 mods_dir=C:/path/to/.minecraft/mods
 mods_dir_extra=C:/path/to/another/instance/mods
 mods_dir_server=C:/path/to/server/mods
 ```
 
-Скопируйте `local.properties.example` в `local.properties` и отредактируйте пути. Используйте прямые слеши. Файл читается в UTF-8, поэтому кириллица в путях поддерживается. Несуществующие папки пропускаются, сборка не падает.
+Скопируйте `local.properties.example` в `local.properties` и укажите свои пути. Файл не попадает в git.
 
-## Клиентские скрипты и настройки
-
-Клиентские скрипты хранятся на сервере в папке мира `mappet/client_scripts` и отправляются каждому клиенту при входе.
-
-Клиентские события и горячие клавиши настраиваются во вкладке «Настройки клиента». Они хранятся в мире в `mappet/client_settings.json`, при входе отправляются всем клиентам и синхронизируются между операторами. Клиентские события включают клики, прыжок, смерть и возрождение, взаимодействие с блоками и сущностями, а также смену измерения.
-
-Клиентские states хранятся на сервере в playerdata игрока в компаунде `clientstates`. При входе сервер отправляет их клиенту, клиент держит их в оперативной памяти, отправляет изменения обратно раз в 5 секунд и делает финальную отправку при выходе.
-
-Во вкладке «Настройки клиента» оператор может выбрать другого игрока и посмотреть его клиентские states. Сервер читает их из своего хранилища, а изменения отправляет клиенту игрока.
-
-У `sendToClient` и `sendToServer` есть вариант с каналом:
-
-```
-c.getSubject().sendToClient("shop:open", { item: "sword" });
-c.getServer().sendToServer("shop:buy", { item: "sword" });
-```
-
-На сервере можно отправить данные сразу всем игрокам: `c.getServer().sendToAllClients("shop:update", { discount: 10 })`.
-
-В принимающем триггере канал доступен как `c.getValue("channel")`, а данные — как `c.getValue("obj")` или `c.getValue("nbt")`. Поля объекта также доступны напрямую:
-
-```js
-// отправитель
-c.getServer().sendToServer("shop:buy", { id: 1, item: "sword" });
-
-// получатель
-var id = c.getValue("id");
-var item = c.getValue("item");
-var channel = c.getValue("channel");
-```
-
-## Редактор скриптов
-
-- Подсказки автодополнения появляются уже с одного символа и зависят от цепочки вызова: `c.` — методы события, `c.getClient().getPlayer().` — методы игрока и сущности, `c.getServer().` — методы сервера. В списке видны сигнатуры и возвращаемые типы. У методов автоматически вставляются `()`.
-- В подсказки также входят встроенные JS-объекты, методы и свойства: `Math`, `JSON`, `length`, `push`, `map` и другие.
-- При курсоре внутри `(...)` показываются аргументы метода и подсвечивается текущий аргумент.
-- `Tab` / `Shift+Tab` — отступы, в том числе для выделенных строк.
-- Скобки и кавычки закрываются автоматически, а после `{` ставится отступ.
-- Рядом со скобкой подсвечиваются обе парные скобки.
-- Ошибки компиляции подсвечиваются прямо во время набора.
-- Строки с неиспользуемыми переменными затемняются целиком; упоминания в комментариях и строках не считаются использованием.
-
-### Импорты скриптов
-
-Импорты подключаются прямо в коде:
-
-```js
-import "player/script.js";
-import ["player/a.js", "player/b.js"];
-import "one.js"; import "two.js";
-```
-
-Можно использовать несколько `import` в одной строке и форму со списком путей. Путь указывается от корня папки скриптов. Импортированные функции и глобальные переменные доступны в основном скрипте и появляются в автодополнении. Импорты можно вкладывать друг в друга.
-
-В контекстном меню редактора можно вставить путь клиентского или серверного скрипта. Если ошибка находится в импортированном скрипте, в том же меню появляется переход к этому скрипту.
-
-## Запуск клиента
-
-```
-gradlew.bat runClient
-```
-
-## Структура проекта
+### Структура проекта
 
 | Путь | Назначение |
 | --- | --- |
 | `src/main/java` | Исходники мода |
 | `src/main/resources` | Ассеты, миксины, `fabric.mod.json` |
 | `src/docgen/java` | Генератор документации скриптов |
-| `libs/` | Локальный jar Blockbuster 2.7.2 (содержит слои совместимости McLib/Metamorph/Aperture) |
+| `libs/` | Локальный jar Blockbuster 2.7.2 |
+
+</details>
 
 ## Благодарности
 
-[Mappet Extras](https://github.com/TorayLife/MappetExtras)
+- [McHorse](https://github.com/mchorse/mappet) — оригинальный Mappet.
+- [Bay4lly](https://github.com/Bay4lly/mappet-reforged) — порт Mappet Reforged на 1.20.1.
+- [Mappet Extras](https://github.com/TorayLife/MappetExtras) — дополнительные иконки и материалы.
+- Сообщество — баг-репорты, идеи и тесты.
 
 ## Лицензия
 
-MIT — см. `LICENSE.md`.
+MIT — см. [LICENSE.md](LICENSE.md).
