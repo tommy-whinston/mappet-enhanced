@@ -1,9 +1,12 @@
 package mchorse.mappet.mixins;
 
+import mchorse.mappet.CommonProxy;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.compat.events.legacy.LegacyEvents.ServerChatEvent;
 import mchorse.mappet.utils.ClientLanguage;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
 import net.minecraft.network.packet.c2s.play.ClientSettingsC2SPacket;
 import net.minecraft.network.packet.c2s.play.CommandExecutionC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
@@ -24,6 +27,26 @@ public abstract class ServerPlayNetworkHandlerMixin
         ServerPlayNetworkHandler handler = (ServerPlayNetworkHandler) (Object) this;
 
         ClientLanguage.set(handler.player.getUuid(), packet.language());
+    }
+
+    @Inject(method = "onChatMessage", at = @At("HEAD"), cancellable = true)
+    private void mappet$chatMessage(ChatMessageC2SPacket packet, CallbackInfo ci)
+    {
+        ServerPlayNetworkHandler handler = (ServerPlayNetworkHandler) (Object) this;
+
+        if (handler.player == null || Mappet.settings == null || Mappet.settings.playerChat.isEmpty())
+        {
+            return;
+        }
+
+        ServerChatEvent event = new ServerChatEvent(handler.player, packet.chatMessage());
+
+        CommonProxy.eventHandler.onPlayerChat(event);
+
+        if (event.isCanceled())
+        {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "onUpdateSelectedSlot", at = @At("HEAD"), cancellable = true)

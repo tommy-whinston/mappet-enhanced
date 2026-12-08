@@ -14,7 +14,6 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
-import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
@@ -92,7 +91,5 @@ public final class FabricEventBridge
             CommonProxy.scriptedItemEventHandler.onPlayerWithScriptedItemInteractWithEntity(event);
             return event.isCanceled() ? ActionResult.FAIL : ActionResult.PASS;
         });
-
-        ServerMessageEvents.CHAT_MESSAGE.register((message, sender, params) -> CommonProxy.eventHandler.onPlayerChat(new ServerChatEvent(sender, message.getContent().getString())));
     }
 }
