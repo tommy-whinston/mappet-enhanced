@@ -11,8 +11,10 @@
     - Циклические импорты (взаимные библиотеки) больше не прерывают сборку: каждый скрипт включается в исходник только один раз.
 - Новые глобальные триггеры:
     - Серверные события игрока: `player_tick`, `player_dimension_change`, `player_sleep`, `player_wake_up`, `player_use_item`, `player_stop_use_item`, `player_finish_use_item`, `player_kill_entity`, `player_level_change`, `player_food_change`, `player_gui_open`, `player_gui_close`, `player_health_change`, `player_xp_change`, `player_hotbar_slot`, `player_swap_hands`, `player_sneak`, `player_sprint`, `player_elytra`, `player_swim`, `player_ride_entity`, `player_item_break`, `player_projectile_hit`, `player_advancement`, `player_craft_item`, `player_smelt_item`, `player_enchant_item`, `player_anvil_item`, `player_fish`, `player_tame_entity`, `player_breed_entity`, `player_shear_entity`, `player_command`.
-    - Серверные события сущностей и сервера: `entity_dimension_change`, `server_stop`.
-    - Клиентские события: `client_gui_open`, `client_gui_close`, `client_damage`, `client_sneak`, `client_sprint`, `client_hotbar_slot`, `client_riding`, `client_sleep`, `client_item_use`, `client_health_change`, `client_food_change`, `client_xp_change`, `client_elytra`, `client_swim`, `client_ride_entity`, `client_container_open`, `client_container_close`.
+    - Серверные события мира: `world_load`, `world_unload`.
+    - Серверные события блоков: `block_explode`, `block_burn`, `block_grow`, `block_piston`, `block_redstone`, `block_inventory_change`.
+    - Серверные события сущностей и сервера: `entity_dimension_change`, `entity_mount`, `entity_dismount`, `server_stop`.
+    - Клиентские события: `client_gui_open`, `client_gui_close`, `client_damage`, `client_sneak`, `client_sprint`, `client_hotbar_slot`, `client_riding`, `client_sleep`, `client_item_use`, `client_health_change`, `client_food_change`, `client_xp_change`, `client_elytra`, `client_swim`, `client_ride_entity`, `client_container_open`, `client_container_close`, `client_attack_block`, `client_item_pickup`.
 - Производительность:
     - Серверные скрипты вызываются быстрее.
     - Сохранение и синхронизация скриптов с редактором пересобирают только изменённые скрипты.

@@ -24,8 +24,8 @@ public class ClientSettings implements INBTSerializable<NbtCompound>
             "client_damage", "client_sneak", "client_sprint", "client_hotbar_slot",
             "client_riding", "client_sleep",
             "client_item_use", "client_health_change", "client_food_change", "client_xp_change",
-            "client_elytra", "client_swim", "client_ride_entity",
-            "client_block_break", "client_block_place", "client_block_interact",
+            "client_elytra", "client_swim", "client_ride_entity", "client_item_pickup",
+            "client_block_break", "client_block_place", "client_block_interact", "client_attack_block",
             "client_entity_attack", "client_entity_interact", "client_dimension",
             "client_container_open", "client_container_close",
             "client_gui_open", "client_gui_close"

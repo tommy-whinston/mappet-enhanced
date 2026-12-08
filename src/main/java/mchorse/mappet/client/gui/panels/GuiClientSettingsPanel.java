@@ -419,11 +419,13 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             case "client_elytra":
             case "client_swim":
             case "client_ride_entity":
+            case "client_item_pickup":
                 return "player";
 
             case "client_block_break":
             case "client_block_place":
             case "client_block_interact":
+            case "client_attack_block":
                 return "blocks";
 
             case "client_entity_attack":

@@ -733,6 +733,26 @@ public class EventHandler
         Mappet.settings.serverStop.trigger(new DataContext(server));
     }
 
+    public void onWorldLoad(ServerWorld world)
+    {
+        if (Mappet.settings == null || Mappet.settings.worldLoad.isEmpty())
+        {
+            return;
+        }
+
+        Mappet.settings.worldLoad.trigger(new DataContext(world).set("dimension", world.getRegistryKey().getValue().toString()));
+    }
+
+    public void onWorldUnload(ServerWorld world)
+    {
+        if (Mappet.settings == null || Mappet.settings.worldUnload.isEmpty())
+        {
+            return;
+        }
+
+        Mappet.settings.worldUnload.trigger(new DataContext(world).set("dimension", world.getRegistryKey().getValue().toString()));
+    }
+
     public void onPlayerUseItemStart(LivingEntityUseItemEvent.Start event)
     {
         this.onPlayerUseItem(event, Mappet.settings == null ? null : Mappet.settings.playerUseItem);

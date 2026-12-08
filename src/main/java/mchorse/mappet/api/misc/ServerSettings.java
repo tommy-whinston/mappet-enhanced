@@ -120,6 +120,26 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
 
     public final Trigger serverStop;
 
+    public final Trigger worldLoad;
+
+    public final Trigger worldUnload;
+
+    public final Trigger blockExplode;
+
+    public final Trigger blockBurn;
+
+    public final Trigger blockGrow;
+
+    public final Trigger blockPiston;
+
+    public final Trigger blockRedstone;
+
+    public final Trigger blockInventoryChange;
+
+    public final Trigger entityMount;
+
+    public final Trigger entityDismount;
+
     public final Trigger playerLogIn;
 
     public final Trigger playerLogOut;
@@ -230,6 +250,16 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
         this.playerCommand = this.register("player_command", new Trigger());
         this.entityDimensionChange = this.register("entity_dimension_change", new Trigger());
         this.serverStop = this.register("server_stop", new Trigger());
+        this.worldLoad = this.register("world_load", new Trigger());
+        this.worldUnload = this.register("world_unload", new Trigger());
+        this.blockExplode = this.register("block_explode", new Trigger());
+        this.blockBurn = this.register("block_burn", new Trigger());
+        this.blockGrow = this.register("block_grow", new Trigger());
+        this.blockPiston = this.register("block_piston", new Trigger());
+        this.blockRedstone = this.register("block_redstone", new Trigger());
+        this.blockInventoryChange = this.register("block_inventory_change", new Trigger());
+        this.entityMount = this.register("entity_mount", new Trigger());
+        this.entityDismount = this.register("entity_dismount", new Trigger());
         this.playerLogIn = this.register("player_login", new Trigger());
         this.playerLogOut = this.register("player_logout", new Trigger());
         this.playerLeftClick = this.register("player_lmb", new Trigger());

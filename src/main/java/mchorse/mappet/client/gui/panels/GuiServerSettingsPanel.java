@@ -533,6 +533,12 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             case "block_place":
             case "block_interact":
             case "block_click":
+            case "block_explode":
+            case "block_burn":
+            case "block_grow":
+            case "block_piston":
+            case "block_redstone":
+            case "block_inventory_change":
                 return "blocks";
 
             case "server_load":
@@ -595,12 +601,16 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             case "entity_attacked":
             case "entity_death":
             case "entity_dimension_change":
+            case "entity_mount":
+            case "entity_dismount":
             case "living_knockback":
             case "living_equipment_change":
             case "projectile_impact":
                 return "entities";
 
             case "state_changed":
+            case "world_load":
+            case "world_unload":
                 return "world";
 
             default:

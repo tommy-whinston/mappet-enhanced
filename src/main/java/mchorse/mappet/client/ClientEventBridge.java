@@ -3,6 +3,7 @@ package mchorse.mappet.client;
 import mchorse.mappet.client.scripts.ClientTriggerManager;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -72,6 +73,21 @@ public final class ClientEventBridge
                 }
 
                 ClientTriggerManager.get().run("client_block_interact", data);
+            }
+
+            return ActionResult.PASS;
+        });
+
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) ->
+        {
+            if (world.isClient)
+            {
+                BlockState state = world.getBlockState(pos);
+                NbtCompound data = blockData(state, pos);
+
+                data.putString("face", direction.getName());
+                data.putString("hand", hand.name().toLowerCase(Locale.ROOT));
+                ClientTriggerManager.get().run("client_attack_block", data);
             }
 
             return ActionResult.PASS;

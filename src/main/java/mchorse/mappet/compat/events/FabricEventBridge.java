@@ -58,6 +58,8 @@ public final class FabricEventBridge
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> CommonProxy.eventHandler.onPlayerChangeDimension(player, origin, destination));
         ServerEntityWorldChangeEvents.AFTER_ENTITY_CHANGE_WORLD.register((original, entity, origin, destination) -> CommonProxy.eventHandler.onEntityChangeDimension(original, entity, origin, destination));
         ServerLifecycleEvents.SERVER_STOPPING.register(CommonProxy.eventHandler::onServerStopping);
+        ServerWorldEvents.LOAD.register((server, world) -> CommonProxy.eventHandler.onWorldLoad(world));
+        ServerWorldEvents.UNLOAD.register((server, world) -> CommonProxy.eventHandler.onWorldUnload(world));
 
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
             BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(world, pos, state, player);

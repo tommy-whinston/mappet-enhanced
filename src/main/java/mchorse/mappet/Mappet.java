@@ -57,6 +57,7 @@ import net.minecraft.item.Item;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.WorldSavePath;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -224,6 +225,11 @@ public final class Mappet implements ModInitializer
         clientScripts.loadDefinitions();
         if (!settings.serverLoad.isEmpty()) settings.serverLoad.trigger(new DataContext(server));
         EventHandler.getRegisteredEvents();
+
+        for (ServerWorld world : server.getWorlds())
+        {
+            CommonProxy.eventHandler.onWorldLoad(world);
+        }
     }
 
     /**
