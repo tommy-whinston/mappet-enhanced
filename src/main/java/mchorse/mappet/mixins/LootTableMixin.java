@@ -63,5 +63,10 @@ public abstract class LootTableMixin
                 .set("count", stack.getCount());
 
         Mappet.settings.playerFish.trigger(context);
+
+        if (context.isCanceled())
+        {
+            cir.setReturnValue(new ObjectArrayList<>());
+        }
     }
 }

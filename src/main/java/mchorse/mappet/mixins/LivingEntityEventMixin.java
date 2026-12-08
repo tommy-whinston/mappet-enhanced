@@ -6,6 +6,7 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.item.ItemStack;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Hand;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -110,6 +111,26 @@ public abstract class LivingEntityEventMixin
         }
     }
 
+    @Inject(method = "setCurrentHand", at = @At("HEAD"), cancellable = true)
+    private void mappet$useStartGlobal(Hand hand, CallbackInfo ci)
+    {
+        if (!mappet$self().getWorld().isClient && mappet$self() instanceof ServerPlayerEntity)
+        {
+            LivingEntityUseItemEvent.Start event = new LivingEntityUseItemEvent.Start(
+                mappet$self(),
+                mappet$self().getStackInHand(hand),
+                0
+            );
+
+            CommonProxy.eventHandler.onPlayerUseItemStart(event);
+
+            if (event.isCanceled())
+            {
+                ci.cancel();
+            }
+        }
+    }
+
     @Inject(method = "setCurrentHand", at = @At("TAIL"))
     private void mappet$useStart(Hand hand, CallbackInfo ci)
     {
@@ -122,7 +143,6 @@ public abstract class LivingEntityEventMixin
             );
 
             CommonProxy.scriptedItemEventHandler.onScriptedItemUseStart(event);
-            CommonProxy.eventHandler.onPlayerUseItemStart(event);
         }
     }
 

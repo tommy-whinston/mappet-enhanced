@@ -26,7 +26,7 @@ public abstract class ServerPlayNetworkHandlerMixin
         ClientLanguage.set(handler.player.getUuid(), packet.language());
     }
 
-    @Inject(method = "onUpdateSelectedSlot", at = @At("HEAD"))
+    @Inject(method = "onUpdateSelectedSlot", at = @At("HEAD"), cancellable = true)
     private void mappet$selectedSlot(UpdateSelectedSlotC2SPacket packet, CallbackInfo ci)
     {
         ServerPlayNetworkHandler handler = (ServerPlayNetworkHandler) (Object) this;
@@ -41,11 +41,18 @@ public abstract class ServerPlayNetworkHandlerMixin
 
         if (slot != previous)
         {
-            Mappet.settings.playerHotbarSlot.trigger(new DataContext(handler.player).set("slot", slot).set("previous", previous));
+            DataContext context = new DataContext(handler.player).set("slot", slot).set("previous", previous);
+
+            Mappet.settings.playerHotbarSlot.trigger(context);
+
+            if (context.isCanceled())
+            {
+                ci.cancel();
+            }
         }
     }
 
-    @Inject(method = "onPlayerAction", at = @At("HEAD"))
+    @Inject(method = "onPlayerAction", at = @At("HEAD"), cancellable = true)
     private void mappet$swapHands(PlayerActionC2SPacket packet, CallbackInfo ci)
     {
         ServerPlayNetworkHandler handler = (ServerPlayNetworkHandler) (Object) this;
@@ -62,9 +69,14 @@ public abstract class ServerPlayNetworkHandlerMixin
                 .set("off", Registries.ITEM.getId(off.getItem()).toString());
 
         Mappet.settings.playerSwapHands.trigger(context);
+
+        if (context.isCanceled())
+        {
+            ci.cancel();
+        }
     }
 
-    @Inject(method = "onCommandExecution", at = @At("HEAD"))
+    @Inject(method = "onCommandExecution", at = @At("HEAD"), cancellable = true)
     private void mappet$command(CommandExecutionC2SPacket packet, CallbackInfo ci)
     {
         ServerPlayNetworkHandler handler = (ServerPlayNetworkHandler) (Object) this;
@@ -81,6 +93,13 @@ public abstract class ServerPlayNetworkHandlerMixin
             command = command.substring(1);
         }
 
-        Mappet.settings.playerCommand.trigger(new DataContext(handler.player).set("command", command));
+        DataContext context = new DataContext(handler.player).set("command", command);
+
+        Mappet.settings.playerCommand.trigger(context);
+
+        if (context.isCanceled())
+        {
+            ci.cancel();
+        }
     }
 }

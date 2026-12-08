@@ -31,14 +31,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.ArrayDeque;
-
 @Mixin(World.class)
 public abstract class WorldBlockChangeMixin
 {
-    @Unique private final ThreadLocal<ArrayDeque<BlockState>> mappet$states = ThreadLocal.withInitial(ArrayDeque::new);
-
-    @Inject(method = "setBlockState(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/BlockState;I)Z", at = @At("HEAD"))
+    @Inject(method = "setBlockState(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/BlockState;I)Z", at = @At("HEAD"), cancellable = true)
     private void mappet$beforeSetBlockState(BlockPos pos, BlockState state, int flags, CallbackInfoReturnable<Boolean> cir)
     {
         if (!mappet$active())
@@ -53,37 +49,22 @@ public abstract class WorldBlockChangeMixin
             return;
         }
 
-        this.mappet$states.get().push(world.getBlockState(pos));
-    }
+        BlockState old = world.getBlockState(pos);
 
-    @Inject(method = "setBlockState(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/BlockState;I)Z", at = @At("RETURN"))
-    private void mappet$afterSetBlockState(BlockPos pos, BlockState state, int flags, CallbackInfoReturnable<Boolean> cir)
-    {
-        ArrayDeque<BlockState> states = this.mappet$states.get();
-
-        if (states.isEmpty())
+        if (old == state)
         {
             return;
         }
 
-        BlockState old = states.pop();
+        boolean canceled = this.mappet$grow(world, pos, old, state);
+        canceled |= this.mappet$burn(world, pos, old, state);
+        canceled |= this.mappet$redstone(world, pos, old, state);
 
-        if (!cir.getReturnValueZ())
+        if (canceled)
         {
-            return;
+            cir.setReturnValue(false);
+            cir.cancel();
         }
-
-        World world = (World) (Object) this;
-        BlockState current = world.getBlockState(pos);
-
-        if (old == current)
-        {
-            return;
-        }
-
-        this.mappet$grow(world, pos, old, current);
-        this.mappet$burn(world, pos, old, current);
-        this.mappet$redstone(world, pos, old, current);
     }
 
     private static boolean mappet$active()
@@ -95,11 +76,11 @@ public abstract class WorldBlockChangeMixin
     }
 
     @Unique
-    private void mappet$grow(World world, BlockPos pos, BlockState old, BlockState current)
+    private boolean mappet$grow(World world, BlockPos pos, BlockState old, BlockState current)
     {
         if (Mappet.settings.blockGrow.isEmpty())
         {
-            return;
+            return false;
         }
 
         boolean grow = false;
@@ -143,7 +124,7 @@ public abstract class WorldBlockChangeMixin
 
         if (!grow)
         {
-            return;
+            return false;
         }
 
         DataContext context = new DataContext(world)
@@ -160,14 +141,16 @@ public abstract class WorldBlockChangeMixin
         }
 
         Mappet.settings.blockGrow.trigger(context);
+
+        return context.isCanceled();
     }
 
     @Unique
-    private void mappet$burn(World world, BlockPos pos, BlockState old, BlockState current)
+    private boolean mappet$burn(World world, BlockPos pos, BlockState old, BlockState current)
     {
         if (Mappet.settings.blockBurn.isEmpty() || !current.isOf(Blocks.FIRE) || old.isAir() || old.isOf(Blocks.FIRE))
         {
-            return;
+            return false;
         }
 
         DataContext context = new DataContext(world)
@@ -178,14 +161,16 @@ public abstract class WorldBlockChangeMixin
                 .set("dimension", world.getRegistryKey().getValue().toString());
 
         Mappet.settings.blockBurn.trigger(context);
+
+        return context.isCanceled();
     }
 
     @Unique
-    private void mappet$redstone(World world, BlockPos pos, BlockState old, BlockState current)
+    private boolean mappet$redstone(World world, BlockPos pos, BlockState old, BlockState current)
     {
         if (Mappet.settings.blockRedstone.isEmpty() || (!mappet$isRedstone(old.getBlock()) && !mappet$isRedstone(current.getBlock())))
         {
-            return;
+            return false;
         }
 
         Block block = current.isAir() ? old.getBlock() : current.getBlock();
@@ -202,6 +187,8 @@ public abstract class WorldBlockChangeMixin
         }
 
         Mappet.settings.blockRedstone.trigger(context);
+
+        return context.isCanceled();
     }
 
     private static boolean mappet$isRedstone(Block block)

@@ -15,6 +15,8 @@
     - Серверные события блоков: `block_explode`, `block_burn`, `block_grow`, `block_piston`, `block_redstone`, `block_inventory_change`.
     - Серверные события сущностей и сервера: `entity_dimension_change`, `entity_mount`, `entity_dismount`, `server_stop`.
     - Клиентские события: `client_gui_open`, `client_gui_close`, `client_damage`, `client_sneak`, `client_sprint`, `client_hotbar_slot`, `client_riding`, `client_sleep`, `client_item_use`, `client_health_change`, `client_food_change`, `client_xp_change`, `client_elytra`, `client_swim`, `client_ride_entity`, `client_container_open`, `client_container_close`, `client_attack_block`, `client_item_pickup`.
+- Изменения в API:
+    - Отменяемые события теперь можно отменить из скрипта через `c.cancel()`, а в их описании добавлена пометка «отменяемое».
 - Производительность:
     - Серверные скрипты вызываются быстрее.
     - Сохранение и синхронизация скриптов с редактором пересобирают только изменённые скрипты.

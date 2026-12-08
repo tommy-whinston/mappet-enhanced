@@ -8,25 +8,41 @@ import net.minecraft.registry.Registries;
 import net.minecraft.screen.slot.CraftingResultSlot;
 import net.minecraft.server.network.ServerPlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(CraftingResultSlot.class)
 public abstract class CraftingResultSlotMixin
 {
-    @Inject(method = "onTakeItem", at = @At("TAIL"))
-    private void mappet$onTakeItem(PlayerEntity player, ItemStack stack, CallbackInfo ci)
+    @Shadow private PlayerEntity player;
+
+    @Inject(method = "takeStack", at = @At("HEAD"), cancellable = true)
+    private void mappet$takeStack(int amount, CallbackInfoReturnable<ItemStack> cir)
     {
-        if (!(player instanceof ServerPlayerEntity) || stack.isEmpty() || Mappet.settings == null || Mappet.settings.playerCraftItem.isEmpty())
+        if (!(this.player instanceof ServerPlayerEntity) || this.player.getWorld().isClient || Mappet.settings == null || Mappet.settings.playerCraftItem.isEmpty())
         {
             return;
         }
 
-        DataContext context = new DataContext(player)
+        ItemStack stack = ((CraftingResultSlot) (Object) this).getStack();
+
+        if (stack.isEmpty())
+        {
+            return;
+        }
+
+        DataContext context = new DataContext(this.player)
                 .set("item", Registries.ITEM.getId(stack.getItem()).toString())
                 .set("count", stack.getCount());
 
         Mappet.settings.playerCraftItem.trigger(context);
+
+        if (context.isCanceled())
+        {
+            cir.setReturnValue(ItemStack.EMPTY);
+            cir.cancel();
+        }
     }
 }

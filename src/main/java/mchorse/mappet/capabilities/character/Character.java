@@ -80,7 +80,6 @@ public class Character implements ICharacter
     public boolean lastSprinting;
     public boolean lastFallFlying;
     public boolean lastSwimming;
-    public int lastVehicleId = Integer.MIN_VALUE;
 
     private static final long HUD_SCENE_CACHE_INTERVAL = 500L;
 
@@ -138,7 +137,6 @@ public class Character implements ICharacter
         this.lastSprinting = false;
         this.lastFallFlying = false;
         this.lastSwimming = false;
-        this.lastVehicleId = Integer.MIN_VALUE;
     }
 
     @Override

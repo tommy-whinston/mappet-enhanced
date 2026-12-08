@@ -19,10 +19,10 @@ public abstract class EnchantmentScreenHandlerMixin
 {
     @Shadow private Inventory inventory;
 
-    @Inject(method = "onButtonClick", at = @At("RETURN"))
+    @Inject(method = "onButtonClick", at = @At("HEAD"), cancellable = true)
     private void mappet$onButtonClick(PlayerEntity player, int button, CallbackInfoReturnable<Boolean> cir)
     {
-        if (!cir.getReturnValueZ() || !(player instanceof ServerPlayerEntity) || Mappet.settings == null || Mappet.settings.playerEnchantItem.isEmpty())
+        if (!(player instanceof ServerPlayerEntity) || Mappet.settings == null || Mappet.settings.playerEnchantItem.isEmpty())
         {
             return;
         }
@@ -39,5 +39,11 @@ public abstract class EnchantmentScreenHandlerMixin
                 .set("count", stack.getCount());
 
         Mappet.settings.playerEnchantItem.trigger(context);
+
+        if (context.isCanceled())
+        {
+            cir.setReturnValue(false);
+            cir.cancel();
+        }
     }
 }

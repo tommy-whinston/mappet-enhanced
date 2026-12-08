@@ -10,64 +10,45 @@ import net.minecraft.world.World;
 import net.minecraft.world.explosion.Explosion;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 
 @Mixin(Explosion.class)
 public abstract class ExplosionMixin
 {
     @Shadow private World world;
 
-    @Unique private final Map<BlockPos, BlockState> mappet$states = new HashMap<>();
-
-    @Inject(method = "affectWorld", at = @At("HEAD"))
+    @Inject(method = "affectWorld", at = @At("HEAD"), cancellable = true)
     private void mappet$beforeAffectWorld(boolean particles, CallbackInfo ci)
     {
-        this.mappet$states.clear();
-
         if (Mappet.settings == null || Mappet.settings.blockExplode.isEmpty() || this.world.isClient || this.world.getServer() == null || this.world.getServer().getThread() != Thread.currentThread())
         {
             return;
         }
 
-        for (BlockPos pos : ((Explosion) (Object) this).getAffectedBlocks())
+        Explosion explosion = (Explosion) (Object) this;
+        Entity source = explosion.getEntity();
+        List<BlockPos> canceled = new ArrayList<>();
+
+        for (BlockPos pos : explosion.getAffectedBlocks())
         {
             BlockPos immutable = pos.toImmutable();
+            BlockState state = this.world.getBlockState(immutable);
 
-            this.mappet$states.put(immutable, this.world.getBlockState(immutable));
-        }
-    }
-
-    @Inject(method = "affectWorld", at = @At("TAIL"))
-    private void mappet$afterAffectWorld(boolean particles, CallbackInfo ci)
-    {
-        if (this.mappet$states.isEmpty())
-        {
-            return;
-        }
-
-        Entity source = ((Explosion) (Object) this).getEntity();
-
-        for (Map.Entry<BlockPos, BlockState> entry : this.mappet$states.entrySet())
-        {
-            BlockPos pos = entry.getKey();
-            BlockState old = entry.getValue();
-
-            if (this.world.getBlockState(pos).equals(old))
+            if (state.isAir())
             {
                 continue;
             }
 
             DataContext context = new DataContext(this.world)
-                    .set("block", Registries.BLOCK.getId(old.getBlock()).toString())
-                    .set("x", pos.getX())
-                    .set("y", pos.getY())
-                    .set("z", pos.getZ())
+                    .set("block", Registries.BLOCK.getId(state.getBlock()).toString())
+                    .set("x", immutable.getX())
+                    .set("y", immutable.getY())
+                    .set("z", immutable.getZ())
                     .set("dimension", this.world.getRegistryKey().getValue().toString());
 
             if (source != null)
@@ -78,8 +59,16 @@ public abstract class ExplosionMixin
             }
 
             Mappet.settings.blockExplode.trigger(context);
+
+            if (context.isCanceled())
+            {
+                canceled.add(immutable);
+            }
         }
 
-        this.mappet$states.clear();
+        if (!canceled.isEmpty())
+        {
+            explosion.getAffectedBlocks().removeAll(canceled);
+        }
     }
 }

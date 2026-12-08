@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AnimalEntity.class)
 public abstract class AnimalEntityMixin
 {
-    @Inject(method = "breed(Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/entity/passive/AnimalEntity;Lnet/minecraft/entity/passive/PassiveEntity;)V", at = @At("HEAD"))
+    @Inject(method = "breed(Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/entity/passive/AnimalEntity;Lnet/minecraft/entity/passive/PassiveEntity;)V", at = @At("HEAD"), cancellable = true)
     private void mappet$breed(ServerWorld world, AnimalEntity other, PassiveEntity child, CallbackInfo ci)
     {
         if (Mappet.settings == null || Mappet.settings.playerBreedEntity.isEmpty())
@@ -44,5 +44,10 @@ public abstract class AnimalEntityMixin
                 .set("baby_type", Registries.ENTITY_TYPE.getId(child.getType()).toString());
 
         Mappet.settings.playerBreedEntity.trigger(context);
+
+        if (context.isCanceled())
+        {
+            ci.cancel();
+        }
     }
 }

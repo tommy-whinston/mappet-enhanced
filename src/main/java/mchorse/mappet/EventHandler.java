@@ -755,7 +755,26 @@ public class EventHandler
 
     public void onPlayerUseItemStart(LivingEntityUseItemEvent.Start event)
     {
-        this.onPlayerUseItem(event, Mappet.settings == null ? null : Mappet.settings.playerUseItem);
+        Trigger trigger = Mappet.settings == null ? null : Mappet.settings.playerUseItem;
+
+        if (trigger == null || trigger.isEmpty() || !(event.getEntity() instanceof ServerPlayerEntity player))
+        {
+            return;
+        }
+
+        ItemStack stack = event.getItem();
+
+        if (stack.isEmpty())
+        {
+            return;
+        }
+
+        DataContext context = new DataContext(player)
+                .set("item", net.minecraft.registry.Registries.ITEM.getId(stack.getItem()).toString())
+                .set("count", stack.getCount())
+                .set("duration", event.getDuration());
+
+        this.trigger(event, trigger, context);
     }
 
     public void onPlayerUseItemStop(LivingEntityUseItemEvent.Stop event)
@@ -1021,14 +1040,9 @@ public class EventHandler
             Character data = (Character) character;
             boolean sleeping = event.player.isSleeping();
 
-            if (data.sleepTracked && sleeping != data.lastSleeping)
+            if (data.sleepTracked && !sleeping && data.lastSleeping && !Mappet.settings.playerWakeUp.isEmpty())
             {
-                Trigger trigger = sleeping ? Mappet.settings.playerSleep : Mappet.settings.playerWakeUp;
-
-                if (!trigger.isEmpty())
-                {
-                    trigger.trigger(new DataContext(event.player));
-                }
+                Mappet.settings.playerWakeUp.trigger(new DataContext(event.player));
             }
 
             data.sleepTracked = true;
@@ -1067,8 +1081,6 @@ public class EventHandler
             boolean sprinting = event.player.isSprinting();
             boolean fallFlying = event.player.isFallFlying();
             boolean swimming = event.player.isSwimming();
-            Entity vehicle = event.player.getVehicle();
-            int vehicleId = vehicle == null ? -1 : vehicle.getId();
 
             if (data.stateTracked)
             {
@@ -1111,20 +1123,6 @@ public class EventHandler
                 {
                     Mappet.settings.playerSwim.trigger(new DataContext(event.player).set("swimming", swimming ? 1 : 0));
                 }
-
-                if (vehicleId != data.lastVehicleId && !Mappet.settings.playerRideEntity.isEmpty())
-                {
-                    DataContext context = new DataContext(event.player).set("riding", vehicle != null ? 1 : 0);
-
-                    if (vehicle != null)
-                    {
-                        context.set("entity", vehicle.getUuidAsString());
-                        context.set("entity_name", vehicle.getName().getString());
-                        context.set("entity_type", net.minecraft.registry.Registries.ENTITY_TYPE.getId(vehicle.getType()).toString());
-                    }
-
-                    Mappet.settings.playerRideEntity.trigger(context);
-                }
             }
 
             data.stateTracked = true;
@@ -1134,7 +1132,6 @@ public class EventHandler
             data.lastSprinting = sprinting;
             data.lastFallFlying = fallFlying;
             data.lastSwimming = swimming;
-            data.lastVehicleId = vehicleId;
         }
 
         if (!event.player.getWorld().isClient && Mappet.settings != null && !Mappet.settings.playerTick.isEmpty())
