@@ -71,6 +71,18 @@ public class ClientScriptItemStack implements IScriptItemStack
     }
 
     @Override
+    public boolean isUnbreakable()
+    {
+        return !this.stack.isDamageable();
+    }
+
+    @Override
+    public int getRepairCost()
+    {
+        return this.stack.getRepairCost();
+    }
+
+    @Override
     public INBTCompound getData()
     {
         NbtCompound tag = this.stack.getNbt();

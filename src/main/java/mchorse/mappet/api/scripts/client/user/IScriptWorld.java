@@ -28,6 +28,18 @@ public interface IScriptWorld
     /** Block state at the given position. */
     IScriptBlockState getBlock(ScriptVector pos);
 
+    /** Whether a block entity exists at the given position. */
+    boolean hasBlockEntity(int x, int y, int z);
+
+    /** Block entity at the given position, or null. */
+    IScriptTileEntity getBlockEntity(int x, int y, int z);
+
+    /** Biome registry ID at the given position. */
+    String getBiome(int x, int y, int z);
+
+    /** Combined light level at the given position. */
+    int getLight(int x, int y, int z);
+
     /** Dimension registry key, e.g. {@code minecraft:overworld}. */
     String getDimensionKey();
 

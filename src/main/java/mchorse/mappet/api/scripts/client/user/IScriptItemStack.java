@@ -30,6 +30,11 @@ public interface IScriptItemStack
 
     boolean isDamageable();
 
+    /** Whether the item can't take durability damage. */
+    boolean isUnbreakable();
+
+    int getRepairCost();
+
     /** Item NBT data, or an empty compound if the item has no NBT. */
     INBTCompound getData();
 }

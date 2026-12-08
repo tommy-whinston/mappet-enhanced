@@ -2,6 +2,7 @@ package mchorse.mappet.client.scripts;
 
 import mchorse.mappet.api.scripts.client.user.IScriptBlockState;
 import mchorse.mappet.api.scripts.client.user.IScriptEntity;
+import mchorse.mappet.api.scripts.client.user.IScriptTileEntity;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import net.minecraft.client.world.ClientWorld;
@@ -67,6 +68,34 @@ public class ClientScriptWorld implements IScriptWorld
     public IScriptBlockState getBlock(ScriptVector pos)
     {
         return this.getBlock((int) pos.x, (int) pos.y, (int) pos.z);
+    }
+
+    @Override
+    public boolean hasBlockEntity(int x, int y, int z)
+    {
+        return this.world.getBlockEntity(new BlockPos(x, y, z)) != null;
+    }
+
+    @Override
+    public IScriptTileEntity getBlockEntity(int x, int y, int z)
+    {
+        net.minecraft.block.entity.BlockEntity entity = this.world.getBlockEntity(new BlockPos(x, y, z));
+
+        return entity == null ? null : new ClientScriptTileEntity(entity);
+    }
+
+    @Override
+    public String getBiome(int x, int y, int z)
+    {
+        return this.world.getBiome(new BlockPos(x, y, z)).getKey()
+                .map(key -> key.getValue().toString())
+                .orElse("");
+    }
+
+    @Override
+    public int getLight(int x, int y, int z)
+    {
+        return this.world.getLightLevel(new BlockPos(x, y, z));
     }
 
     @Override

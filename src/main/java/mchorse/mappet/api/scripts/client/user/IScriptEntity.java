@@ -106,6 +106,60 @@ public interface IScriptEntity
     /** Bounding box of this entity. */
     ScriptBox getBoundingBox();
 
+    /** Ray trace including entities. */
+    IScriptRayTrace rayTrace(double maxDistance);
+
+    /** Ray trace blocks only. */
+    IScriptRayTrace rayTraceBlock(double maxDistance);
+
+    /** Current attack target, or null. */
+    IScriptEntity getTarget();
+
+    /** Local-only target change for mobs. */
+    void setTarget(IScriptEntity entity);
+
+    /** Local-only mount. */
+    void mount(IScriptEntity entity);
+
+    /** Local-only dismount. */
+    void dismount();
+
+    /** Combined block/sky light at the entity's eyes. */
+    int getCombinedLight();
+
+    float getFallDistance();
+
+    void setFallDistance(float distance);
+
+    boolean isAttackable();
+
+    boolean isUndead();
+
+    boolean isWalking();
+
+    /** Horizontal facing: north, south, east or west. */
+    String getFacing();
+
+    boolean isAIEnabled();
+
+    void setAIEnabled(boolean enabled);
+
+    float getAIMoveSpeed();
+
+    void setAIMoveSpeed(float speed);
+
+    boolean getNoClip();
+
+    void setNoClip(boolean clip);
+
+    void swingArm(int arm);
+
+    /* Item setters, local-only */
+
+    void setMainItem(IScriptItemStack stack);
+
+    void setOffItem(IScriptItemStack stack);
+
     /** Item in the main hand, or null for non-living entities. */
     IScriptItemStack getMainItem();
 

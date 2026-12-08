@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 /**
  * Client-safe view of the local player.
  */
-public interface IScriptPlayer
+public interface IScriptPlayer extends IScriptEntity
 {
     /** Local player entity instance. */
     ClientPlayerEntity getMinecraftPlayer();

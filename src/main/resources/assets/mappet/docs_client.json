@@ -657,6 +657,292 @@
           "annotations": []
         },
         {
+          "name": "rayTrace",
+          "doc": "Ray trace including entities.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptRayTrace",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "maxDistance",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "rayTraceBlock",
+          "doc": "Ray trace blocks only.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptRayTrace",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "maxDistance",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getTarget",
+          "doc": "Current attack target, or null.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setTarget",
+          "doc": "Local-only target change for mobs.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "entity",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "mount",
+          "doc": "Local-only mount.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "entity",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "dismount",
+          "doc": "Local-only dismount.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getCombinedLight",
+          "doc": "Combined block/sky light at the entity's eyes.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getFallDistance",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setFallDistance",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "distance",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isAttackable",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isUndead",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isWalking",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getFacing",
+          "doc": "Horizontal facing: north, south, east or west.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isAIEnabled",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setAIEnabled",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getAIMoveSpeed",
+          "doc": "",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setAIMoveSpeed",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "speed",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getNoClip",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setNoClip",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "clip",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "swingArm",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "arm",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setMainItem",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setOffItem",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "getMainItem",
           "doc": "Item in the main hand, or null for non-living entities.",
           "returns": {
@@ -2241,6 +2527,26 @@
           "annotations": []
         },
         {
+          "name": "isUnbreakable",
+          "doc": "Whether the item can't take durability damage.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getRepairCost",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "getData",
           "doc": "Item NBT data, or an empty compound if the item has no NBT.",
           "returns": {
@@ -2255,7 +2561,9 @@
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptPlayer",
       "doc": "Client-safe view of the local player.",
-      "interfaces": [],
+      "interfaces": [
+        "mchorse.mappet.api.scripts.client.user.IScriptEntity"
+      ],
       "methods": [
         {
           "name": "getMinecraftPlayer",
@@ -2779,6 +3087,83 @@
       ]
     },
     {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptRayTrace",
+      "doc": "Client-side ray trace result.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getMinecraftRayTraceResult",
+          "doc": "",
+          "returns": {
+            "type": "net.minecraft.util.hit.HitResult",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isMissed",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isBlock",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isEntity",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getEntity",
+          "doc": "Hit entity, or null.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getBlock",
+          "doc": "Block position, or null.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getHitPosition",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptServer",
       "doc": "Client-side view of the server this client is connected to.",
       "interfaces": [],
@@ -2883,6 +3268,69 @@
       ]
     },
     {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptTileEntity",
+      "doc": "Client-safe view of a block entity.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getMinecraftBlockEntity",
+          "doc": "",
+          "returns": {
+            "type": "net.minecraft.block.entity.BlockEntity",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getId",
+          "doc": "Block entity type ID, e.g. {@code minecraft:chest}.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isInvalid",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getData",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setData",
+          "doc": "Local-only NBT overwrite.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "data",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptWorld",
       "doc": "Client-safe view of the local world.",
       "interfaces": [],
@@ -2964,6 +3412,110 @@
             {
               "name": "pos",
               "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "hasBlockEntity",
+          "doc": "Whether a block entity exists at the given position.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getBlockEntity",
+          "doc": "Block entity at the given position, or null.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptTileEntity",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getBiome",
+          "doc": "Biome registry ID at the given position.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getLight",
+          "doc": "Combined light level at the given position.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "int",
               "doc": ""
             }
           ],

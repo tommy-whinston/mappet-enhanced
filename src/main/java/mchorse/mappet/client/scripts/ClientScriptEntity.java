@@ -2,18 +2,25 @@ package mchorse.mappet.client.scripts;
 
 import mchorse.mappet.api.scripts.client.user.IScriptEntity;
 import mchorse.mappet.api.scripts.client.user.IScriptItemStack;
+import mchorse.mappet.api.scripts.client.user.IScriptRayTrace;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.data.ScriptBox;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.utils.EntityUtils;
+import mchorse.mclib.utils.RayTracing;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.LightType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -272,6 +279,163 @@ public class ClientScriptEntity implements IScriptEntity
         Box box = this.entity.getBoundingBox();
 
         return new ScriptBox(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+    }
+
+    @Override
+    public IScriptRayTrace rayTrace(double maxDistance)
+    {
+        return new ClientScriptRayTrace(RayTracing.rayTraceWithEntity(this.entity, maxDistance));
+    }
+
+    @Override
+    public IScriptRayTrace rayTraceBlock(double maxDistance)
+    {
+        return new ClientScriptRayTrace(RayTracing.rayTrace(this.entity, maxDistance, 0));
+    }
+
+    @Override
+    public IScriptEntity getTarget()
+    {
+        return this.entity instanceof MobEntity mob && mob.getTarget() != null ? new ClientScriptEntity(mob.getTarget()) : null;
+    }
+
+    @Override
+    public void setTarget(IScriptEntity entity)
+    {
+        if (this.entity instanceof MobEntity mob)
+        {
+            mob.setTarget(entity == null || !(entity.getMinecraftEntity() instanceof LivingEntity) ? null : (LivingEntity) entity.getMinecraftEntity());
+        }
+    }
+
+    @Override
+    public void mount(IScriptEntity entity)
+    {
+        if (entity != null)
+        {
+            this.entity.startRiding(entity.getMinecraftEntity(), true);
+        }
+    }
+
+    @Override
+    public void dismount()
+    {
+        this.entity.stopRiding();
+    }
+
+    @Override
+    public int getCombinedLight()
+    {
+        BlockPos.Mutable pos = new BlockPos.Mutable(MathHelper.floor(this.entity.getX()), MathHelper.floor(this.entity.getY() + EntityUtils.getEyeHeight(this.entity)), MathHelper.floor(this.entity.getZ()));
+        int block = this.entity.getWorld().getLightLevel(LightType.BLOCK, pos);
+        int sky = this.entity.getWorld().getLightLevel(LightType.SKY, pos);
+
+        return block << 4 | sky << 20;
+    }
+
+    @Override
+    public float getFallDistance()
+    {
+        return this.entity.fallDistance;
+    }
+
+    @Override
+    public void setFallDistance(float distance)
+    {
+        this.entity.fallDistance = distance;
+    }
+
+    @Override
+    public boolean isAttackable()
+    {
+        return this.entity instanceof LivingEntity living && living.isAlive() && !living.isInvulnerable();
+    }
+
+    @Override
+    public boolean isUndead()
+    {
+        return this.entity instanceof LivingEntity living && living.isUndead();
+    }
+
+    @Override
+    public boolean isWalking()
+    {
+        return this.entity.horizontalSpeed - this.entity.prevHorizontalSpeed != 0;
+    }
+
+    @Override
+    public String getFacing()
+    {
+        return this.entity.getHorizontalFacing().getName();
+    }
+
+    @Override
+    public boolean isAIEnabled()
+    {
+        return this.entity instanceof MobEntity mob && !mob.isAiDisabled();
+    }
+
+    @Override
+    public void setAIEnabled(boolean enabled)
+    {
+        if (this.entity instanceof MobEntity mob)
+        {
+            mob.setAiDisabled(!enabled);
+        }
+    }
+
+    @Override
+    public float getAIMoveSpeed()
+    {
+        return this.entity instanceof LivingEntity living ? living.getMovementSpeed() : 0;
+    }
+
+    @Override
+    public void setAIMoveSpeed(float speed)
+    {
+        if (this.entity instanceof LivingEntity living)
+        {
+            living.setMovementSpeed(speed);
+        }
+    }
+
+    @Override
+    public boolean getNoClip()
+    {
+        return this.entity.noClip;
+    }
+
+    @Override
+    public void setNoClip(boolean clip)
+    {
+        this.entity.noClip = clip;
+    }
+
+    @Override
+    public void swingArm(int arm)
+    {
+        if (this.entity instanceof LivingEntity living)
+        {
+            living.swingHand(arm == 1 ? Hand.OFF_HAND : Hand.MAIN_HAND);
+        }
+    }
+
+    @Override
+    public void setMainItem(IScriptItemStack stack)
+    {
+        if (this.entity instanceof LivingEntity living)
+        {
+            living.setStackInHand(Hand.MAIN_HAND, stack == null ? ItemStack.EMPTY : stack.getMinecraftItemStack());
+        }
+    }
+
+    @Override
+    public void setOffItem(IScriptItemStack stack)
+    {
+        if (this.entity instanceof LivingEntity living)
+        {
+            living.setStackInHand(Hand.OFF_HAND, stack == null ? ItemStack.EMPTY : stack.getMinecraftItemStack());
+        }
     }
 
     @Override

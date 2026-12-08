@@ -14,12 +14,14 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.text.Text;
 
-public class ClientScriptPlayer implements IScriptPlayer
+public class ClientScriptPlayer extends ClientScriptEntity implements IScriptPlayer
 {
     private final ClientPlayerEntity player;
 
     public ClientScriptPlayer(ClientPlayerEntity player)
     {
+        super(player);
+
         this.player = player;
     }
 
