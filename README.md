@@ -149,3 +149,5 @@ mods_dir_server=C:/path/to/server/mods
 ## Лицензия
 
 MIT — см. [LICENSE.md](LICENSE.md).
+
+© 2021 McHorse · © 2026 Bay4lly · © 2026 Tommy_Whinston
