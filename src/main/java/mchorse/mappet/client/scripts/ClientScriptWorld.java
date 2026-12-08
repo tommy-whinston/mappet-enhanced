@@ -80,9 +80,54 @@ public class ClientScriptWorld implements IScriptWorld
     }
 
     @Override
+    public void setBlock(String blockId, int x, int y, int z)
+    {
+        IScriptBlockState state = this.createBlockState(blockId);
+
+        if (state != null)
+        {
+            this.setBlock(state, x, y, z);
+        }
+    }
+
+    @Override
     public void removeBlock(int x, int y, int z)
     {
         this.world.removeBlock(new BlockPos(x, y, z), false);
+    }
+
+    @Override
+    public IScriptBlockState createBlockState(String blockId)
+    {
+        return this.createBlockState(blockId, 0);
+    }
+
+    @Override
+    public IScriptBlockState createBlockState(String blockId, int meta)
+    {
+        if (blockId == null || blockId.isEmpty())
+        {
+            return null;
+        }
+
+        net.minecraft.util.Identifier id = net.minecraft.util.Identifier.tryParse(blockId);
+
+        if (id == null)
+        {
+            return null;
+        }
+
+        net.minecraft.block.Block block = net.minecraft.registry.Registries.BLOCK.get(id);
+
+        if (block == null)
+        {
+            return null;
+        }
+
+        java.util.List<net.minecraft.block.BlockState> states = block.getStateManager().getStates();
+        net.minecraft.block.BlockState state = meta >= 0 && meta < states.size() ? states.get(meta) : block.getDefaultState();
+
+        return new ClientScriptBlockState(state);
     }
 
     @Override

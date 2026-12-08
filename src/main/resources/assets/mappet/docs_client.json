@@ -3449,6 +3449,37 @@
           "annotations": []
         },
         {
+          "name": "setBlock",
+          "doc": "Set a block locally by registry ID.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "blockId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "removeBlock",
           "doc": "Remove a block locally. The server is not notified.",
           "returns": {
@@ -3468,6 +3499,43 @@
             },
             {
               "name": "z",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createBlockState",
+          "doc": "Create a local block state by registry ID.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "blockId",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createBlockState",
+          "doc": "Create a local block state by registry ID and meta.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "blockId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "meta",
               "type": "int",
               "doc": ""
             }

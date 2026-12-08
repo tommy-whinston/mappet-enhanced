@@ -28,6 +28,7 @@
     - Добавлены клиентские `rayTrace()`, `rayTraceBlock()`, `getTarget()`, `setTarget()`, `mount()`, `dismount()`, управление AI, `getCombinedLight()` и обычные setters сущности.
     - В клиентском мире доступны `IScriptTileEntity`, `getBiome()` и общий уровень света; у предметов — `isUnbreakable()` и `getRepairCost()`.
     - В клиентский `IScriptWorld` добавлены локальные `setBlock()` и `removeBlock()`: они меняют только клиентский мир и не синхронизируются с сервером.
+    - Для локальных блоков также добавлены `createBlockState(blockId)` / `createBlockState(blockId, meta)` и `setBlock(blockId, x, y, z)`.
 - Производительность:
     - Серверные скрипты вызываются быстрее.
     - Сохранение и синхронизация скриптов с редактором пересобирают только изменённые скрипты.

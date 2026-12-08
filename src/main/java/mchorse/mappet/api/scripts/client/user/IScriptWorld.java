@@ -34,8 +34,17 @@ public interface IScriptWorld
      */
     void setBlock(IScriptBlockState state, int x, int y, int z);
 
+    /** Set a block locally by registry ID. */
+    void setBlock(String blockId, int x, int y, int z);
+
     /** Remove a block locally. The server is not notified. */
     void removeBlock(int x, int y, int z);
+
+    /** Create a local block state by registry ID. */
+    IScriptBlockState createBlockState(String blockId);
+
+    /** Create a local block state by registry ID and meta. */
+    IScriptBlockState createBlockState(String blockId, int meta);
 
     /** Whether a block entity exists at the given position. */
     boolean hasBlockEntity(int x, int y, int z);
