@@ -5,9 +5,14 @@ import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.utils.ScriptUtils;
+import mchorse.mappet.utils.rhino.MappetRhinoEngine;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.Formatting;
 
+import javax.script.Compilable;
+import javax.script.CompiledScript;
+import javax.script.ScriptContext;
+import javax.script.ScriptEngine;
 import javax.script.ScriptException;
 
 public class ScriptTriggerBlock extends DataTriggerBlock
@@ -26,6 +31,11 @@ public class ScriptTriggerBlock extends DataTriggerBlock
     private transient ScriptManager cachedManager;
     private transient int cachedGeneration = Integer.MIN_VALUE;
     private transient String cachedId;
+
+    private transient MappetRhinoEngine inlineEngine;
+    private transient CompiledScript inlineCompiled;
+    private transient String inlineCode = "";
+    private transient boolean inlineRunning;
 
     public ScriptTriggerBlock()
     {
@@ -70,9 +80,27 @@ public class ScriptTriggerBlock extends DataTriggerBlock
         {
             try
             {
-                Mappet.scripts.eval(ScriptUtils.createEngine(), this.code, context);
+                /* Re-entrant trigger executions must not replace the outer
+                 * execution's scope on the cached engine. */
+                if (this.inlineRunning)
+                {
+                    Mappet.scripts.eval(ScriptUtils.createEngine(), this.code, context);
+                }
+                else
+                {
+                    this.inlineRunning = true;
+
+                    try
+                    {
+                        this.executeInline(context);
+                    }
+                    finally
+                    {
+                        this.inlineRunning = false;
+                    }
+                }
             }
-            catch (ScriptException scriptException)
+            catch (Exception scriptException)
             {
                 this.logError(scriptException);
             }
@@ -100,6 +128,24 @@ public class ScriptTriggerBlock extends DataTriggerBlock
                 this.logError(e);
             }
         }
+    }
+
+    private void executeInline(DataContext context) throws ScriptException
+    {
+        if (this.inlineEngine == null)
+        {
+            this.inlineEngine = (MappetRhinoEngine) ScriptUtils.createEngine();
+        }
+
+        if (this.inlineCompiled == null || !this.code.equals(this.inlineCode))
+        {
+            this.inlineEngine.getContext().setAttribute(ScriptEngine.FILENAME, "<inline>", ScriptContext.ENGINE_SCOPE);
+
+            this.inlineCompiled = ((Compilable) this.inlineEngine).compile(this.code);
+            this.inlineCode = this.code;
+        }
+
+        Mappet.scripts.eval(this.inlineEngine, this.inlineCompiled, context);
     }
 
     private Script resolveScript()
@@ -185,5 +231,10 @@ public class ScriptTriggerBlock extends DataTriggerBlock
         this.cachedManager = null;
         this.cachedGeneration = Integer.MIN_VALUE;
         this.cachedId = null;
+
+        this.inlineEngine = null;
+        this.inlineCompiled = null;
+        this.inlineCode = "";
+        this.inlineRunning = false;
     }
 }

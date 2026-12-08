@@ -169,7 +169,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     }
 
     /**
-     * Nashorn points at the token where parsing failed, which is often the
+     * Rhino points at the token where parsing failed, which is often the
      * closing brace after a dangling member access like a lone dot. Move the
      * highlight back to the incomplete line in that case.
      */

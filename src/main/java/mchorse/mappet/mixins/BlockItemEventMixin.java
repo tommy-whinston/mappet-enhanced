@@ -5,6 +5,7 @@ import mchorse.mappet.compat.events.legacy.LegacyEvents.BlockEvent;
 import net.minecraft.block.BlockState;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemPlacementContext;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -41,6 +42,14 @@ public abstract class BlockItemEventMixin
 
         if (event.isCanceled())
         {
+            /* The client already predicted the placement and decremented its
+             * held stack. The server did not place the block, so resync the
+             * current screen handler to restore the predicted item count. */
+            if (context.getPlayer() instanceof ServerPlayerEntity serverPlayer)
+            {
+                serverPlayer.currentScreenHandler.syncState();
+            }
+
             cir.setReturnValue(ActionResult.FAIL);
         }
     }

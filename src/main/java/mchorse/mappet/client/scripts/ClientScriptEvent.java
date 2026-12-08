@@ -11,6 +11,7 @@ import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.client.user.IScriptEntity;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.Mappet;
+import mchorse.mappet.utils.ScriptUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.nbt.AbstractNbtNumber;
@@ -243,7 +244,7 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
                 {
                     if (!key.equals("obj") && !key.equals("channel") && !key.equals("nbt"))
                     {
-                        values.put(key, ScriptNbtJS.toJS(engine, tag.get(key)));
+                        values.put(key, ScriptUtils.getJSProperty(converted, key));
                     }
                 }
 

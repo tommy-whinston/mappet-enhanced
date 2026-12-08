@@ -1,12 +1,15 @@
 package mchorse.mappet.api.scripts.code.mappet;
 
+import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.user.IScriptEvent;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.components.UIComponent;
-import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
+import mchorse.mappet.utils.JSFunction;
+
+import javax.script.ScriptException;
 
 public class MappetUIContext implements IMappetUIContext
 {
@@ -73,12 +76,11 @@ public class MappetUIContext implements IMappetUIContext
         if (!last.isEmpty())
         {
             UIComponent component = this.context.getById(last);
+            JSFunction callback = component == null ? null : component.getCallbackRef();
 
-            if (component != null && component.hasCallback())
+            if (callback != null && callback.isValid())
             {
-                ScriptObjectMirror callback = component.getCallback();
-
-                callback.call(null, event, component, this, last);
+                this.call(callback, event, component, this, last);
 
                 return;
             }
@@ -90,10 +92,25 @@ public class MappetUIContext implements IMappetUIContext
 
             if (component != null)
             {
-                ScriptObjectMirror callback = component.getContextCallbacks().get(action);
+                JSFunction callback = component.getContextCallback(action);
 
-                callback.call(null, event, component, this, action);
+                if (callback != null && callback.isValid())
+                {
+                    this.call(callback, event, component, this, action);
+                }
             }
+        }
+    }
+
+    private void call(JSFunction callback, Object... args)
+    {
+        try
+        {
+            callback.call(args);
+        }
+        catch (ScriptException e)
+        {
+            Mappet.LOGGER.error("Mappet UI callback failed: {}", e.getMessage());
         }
     }
 
@@ -101,7 +118,7 @@ public class MappetUIContext implements IMappetUIContext
     {
         for (UIComponent child : component.getChildComponents())
         {
-            if (child.getContextCallbacks().containsKey(action))
+            if (child.hasContextCallback(action))
             {
                 return child;
             }

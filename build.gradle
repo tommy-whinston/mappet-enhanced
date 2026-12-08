@@ -43,7 +43,7 @@ dependencies {
        mod instead of exposing them only on Loom's development classpath. */
     include implementation('org.reflections:reflections:0.10.2')
     include implementation('org.javassist:javassist:3.28.0-GA')
-    include implementation('org.openjdk.nashorn:nashorn-core:15.4')
+    include implementation('org.mozilla:rhino:1.9.2')
 
     docgenImplementation 'com.github.javaparser:javaparser-core:3.26.2'
     docgenImplementation 'com.google.code.gson:gson:2.10.1'

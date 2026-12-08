@@ -8841,7 +8841,7 @@
           "arguments": [
             {
               "name": "function",
-              "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
+              "type": "Function",
               "doc": ""
             }
           ],
@@ -8862,7 +8862,7 @@
             },
             {
               "name": "function",
-              "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
+              "type": "Function",
               "doc": ""
             }
           ],
@@ -8898,7 +8898,7 @@
             },
             {
               "name": "function",
-              "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
+              "type": "Function",
               "doc": ""
             }
           ],
@@ -8908,17 +8908,47 @@
           "name": "getCallback",
           "doc": "",
           "returns": {
-            "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
+            "type": "java.lang.Object",
             "doc": ""
           },
           "arguments": [],
           "annotations": []
         },
         {
+          "name": "getCallbackRef",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.utils.JSFunction",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": [
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "getContextCallback",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.utils.JSFunction",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "action",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
           "name": "getContextCallbacks",
           "doc": "",
           "returns": {
-            "type": "java.util.Map<String,ScriptObjectMirror>",
+            "type": "java.util.Map<String,Object>",
             "doc": ""
           },
           "arguments": [],
@@ -8933,6 +8963,24 @@
           },
           "arguments": [],
           "annotations": []
+        },
+        {
+          "name": "hasContextCallback",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "action",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
         },
         {
           "name": "hasContextCallbacks",

@@ -238,7 +238,7 @@ public final class ScriptDocsGenerator
         {
             result.arguments.add(new DocArgument(
                 parameter.getNameAsString(),
-                resolver.resolve(parameter.getType()) + (parameter.isVarArgs() ? "..." : ""),
+                resolveParameterType(parameter, resolver),
                 parameterText(parsedJavadoc, parameter.getNameAsString())
             ));
         }
@@ -306,6 +306,21 @@ public final class ScriptDocsGenerator
         while (last >= first && normalized.get(last).trim().isEmpty()) last--;
 
         return first > last ? "" : String.join("\n", normalized.subList(first, last + 1)).trim();
+    }
+
+    private static String resolveParameterType(Parameter parameter, TypeResolver resolver)
+    {
+        String type = resolver.resolve(parameter.getType());
+
+        /* JavaScript callbacks are exposed as Object on the Java side now
+         * that the engine is Rhino, but the scripts documentation should keep
+         * showing them as functions. */
+        if ("java.lang.Object".equals(type) && ("function".equals(parameter.getNameAsString()) || "callback".equals(parameter.getNameAsString())))
+        {
+            type = "Function";
+        }
+
+        return type + (parameter.isVarArgs() ? "..." : "");
     }
 
     private static String tagText(Optional<Javadoc> javadoc, JavadocBlockTag.Type type)

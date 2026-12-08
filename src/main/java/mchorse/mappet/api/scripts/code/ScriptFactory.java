@@ -1,7 +1,7 @@
 package mchorse.mappet.api.scripts.code;
 
-import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 import mchorse.mappet.Mappet;
+import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mappet.api.conditions.Checker;
 import mchorse.mappet.api.scripts.code.blocks.ScriptBlockState;
 import mchorse.mappet.api.scripts.code.blocks.ScriptTileEntity;
@@ -33,12 +33,14 @@ import net.minecraft.entity.Entity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtByte;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtDouble;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtFloat;
 import net.minecraft.nbt.NbtInt;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtLong;
 import net.minecraft.nbt.NbtString;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.particle.ParticleType;
@@ -214,54 +216,81 @@ public class ScriptFactory implements IScriptFactory
         {
             return NbtString.of((String) object);
         }
+        else if (object instanceof Boolean)
+        {
+            return NbtByte.of((byte) ((Boolean) object ? 1 : 0));
+        }
         else if (object instanceof Double)
         {
             return NbtDouble.of((Double) object);
+        }
+        else if (object instanceof Float)
+        {
+            return NbtFloat.of((Float) object);
+        }
+        else if (object instanceof Long)
+        {
+            long value = (Long) object;
+
+            if (value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE)
+            {
+                return NbtInt.of((int) value);
+            }
+
+            return NbtLong.of(value);
         }
         else if (object instanceof Integer)
         {
             return NbtInt.of((Integer) object);
         }
-        else if (object instanceof Boolean)
+        else if (object instanceof Short)
         {
-            return NbtByte.of((Boolean) object ? Byte.valueOf("1") : Byte.valueOf("0"));
+            return NbtInt.of(((Short) object).intValue());
         }
-        else if (object instanceof ScriptObjectMirror)
+        else if (object instanceof Byte)
         {
-            ScriptObjectMirror mirror = (ScriptObjectMirror) object;
+            return NbtByte.of((Byte) object);
+        }
+        else if (object instanceof Character)
+        {
+            return NbtString.of(String.valueOf(object));
+        }
+        else if (object instanceof Number)
+        {
+            return NbtDouble.of(((Number) object).doubleValue());
+        }
+        else if (ScriptUtils.isJSArray(object))
+        {
+            NbtList list = new NbtList();
+            int length = ScriptUtils.getJSArrayLength(object);
 
-            if (mirror.isArray())
+            for (int i = 0; i < length; i++)
             {
-                NbtList list = new NbtList();
+                NbtElement base = convertToNBT(ScriptUtils.getJSArrayValue(object, i));
 
-                for (int i = 0, c = mirror.size(); i < c; i++)
+                if (base != null)
                 {
-                    NbtElement base = convertToNBT(mirror.getSlot(i));
-
-                    if (base != null)
-                    {
-                        list.add(base);
-                    }
+                    list.add(base);
                 }
-
-                return list;
             }
-            else
+
+            return list;
+        }
+        else if (ScriptUtils.isJSObject(object))
+        {
+            NbtCompound tag = new NbtCompound();
+
+            for (String key : ScriptUtils.getJSKeys(object))
             {
-                NbtCompound tag = new NbtCompound();
+                NbtElement base = convertToNBT(ScriptUtils.getJSProperty(object, key));
 
-                for (String key : mirror.keySet())
+                if (base != null)
                 {
-                    NbtElement base = convertToNBT(mirror.get(key));
-
-                    if (base != null)
-                    {
-                        tag.put(key, base);
-                    }
+                    tag.put(key, base);
                 }
-
-                return tag;
             }
+
+            return tag;
         }
 
         return null;
@@ -345,7 +374,7 @@ public class ScriptFactory implements IScriptFactory
     @Override
     public String dump(Object object, boolean simple)
     {
-        if (object instanceof ScriptObjectMirror)
+        if (ScriptUtils.isJSObject(object))
         {
             return object.toString();
         }

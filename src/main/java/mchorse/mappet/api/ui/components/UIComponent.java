@@ -4,7 +4,7 @@ import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
 import mchorse.mappet.api.ui.utils.UIContextItem;
-import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
+import mchorse.mappet.utils.JSFunction;
 import mchorse.mappet.api.ui.utils.UIKeybind;
 import mchorse.mappet.api.ui.utils.UIUnit;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
@@ -50,8 +50,8 @@ public abstract class UIComponent implements INBTSerializable<NbtCompound>
     public boolean visible = true;
     public boolean enabled = true;
 
-    private ScriptObjectMirror callback;
-    private final Map<String, ScriptObjectMirror> contextCallbacks = new HashMap<String, ScriptObjectMirror>();
+    private JSFunction callback;
+    private final Map<String, JSFunction> contextCallbacks = new HashMap<String, JSFunction>();
 
     public int tooltipDirection;
     public int marginTop;
@@ -367,40 +367,68 @@ public abstract class UIComponent implements INBTSerializable<NbtCompound>
         return this;
     }
 
-    public UIComponent callback(ScriptObjectMirror function)
+    public UIComponent callback(Object function)
     {
-        this.callback = function;
+        this.callback = JSFunction.create(function);
 
         return this;
     }
 
-    public UIComponent callback(String action, ScriptObjectMirror function)
+    public UIComponent callback(String action, Object function)
     {
-        this.contextCallbacks.put(action, function);
+        this.contextCallbacks.put(action, JSFunction.create(function));
 
         return this;
     }
 
-    public UIComponent context(String icon, String action, String label, int color, ScriptObjectMirror function)
+    public UIComponent context(String icon, String action, String label, int color, Object function)
     {
-        this.contextCallbacks.put(action, function);
+        this.contextCallbacks.put(action, JSFunction.create(function));
 
         return this.context(icon, action, label, color);
     }
 
-    public ScriptObjectMirror getCallback()
+    public Object getCallback()
+    {
+        return this.callback == null ? null : this.callback.getFunction();
+    }
+
+    @DiscardMethod
+    public JSFunction getCallbackRef()
     {
         return this.callback;
     }
 
-    public Map<String, ScriptObjectMirror> getContextCallbacks()
+    @DiscardMethod
+    public JSFunction getContextCallback(String action)
     {
-        return this.contextCallbacks;
+        return action == null ? null : this.contextCallbacks.get(action);
+    }
+
+    public Map<String, Object> getContextCallbacks()
+    {
+        Map<String, Object> callbacks = new HashMap<String, Object>();
+
+        for (Map.Entry<String, JSFunction> entry : this.contextCallbacks.entrySet())
+        {
+            if (entry.getValue() != null)
+            {
+                callbacks.put(entry.getKey(), entry.getValue().getFunction());
+            }
+        }
+
+        return callbacks;
     }
 
     public boolean hasCallback()
     {
         return this.callback != null;
+    }
+
+    @DiscardMethod
+    public boolean hasContextCallback(String action)
+    {
+        return action != null && this.contextCallbacks.containsKey(action);
     }
 
     public boolean hasContextCallbacks()

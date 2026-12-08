@@ -147,6 +147,7 @@ mods_dir_server=C:/path/to/server/mods
 - [McHorse](https://github.com/mchorse/mappet) — оригинальный Mappet.
 - [Bay4lly](https://github.com/Bay4lly/mappet-reforged) — порт Mappet Reforged на 1.20.1.
 - [Mappet Extras](https://github.com/TorayLife/MappetExtras) — дополнительные иконки и материалы.
+- [Rhino](https://github.com/mozilla/rhino) — встроенный JavaScript-движок (MPL 2.0).
 - Сообщество — баг-репорты, идеи и тесты.
 
 ## Лицензия

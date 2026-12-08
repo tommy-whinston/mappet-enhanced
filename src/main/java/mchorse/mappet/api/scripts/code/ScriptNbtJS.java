@@ -1,5 +1,6 @@
 package mchorse.mappet.api.scripts.code;
 
+import mchorse.mappet.utils.ScriptUtils;
 import net.minecraft.nbt.AbstractNbtNumber;
 import net.minecraft.nbt.NbtByte;
 import net.minecraft.nbt.NbtByteArray;
@@ -9,13 +10,14 @@ import net.minecraft.nbt.NbtIntArray;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtLongArray;
 import net.minecraft.nbt.NbtString;
-import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
+import org.mozilla.javascript.Context;
+import org.mozilla.javascript.Scriptable;
+import org.mozilla.javascript.ScriptableObject;
 
 import javax.script.ScriptEngine;
-import javax.script.ScriptException;
 
 /**
- * Converts NBT payloads into real JavaScript objects of a given Nashorn
+ * Converts NBT payloads into real JavaScript objects of a given Mappet script
  * engine, so received data can be accessed with {@code data.id} instead of
  * {@code data.getInt("id")}.
  */
@@ -24,6 +26,11 @@ public final class ScriptNbtJS
     private ScriptNbtJS() {}
 
     public static Object toJS(ScriptEngine engine, NbtElement element)
+    {
+        return ScriptUtils.getRhinoEngine(engine).build((cx, scope) -> toJS(cx, scope, element));
+    }
+
+    private static Object toJS(Context cx, Scriptable scope, NbtElement element)
     {
         if (element == null)
         {
@@ -47,11 +54,11 @@ public final class ScriptNbtJS
         else if (element instanceof NbtCompound)
         {
             NbtCompound compound = (NbtCompound) element;
-            ScriptObjectMirror object = (ScriptObjectMirror) eval(engine, "({})");
+            Scriptable object = cx.newObject(scope);
 
             for (String key : compound.getKeys())
             {
-                object.put(key, toJS(engine, compound.get(key)));
+                ScriptableObject.putProperty(object, key, Context.javaToJS(toJS(cx, scope, compound.get(key)), scope));
             }
 
             return object;
@@ -59,11 +66,11 @@ public final class ScriptNbtJS
         else if (element instanceof NbtList)
         {
             NbtList list = (NbtList) element;
-            ScriptObjectMirror array = (ScriptObjectMirror) eval(engine, "[]");
+            Scriptable array = cx.newArray(scope, list.size());
 
             for (int i = 0; i < list.size(); i++)
             {
-                array.put(String.valueOf(i), toJS(engine, list.get(i)));
+                ScriptableObject.putProperty(array, i, Context.javaToJS(toJS(cx, scope, list.get(i)), scope));
             }
 
             return array;
@@ -71,11 +78,11 @@ public final class ScriptNbtJS
         else if (element instanceof NbtByteArray)
         {
             byte[] values = ((NbtByteArray) element).getByteArray();
-            ScriptObjectMirror array = (ScriptObjectMirror) eval(engine, "[]");
+            Scriptable array = cx.newArray(scope, values.length);
 
             for (int i = 0; i < values.length; i++)
             {
-                array.put(String.valueOf(i), (double) values[i]);
+                ScriptableObject.putProperty(array, i, (double) values[i]);
             }
 
             return array;
@@ -83,11 +90,11 @@ public final class ScriptNbtJS
         else if (element instanceof NbtIntArray)
         {
             int[] values = ((NbtIntArray) element).getIntArray();
-            ScriptObjectMirror array = (ScriptObjectMirror) eval(engine, "[]");
+            Scriptable array = cx.newArray(scope, values.length);
 
             for (int i = 0; i < values.length; i++)
             {
-                array.put(String.valueOf(i), (double) values[i]);
+                ScriptableObject.putProperty(array, i, (double) values[i]);
             }
 
             return array;
@@ -95,28 +102,16 @@ public final class ScriptNbtJS
         else if (element instanceof NbtLongArray)
         {
             long[] values = ((NbtLongArray) element).getLongArray();
-            ScriptObjectMirror array = (ScriptObjectMirror) eval(engine, "[]");
+            Scriptable array = cx.newArray(scope, values.length);
 
             for (int i = 0; i < values.length; i++)
             {
-                array.put(String.valueOf(i), (double) values[i]);
+                ScriptableObject.putProperty(array, i, (double) values[i]);
             }
 
             return array;
         }
 
         return null;
-    }
-
-    private static Object eval(ScriptEngine engine, String code)
-    {
-        try
-        {
-            return engine.eval(code);
-        }
-        catch (ScriptException e)
-        {
-            throw new IllegalStateException("Failed to create a JS object for NBT payload", e);
-        }
     }
 }
