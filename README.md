@@ -2,7 +2,7 @@
   <img src="assets/readme/banner.svg" alt="Mappet Enhanced — adventure map toolset for Minecraft 1.20.1" width="100%">
   <br><br>
 
-  <a href="https://discord.gg/fQA5mxaE2N">
+  <a href="https://discord.gg/jThCnm8kGr">
     <img src="https://img.shields.io/badge/Discord-join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord">
   </a>
   <a href="https://github.com/tommy-whinston/mappet-enhanced/releases">
@@ -85,7 +85,7 @@
 
 | | |
 | --- | --- |
-| 💬 Discord | [Сервер сообщества](https://discord.gg/fQA5mxaE2N) |
+| 💬 Discord | [Сервер сообщества](https://discord.gg/jThCnm8kGr) |
 | 🚀 Релизы | [GitHub Releases](https://github.com/tommy-whinston/mappet-enhanced/releases) |
 | 📜 Changelog | [Полный список изменений](CHANGELOG.md) |
 | 🐞 Ошибки и идеи | [GitHub Issues](https://github.com/tommy-whinston/mappet-enhanced/issues) |
