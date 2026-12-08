@@ -9,26 +9,252 @@
 - Новые возможности:
     - Поддержка импортов `import ["a.js", "b.js"]` и нескольких `import` в одной строке, в том числе в минифицированных скриптах.
     - Циклические импорты (взаимные библиотеки) больше не прерывают сборку: каждый скрипт включается в исходник только один раз.
-- Новые глобальные триггеры:
-    - Серверные события игрока: `player_tick`, `player_dimension_change`, `player_sleep`, `player_wake_up`, `player_use_item`, `player_stop_use_item`, `player_finish_use_item`, `player_kill_entity`, `player_level_change`, `player_food_change`, `player_gui_open`, `player_gui_close`, `player_health_change`, `player_xp_change`, `player_hotbar_slot`, `player_swap_hands`, `player_sneak`, `player_sprint`, `player_elytra`, `player_swim`, `player_ride_entity`, `player_item_break`, `player_projectile_hit`, `player_advancement`, `player_craft_item`, `player_smelt_item`, `player_enchant_item`, `player_anvil_item`, `player_fish`, `player_tame_entity`, `player_breed_entity`, `player_shear_entity`, `player_command`.
-    - Серверные события мира: `world_load`, `world_unload`.
-    - Серверные события блоков: `block_explode`, `block_burn`, `block_grow`, `block_piston`, `block_redstone`, `block_inventory_change`.
-    - Серверные события сущностей и сервера: `entity_dimension_change`, `entity_mount`, `entity_dismount`, `server_stop`.
-    - Клиентские события: `client_gui_open`, `client_gui_close`, `client_damage`, `client_sneak`, `client_sprint`, `client_hotbar_slot`, `client_riding`, `client_sleep`, `client_item_use`, `client_health_change`, `client_food_change`, `client_xp_change`, `client_elytra`, `client_swim`, `client_ride_entity`, `client_container_open`, `client_container_close`, `client_attack_block`, `client_item_pickup`.
+- Новые глобальные события:
+    - Серверные события игрока:
+        - Игрок: при тике
+        - Игрок: при смене измерения
+        - Игрок: при сне
+        - Игрок: при пробуждении
+        - Игрок: начинает использовать предмет
+        - Игрок: прекращает использовать предмет
+        - Игрок: заканчивает использовать предмет
+        - Игрок: убивает сущность
+        - Игрок: при смене уровня опыта
+        - Игрок: при изменении еды
+        - Игрок: при открытии GUI
+        - Игрок: при закрытии GUI
+        - Игрок: при изменении здоровья
+        - Игрок: при изменении опыта
+        - Игрок: смена слота хотбара
+        - Игрок: смена предмета в руках
+        - Игрок: состояние приседания
+        - Игрок: состояние бега
+        - Игрок: полёт на элитрах
+        - Игрок: состояние плавания
+        - Игрок: посадка или слезание с сущности
+        - Игрок: поломка предмета
+        - Игрок: попадание снаряда
+        - Игрок: получение достижения
+        - Игрок: крафт предмета
+        - Игрок: получение предмета из печи
+        - Игрок: зачарование предмета
+        - Игрок: использование наковальни
+        - Игрок: рыбалка
+        - Игрок: приручение сущности
+        - Игрок: разведение сущностей
+        - Игрок: стрижка сущности
+        - Игрок: при выполнении команды
+    - Серверные события мира:
+        - Мир: при загрузке
+        - Мир: при выгрузке
+    - Серверные события блоков:
+        - Блок: разрушен взрывом
+        - Блок: сгорел
+        - Блок: рост
+        - Блок: движение поршня
+        - Блок: изменение редстоуна
+        - Блок: изменение инвентаря
+    - Серверные события сущностей и сервера:
+        - Сущность: при смене измерения
+        - Сущность: села на другую
+        - Сущность: слезла
+        - Сервер: при остановке
+    - Клиентские события:
+        - Клиент: при открытии GUI
+        - Клиент: при закрытии GUI
+        - Игрок: получает урон
+        - Игрок: состояние приседания
+        - Игрок: состояние бега
+        - Игрок: смена слота хотбара
+        - Игрок: садится или слезает с сущности
+        - Игрок: состояние сна
+        - Игрок: использование предмета
+        - Игрок: изменение здоровья
+        - Игрок: изменение голода
+        - Игрок: изменение опыта
+        - Игрок: полёт на элитрах
+        - Игрок: состояние плавания
+        - Игрок: посадка или слезание с сущности
+        - Клиент: при открытии контейнера
+        - Клиент: при закрытии контейнера
+        - Клиент: удар по блоку
+        - Клиент: подбор предмета
 - Изменения в API:
-    - Отменяемые события теперь можно отменить из скрипта через `c.cancel()`, а в их описании добавлена пометка «отменяемое».
-    - В клиентских скриптах `c.cancel()` отменяет поддерживаемые клиентские события, например `client_attack_block`.
-    - В событиях сущностей используются `c.getSubject()` и `c.getObject()`; лишние `entity`, `entity_name` и `entity_type` убраны там, где они дублировали эти объекты.
-    - В клиентских событиях `c.getSubject()` и `c.getObject()` возвращают локально известные сущности; если клиент о сущности не знает, возвращается `null`.
-    - Клиентский API пополнен `IScriptEntity`, `world.getEntities()`, `world.getEntity()`, `world.getEntityById()`, `world.getEntitiesInRadius()` и `player.getVehicle()`.
-    - Добавлены клиентские `IScriptItemStack`, предметы в руках и броне сущностей, инвентарь и здоровье/еда/опыт игрока.
-    - В клиентском мире доступны ключ измерения, проверка воздуха и уровни блочного/небесного света; у клиента — адрес сервера, одиночная игра и число игроков.
-    - Клиентский `world.getBlock()` теперь возвращает `IScriptBlockState`, как в серверном API; добавлены `getMinecraftWorld()` и `getBlock(vector)`.
-    - Клиентский `IScriptPlayer` теперь наследует `IScriptEntity`, поэтому игроку доступны все локальные методы сущности.
-    - Добавлены клиентские `rayTrace()`, `rayTraceBlock()`, `getTarget()`, `setTarget()`, `mount()`, `dismount()`, управление AI, `getCombinedLight()` и обычные setters сущности.
-    - В клиентском мире доступны `IScriptTileEntity`, `getBiome()` и общий уровень света; у предметов — `isUnbreakable()` и `getRepairCost()`.
-    - В клиентский `IScriptWorld` добавлены локальные `setBlock()` и `removeBlock()`: они меняют только клиентский мир и не синхронизируются с сервером.
-    - Для локальных блоков также добавлены `createBlockState(blockId)` / `createBlockState(blockId, meta)` и `setBlock(blockId, x, y, z)`.
+    - Серверное API:
+        - `IScriptEvent.cancel()` — отменяет поддерживаемые серверные события.
+        - `IScriptEvent.getSubject()` — возвращает сущность-субъект события.
+        - `IScriptEvent.getObject()` — возвращает сущность-объект события.
+        - В событиях сущностей `entity`, `entity_name` и `entity_type` убраны там, где они дублировали `getSubject()` и `getObject()`.
+        - «Игрок: при сообщении в чате» — отмена не отправляет сообщение в чат.
+        - «Игрок: при выбрасывании предмета» — отмена возвращает предмет в инвентарь.
+        - «Игрок: смена слота хотбара» — отмена синхронизирует выбранный слот с клиентом.
+        - «Игрок: при смерти» — отмена оставляет игрока живым с 1 HP.
+    - Клиентское API:
+        - `IScriptPlayer` теперь наследует `IScriptEntity` и получает все локальные методы сущности.
+        - `IScriptWorld.getBlock()` теперь возвращает `IScriptBlockState`.
+        - `IScriptPlayer.getInventory()` возвращает `IScriptInventory`.
+        - `IScriptItemStack.getItemId()` переименован в `getItem()`.
+        - `IScriptItemStack.getName()` переименован в `getDisplayName()`.
+        - `IScriptItemStack.getDamage()` переименован в `getMeta()`.
+        - `IScriptItemStack.getNBT()` переименован в `getData()`.
+        - `IScriptBlockState.getMinecraftBlockState()` — исходное состояние блока Minecraft.
+        - `IScriptBlockState.getBlockId()` — ID блока, например `minecraft:stone`.
+        - `IScriptBlockState.getMeta()` — индекс состояния блока.
+        - `IScriptBlockState.isSame(state)` — точное совпадение двух состояний блока.
+        - `IScriptBlockState.isSameBlock(state)` — совпадение блока без учёта состояния.
+        - `IScriptBlockState.isOpaque()` — является ли блок непрозрачным.
+        - `IScriptBlockState.hasCollision(world, x, y, z)` — есть ли у блока коллизия в мире.
+        - `IScriptBlockState.isAir()` — является ли блок воздухом.
+        - `IScriptClient.getServerAddress()` — адрес сервера или пустая строка в одиночной игре.
+        - `IScriptClient.isSingleplayer()` — признак одиночной игры.
+        - `IScriptClient.getPlayerCount()` — число игроков в списке Tab.
+        - `IScriptEntity.getMinecraftEntity()` — исходная сущность Minecraft.
+        - `IScriptEntity.getWorld()` — мир, в котором находится сущность.
+        - `IScriptEntity.getUniqueId()` — UUID сущности строкой.
+        - `IScriptEntity.getName()` — отображаемое имя сущности.
+        - `IScriptEntity.getEntityId()` — ID типа сущности, например `minecraft:zombie`.
+        - `IScriptEntity.getPosition()` — позиция сущности.
+        - `IScriptEntity.setPosition(x, y, z)` — локально перемещает сущность.
+        - `IScriptEntity.getMotion()` — скорость сущности.
+        - `IScriptEntity.setMotion(x, y, z)` — локально меняет скорость сущности.
+        - `IScriptEntity.getRotations()` — наклон, поворот и поворот головы.
+        - `IScriptEntity.setRotations(pitch, yaw, yawHead)` — локально меняет поворот сущности.
+        - `IScriptEntity.getPitch()` — наклон сущности.
+        - `IScriptEntity.getYaw()` — поворот сущности.
+        - `IScriptEntity.getYawHead()` — поворот головы сущности.
+        - `IScriptEntity.getLook()` — направление взгляда сущности.
+        - `IScriptEntity.getEyeHeight()` — высота глаз сущности.
+        - `IScriptEntity.getWidth()` — ширина хитбокса сущности.
+        - `IScriptEntity.getHeight()` — высота хитбокса сущности.
+        - `IScriptEntity.getHp()` — здоровье живой сущности.
+        - `IScriptEntity.getMaxHp()` — максимальное здоровье живой сущности.
+        - `IScriptEntity.isAlive()` — жива ли сущность.
+        - `IScriptEntity.isDead()` — мертва ли сущность.
+        - `IScriptEntity.isLivingBase()` — является ли сущность живой.
+        - `IScriptEntity.isPlayer()` — является ли сущность игроком.
+        - `IScriptEntity.isItem()` — является ли сущность предметом.
+        - `IScriptEntity.isSneaking()` — приседает ли сущность.
+        - `IScriptEntity.isSprinting()` — бежит ли сущность.
+        - `IScriptEntity.isOnGround()` — стоит ли сущность на земле.
+        - `IScriptEntity.isInWater()` — находится ли сущность в воде.
+        - `IScriptEntity.isInLava()` — находится ли сущность в лаве.
+        - `IScriptEntity.isBurning()` — горит ли сущность.
+        - `IScriptEntity.isChild()` — является ли сущность детёнышем.
+        - `IScriptEntity.isGlowing()` — светится ли сущность.
+        - `IScriptEntity.isSilent()` — издаёт ли сущность звуки.
+        - `IScriptEntity.getAge()` — возраст сущности в тиках.
+        - `IScriptEntity.getDimension()` — ID измерения сущности.
+        - `IScriptEntity.getBoundingBox()` — хитбокс сущности.
+        - `IScriptEntity.rayTrace(maxDistance)` — трассировка с учётом сущностей.
+        - `IScriptEntity.rayTraceBlock(maxDistance)` — трассировка только по блокам.
+        - `IScriptEntity.getTarget()` — текущая цель атаки или `null`.
+        - `IScriptEntity.setTarget(entity)` — локально задаёт цель атаки.
+        - `IScriptEntity.mount(entity)` — локально садит сущность на другую.
+        - `IScriptEntity.dismount()` — локально слезает с транспорта.
+        - `IScriptEntity.getCombinedLight()` — общий уровень света на уровне глаз.
+        - `IScriptEntity.getFallDistance()` — высота падения сущности.
+        - `IScriptEntity.setFallDistance(distance)` — локально задаёт высоту падения.
+        - `IScriptEntity.isAttackable()` — можно ли атаковать сущность.
+        - `IScriptEntity.isUndead()` — является ли сущность нежитью.
+        - `IScriptEntity.isWalking()` — идёт ли сущность.
+        - `IScriptEntity.getFacing()` — направление сущности по горизонтали.
+        - `IScriptEntity.isAIEnabled()` — включён ли AI сущности.
+        - `IScriptEntity.setAIEnabled(enabled)` — локально включает или выключает AI.
+        - `IScriptEntity.getAIMoveSpeed()` — скорость движения AI.
+        - `IScriptEntity.setAIMoveSpeed(speed)` — локально задаёт скорость движения AI.
+        - `IScriptEntity.getNoClip()` — включён ли режим noclip.
+        - `IScriptEntity.setNoClip(clip)` — локально меняет режим noclip.
+        - `IScriptEntity.swingArm(arm)` — взмахивает рукой.
+        - `IScriptEntity.setMainItem(stack)` — локально задаёт предмет в основной руке.
+        - `IScriptEntity.setOffItem(stack)` — локально задаёт предмет во второй руке.
+        - `IScriptEntity.getMainItem()` — предмет в основной руке.
+        - `IScriptEntity.getOffItem()` — предмет во второй руке.
+        - `IScriptEntity.getHelmet()` — шлем сущности.
+        - `IScriptEntity.getChestplate()` — нагрудник сущности.
+        - `IScriptEntity.getLeggings()` — штаны сущности.
+        - `IScriptEntity.getBoots()` — ботинки сущности.
+        - `IScriptEntity.getMount()` — транспорт сущности или `null`.
+        - `IScriptEntity.getPassengers()` — пассажиры сущности.
+        - `IScriptEntity.distanceTo(entity)` — расстояние до другой сущности.
+        - `IScriptEntity.isInArea(x1, y1, z1, x2, y2, z2)` — пересекает ли сущность заданную область.
+        - `IScriptEntity.setSneaking(sneaking)` — локально меняет состояние приседания.
+        - `IScriptEntity.setSprinting(sprinting)` — локально меняет состояние бега.
+        - `IScriptEntity.setInvisible(invisible)` — локально меняет невидимость.
+        - `IScriptEntity.setGlowing(glowing)` — локально меняет свечение.
+        - `IScriptEntity.setSilent(silent)` — локально меняет беззвучность.
+        - `IScriptEntity.setBurning(seconds)` — локально поджигает сущность.
+        - `IScriptEvent.getSubject()` — локальная сущность-субъект события.
+        - `IScriptEvent.getObject()` — локальная сущность-объект события.
+        - `IScriptEvent.cancel()` — отменяет событие, если отмена поддерживается.
+        - «Клиент: удар по блоку» — отмена предотвращает удар по блоку.
+        - `IScriptInventory.getMinecraftInventory()` — исходный инвентарь Minecraft.
+        - `IScriptInventory.isEmpty()` — пуст ли инвентарь.
+        - `IScriptInventory.size()` — число слотов инвентаря.
+        - `IScriptInventory.getStack(index)` — предмет в слоте.
+        - `IScriptInventory.removeStack(index)` — удаляет предмет из слота.
+        - `IScriptInventory.setStack(index, stack)` — заменяет предмет в слоте.
+        - `IScriptInventory.clear()` — очищает инвентарь.
+        - `IScriptInventory.getName()` — название инвентаря.
+        - `IScriptItemStack.getMinecraftItemStack()` — исходный предмет Minecraft.
+        - `IScriptItemStack.getItem()` — предмет стопки.
+        - `IScriptItemStack.getDisplayName()` — отображаемое имя предмета.
+        - `IScriptItemStack.getCount()` — количество предметов в стопке.
+        - `IScriptItemStack.getMaxCount()` — максимальный размер стопки.
+        - `IScriptItemStack.getMeta()` — метаданные предмета.
+        - `IScriptItemStack.getMaxDamage()` — максимальная прочность предмета.
+        - `IScriptItemStack.isEmpty()` — пуста ли стопка.
+        - `IScriptItemStack.isDamageable()` — имеет ли предмет прочность.
+        - `IScriptItemStack.isUnbreakable()` — является ли предмет неразрушаемым.
+        - `IScriptItemStack.getRepairCost()` — стоимость ремонта предмета.
+        - `IScriptItemStack.getData()` — NBT предмета.
+        - `IScriptPlayer.getMinecraftPlayer()` — локальный игрок Minecraft.
+        - `IScriptPlayer.getUniqueId()` — UUID игрока строкой.
+        - `IScriptPlayer.getMount()` — транспорт игрока или `null`.
+        - `IScriptPlayer.getHp()` — здоровье игрока.
+        - `IScriptPlayer.getMaxHp()` — максимальное здоровье игрока.
+        - `IScriptPlayer.getFoodLevel()` — уровень голода игрока.
+        - `IScriptPlayer.getSaturation()` — насыщение игрока.
+        - `IScriptPlayer.getXpLevel()` — уровень опыта игрока.
+        - `IScriptPlayer.getXpPoints()` — общий опыт игрока.
+        - `IScriptPlayer.getArmor()` — значение брони игрока.
+        - `IScriptPlayer.getAir()` — оставшийся запас воздуха.
+        - `IScriptPlayer.getHotbarIndex()` — выбранный слот хотбара от 0 до 8.
+        - `IScriptPlayer.getInventory()` — инвентарь игрока.
+        - `IScriptPlayer.getMainItem()` — предмет в основной руке.
+        - `IScriptPlayer.getOffItem()` — предмет во второй руке.
+        - `IScriptRayTrace.getMinecraftRayTraceResult()` — исходный результат трассировки.
+        - `IScriptRayTrace.isMissed()` — промахнулась ли трассировка.
+        - `IScriptRayTrace.isBlock()` — попала ли трассировка в блок.
+        - `IScriptRayTrace.isEntity()` — попала ли трассировка в сущность.
+        - `IScriptRayTrace.getEntity()` — сущность, в которую попала трассировка.
+        - `IScriptRayTrace.getBlock()` — позиция блока, в который попала трассировка.
+        - `IScriptRayTrace.getHitPosition()` — точка попадания трассировки.
+        - `IScriptTileEntity.getMinecraftBlockEntity()` — исходная блок-сущность Minecraft.
+        - `IScriptTileEntity.getId()` — ID типа блок-сущности.
+        - `IScriptTileEntity.isInvalid()` — удалена ли блок-сущность.
+        - `IScriptTileEntity.getData()` — NBT блок-сущности.
+        - `IScriptTileEntity.setData(data)` — локально заменяет NBT блок-сущности.
+        - `IScriptWorld.getMinecraftWorld()` — исходный клиентский мир.
+        - `IScriptWorld.getBlock(x, y, z)` — состояние блока по координатам.
+        - `IScriptWorld.getBlock(pos)` — состояние блока по вектору.
+        - `IScriptWorld.setBlock(state, x, y, z)` — локально ставит блок по состоянию.
+        - `IScriptWorld.setBlock(blockId, x, y, z)` — локально ставит блок по ID.
+        - `IScriptWorld.removeBlock(x, y, z)` — локально удаляет блок.
+        - `IScriptWorld.createBlockState(blockId)` — создаёт состояние блока по ID.
+        - `IScriptWorld.createBlockState(blockId, meta)` — создаёт состояние блока по ID и мета.
+        - `IScriptWorld.hasBlockEntity(x, y, z)` — есть ли блок-сущность по координатам.
+        - `IScriptWorld.getBlockEntity(x, y, z)` — блок-сущность по координатам.
+        - `IScriptWorld.getBiome(x, y, z)` — ID биома по координатам.
+        - `IScriptWorld.getLight(x, y, z)` — общий уровень света по координатам.
+        - `IScriptWorld.getDimensionKey()` — ключ измерения, например `minecraft:overworld`.
+        - `IScriptWorld.isAir(x, y, z)` — является ли блок воздухом.
+        - `IScriptWorld.getBlockLight(x, y, z)` — уровень блочного света.
+        - `IScriptWorld.getSkyLight(x, y, z)` — уровень небесного света.
+        - `IScriptWorld.getEntity(uuid)` — сущность по UUID или `null`.
+        - `IScriptWorld.getEntityById(id)` — сущность по сетевому ID.
+        - `IScriptWorld.getEntities()` — все сущности, известные клиенту.
+        - `IScriptWorld.getPlayers()` — все известные клиенту игроки.
+        - `IScriptWorld.getEntitiesInRadius(x, y, z, radius)` — сущности в заданном радиусе.
 - Производительность:
     - Серверные скрипты вызываются быстрее.
     - Сохранение и синхронизация скриптов с редактором пересобирают только изменённые скрипты.
@@ -37,8 +263,7 @@
     - Проверка внешних изменений файлов выполняется реже, а сохранение через дашборд применяется сразу.
     - Ошибки часто падающего скрипта ограничиваются по частоте, чтобы не заливать лог.
 - Исправления:
-    - Клиентские скрипты больше не вызывают бесконечную рекурсию и `StackOverflowError`, если обработчик `client_chat` отправляет сообщение через `c.send(...)` или `c.getPlayer().send(...)`.
-    - Событие `player_chat` теперь отменяет отправку сообщения в чат при вызове `c.cancel()`.
+    - Клиентские скрипты больше не вызывают бесконечную рекурсию и `StackOverflowError`, если обработчик события «Клиент: сообщение в чате» отправляет сообщение через `c.send(...)` или `c.getPlayer().send(...)`.
     - Ошибки скриптов сохраняют номер строки и колонки, а `/mp script exec` снова показывает причину ошибки, а не сообщение об отсутствующем скрипте.
     - Большие серверные скрипты снова синхронизируются в редактор для автодополнения и проверки импортов.
 - Прочее:
