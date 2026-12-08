@@ -29,6 +29,9 @@ public interface IScriptEvent
     /** Sends a chat message to the local player. */
     void send(String message);
 
+    /** Cancels the event where cancellation is supported. */
+    void cancel();
+
     /** Sends a command to the server as the local player. */
     void executeCommand(String command);
 

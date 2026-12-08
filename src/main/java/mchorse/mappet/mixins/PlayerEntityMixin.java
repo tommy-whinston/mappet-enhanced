@@ -65,4 +65,24 @@ public abstract class PlayerEntityMixin implements CharacterHolder, ClientStates
             cir.cancel();
         }
     }
+
+    @Inject(method = "wakeUp(ZZ)V", at = @At("HEAD"), cancellable = true)
+    private void mappet$wakeUp(boolean skipSleepTimer, boolean updateSleepingPlayers, CallbackInfo ci)
+    {
+        PlayerEntity player = (PlayerEntity) (Object) this;
+
+        if (!(player instanceof ServerPlayerEntity) || Mappet.settings == null || Mappet.settings.playerWakeUp.isEmpty())
+        {
+            return;
+        }
+
+        DataContext context = new DataContext(player);
+
+        Mappet.settings.playerWakeUp.trigger(context);
+
+        if (context.isCanceled())
+        {
+            ci.cancel();
+        }
+    }
 }

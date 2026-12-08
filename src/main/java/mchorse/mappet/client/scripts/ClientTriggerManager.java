@@ -407,42 +407,40 @@ public final class ClientTriggerManager
         this.reset();
     }
 
-    public void run(String id, NbtCompound data)
+    public boolean run(String id, NbtCompound data)
     {
         if (!ClientScriptManager.get().isStatesLoaded())
         {
-            return;
+            return false;
         }
 
         Trigger trigger = this.triggers.get(id);
 
         if (trigger == null)
         {
-            return;
+            return false;
         }
 
         if ("client_chat".equals(id))
         {
             if (this.runningChat)
             {
-                return;
+                return false;
             }
 
             this.runningChat = true;
 
             try
             {
-                this.execute(id, trigger, data);
+                return this.execute(id, trigger, data);
             }
             finally
             {
                 this.runningChat = false;
             }
-
-            return;
         }
 
-        this.execute(id, trigger, data);
+        return this.execute(id, trigger, data);
     }
 
     /** Prevents chat messages sent by a client script from re-triggering client_chat. */
@@ -499,8 +497,10 @@ public final class ClientTriggerManager
         this.execute("hotkey", hotkey.trigger, data);
     }
 
-    private void execute(String id, Trigger trigger, NbtCompound data)
+    private boolean execute(String id, Trigger trigger, NbtCompound data)
     {
+        boolean canceled = false;
+
         for (AbstractTriggerBlock block : trigger.blocks)
         {
             int frequency = Math.max(block.frequency, 1);
@@ -517,16 +517,25 @@ public final class ClientTriggerManager
 
             if (block instanceof ClientScriptTriggerBlock script)
             {
+                ClientScriptEvent event = null;
+
                 if (script.inline)
                 {
                     if (!script.code.isEmpty())
                     {
-                        ClientScriptManager.get().executeInline(script.code, data);
+                        event = ClientScriptManager.get().executeInline(script.code, data);
                     }
                 }
                 else if (!script.string.isEmpty())
                 {
-                    ClientScriptManager.get().execute(script.string, script.function, data);
+                    event = ClientScriptManager.get().execute(script.string, script.function, data);
+                }
+
+                if (event != null && event.isCanceled())
+                {
+                    canceled = true;
+
+                    break;
                 }
             }
             else if (block instanceof ScriptTriggerBlock)
@@ -556,6 +565,8 @@ public final class ClientTriggerManager
                 Mappet.logClientWarn("Client trigger '" + id + "' contains a server-only block " + block.getClass().getSimpleName() + "; ignored");
             }
         }
+
+        return canceled;
     }
 
     private void runState(StateTriggerBlock block)

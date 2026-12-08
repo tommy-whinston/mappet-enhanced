@@ -68,8 +68,6 @@ public class Character implements ICharacter
     private boolean hasExpiringHUDs;
 
     /* Last values used by player state triggers. Not persisted. */
-    public boolean sleepTracked;
-    public boolean lastSleeping;
     public int lastFoodLevel = -1;
     public int lastExperienceLevel = -1;
 
@@ -126,8 +124,6 @@ public class Character implements ICharacter
         this.hudTickDirty = false;
         PENDING_HUDS.remove(this);
         this.updateExpiringHUDsFlag();
-        this.sleepTracked = false;
-        this.lastSleeping = false;
         this.lastFoodLevel = -1;
         this.lastExperienceLevel = -1;
         this.stateTracked = false;

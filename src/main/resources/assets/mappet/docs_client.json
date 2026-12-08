@@ -165,6 +165,16 @@
           "annotations": []
         },
         {
+          "name": "cancel",
+          "doc": "Cancels the event where cancellation is supported.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "executeCommand",
           "doc": "Sends a command to the server as the local player.",
           "returns": {

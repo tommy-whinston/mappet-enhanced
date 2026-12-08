@@ -87,7 +87,11 @@ public final class ClientEventBridge
 
                 data.putString("face", direction.getName());
                 data.putString("hand", hand.name().toLowerCase(Locale.ROOT));
-                ClientTriggerManager.get().run("client_attack_block", data);
+
+                if (ClientTriggerManager.get().run("client_attack_block", data))
+                {
+                    return ActionResult.FAIL;
+                }
             }
 
             return ActionResult.PASS;

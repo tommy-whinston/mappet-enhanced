@@ -182,7 +182,7 @@ public final class ClientScriptManager
         return this.scripts.get(normalizeId(id));
     }
 
-    public void execute(String id, String function, String code)
+    public ClientScriptEvent execute(String id, String function, String code)
     {
         id = normalizeId(id);
 
@@ -202,30 +202,30 @@ public final class ClientScriptManager
             this.compiler.replaceInMemory(this.scripts.values());
         }
 
-        this.execute(id, function, null, null, true);
+        return this.execute(id, function, null, null, true);
     }
 
-    public void execute(String id, String function)
+    public ClientScriptEvent execute(String id, String function)
     {
-        this.execute(id, function, (UIContext) null, (NbtCompound) null);
+        return this.execute(id, function, (UIContext) null, (NbtCompound) null);
     }
 
-    public void execute(String id, String function, UIContext uiContext)
+    public ClientScriptEvent execute(String id, String function, UIContext uiContext)
     {
-        this.execute(id, function, uiContext, null);
+        return this.execute(id, function, uiContext, null);
     }
 
-    public void execute(String id, String function, NbtCompound data)
+    public ClientScriptEvent execute(String id, String function, NbtCompound data)
     {
-        this.execute(id, function, null, data);
+        return this.execute(id, function, null, data);
     }
 
-    public void execute(String id, String function, UIContext uiContext, NbtCompound data)
+    public ClientScriptEvent execute(String id, String function, UIContext uiContext, NbtCompound data)
     {
-        this.execute(id, function, uiContext, data, false);
+        return this.execute(id, function, uiContext, data, false);
     }
 
-    private void execute(String id, String function, UIContext uiContext, NbtCompound data, boolean reportErrors)
+    private ClientScriptEvent execute(String id, String function, UIContext uiContext, NbtCompound data, boolean reportErrors)
     {
         id = normalizeId(id);
 
@@ -246,12 +246,16 @@ public final class ClientScriptManager
                 this.reportError("mappet.error.script.empty", id, "Compilation failed, see client logs");
             }
 
-            return;
+            return null;
         }
 
         try
         {
-            script.executeWithEvent(function, new ClientScriptEvent(MinecraftClient.getInstance(), id, function, uiContext, data));
+            ClientScriptEvent event = new ClientScriptEvent(MinecraftClient.getInstance(), id, function, uiContext, data);
+
+            script.executeWithEvent(function, event);
+
+            return event;
         }
         catch (NoSuchMethodException e)
         {
@@ -288,6 +292,8 @@ public final class ClientScriptManager
         {
             this.saveStates();
         }
+
+        return null;
     }
 
     private void reportError(String key, Object... args)
@@ -316,9 +322,9 @@ public final class ClientScriptManager
         this.execute(id, function, null, data, true);
     }
 
-    public void executeInline(String code, NbtCompound data)
+    public ClientScriptEvent executeInline(String code, NbtCompound data)
     {
-        this.executeInline(code, data, false);
+        return this.executeInline(code, data, false);
     }
 
     public void executeInlineCommand(String code)
@@ -326,11 +332,11 @@ public final class ClientScriptManager
         this.executeInline(code, null, true);
     }
 
-    private void executeInline(String code, NbtCompound data, boolean reportErrors)
+    private ClientScriptEvent executeInline(String code, NbtCompound data, boolean reportErrors)
     {
         if (code == null || code.isBlank())
         {
-            return;
+            return null;
         }
 
         String id = "__inline_" + (this.inlineCounter++);
@@ -356,12 +362,16 @@ public final class ClientScriptManager
                 this.reportError("mappet.error.script.empty", id, "Compilation failed, see client logs");
             }
 
-            return;
+            return null;
         }
 
         try
         {
-            compiled.executeWithEvent("main", new ClientScriptEvent(MinecraftClient.getInstance(), id, "main", null, data));
+            ClientScriptEvent event = new ClientScriptEvent(MinecraftClient.getInstance(), id, "main", null, data);
+
+            compiled.executeWithEvent("main", event);
+
+            return event;
         }
         catch (NoSuchMethodException e)
         {
@@ -396,6 +406,8 @@ public final class ClientScriptManager
         {
             this.saveStates();
         }
+
+        return null;
     }
 
     public void runAll()

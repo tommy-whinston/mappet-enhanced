@@ -146,7 +146,7 @@ public abstract class LivingEntityEventMixin
         }
     }
 
-    @Inject(method = "stopUsingItem", at = @At("HEAD"))
+    @Inject(method = "stopUsingItem", at = @At("HEAD"), cancellable = true)
     private void mappet$useStop(CallbackInfo ci)
     {
         if (
@@ -162,6 +162,11 @@ public abstract class LivingEntityEventMixin
 
             CommonProxy.scriptedItemEventHandler.onScriptedItemUseStop(event);
             CommonProxy.eventHandler.onPlayerUseItemStop(event);
+
+            if (event.isCanceled())
+            {
+                ci.cancel();
+            }
         }
     }
 
@@ -183,7 +188,7 @@ public abstract class LivingEntityEventMixin
         }
     }
 
-    @Inject(method = "consumeItem", at = @At("HEAD"))
+    @Inject(method = "consumeItem", at = @At("HEAD"), cancellable = true)
     private void mappet$useFinish(CallbackInfo ci)
     {
         if (
@@ -199,6 +204,11 @@ public abstract class LivingEntityEventMixin
 
             CommonProxy.scriptedItemEventHandler.onScriptedItemUseFinish(event);
             CommonProxy.eventHandler.onPlayerUseItemFinish(event);
+
+            if (event.isCanceled())
+            {
+                ci.cancel();
+            }
         }
     }
 }

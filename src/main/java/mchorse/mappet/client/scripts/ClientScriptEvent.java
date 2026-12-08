@@ -30,6 +30,7 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
     private final NbtCompound data;
     private final Map<String, Object> values = new HashMap<String, Object>();
     private Map<String, Object> jsValues;
+    private boolean canceled;
 
     public ClientScriptEvent(MinecraftClient client, String script, String function)
     {
@@ -119,6 +120,17 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
                 manager.popChatSuppression();
             }
         }
+    }
+
+    @Override
+    public void cancel()
+    {
+        this.canceled = true;
+    }
+
+    public boolean isCanceled()
+    {
+        return this.canceled;
     }
 
     @Override

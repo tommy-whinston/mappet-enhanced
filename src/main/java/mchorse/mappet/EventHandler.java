@@ -755,26 +755,7 @@ public class EventHandler
 
     public void onPlayerUseItemStart(LivingEntityUseItemEvent.Start event)
     {
-        Trigger trigger = Mappet.settings == null ? null : Mappet.settings.playerUseItem;
-
-        if (trigger == null || trigger.isEmpty() || !(event.getEntity() instanceof ServerPlayerEntity player))
-        {
-            return;
-        }
-
-        ItemStack stack = event.getItem();
-
-        if (stack.isEmpty())
-        {
-            return;
-        }
-
-        DataContext context = new DataContext(player)
-                .set("item", net.minecraft.registry.Registries.ITEM.getId(stack.getItem()).toString())
-                .set("count", stack.getCount())
-                .set("duration", event.getDuration());
-
-        this.trigger(event, trigger, context);
+        this.onPlayerUseItem(event, Mappet.settings == null ? null : Mappet.settings.playerUseItem);
     }
 
     public void onPlayerUseItemStop(LivingEntityUseItemEvent.Stop event)
@@ -806,7 +787,7 @@ public class EventHandler
                 .set("count", stack.getCount())
                 .set("duration", event.getDuration());
 
-        trigger.trigger(context);
+        this.trigger(event, trigger, context);
     }
 
     @SubscribeEvent
@@ -1038,16 +1019,6 @@ public class EventHandler
         if (character != null && !event.player.getWorld().isClient && Mappet.settings != null)
         {
             Character data = (Character) character;
-            boolean sleeping = event.player.isSleeping();
-
-            if (data.sleepTracked && !sleeping && data.lastSleeping && !Mappet.settings.playerWakeUp.isEmpty())
-            {
-                Mappet.settings.playerWakeUp.trigger(new DataContext(event.player));
-            }
-
-            data.sleepTracked = true;
-            data.lastSleeping = sleeping;
-
             int food = event.player.getHungerManager().getFoodLevel();
 
             if (data.lastFoodLevel >= 0 && food != data.lastFoodLevel && !Mappet.settings.playerFoodChange.isEmpty())
