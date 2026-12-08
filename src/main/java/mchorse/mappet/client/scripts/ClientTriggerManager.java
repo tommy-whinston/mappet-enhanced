@@ -407,6 +407,33 @@ public final class ClientTriggerManager
         this.reset();
     }
 
+    private NbtCompound prepareEventData(NbtCompound data)
+    {
+        if (data == null)
+        {
+            data = new NbtCompound();
+        }
+
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.player != null)
+        {
+            data.putString("_subject", client.player.getUuidAsString());
+        }
+
+        if (data.contains("entity"))
+        {
+            String entity = data.getString("entity");
+
+            if (!entity.isEmpty())
+            {
+                data.putString("_object", entity);
+            }
+        }
+
+        return data;
+    }
+
     public boolean run(String id, NbtCompound data)
     {
         if (!ClientScriptManager.get().isStatesLoaded())
@@ -420,6 +447,8 @@ public final class ClientTriggerManager
         {
             return false;
         }
+
+        data = this.prepareEventData(data);
 
         if ("client_chat".equals(id))
         {

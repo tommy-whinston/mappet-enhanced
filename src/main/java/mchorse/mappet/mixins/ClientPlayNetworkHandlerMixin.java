@@ -29,12 +29,12 @@ public abstract class ClientPlayNetworkHandlerMixin
         NbtCompound data = new NbtCompound();
 
         data.putInt("count", packet.getStackAmount());
-        data.putInt("entity", packet.getEntityId());
 
         Entity entity = client.world.getEntityById(packet.getEntityId());
 
         if (entity instanceof ItemEntity item)
         {
+            data.putString("entity", item.getUuidAsString());
             data.putString("item", Registries.ITEM.getId(item.getStack().getItem()).toString());
         }
 

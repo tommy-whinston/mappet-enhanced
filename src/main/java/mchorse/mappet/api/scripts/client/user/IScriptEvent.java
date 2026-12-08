@@ -1,5 +1,7 @@
 package mchorse.mappet.api.scripts.client.user;
 
+import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
+
 import java.util.Map;
 
 /**
@@ -25,6 +27,12 @@ public interface IScriptEvent
 
     /** Local world, or null if no world is loaded. */
     IScriptWorld getWorld();
+
+    /** Local entity that caused the event, if the client knows it. */
+    IScriptEntity getSubject();
+
+    /** Local entity the event targets, if the client knows it. */
+    IScriptEntity getObject();
 
     /** Sends a chat message to the local player. */
     void send(String message);

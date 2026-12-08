@@ -149,6 +149,26 @@
           "annotations": []
         },
         {
+          "name": "getSubject",
+          "doc": "Local entity that caused the event, if the client knows it.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getObject",
+          "doc": "Local entity the event targets, if the client knows it.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "send",
           "doc": "Sends a chat message to the local player.",
           "returns": {

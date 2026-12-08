@@ -7,10 +7,13 @@ import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptServer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.scripts.code.ScriptNbtJS;
+import mchorse.mappet.api.scripts.code.entities.ScriptEntity;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
+import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.Mappet;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.Entity;
 import net.minecraft.nbt.AbstractNbtNumber;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
@@ -20,6 +23,7 @@ import net.minecraft.text.Text;
 import javax.script.ScriptEngine;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
 {
@@ -31,6 +35,8 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
     private final Map<String, Object> values = new HashMap<String, Object>();
     private Map<String, Object> jsValues;
     private boolean canceled;
+    private final Entity subject;
+    private final Entity object;
 
     public ClientScriptEvent(MinecraftClient client, String script, String function)
     {
@@ -48,12 +54,50 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
         this.script = script;
         this.function = function;
         this.uiContext = uiContext;
-        this.data = data;
+        this.subject = this.resolveEntity(data, "_subject");
+        this.object = this.resolveEntity(data, "_object");
+        this.data = data == null ? null : data.copy();
+
+        if (this.data != null)
+        {
+            this.data.remove("_subject");
+            this.data.remove("_object");
+        }
 
         if (data != null)
         {
-            this.values.put("nbt", new ScriptNBTCompound(data));
+            this.values.put("nbt", new ScriptNBTCompound(this.data));
         }
+    }
+
+    private Entity resolveEntity(NbtCompound data, String key)
+    {
+        if (data == null || this.client.world == null || !data.contains(key))
+        {
+            return null;
+        }
+
+        try
+        {
+            UUID uuid = UUID.fromString(data.getString(key));
+
+            if (this.client.player != null && this.client.player.getUuid().equals(uuid))
+            {
+                return this.client.player;
+            }
+
+            for (Entity entity : this.client.world.getEntities())
+            {
+                if (entity.getUuid().equals(uuid))
+                {
+                    return entity;
+                }
+            }
+        }
+        catch (Exception e)
+        {}
+
+        return null;
     }
 
     @Override
@@ -90,6 +134,18 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
     public IScriptWorld getWorld()
     {
         return this.client.world == null ? null : new ClientScriptWorld(this.client.world);
+    }
+
+    @Override
+    public IScriptEntity getSubject()
+    {
+        return this.subject == null ? null : ScriptEntity.create(this.subject);
+    }
+
+    @Override
+    public IScriptEntity getObject()
+    {
+        return this.object == null ? null : ScriptEntity.create(this.object);
     }
 
     MinecraftClient getMinecraft()
@@ -156,6 +212,8 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
             String channel = tag.getString("_channel");
 
             tag.remove("_channel");
+            tag.remove("_subject");
+            tag.remove("_object");
 
             for (String key : tag.getKeys())
             {
