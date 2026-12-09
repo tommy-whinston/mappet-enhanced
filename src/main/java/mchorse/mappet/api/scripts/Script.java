@@ -60,7 +60,14 @@ public class Script extends AbstractData
     {
         ScriptEngine newEngine = manager.createEngine();
         newEngine.getContext().setAttribute("javax.script.filename", this.getId(), ScriptContext.ENGINE_SCOPE);
-        Mappet.EVENT_BUS.post(new RegisterScriptVariablesEvent(newEngine));
+
+        /* Compilation can run on several preload workers; keep event
+         * listeners from being invoked concurrently. */
+        synchronized (Mappet.EVENT_BUS)
+        {
+            Mappet.EVENT_BUS.post(new RegisterScriptVariablesEvent(newEngine));
+        }
+
         newEngine.put("mappet", manager.createScriptFactory());
 
         CompiledScript newCompiled = ((Compilable) newEngine).compile(source.code);

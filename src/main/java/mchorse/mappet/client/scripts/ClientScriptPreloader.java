@@ -18,8 +18,13 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.Inflater;
 
 /**
@@ -178,80 +183,208 @@ public final class ClientScriptPreloader
         applied = false;
         ClientScriptPreloader.version = version;
 
-        Thread thread = new Thread(() ->
-        {
-            try
-            {
-                byte[] bytes = compressed ? inflate(data, size) : data;
-                ByteBuf buffer = Unpooled.wrappedBuffer(bytes);
-                NbtCompound tag;
-
-                try
-                {
-                    tag = NBTUtils.readInfiniteTag(buffer);
-                }
-                finally
-                {
-                    buffer.release();
-                }
-
-                List<Script> scripts = new ArrayList<Script>();
-                NbtList list = tag.getList("Scripts", NbtElement.COMPOUND_TYPE);
-
-                for (int i = 0; i < list.size(); i++)
-                {
-                    NbtCompound entry = list.getCompound(i);
-                    String id = normalizeId(entry.getString("Id"));
-
-                    if (id == null || id.isEmpty())
-                    {
-                        continue;
-                    }
-
-                    Script script = new Script();
-
-                    script.deserializeNBT(entry);
-                    script.setId(id);
-                    scripts.add(script);
-                }
-
-                ScriptManager manager = new ScriptManager(null, true, true, new ClientScriptFactory());
-
-                manager.setDeferUniqueInit(true);
-                manager.replaceInMemoryIncremental(scripts);
-
-                synchronized (ClientScriptPreloader.class)
-                {
-                    if (generation != compileGeneration || epoch != currentEpoch)
-                    {
-                        return;
-                    }
-
-                    compiledManager = manager;
-                    compiledScripts = scripts;
-                    ready = true;
-                }
-            }
-            catch (Throwable e)
-            {
-                synchronized (ClientScriptPreloader.class)
-                {
-                    if (generation != compileGeneration || epoch != currentEpoch)
-                    {
-                        return;
-                    }
-
-                    failed = true;
-                }
-
-                Mappet.LOGGER.error("Failed to precompile Mappet client scripts", e);
-            }
-        }, "Mappet client script preloader");
+        Thread thread = new Thread(() -> compile(data, compressed, size, currentEpoch, generation), "Mappet client script preloader");
 
         thread.setDaemon(true);
         thread.setPriority(Thread.NORM_PRIORITY - 1);
         thread.setContextClassLoader(ClientScriptPreloader.class.getClassLoader());
         thread.start();
+    }
+
+    private static void compile(byte[] data, boolean compressed, int size, int currentEpoch, int generation)
+    {
+        try
+        {
+            List<Script> scripts = parseScripts(data, compressed, size);
+            ScriptManager manager = compileAll(scripts);
+
+            synchronized (ClientScriptPreloader.class)
+            {
+                if (generation != compileGeneration || epoch != currentEpoch)
+                {
+                    return;
+                }
+
+                compiledManager = manager;
+                compiledScripts = scripts;
+                ready = true;
+            }
+        }
+        catch (Throwable e)
+        {
+            synchronized (ClientScriptPreloader.class)
+            {
+                if (generation != compileGeneration || epoch != currentEpoch)
+                {
+                    return;
+                }
+
+                failed = true;
+            }
+
+            Mappet.LOGGER.error("Failed to precompile Mappet client scripts", e);
+        }
+    }
+
+    private static List<Script> parseScripts(byte[] data, boolean compressed, int size) throws IOException
+    {
+        byte[] bytes = compressed ? inflate(data, size) : data;
+        ByteBuf buffer = Unpooled.wrappedBuffer(bytes);
+        NbtCompound tag;
+
+        try
+        {
+            tag = NBTUtils.readInfiniteTag(buffer);
+        }
+        finally
+        {
+            buffer.release();
+        }
+
+        List<Script> scripts = new ArrayList<Script>();
+        NbtList list = tag.getList("Scripts", NbtElement.COMPOUND_TYPE);
+
+        for (int i = 0; i < list.size(); i++)
+        {
+            NbtCompound entry = list.getCompound(i);
+            String id = normalizeId(entry.getString("Id"));
+
+            if (id == null || id.isEmpty())
+            {
+                continue;
+            }
+
+            Script script = new Script();
+
+            script.deserializeNBT(entry);
+            script.setId(id);
+            scripts.add(script);
+        }
+
+        return scripts;
+    }
+
+    private static ScriptManager compileAll(List<Script> scripts) throws InterruptedException
+    {
+        /* Leave at least one core for the client while the world loads. */
+        int workers = Math.max(1, Math.min(2, Runtime.getRuntime().availableProcessors() - 1));
+
+        if (workers <= 1 || scripts.size() < 2)
+        {
+            ScriptManager manager = new ScriptManager(null, true, true, new ClientScriptFactory());
+
+            manager.setDeferUniqueInit(true);
+            manager.setInMemory(cloneDefinitions(scripts));
+
+            Set<String> ids = new LinkedHashSet<String>();
+
+            for (Script script : scripts)
+            {
+                ids.add(script.getId());
+            }
+
+            manager.compileScripts(ids);
+
+            return manager;
+        }
+
+        List<List<Script>> buckets = new ArrayList<List<Script>>(workers);
+        long[] sizes = new long[workers];
+
+        for (int i = 0; i < workers; i++)
+        {
+            buckets.add(new ArrayList<Script>());
+        }
+
+        /* Greedy split by source length keeps the workers roughly even. */
+        for (Script script : scripts)
+        {
+            int best = 0;
+
+            for (int i = 1; i < workers; i++)
+            {
+                if (sizes[i] < sizes[best])
+                {
+                    best = i;
+                }
+            }
+
+            buckets.get(best).add(script);
+            sizes[best] += script.code.length();
+        }
+
+        ScriptManager finalManager = new ScriptManager(null, true, true, new ClientScriptFactory());
+        finalManager.setInMemory(cloneDefinitions(scripts));
+
+        Map<String, Script> compiled = new ConcurrentHashMap<String, Script>();
+        CountDownLatch latch = new CountDownLatch(workers);
+        AtomicBoolean workerFailure = new AtomicBoolean();
+
+        for (int i = 0; i < workers; i++)
+        {
+            List<Script> assigned = buckets.get(i);
+            Thread thread = new Thread(() ->
+            {
+                try
+                {
+                    ScriptManager worker = new ScriptManager(null, true, true, new ClientScriptFactory());
+
+                    worker.setDeferUniqueInit(true);
+                    worker.setInMemory(cloneDefinitions(scripts));
+
+                    Set<String> ids = new LinkedHashSet<String>();
+
+                    for (Script script : assigned)
+                    {
+                        ids.add(script.getId());
+                    }
+
+                    worker.compileScripts(ids);
+                    compiled.putAll(worker.getCompiledScripts());
+                }
+                catch (Throwable e)
+                {
+                    workerFailure.set(true);
+                    Mappet.LOGGER.error("Failed to precompile Mappet client scripts in a worker", e);
+                }
+                finally
+                {
+                    latch.countDown();
+                }
+            }, "Mappet client script preloader " + (i + 1));
+
+            thread.setDaemon(true);
+            thread.setPriority(Thread.NORM_PRIORITY - 1);
+            thread.setContextClassLoader(ClientScriptPreloader.class.getClassLoader());
+            thread.start();
+        }
+
+        latch.await();
+        finalManager.adoptCompiled(compiled);
+
+        if (workerFailure.get() && compiled.isEmpty() && !scripts.isEmpty())
+        {
+            throw new IllegalStateException("All Mappet client script preload workers failed");
+        }
+
+        return finalManager;
+    }
+
+    private static List<Script> cloneDefinitions(List<Script> definitions)
+    {
+        List<Script> copies = new ArrayList<Script>(definitions.size());
+
+        for (Script script : definitions)
+        {
+            Script copy = new Script();
+
+            copy.setId(script.getId());
+            copy.code = script.code;
+            copy.unique = script.unique;
+            copies.add(copy);
+        }
+
+        return copies;
     }
 
     /** Version to report in the handshake, or -1 when the client has nothing. */

@@ -360,6 +360,40 @@ public class ScriptManager extends BaseManager<Script>
         }
     }
 
+    /** Replaces definitions without compiling or analyzing dependencies. */
+    public void setInMemory(Collection<Script> definitions)
+    {
+        this.scripts.clear();
+        this.compiledScripts.clear();
+
+        for (Script script : definitions)
+        {
+            String id = normalizeId(script.getId());
+
+            if (id != null && !id.isEmpty())
+            {
+                this.scripts.put(id, script);
+            }
+        }
+    }
+
+    /** Merges scripts compiled by another manager (used by parallel preload). */
+    public void adoptCompiled(Map<String, Script> compiled)
+    {
+        this.compiledScripts.putAll(compiled);
+
+        if (!compiled.isEmpty())
+        {
+            this.generation++;
+        }
+    }
+
+    /** Copy of the successfully compiled scripts. */
+    public Map<String, Script> getCompiledScripts()
+    {
+        return new HashMap<String, Script>(this.compiledScripts);
+    }
+
     /**
      * Applies a new in-memory snapshot while preserving unchanged script
      * objects and recompiling only changed scripts and their dependents.
