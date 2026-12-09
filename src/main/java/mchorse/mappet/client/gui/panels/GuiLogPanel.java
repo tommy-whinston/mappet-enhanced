@@ -47,6 +47,7 @@ public class GuiLogPanel extends GuiDashboardPanel<GuiMappetDashboard>
     GuiToggleElement toggleOnlyMessage;
 
     private static final Pattern replacePattern = Pattern.compile("\\r(?=[^\\[\\n])");
+    private static final Pattern repeatPattern = Pattern.compile(" \\((\\d+)\\)$");
 
     public GuiLogPanel(MinecraftClient mc, GuiMappetDashboard dashboard)
     {
@@ -264,8 +265,68 @@ public class GuiLogPanel extends GuiDashboardPanel<GuiMappetDashboard>
                 continue;
             }
 
-            this.logLines.add(line);
+            this.addLogLine(line);
         }
+    }
+
+    /**
+     * Consecutive identical errors are folded into the previous line with a
+     * repeat counter, e.g. "Script trigger ... failed (5)".
+     */
+    private void addLogLine(String line)
+    {
+        if (!this.logLines.isEmpty())
+        {
+            String previous = this.logLines.get(this.logLines.size() - 1);
+            String previousKey = this.getRepeatKey(previous);
+            String lineKey = this.getRepeatKey(line);
+
+            if (previousKey != null && previousKey.equals(lineKey))
+            {
+                int count = 1;
+                java.util.regex.Matcher matcher = repeatPattern.matcher(previous);
+
+                if (matcher.find())
+                {
+                    count = Integer.parseInt(matcher.group(1));
+                }
+
+                this.logLines.set(this.logLines.size() - 1, line + " (" + (count + 1) + ")");
+
+                return;
+            }
+        }
+
+        this.logLines.add(line);
+    }
+
+    private String getRepeatKey(String line)
+    {
+        int firstClose = line.indexOf(']');
+        int secondOpen = firstClose < 0 ? -1 : line.indexOf('[', firstClose + 1);
+        int secondClose = secondOpen < 0 ? -1 : line.indexOf(']', secondOpen + 1);
+
+        if (secondClose < 0)
+        {
+            return null;
+        }
+
+        String level = line.substring(secondOpen + 1, secondClose);
+
+        if (!level.equals("ERROR") && !level.equals("WARNING"))
+        {
+            return null;
+        }
+
+        String message = line.substring(secondClose + 1).trim();
+        java.util.regex.Matcher matcher = repeatPattern.matcher(message);
+
+        if (matcher.find())
+        {
+            message = message.substring(0, matcher.start()).trim();
+        }
+
+        return level + "\0" + message;
     }
 
     public void updateLastTime()
