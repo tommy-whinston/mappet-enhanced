@@ -310,7 +310,8 @@ public class ScriptManager extends FolderManager<Script>
             return;
         }
 
-        boolean compiledChanged = false;
+        Map<String, Script> next = new HashMap<String, Script>(this.compiledScripts);
+        boolean changed = false;
 
         for (String rawId : ids)
         {
@@ -319,43 +320,18 @@ public class ScriptManager extends FolderManager<Script>
 
             if (script == null)
             {
-                if (this.compiledScripts.remove(id) != null)
+                if (next.remove(id) != null)
                 {
-                    compiledChanged = true;
+                    changed = true;
                 }
 
                 continue;
             }
 
-            try
-            {
-                ScriptImportResolver.Result source = script.composeSource(this);
-                Script previous = this.compiledScripts.get(id);
-
-                if (previous != null && previous.isCompiled()
-                    && previous.getCompiledFingerprint() == Script.fingerprint(source))
-                {
-                    this.compiledScripts.put(id, previous);
-                    continue;
-                }
-
-                script.clearCompiled();
-                script.compile(this, source);
-                this.compiledScripts.put(id, script);
-                compiledChanged = true;
-            }
-            catch (Exception e)
-            {
-                this.compiledScripts.remove(id);
-                compiledChanged = true;
-                Mappet.LOGGER.error("Mappet script '{}' was not compiled: {}", id, e.getMessage());
-            }
+            changed |= this.compileOne(id, script, next, next);
         }
 
-        if (compiledChanged)
-        {
-            this.generation++;
-        }
+        this.commitCompiled(next, changed);
     }
 
     /** Replaces definitions without compiling or analyzing dependencies. */
@@ -776,44 +752,58 @@ public class ScriptManager extends FolderManager<Script>
      */
     private void rebuildCompiledScripts()
     {
-        Map<String, Script> nextCompiled = new HashMap<String, Script>();
+        Map<String, Script> next = new HashMap<String, Script>();
         boolean changed = false;
 
         for (Map.Entry<String, Script> entry : this.scripts.entrySet())
         {
-            String id = entry.getKey();
-            Script definition = entry.getValue();
-
-            try
-            {
-                ScriptImportResolver.Result source = definition.composeSource(this);
-                Script previous = this.compiledScripts.get(id);
-
-                if (previous != null && previous.isCompiled() && previous.getCompiledFingerprint() == Script.fingerprint(source))
-                {
-                    /* Source and imports are unchanged, so keep the live Nashorn
-                     * context (including its global state and warm functions). */
-                    nextCompiled.put(id, previous);
-                    continue;
-                }
-
-                definition.clearCompiled();
-                definition.compile(this, source);
-                nextCompiled.put(id, definition);
-                changed = true;
-            }
-            catch (Exception e)
-            {
-                /* A previously compiled script disappears from the cache when
-                 * its new source fails, which the key set comparison catches. */
-                Mappet.LOGGER.error("Mappet script '{}' was not compiled: {}", id, e.getMessage());
-            }
+            changed |= this.compileOne(entry.getKey(), entry.getValue(), this.compiledScripts, next);
         }
 
-        changed |= !this.compiledScripts.keySet().equals(nextCompiled.keySet());
+        this.commitCompiled(next, changed);
+    }
+
+    /**
+     * Compiles a single definition into the target cache. Returns true when the
+     * script was recompiled or failed, false when the previous compiled script
+     * can be reused as-is.
+     */
+    private boolean compileOne(String id, Script definition, Map<String, Script> previousMap, Map<String, Script> target)
+    {
+        try
+        {
+            ScriptImportResolver.Result source = definition.composeSource(this);
+            Script previous = previousMap.get(id);
+
+            if (previous != null && previous.isCompiled()
+                && previous.getCompiledFingerprint() == Script.fingerprint(source))
+            {
+                target.put(id, previous);
+                return false;
+            }
+
+            definition.clearCompiled();
+            definition.compile(this, source);
+            target.put(id, definition);
+            return true;
+        }
+        catch (Exception e)
+        {
+            /* A previously compiled script disappears from the cache when
+             * its new source fails. */
+            target.remove(id);
+            Mappet.LOGGER.error("Mappet script '{}' was not compiled: {}", id, e.getMessage());
+            return true;
+        }
+    }
+
+    /** Publishes a new compiled cache and bumps the generation when it changed. */
+    private void commitCompiled(Map<String, Script> next, boolean changed)
+    {
+        changed |= !this.compiledScripts.keySet().equals(next.keySet());
 
         this.compiledScripts.clear();
-        this.compiledScripts.putAll(nextCompiled);
+        this.compiledScripts.putAll(next);
 
         if (changed)
         {
