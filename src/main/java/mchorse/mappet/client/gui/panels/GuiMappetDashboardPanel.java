@@ -67,7 +67,7 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         this.sidebar = new GuiElement(mc);
         this.sidebar.flex().relative(this).x(1F).w(SIDEBAR_WIDTH).h(1F).anchorX(1F);
         this.iconBar = new GuiElement(mc);
-        this.iconBar.flex().relative(this.sidebar).x(-ICON_BAR_WIDTH).w(ICON_BAR_WIDTH).h(1F).column(0).stretch();
+        this.iconBar.flex().relative(this.sidebar).x(-ICON_BAR_WIDTH).w(ICON_BAR_WIDTH).h(1F).column(2);
 
         this.toggleSidebar = new GuiIconElement(mc, Icons.RIGHTLOAD, (element) -> this.toggleSidebar());
         this.iconBar.add(this.toggleSidebar);
@@ -309,24 +309,24 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
             if (this.sidebarLeft)
             {
                 this.sidebar.flex().relative(this).x(0).w(SIDEBAR_WIDTH).h(1F).anchorX(0);
-                this.iconBar.flex().relative(this.sidebar).x(SIDEBAR_WIDTH).w(ICON_BAR_WIDTH).h(1F).column(0).stretch();
+                this.iconBar.flex().relative(this.sidebar).x(SIDEBAR_WIDTH).w(ICON_BAR_WIDTH).h(1F).column(2);
                 this.editor.flex().relative(this).x(SIDEBAR_WIDTH + ICON_BAR_WIDTH).w(1F, -(SIDEBAR_WIDTH + ICON_BAR_WIDTH)).h(1F);
             }
             else
             {
                 this.sidebar.flex().relative(this).x(1F).w(SIDEBAR_WIDTH).h(1F).anchorX(1F);
-                this.iconBar.flex().relative(this.sidebar).x(-ICON_BAR_WIDTH).w(ICON_BAR_WIDTH).h(1F).column(0).stretch();
+                this.iconBar.flex().relative(this.sidebar).x(-ICON_BAR_WIDTH).w(ICON_BAR_WIDTH).h(1F).column(2);
                 this.editor.flex().relative(this).x(0).w(1F, -(SIDEBAR_WIDTH + ICON_BAR_WIDTH)).h(1F);
             }
         }
         else if (this.sidebarLeft)
         {
-            this.iconBar.flex().relative(this).x(0).w(ICON_BAR_WIDTH).h(1F).column(0).stretch();
+            this.iconBar.flex().relative(this).x(0).w(ICON_BAR_WIDTH).h(1F).column(2);
             this.editor.flex().relative(this).x(ICON_BAR_WIDTH).w(1F, -ICON_BAR_WIDTH).h(1F);
         }
         else
         {
-            this.iconBar.flex().relative(this).x(1F, -ICON_BAR_WIDTH).w(ICON_BAR_WIDTH).h(1F).column(0).stretch();
+            this.iconBar.flex().relative(this).x(1F, -ICON_BAR_WIDTH).w(ICON_BAR_WIDTH).h(1F).column(2);
             this.editor.flex().relative(this).x(0).w(1F, -ICON_BAR_WIDTH).h(1F);
         }
 
@@ -338,7 +338,7 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     {
         boolean left = this.sidebar.isVisible() == this.sidebarLeft;
 
-        this.toggleSidebar.both(left ? Icons.LEFTLOAD : Icons.RIGHTLOAD);
+        this.toggleSidebar.both(left ? Icons.LEFT_HANDLE : Icons.RIGHT_HANDLE);
     }
 
     protected void toggleWithSidebar()
@@ -719,7 +719,8 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     @Override
     public void draw(GuiContext context)
     {
-        this.iconBar.area.draw(0x77000000);
+        this.area.draw(0xFF0E1013);
+        this.iconBar.area.draw(0xFF101216);
 
         if (this.sidebarLeft)
         {
@@ -732,7 +733,7 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
 
         if (this.sidebar.isVisible())
         {
-            this.sidebar.area.draw(0xaa000000);
+            this.sidebar.area.draw(0xFF17191D);
         }
 
         super.draw(context);

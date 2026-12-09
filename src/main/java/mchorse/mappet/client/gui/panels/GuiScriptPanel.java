@@ -321,10 +321,10 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
             }
         });
         this.format.tooltip(IKey.lang("mappet.gui.scripts.context.format"), Direction.LEFT);
-        this.side = new GuiIconElement(mc, Icons.LEFTLOAD, (b) ->
+        this.side = new GuiIconElement(mc, Icons.MOVE_LEFT, (b) ->
         {
             this.toggleSidebarSide();
-            b.icon(this.isSidebarLeft() ? Icons.RIGHTLOAD : Icons.LEFTLOAD);
+            b.both(this.isSidebarLeft() ? Icons.MOVE_RIGHT : Icons.MOVE_LEFT);
         });
         this.side.tooltip(IKey.lang("mappet.gui.scripts.sidebar.side"), Direction.LEFT);
 
