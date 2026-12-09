@@ -121,6 +121,8 @@ public class GuiScriptTriggerBlockPanel extends GuiDataTriggerBlockPanel<ScriptT
      */
     public void applyPendingCode()
     {
+        this.validateCode();
+
         if (!this.codeValid)
         {
             return;
