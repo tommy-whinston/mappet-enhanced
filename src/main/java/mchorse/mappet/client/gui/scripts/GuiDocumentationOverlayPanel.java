@@ -86,7 +86,7 @@ public class GuiDocumentationOverlayPanel extends GuiOverlayPanel
 
         if (dev || docs == null)
         {
-            docs = DocMerger.getMergedDocs(client ? "/assets/mappet/docs_client.json" : "/assets/mappet/docs.json");
+            docs = DocMerger.getMergedDocs(client ? "/assets/mappet/docs_client.json" : "/assets/mappet/docs_server.json");
 
             if (client)
             {

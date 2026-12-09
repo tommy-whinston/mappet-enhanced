@@ -49,7 +49,7 @@ dependencies {
     docgenImplementation 'com.google.code.gson:gson:2.10.1'
 }
 
-def generatedDocsFile = file('src/main/resources/assets/mappet/docs.json')
+def generatedDocsFile = file('src/main/resources/assets/mappet/docs_server.json')
 def generatedClientDocsFile = file('src/main/resources/assets/mappet/docs_client.json')
 
 tasks.register('generateScriptDocs', JavaExec) {
@@ -67,9 +67,7 @@ tasks.register('generateScriptDocs', JavaExec) {
             file('src/main/java/mchorse/mappet/api/ui/components')
         ]
 
-        setArgs([generatedDocsFile.absolutePath] + sourceRoots.collect { it.absolutePath } + [
-            '--exclude-package=mchorse.mappet.api.scripts.user.client'
-        ])
+        setArgs([generatedDocsFile.absolutePath] + sourceRoots.collect { it.absolutePath })
     }
 }
 

@@ -22,7 +22,7 @@ public class DocMerger
 {
     public static Docs getMergedDocs()
     {
-        return getMergedDocs("/assets/mappet/docs.json");
+        return getMergedDocs("/assets/mappet/docs_server.json");
     }
 
     public static Docs getMergedDocs(String resource)
