@@ -43,6 +43,20 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
     {
         Object renderData = ((FabricBlockView) view).getBlockEntityRenderData(pos);
 
+        if (!(renderData instanceof TileFacade.FacadeRenderData))
+        {
+            /*
+             * Some renderers (Sodium/Iris/Axiom combinations, for example) do
+             * not expose Fabric's render data attachment. Reading the block
+             * entity directly keeps facades textured instead of falling back
+             * to the plain facade model.
+             */
+            if (view.getBlockEntity(pos) instanceof TileFacade tile)
+            {
+                renderData = tile.getRenderData();
+            }
+        }
+
         if (!(renderData instanceof TileFacade.FacadeRenderData facadeData))
         {
             context.fallbackConsumer().accept(this.fallback);

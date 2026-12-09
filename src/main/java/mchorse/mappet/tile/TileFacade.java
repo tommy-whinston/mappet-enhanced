@@ -2,6 +2,7 @@ package mchorse.mappet.tile;
 
 import mchorse.mappet.Mappet;
 import net.fabricmc.fabric.api.blockview.v2.RenderDataBlockEntity;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
@@ -9,6 +10,8 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
@@ -130,6 +133,21 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         {
             BlockState state = this.getCachedState();
             this.world.updateListeners(this.pos, state, state, net.minecraft.block.Block.NOTIFY_ALL | net.minecraft.block.Block.REDRAW_ON_MAIN_THREAD);
+
+            /*
+             * updateListeners does not always include the block entity NBT.
+             * Facade render data lives in that NBT, so other players would
+             * keep seeing the fallback model until they reloaded the chunk.
+             */
+            if (this.world instanceof ServerWorld serverWorld)
+            {
+                BlockEntityUpdateS2CPacket packet = BlockEntityUpdateS2CPacket.create(this);
+
+                for (ServerPlayerEntity player : PlayerLookup.tracking(serverWorld, this.pos))
+                {
+                    player.networkHandler.sendPacket(packet);
+                }
+            }
         }
     }
 
