@@ -9,6 +9,8 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketClientStatesPush;
+import mchorse.mappet.network.common.scripts.PacketClientScripts;
+import mchorse.mappet.network.common.scripts.PacketClientScriptsRequest;
 import mchorse.mclib.utils.NBTUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.resource.language.I18n;
@@ -46,7 +48,11 @@ public final class ClientScriptManager
     private final Map<Long, Transfer> transfers = new LinkedHashMap<Long, Transfer>();
     private final ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     private static final long STATE_SYNC_INTERVAL = 5000L;
+    private static final long FULL_REQUEST_COOLDOWN = 2000L;
     private long latestTransfer = -1;
+    private long version;
+    private boolean loaded;
+    private long lastFullRequest;
 
     private States states;
     private boolean statesLoaded;
@@ -158,7 +164,7 @@ public final class ClientScriptManager
         this.pushStates();
     }
 
-    public void receiveChunk(long transferId, int index, int total, boolean compressed, int size, byte[] data)
+    public void receiveChunk(int kind, long version, long baseVersion, long transferId, int index, int total, boolean compressed, int size, byte[] data)
     {
         long now = System.currentTimeMillis();
 
@@ -175,6 +181,11 @@ public final class ClientScriptManager
             this.transfers.clear();
         }
 
+        if (kind != PacketClientScripts.KIND_FULL && kind != PacketClientScripts.KIND_DELTA)
+        {
+            return;
+        }
+
         if (total <= 0 || total > MAX_CHUNKS || index < 0 || index >= total || data == null
             || size < 0 || size > MAX_SNAPSHOT_SIZE)
         {
@@ -185,11 +196,12 @@ public final class ClientScriptManager
 
         if (transfer == null)
         {
-            transfer = new Transfer(total, compressed, size);
+            transfer = new Transfer(kind, version, baseVersion, total, compressed, size);
             this.transfers.put(transferId, transfer);
         }
 
-        if (transfer.total != total || transfer.compressed != compressed || transfer.size != size)
+        if (transfer.kind != kind || transfer.version != version || transfer.baseVersion != baseVersion
+            || transfer.total != total || transfer.compressed != compressed || transfer.size != size)
         {
             this.transfers.remove(transferId);
 
@@ -229,7 +241,16 @@ public final class ClientScriptManager
 
             try
             {
-                this.receive(NBTUtils.readInfiniteTag(buffer));
+                NbtCompound tag = NBTUtils.readInfiniteTag(buffer);
+
+                if (kind == PacketClientScripts.KIND_FULL)
+                {
+                    this.applyFull(tag, version);
+                }
+                else
+                {
+                    this.applyDelta(tag, version, baseVersion);
+                }
             }
             finally
             {
@@ -298,8 +319,13 @@ public final class ClientScriptManager
         }
     }
 
-    public void receive(NbtCompound data)
+    private void applyFull(NbtCompound data, long version)
     {
+        if (version < this.version)
+        {
+            return;
+        }
+
         Map<String, Script> next = new LinkedHashMap<String, Script>();
         NbtList list = data == null ? null : data.getList("Scripts", NbtElement.COMPOUND_TYPE);
 
@@ -316,34 +342,98 @@ public final class ClientScriptManager
                 }
 
                 id = normalizeId(id);
-
-                Script current = this.scripts.get(id);
-                boolean unique = entry.getBoolean("Unique");
-                byte[] code = entry.getByteArray("Code");
-
-                if (current != null && current.unique == unique
-                    && Arrays.equals(current.code.getBytes(StandardCharsets.UTF_8), code))
-                {
-                    next.put(id, current);
-                }
-                else
-                {
-                    Script script = new Script();
-
-                    script.deserializeNBT(entry);
-                    script.setId(id);
-                    next.put(id, script);
-                }
+                next.put(id, this.readScript(id, entry));
             }
         }
 
         this.scripts.clear();
         this.scripts.putAll(next);
-
-        /* Only changed scripts and their dependents are recompiled. */
         this.compiler.replaceInMemoryIncremental(next.values());
+        this.version = version;
+        this.loaded = true;
 
         Mappet.LOGGER.info("Received {} Mappet client script(s)", this.scripts.size());
+    }
+
+    private void applyDelta(NbtCompound data, long version, long baseVersion)
+    {
+        if (version <= this.version)
+        {
+            return;
+        }
+
+        if (!this.loaded || baseVersion != this.version || version != baseVersion + 1)
+        {
+            this.requestFull();
+
+            return;
+        }
+
+        Map<String, Script> next = new LinkedHashMap<String, Script>(this.scripts);
+        NbtList list = data == null ? null : data.getList("Scripts", NbtElement.COMPOUND_TYPE);
+
+        if (list != null)
+        {
+            for (int i = 0; i < list.size(); i++)
+            {
+                NbtCompound entry = list.getCompound(i);
+                String id = entry.getString("Id");
+
+                if (!id.isEmpty())
+                {
+                    id = normalizeId(id);
+                    next.put(id, this.readScript(id, entry));
+                }
+            }
+        }
+
+        NbtList removed = data == null ? null : data.getList("Removed", NbtElement.STRING_TYPE);
+
+        if (removed != null)
+        {
+            for (int i = 0; i < removed.size(); i++)
+            {
+                next.remove(normalizeId(removed.getString(i)));
+            }
+        }
+
+        this.scripts.clear();
+        this.scripts.putAll(next);
+        this.compiler.replaceInMemoryIncremental(next.values());
+        this.version = version;
+    }
+
+    private Script readScript(String id, NbtCompound entry)
+    {
+        Script current = this.scripts.get(id);
+        boolean unique = entry.getBoolean("Unique");
+        byte[] code = entry.getByteArray("Code");
+
+        if (current != null && current.unique == unique
+            && Arrays.equals(current.code.getBytes(StandardCharsets.UTF_8), code))
+        {
+            return current;
+        }
+
+        Script script = new Script();
+
+        script.deserializeNBT(entry);
+        script.setId(id);
+
+        return script;
+    }
+
+    private void requestFull()
+    {
+        long now = System.currentTimeMillis();
+
+        if (now - this.lastFullRequest < FULL_REQUEST_COOLDOWN)
+        {
+            return;
+        }
+
+        this.lastFullRequest = now;
+        Dispatcher.sendToServer(new PacketClientScriptsRequest());
     }
 
     public Script getCachedScript(String id)
@@ -633,21 +723,30 @@ public final class ClientScriptManager
         this.scripts.clear();
         this.transfers.clear();
         this.latestTransfer = -1;
+        this.version = 0;
+        this.loaded = false;
+        this.lastFullRequest = 0;
         this.compiler.replaceInMemoryIncremental(Collections.emptyList());
     }
 
     private static final class Transfer
     {
         private final byte[][] chunks;
+        private final int kind;
+        private final long version;
+        private final long baseVersion;
         private final boolean compressed;
         private final int size;
         private final int total;
         private final long started = System.currentTimeMillis();
         private int received;
 
-        private Transfer(int total, boolean compressed, int size)
+        private Transfer(int kind, long version, long baseVersion, int total, boolean compressed, int size)
         {
             this.chunks = new byte[total][];
+            this.kind = kind;
+            this.version = version;
+            this.baseVersion = baseVersion;
             this.compressed = compressed;
             this.size = size;
             this.total = total;

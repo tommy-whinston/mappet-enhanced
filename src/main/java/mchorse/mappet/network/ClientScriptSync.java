@@ -9,6 +9,7 @@ import mchorse.mappet.network.common.scripts.PacketClientScripts;
 import mchorse.mclib.network.ForgeByteBufUtils;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtString;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.io.ByteArrayOutputStream;
@@ -18,6 +19,8 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.zip.Deflater;
 
@@ -35,6 +38,10 @@ public final class ClientScriptSync
     private static String cachedHash;
     private static Snapshot cachedSnapshot;
 
+    private static final Map<String, Script> lastState = new LinkedHashMap<String, Script>();
+    private static long version;
+    private static boolean stateInitialized;
+
     private ClientScriptSync() {}
 
     public static boolean isClientScripts(IContentType type)
@@ -49,7 +56,9 @@ public final class ClientScriptSync
             return;
         }
 
-        send(player, snapshot(Mappet.clientScripts.getDefinitions()));
+        ensureState();
+
+        sendPayload(player, fullSnapshot(Mappet.clientScripts.getDefinitions()), PacketClientScripts.KIND_FULL, version, 0L);
     }
 
     public static void broadcast()
@@ -58,7 +67,18 @@ public final class ClientScriptSync
         dirtySince = System.currentTimeMillis();
     }
 
-    /** Sends one coalesced snapshot after the debounce delay. */
+    public static void reset()
+    {
+        dirty = false;
+        dirtySince = 0L;
+        cachedHash = null;
+        cachedSnapshot = null;
+        lastState.clear();
+        version = 0L;
+        stateInitialized = false;
+    }
+
+    /** Sends one coalesced delta after the debounce delay. */
     public static void tick()
     {
         if (!dirty || Mappet.server == null)
@@ -73,37 +93,136 @@ public final class ClientScriptSync
 
         dirty = false;
 
-        Collection<ServerPlayerEntity> players = Mappet.server.getPlayerManager().getPlayerList();
+        flush();
+    }
 
-        if (players.isEmpty() || Mappet.clientScripts == null)
+    private static void flush()
+    {
+        if (Mappet.clientScripts == null)
         {
             return;
         }
 
-        Snapshot snapshot = snapshot(Mappet.clientScripts.getDefinitions());
+        ensureState();
 
-        for (ServerPlayerEntity player : players)
+        Map<String, Script> current = currentState();
+
+        if (sameState(lastState, current))
         {
-            send(player, snapshot);
+            lastState.clear();
+            lastState.putAll(current);
+
+            return;
+        }
+
+        long base = version;
+        version += 1;
+
+        NbtCompound delta = buildDelta(lastState, current);
+        Snapshot snapshot = payload(delta);
+
+        lastState.clear();
+        lastState.putAll(current);
+
+        if (Mappet.server == null)
+        {
+            return;
+        }
+
+        for (ServerPlayerEntity player : Mappet.server.getPlayerManager().getPlayerList())
+        {
+            sendPayload(player, snapshot, PacketClientScripts.KIND_DELTA, version, base);
         }
     }
 
-    private static void send(ServerPlayerEntity player, Snapshot snapshot)
+    private static void ensureState()
     {
-        long transferId = TRANSFER_IDS.incrementAndGet();
-        int total = Math.max(1, (snapshot.data.length + CHUNK_SIZE - 1) / CHUNK_SIZE);
-
-        for (int index = 0; index < total; index++)
+        if (stateInitialized || Mappet.clientScripts == null)
         {
-            int start = index * CHUNK_SIZE;
-            int end = Math.min(snapshot.data.length, start + CHUNK_SIZE);
-            byte[] chunk = Arrays.copyOfRange(snapshot.data, start, end);
-
-            Dispatcher.sendTo(new PacketClientScripts(transferId, index, total, snapshot.compressed, snapshot.size, chunk), player);
+            return;
         }
+
+        lastState.clear();
+        lastState.putAll(currentState());
+        version = 1;
+        stateInitialized = true;
     }
 
-    private static Snapshot snapshot(Collection<Script> definitions)
+    private static Map<String, Script> currentState()
+    {
+        Map<String, Script> state = new LinkedHashMap<String, Script>();
+
+        if (Mappet.clientScripts == null)
+        {
+            return state;
+        }
+
+        for (Script script : Mappet.clientScripts.getDefinitions())
+        {
+            if (script != null && script.getId() != null)
+            {
+                state.put(script.getId(), script);
+            }
+        }
+
+        return state;
+    }
+
+    private static boolean sameState(Map<String, Script> first, Map<String, Script> second)
+    {
+        if (first.size() != second.size())
+        {
+            return false;
+        }
+
+        for (Map.Entry<String, Script> entry : first.entrySet())
+        {
+            Script other = second.get(entry.getKey());
+
+            if (other == null || other.unique != entry.getValue().unique || !other.code.equals(entry.getValue().code))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static NbtCompound buildDelta(Map<String, Script> previous, Map<String, Script> current)
+    {
+        NbtCompound tag = new NbtCompound();
+        NbtList scripts = new NbtList();
+        NbtList removed = new NbtList();
+
+        for (Map.Entry<String, Script> entry : current.entrySet())
+        {
+            Script old = previous.get(entry.getKey());
+            Script script = entry.getValue();
+
+            if (old == null || old.unique != script.unique || !old.code.equals(script.code))
+            {
+                NbtCompound data = script.serializeNBT();
+
+                data.putString("Id", entry.getKey());
+                scripts.add(data);
+            }
+        }
+
+        for (String id : previous.keySet())
+        {
+            if (!current.containsKey(id))
+            {
+                removed.add(NbtString.of(id));
+            }
+        }
+
+        tag.put("Scripts", scripts);
+        tag.put("Removed", removed);
+
+        return tag;
+    }
+
+    private static Snapshot fullSnapshot(Collection<Script> definitions)
     {
         String hash = hash(definitions);
 
@@ -130,6 +249,14 @@ public final class ClientScriptSync
 
         tag.put("Scripts", list);
 
+        cachedHash = hash;
+        cachedSnapshot = payload(tag);
+
+        return cachedSnapshot;
+    }
+
+    private static Snapshot payload(NbtCompound tag)
+    {
         ByteBuf buffer = Unpooled.buffer();
         byte[] raw;
 
@@ -158,10 +285,22 @@ public final class ClientScriptSync
             }
         }
 
-        cachedHash = hash;
-        cachedSnapshot = new Snapshot(data, compressed, raw.length);
+        return new Snapshot(data, compressed, raw.length);
+    }
 
-        return cachedSnapshot;
+    private static void sendPayload(ServerPlayerEntity player, Snapshot snapshot, int kind, long version, long base)
+    {
+        long transferId = TRANSFER_IDS.incrementAndGet();
+        int total = Math.max(1, (snapshot.data.length + CHUNK_SIZE - 1) / CHUNK_SIZE);
+
+        for (int index = 0; index < total; index++)
+        {
+            int start = index * CHUNK_SIZE;
+            int end = Math.min(snapshot.data.length, start + CHUNK_SIZE);
+            byte[] chunk = Arrays.copyOfRange(snapshot.data, start, end);
+
+            Dispatcher.sendTo(new PacketClientScripts(kind, version, base, transferId, index, total, snapshot.compressed, snapshot.size, chunk), player);
+        }
     }
 
     private static String hash(Collection<Script> definitions)

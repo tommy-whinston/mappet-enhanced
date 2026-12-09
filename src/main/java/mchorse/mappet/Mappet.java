@@ -317,6 +317,7 @@ public final class Mappet implements ModInitializer
         if (CommonProxy.eventHandler != null) CommonProxy.eventHandler.reset();
         ScriptProposalManager.clear();
         FacadeSyncQueue.clear();
+        ClientScriptSync.reset();
         closeLogger();
         Mappet.server = null;
     }

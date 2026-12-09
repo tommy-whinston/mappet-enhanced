@@ -14,6 +14,9 @@ public class ClientHandlerClientScripts extends ClientMessageHandler<PacketClien
     public void run(ClientPlayerEntity player, PacketClientScripts message)
     {
         ClientScriptManager.get().receiveChunk(
+            message.kind,
+            message.version,
+            message.baseVersion,
             message.transferId,
             message.index,
             message.total,
