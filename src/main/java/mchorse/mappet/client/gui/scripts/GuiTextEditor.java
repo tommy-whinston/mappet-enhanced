@@ -3146,6 +3146,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         if (segments != null)
         {
+            int startX = nx;
+
             for (TextSegment segment : segments)
             {
                 mchorse.mclib.client.gui.framework.elements.utils.GuiDraw.drawString(this.font, segment.text, nx, ny, segment.color, this.highlighter.getStyle().shadow);
@@ -3158,8 +3160,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             if (fold != null && j == textLine.getLines() - 1)
             {
                 String suffix = fold.braceAlreadyVisible ? " ... }" : " { ... }";
+                int suffixX = startX + this.font.getWidth(line);
 
-                GuiDraw.drawString(this.font, suffix, nx, ny, 0xFF9AA0A6, false);
+                GuiDraw.drawString(this.font, suffix, suffixX, ny, 0xFF9AA0A6, false);
             }
 
             if (this.unusedLines.contains(i))
