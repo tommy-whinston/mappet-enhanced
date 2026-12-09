@@ -234,7 +234,7 @@ public class GuiLogPanel extends GuiDashboardPanel<GuiMappetDashboard>
                 continue;
             }
 
-            this.text.add(new GuiText(this.mc).text(line).color(level.color, false).context(() ->
+            this.text.add(new GuiText(this.mc).text(colorRepeatCounter(line)).color(level.color, false).context(() ->
             {
                 GuiSimpleContextMenu menu = new GuiSimpleContextMenu(mc);
 
@@ -299,6 +299,23 @@ public class GuiLogPanel extends GuiDashboardPanel<GuiMappetDashboard>
         }
 
         this.logLines.add(line);
+    }
+
+    /**
+     * Highlight the folded repeat counter in gold so it stays readable
+     * against red error text. The stored log line remains unformatted, so
+     * merging and copying are unaffected.
+     */
+    private static String colorRepeatCounter(String line)
+    {
+        java.util.regex.Matcher matcher = repeatPattern.matcher(line);
+
+        if (!matcher.find())
+        {
+            return line;
+        }
+
+        return line.substring(0, matcher.start()) + "§6(" + matcher.group(1) + ")§r";
     }
 
     private boolean isSameMinute(String first, String second)
