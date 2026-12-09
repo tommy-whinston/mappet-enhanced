@@ -151,8 +151,6 @@
     "mappet.gui.panels.modals.add_folder":  "Type in a folder name:",
     "mappet.gui.panels.modals.rename_folder":  "Type in a new folder name:",
     "mappet.gui.panels.modals.remove_folder":  "Are you sure you want to remove this folder?",
-    "mappet.gui.panels.context.copy":  "Copy",
-    "mappet.gui.panels.context.paste":  "Paste...",
     "mappet.gui.panels.context.open_folder":  "Open folder...",
     "mappet.gui.panels.context.add_folder":  "Create folder",
     "mappet.gui.panels.context.rename_folder":  "Rename folder",

@@ -6,6 +6,7 @@
 
 - Удалён `client/gui/elements/GuiFacadeFaceElement.java` — старая сетка граней, заменённая на `GuiFacadeNetElement`.
 - Удалён `client/gui/utils/GuiItemsElement.java` и связанный ключ `mappet.gui.items.context.remove` — старый редактор списка предметов.
+- Удалены неиспользуемые `GuiMappetDashboardPanel.copy()`/`paste()`, пункт «Вставить» из контекстного меню и ключи `mappet.gui.panels.context.copy`/`paste`.
 - Удалены legacy-файлы `en_US.lang` и `ru_RU.lang`; Fabric 1.20.1 читает только JSON.
 - Удалены неиспользуемые private-члены:
     - `GuiHUDScenePanel.lastTick`;
@@ -68,16 +69,7 @@ public class MetamorphHandler
 
 Если они не нужны — можно удалить тем же порядком: удалить → `compileJava`.
 
-### 4.2. `GuiMappetDashboardPanel.copy()`
-
-Метод не вызывается, но в lang есть ключ `mappet.gui.panels.context.copy`, а `paste()` работает. Похоже, из контекстного меню потерялось действие «Копировать».
-
-Варианты:
-
-- вернуть действие «Копировать» для выбранного файла;
-- удалить метод и lang-ключ, если копирование не нужно.
-
-### 4.3. Технический долг
+### 4.2. Технический долг
 
 - `api/npcs/NpcState.java` — 7 комментариев `//TODO make it work with ValueAPI`.
 - `api/scripts/ScriptManager.java` — две похожие ветки компиляции: `compileScripts()` и `rebuildCompiledScripts()`.
@@ -105,5 +97,4 @@ public class MetamorphHandler
 
 1. Решить по `MetamorphHandler`: зарегистрировать или удалить.
 2. Решить по двум оставшимся GUI-классам.
-3. Решить по `copy()`.
-4. Отдельно — TODO в `NpcState` и унификация `ScriptManager`.
+3. Отдельно — TODO в `NpcState` и унификация `ScriptManager`.

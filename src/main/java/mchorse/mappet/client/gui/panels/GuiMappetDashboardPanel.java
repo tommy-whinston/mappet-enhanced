@@ -31,8 +31,6 @@ import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.resource.language.I18n;
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.nbt.NbtCompound;
 import org.apache.commons.io.FilenameUtils;
 import org.lwjgl.input.Keyboard;
 
@@ -113,18 +111,6 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
             {
                 menu.action(Icons.ADD, IKey.lang("mappet.gui.panels.context.create"), () -> this.addNewData((GuiIconElement) null, null));
                 menu.action(Icons.ADD, IKey.lang("mappet.gui.panels.context.add_folder"), this::addFolder);
-
-                try
-                {
-                    NbtCompound tag = StringNbtReader.parse(mchorse.mclib.client.gui.utils.GuiUtils.getClipboardString());
-
-                    if (tag.getString("_ContentType").equals(this.getType().getName()))
-                    {
-                        menu.action(Icons.PASTE, IKey.lang("mappet.gui.panels.context.paste"), () -> this.paste(tag));
-                    }
-                }
-                catch (Exception e)
-                {}
             }
 
             if (mc.isInSingleplayer() && (file || folder || selected == null))
@@ -143,21 +129,6 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         this.add(this.sidebar, this.iconBar, this.editor);
 
         this.keys().register(IKey.lang("mappet.gui.panels.keys.toggle_sidebar"), Keyboard.KEY_N, () -> this.toggleSidebar.clickItself(GuiBase.getCurrent())).category(KEYS_CATEGORY);
-    }
-
-    private void copy()
-    {
-        NbtCompound tag = this.data.serializeNBT();
-
-        tag.putString("_ContentType", this.getType().getName());
-        mchorse.mclib.client.gui.utils.GuiUtils.setClipboardString(tag.toString());
-    }
-
-    private void paste(NbtCompound tag)
-    {
-        T data = (T) ContentFactory.create(this.getType(), "", tag);
-
-        this.addNewData((GuiIconElement) null, data);
     }
 
     private void renameSelected(String id)
