@@ -31,7 +31,7 @@ public final class MappetText
     {
         if (text == null)
         {
-            throw new IllegalArgumentException(method + " received null. Use a string or check c.getValue(\"...\").");
+            throw new IllegalArgumentException(method + " received null. Expected a string (use \"\" for an empty message).");
         }
 
         return text;
