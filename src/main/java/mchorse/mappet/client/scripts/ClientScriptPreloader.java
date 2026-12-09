@@ -196,14 +196,23 @@ public final class ClientScriptPreloader
     {
         try
         {
+            long started = System.nanoTime();
             List<Script> scripts = parseScripts(data, compressed, size);
-            ScriptManager manager = compileAll(scripts);
+            int workers = computeWorkers(scripts.size());
+            ScriptManager manager = compileAll(scripts, workers);
 
             synchronized (ClientScriptPreloader.class)
             {
                 if (generation != compileGeneration || epoch != currentEpoch)
                 {
                     return;
+                }
+
+                if (!scripts.isEmpty())
+                {
+                    long elapsed = (System.nanoTime() - started) / 1_000_000L;
+
+                    Mappet.LOGGER.info("Compiled {} Mappet client script(s) in {} ms using {} worker(s)", scripts.size(), elapsed, workers);
                 }
 
                 compiledManager = manager;
@@ -265,14 +274,18 @@ public final class ClientScriptPreloader
         return scripts;
     }
 
-    private static ScriptManager compileAll(List<Script> scripts) throws InterruptedException
+    private static int computeWorkers(int scriptCount)
     {
         /* Half of the logical cores, capped to keep thread and memory
          * overhead reasonable. This leaves enough CPU for world loading
          * while still scaling up on machines with many cores. */
         int workers = Math.max(1, Math.min(MAX_COMPILE_WORKERS, Runtime.getRuntime().availableProcessors() / 2));
-        workers = Math.min(workers, scripts.size());
 
+        return Math.max(1, Math.min(workers, scriptCount));
+    }
+
+    private static ScriptManager compileAll(List<Script> scripts, int workers) throws InterruptedException
+    {
         if (workers <= 1 || scripts.size() < 2)
         {
             ScriptManager manager = new ScriptManager(null, true, true, new ClientScriptFactory());
