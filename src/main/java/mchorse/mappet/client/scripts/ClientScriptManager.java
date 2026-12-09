@@ -28,7 +28,10 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.Inflater;
 
 /**
@@ -46,12 +49,15 @@ public final class ClientScriptManager
 
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
     private final Map<Long, Transfer> transfers = new LinkedHashMap<Long, Transfer>();
+    private final Set<String> priorityScripts = new LinkedHashSet<String>();
+    private final Set<String> pendingCompile = new LinkedHashSet<String>();
     private final ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     private static final long STATE_SYNC_INTERVAL = 5000L;
     private static final long FULL_REQUEST_COOLDOWN = 2000L;
     private long latestTransfer = -1;
     private long version;
     private boolean loaded;
+    private boolean scriptsReady;
     private long lastFullRequest;
 
     private States states;
@@ -151,6 +157,7 @@ public final class ClientScriptManager
         this.statesDirty = false;
         this.lastSyncedStates = states.serializeNBT();
         this.lastStatesSync = System.currentTimeMillis();
+        ClientTriggerManager.get().tryJoin();
     }
 
     /** Kept for compatibility with older callers. */
@@ -348,9 +355,13 @@ public final class ClientScriptManager
 
         this.scripts.clear();
         this.scripts.putAll(next);
-        this.compiler.replaceInMemoryIncremental(next.values());
+        this.pendingCompile.clear();
+        this.pendingCompile.addAll(this.applyCompilerSnapshot(next));
+        this.compilePriority();
         this.version = version;
         this.loaded = true;
+        this.scriptsReady = true;
+        ClientTriggerManager.get().setScriptsReady(true);
 
         Mappet.LOGGER.info("Received {} Mappet client script(s)", this.scripts.size());
     }
@@ -399,8 +410,26 @@ public final class ClientScriptManager
 
         this.scripts.clear();
         this.scripts.putAll(next);
-        this.compiler.replaceInMemoryIncremental(next.values());
+        this.pendingCompile.removeIf(id -> !next.containsKey(id));
+        this.pendingCompile.addAll(this.applyCompilerSnapshot(next));
+        this.compilePriority();
         this.version = version;
+    }
+
+    private Set<String> applyCompilerSnapshot(Map<String, Script> next)
+    {
+        Set<String> changed = this.compiler.applyInMemory(next.values());
+        Set<String> removed = new LinkedHashSet<String>(changed);
+
+        removed.removeAll(next.keySet());
+
+        if (!removed.isEmpty())
+        {
+            this.compiler.compileScripts(removed);
+            changed.removeAll(removed);
+        }
+
+        return changed;
     }
 
     private Script readScript(String id, NbtCompound entry)
@@ -434,6 +463,91 @@ public final class ClientScriptManager
 
         this.lastFullRequest = now;
         Dispatcher.sendToServer(new PacketClientScriptsRequest());
+    }
+
+    /** Scripts used by join/tick/hotkey triggers are compiled first. */
+    public void setPriorityScripts(Collection<String> ids)
+    {
+        this.priorityScripts.clear();
+        this.addPriorityScripts(ids);
+    }
+
+    public void addPriorityScripts(Collection<String> ids)
+    {
+        if (ids == null)
+        {
+            return;
+        }
+
+        for (String id : ids)
+        {
+            id = normalizeId(id);
+
+            if (id != null && !id.isEmpty())
+            {
+                this.priorityScripts.add(id);
+            }
+        }
+
+        if (this.loaded)
+        {
+            this.compilePriority();
+        }
+    }
+
+    /** Compiles a couple of remaining scripts per client tick. */
+    public void tickCompile()
+    {
+        if (!this.loaded || this.pendingCompile.isEmpty())
+        {
+            return;
+        }
+
+        this.compilePriority();
+
+        if (this.pendingCompile.isEmpty())
+        {
+            return;
+        }
+
+        List<String> ids = new ArrayList<String>();
+
+        for (String id : this.pendingCompile)
+        {
+            ids.add(id);
+
+            if (ids.size() >= 2)
+            {
+                break;
+            }
+        }
+
+        this.pendingCompile.removeAll(ids);
+        this.compiler.compileScripts(ids);
+    }
+
+    private void compilePriority()
+    {
+        if (this.pendingCompile.isEmpty())
+        {
+            return;
+        }
+
+        Set<String> ids = new LinkedHashSet<String>();
+
+        for (String id : this.pendingCompile)
+        {
+            if (this.priorityScripts.contains(id))
+            {
+                ids.add(id);
+            }
+        }
+
+        if (!ids.isEmpty())
+        {
+            this.pendingCompile.removeAll(ids);
+            this.compiler.compileScripts(ids);
+        }
     }
 
     public Script getCachedScript(String id)
@@ -722,10 +836,14 @@ public final class ClientScriptManager
         this.lastSyncedStates = null;
         this.scripts.clear();
         this.transfers.clear();
+        this.priorityScripts.clear();
+        this.pendingCompile.clear();
         this.latestTransfer = -1;
         this.version = 0;
         this.loaded = false;
+        this.scriptsReady = false;
         this.lastFullRequest = 0;
+        ClientTriggerManager.get().setScriptsReady(false);
         this.compiler.replaceInMemoryIncremental(Collections.emptyList());
     }
 

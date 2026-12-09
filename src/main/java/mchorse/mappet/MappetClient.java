@@ -158,6 +158,7 @@ public class MappetClient implements ClientModInitializer
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
             ClientScriptManager.get().tickStates();
+            ClientScriptManager.get().tickCompile();
             ClientTriggerManager.get().tick(client);
             ClientTriggerManager.get().run("client_tick", null);
         });

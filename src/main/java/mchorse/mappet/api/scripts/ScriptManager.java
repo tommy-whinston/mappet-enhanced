@@ -41,6 +41,8 @@ public class ScriptManager extends BaseManager<Script>
     private boolean migratedJsMetadata;
     /** Only successfully compiled scripts are published here. */
     private final Map<String, Script> compiledScripts = new HashMap<String, Script>();
+    /** Parsed import lists cached by script id and source code. */
+    private final Map<String, CachedImports> importCache = new HashMap<String, CachedImports>();
     private int generation;
 
     /* Single shared factory: ScriptFactory is stateless apart from a Random,
@@ -188,10 +190,10 @@ public class ScriptManager extends BaseManager<Script>
     }
 
     /**
-     * Applies a new in-memory snapshot while preserving unchanged script
-     * objects and recompiling only changed scripts and their dependents.
+     * Applies a new in-memory snapshot and returns scripts that need to be
+     * (re)compiled, including dependents of changed imports.
      */
-    public void replaceInMemoryIncremental(Collection<Script> definitions)
+    public Set<String> applyInMemory(Collection<Script> definitions)
     {
         Map<String, Script> next = new LinkedHashMap<String, Script>();
         Set<String> changed = new LinkedHashSet<String>();
@@ -231,26 +233,21 @@ public class ScriptManager extends BaseManager<Script>
 
         if (!this.compileEnabled || changed.isEmpty())
         {
-            return;
+            return changed;
         }
 
         Map<String, Set<String>> dependents = new HashMap<String, Set<String>>();
 
         for (Map.Entry<String, Script> entry : next.entrySet())
         {
-            for (ScriptImportResolver.ImportStatement statement : ScriptImportResolver.parseImports(entry.getValue().code))
+            for (String imported : this.getImportIds(entry.getKey(), entry.getValue()))
             {
-                if (statement.id == null)
-                {
-                    continue;
-                }
-
-                Set<String> ids = dependents.get(statement.id);
+                Set<String> ids = dependents.get(imported);
 
                 if (ids == null)
                 {
                     ids = new LinkedHashSet<String>();
-                    dependents.put(statement.id, ids);
+                    dependents.put(imported, ids);
                 }
 
                 ids.add(entry.getKey());
@@ -279,22 +276,55 @@ public class ScriptManager extends BaseManager<Script>
             }
         }
 
-        boolean compiledChanged = false;
+        return toCompile;
+    }
 
-        for (String id : changed)
+    private Set<String> getImportIds(String id, Script script)
+    {
+        CachedImports cached = this.importCache.get(id);
+
+        if (cached != null && cached.code.equals(script.code))
         {
-            if (!next.containsKey(id) && this.compiledScripts.remove(id) != null)
+            return cached.ids;
+        }
+
+        Set<String> ids = new LinkedHashSet<String>();
+
+        for (ScriptImportResolver.ImportStatement statement : ScriptImportResolver.parseImports(script.code))
+        {
+            if (statement.id != null)
             {
-                compiledChanged = true;
+                ids.add(statement.id);
             }
         }
 
-        for (String id : toCompile)
+        this.importCache.put(id, new CachedImports(script.code, ids));
+
+        return ids;
+    }
+
+    /** Compiles the given in-memory scripts and their current dependencies. */
+    public void compileScripts(Collection<String> ids)
+    {
+        if (!this.compileEnabled || ids.isEmpty())
         {
-            Script script = next.get(id);
+            return;
+        }
+
+        boolean compiledChanged = false;
+
+        for (String rawId : ids)
+        {
+            String id = normalizeId(rawId);
+            Script script = this.scripts.get(id);
 
             if (script == null)
             {
+                if (this.compiledScripts.remove(id) != null)
+                {
+                    compiledChanged = true;
+                }
+
                 continue;
             }
 
@@ -327,6 +357,15 @@ public class ScriptManager extends BaseManager<Script>
         {
             this.generation++;
         }
+    }
+
+    /**
+     * Applies a new in-memory snapshot while preserving unchanged script
+     * objects and recompiling only changed scripts and their dependents.
+     */
+    public void replaceInMemoryIncremental(Collection<Script> definitions)
+    {
+        this.compileScripts(this.applyInMemory(definitions));
     }
 
     /** Recompiles changed in-memory definitions (used by the client runtime). */
@@ -759,6 +798,18 @@ public class ScriptManager extends BaseManager<Script>
         if (changed)
         {
             this.generation++;
+        }
+    }
+
+    private static final class CachedImports
+    {
+        private final String code;
+        private final Set<String> ids;
+
+        private CachedImports(String code, Set<String> ids)
+        {
+            this.code = code;
+            this.ids = ids;
         }
     }
 }

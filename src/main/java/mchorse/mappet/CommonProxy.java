@@ -106,20 +106,20 @@ public class CommonProxy
 
             try
             {
-                ClientScriptSync.sendTo(handler.player);
-            }
-            catch (Exception e)
-            {
-                Mappet.LOGGER.warn("Failed to sync client scripts to {}", handler.player.getName().getString(), e);
-            }
-
-            try
-            {
                 ClientSettingsSync.sendTo(handler.player);
             }
             catch (Exception e)
             {
                 Mappet.LOGGER.warn("Failed to sync client settings to {}", handler.player.getName().getString(), e);
+            }
+
+            try
+            {
+                ClientScriptSync.sendTo(handler.player);
+            }
+            catch (Exception e)
+            {
+                Mappet.LOGGER.warn("Failed to sync client scripts to {}", handler.player.getName().getString(), e);
             }
         });
 

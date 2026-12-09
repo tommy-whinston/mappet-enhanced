@@ -33,8 +33,10 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Client-side registry of server-stored client triggers.
@@ -49,6 +51,7 @@ public final class ClientTriggerManager
     private final Map<String, Trigger> triggers = new LinkedHashMap<String, Trigger>();
     private final Map<AbstractTriggerBlock, Integer> counters = new HashMap<AbstractTriggerBlock, Integer>();
     private boolean joinPending;
+    private boolean scriptsReady;
     private boolean initialized;
     private boolean wasAlive;
     private RegistryKey<World> lastDimension;
@@ -102,23 +105,62 @@ public final class ClientTriggerManager
 
         Mappet.LOGGER.info("Received {} Mappet client trigger(s): {}", this.triggers.size(), summary);
 
-        if (this.joinPending)
+        ClientScriptManager.get().setPriorityScripts(this.getScriptIds());
+
+        this.tryJoin();
+    }
+
+    public void markJoin()
+    {
+        this.joinPending = true;
+        this.tryJoin();
+    }
+
+    public void setScriptsReady(boolean ready)
+    {
+        this.scriptsReady = ready;
+        this.tryJoin();
+    }
+
+    public void tryJoin()
+    {
+        if (this.joinPending && this.scriptsReady && ClientScriptManager.get().isStatesLoaded())
         {
             this.joinPending = false;
             this.run("client_join", null);
         }
     }
 
-    public void markJoin()
+    public Set<String> getScriptIds()
     {
-        if (!this.triggers.isEmpty())
+        Set<String> ids = new HashSet<String>();
+
+        for (Trigger trigger : this.triggers.values())
         {
-            this.run("client_join", null);
+            ids.addAll(getScriptIds(trigger));
         }
-        else
+
+        return ids;
+    }
+
+    public static Set<String> getScriptIds(Trigger trigger)
+    {
+        Set<String> ids = new HashSet<String>();
+
+        if (trigger == null)
         {
-            this.joinPending = true;
+            return ids;
         }
+
+        for (AbstractTriggerBlock block : trigger.blocks)
+        {
+            if (block instanceof ClientScriptTriggerBlock script && !script.inline && !script.string.isEmpty())
+            {
+                ids.add(script.string);
+            }
+        }
+
+        return ids;
     }
 
     /** Client-only death, respawn and dimension events. */
@@ -441,6 +483,11 @@ public final class ClientTriggerManager
             return false;
         }
 
+        if (!this.scriptsReady && !"client_leave".equals(id))
+        {
+            return false;
+        }
+
         Trigger trigger = this.triggers.get(id);
 
         if (trigger == null)
@@ -713,6 +760,8 @@ public final class ClientTriggerManager
     {
         this.triggers.clear();
         this.counters.clear();
+        this.joinPending = false;
+        this.scriptsReady = false;
         this.initialized = false;
         this.wasAlive = false;
         this.lastDimension = null;
