@@ -7,6 +7,7 @@
 - Удалён `client/gui/elements/GuiFacadeFaceElement.java` — старая сетка граней, заменённая на `GuiFacadeNetElement`.
 - Удалён `client/gui/utils/GuiItemsElement.java` и связанный ключ `mappet.gui.items.context.remove` — старый редактор списка предметов.
 - Удалены неиспользуемые `GuiMappetDashboardPanel.copy()`/`paste()`, пункт «Вставить» из контекстного меню и ключи `mappet.gui.panels.context.copy`/`paste`.
+- `ScriptManager` переведён с `BaseManager` на `FolderManager`: убран неиспользуемый `.json`-кэш, `getFile()` теперь указывает на `.js`.
 - Удалены legacy-файлы `en_US.lang` и `ru_RU.lang`; Fabric 1.20.1 читает только JSON.
 - Удалены неиспользуемые private-члены:
     - `GuiHUDScenePanel.lastTick`;
@@ -73,8 +74,7 @@ public class MetamorphHandler
 
 - `api/npcs/NpcState.java` — 7 комментариев `//TODO make it work with ValueAPI`.
 - `api/scripts/ScriptManager.java` — две похожие ветки компиляции: `compileScripts()` и `rebuildCompiledScripts()`.
-- Пустые `catch` без логирования: `DataContext.parse()`, `CommandStateBase`, `ClientScriptWorld`.
-- `ScriptManager` всё ещё наследует `BaseManager` с `.json`-кэшем, хотя `.json` больше не используется.
+- Пустые `catch` без логирования: `DataContext.parse()`, `CommandStateBase`, `ClientScriptWorld`. По коду именно эти три ничего не пишут; если ошибка уже логируется вызывающим кодом — можно оставить как есть.
 
 Это не мёртвый код, а кандидаты на отдельный рефакторинг.
 
@@ -97,4 +97,4 @@ public class MetamorphHandler
 
 1. Решить по `MetamorphHandler`: зарегистрировать или удалить.
 2. Решить по двум оставшимся GUI-классам.
-3. Отдельно — TODO в `NpcState` и унификация `ScriptManager`.
+3. Отдельно — TODO в `NpcState` и унификация двух веток компиляции `ScriptManager`.

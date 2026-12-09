@@ -4,7 +4,7 @@ import mchorse.mappet.api.scripts.code.ScriptEvent;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.code.ScriptFactory;
 import mchorse.mappet.api.utils.DataContext;
-import mchorse.mappet.api.utils.manager.BaseManager;
+import mchorse.mappet.api.utils.manager.FolderManager;
 import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mappet.utils.Utils;
 import net.minecraft.entity.mob.MobEntity;
@@ -28,7 +28,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
-public class ScriptManager extends BaseManager<Script>
+public class ScriptManager extends FolderManager<Script>
 {
     private final boolean compileEnabled;
     private final boolean restrictJavaTypes;
@@ -479,7 +479,7 @@ public class ScriptManager extends BaseManager<Script>
     }
 
     @Override
-    protected Script createData(String id, NbtCompound tag)
+    public Script create(String id, NbtCompound tag)
     {
         Script script = new Script();
 
@@ -487,6 +487,8 @@ public class ScriptManager extends BaseManager<Script>
         {
             script.deserializeNBT(tag);
         }
+
+        script.setId(id);
 
         return script;
     }
@@ -702,12 +704,13 @@ public class ScriptManager extends BaseManager<Script>
 
     public File getScriptFile(String id)
     {
-        if (this.folder == null)
-        {
-            return null;
-        }
+        return this.getFile(normalizeId(id));
+    }
 
-        return new File(this.folder, normalizeId(id) + ".js");
+    @Override
+    protected String getExtension()
+    {
+        return ".js";
     }
 
     private static String normalizeId(String id)
