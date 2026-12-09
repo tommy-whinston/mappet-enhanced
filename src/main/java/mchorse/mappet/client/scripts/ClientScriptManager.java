@@ -8,6 +8,7 @@ import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketClientStatesPush;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.resource.language.I18n;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
@@ -323,7 +324,10 @@ public final class ClientScriptManager
 
             try
             {
-                mc.player.sendMessage(Text.translatable(key, args), false);
+                /* Literal text lets Minecraft apply the § formatting codes
+                 * from the language string (translatable components keep them
+                 * as plain text on some versions). */
+                mc.player.sendMessage(Text.literal(I18n.translate(key, args)), false);
             }
             finally
             {
