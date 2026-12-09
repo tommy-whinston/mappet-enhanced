@@ -10,6 +10,11 @@ import java.util.Collection;
 /** Server-side helper that pushes the client-script snapshot to players. */
 public final class ClientScriptSync
 {
+    private static final long BROADCAST_DELAY = 1000L;
+
+    private static boolean dirty;
+    private static long dirtySince;
+
     private ClientScriptSync() {}
 
     public static boolean isClientScripts(IContentType type)
@@ -29,10 +34,24 @@ public final class ClientScriptSync
 
     public static void broadcast()
     {
-        if (Mappet.server == null)
+        dirty = true;
+        dirtySince = System.currentTimeMillis();
+    }
+
+    /** Sends one coalesced snapshot after the debounce delay. */
+    public static void tick()
+    {
+        if (!dirty || Mappet.server == null)
         {
             return;
         }
+
+        if (System.currentTimeMillis() - dirtySince < BROADCAST_DELAY)
+        {
+            return;
+        }
+
+        dirty = false;
 
         Collection<ServerPlayerEntity> players = Mappet.server.getPlayerManager().getPlayerList();
 

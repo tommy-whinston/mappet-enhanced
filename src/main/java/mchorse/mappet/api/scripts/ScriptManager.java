@@ -17,9 +17,11 @@ import javax.script.ScriptEngine;
 import javax.script.ScriptException;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -182,6 +184,148 @@ public class ScriptManager extends BaseManager<Script>
         if (this.compileEnabled)
         {
             this.rebuildCompiledScripts();
+        }
+    }
+
+    /**
+     * Applies a new in-memory snapshot while preserving unchanged script
+     * objects and recompiling only changed scripts and their dependents.
+     */
+    public void replaceInMemoryIncremental(Collection<Script> definitions)
+    {
+        Map<String, Script> next = new LinkedHashMap<String, Script>();
+        Set<String> changed = new LinkedHashSet<String>();
+
+        for (Script script : definitions)
+        {
+            String id = normalizeId(script.getId());
+
+            if (id == null || id.isEmpty())
+            {
+                continue;
+            }
+
+            Script current = this.scripts.get(id);
+
+            if (current != null && current.unique == script.unique && current.code.equals(script.code))
+            {
+                next.put(id, current);
+            }
+            else
+            {
+                next.put(id, script);
+                changed.add(id);
+            }
+        }
+
+        for (String id : this.scripts.keySet())
+        {
+            if (!next.containsKey(id))
+            {
+                changed.add(id);
+            }
+        }
+
+        this.scripts.clear();
+        this.scripts.putAll(next);
+
+        if (!this.compileEnabled || changed.isEmpty())
+        {
+            return;
+        }
+
+        Map<String, Set<String>> dependents = new HashMap<String, Set<String>>();
+
+        for (Map.Entry<String, Script> entry : next.entrySet())
+        {
+            for (ScriptImportResolver.ImportStatement statement : ScriptImportResolver.parseImports(entry.getValue().code))
+            {
+                if (statement.id == null)
+                {
+                    continue;
+                }
+
+                Set<String> ids = dependents.get(statement.id);
+
+                if (ids == null)
+                {
+                    ids = new LinkedHashSet<String>();
+                    dependents.put(statement.id, ids);
+                }
+
+                ids.add(entry.getKey());
+            }
+        }
+
+        Set<String> toCompile = new LinkedHashSet<String>(changed);
+        Deque<String> queue = new ArrayDeque<String>(changed);
+
+        while (!queue.isEmpty())
+        {
+            String id = queue.poll();
+            Set<String> ids = dependents.get(id);
+
+            if (ids == null)
+            {
+                continue;
+            }
+
+            for (String dependent : ids)
+            {
+                if (toCompile.add(dependent))
+                {
+                    queue.add(dependent);
+                }
+            }
+        }
+
+        boolean compiledChanged = false;
+
+        for (String id : changed)
+        {
+            if (!next.containsKey(id) && this.compiledScripts.remove(id) != null)
+            {
+                compiledChanged = true;
+            }
+        }
+
+        for (String id : toCompile)
+        {
+            Script script = next.get(id);
+
+            if (script == null)
+            {
+                continue;
+            }
+
+            try
+            {
+                ScriptImportResolver.Result source = script.composeSource(this);
+                Script previous = this.compiledScripts.get(id);
+
+                if (previous != null && previous.isCompiled() && previous.unique == script.unique
+                    && previous.getCompiledFingerprint() == Script.fingerprint(source))
+                {
+                    this.compiledScripts.put(id, previous);
+                    continue;
+                }
+
+                script.clearCompiled();
+                script.compile(this, source);
+                this.compiledScripts.put(id, script);
+                compiledChanged = true;
+            }
+            catch (Exception e)
+            {
+                this.compiledScripts.remove(id);
+                compiledChanged = true;
+                Mappet.LOGGER.error("Mappet script '{}' was not compiled: {}", id, e.getMessage());
+            }
+        }
+
+        if (compiledChanged)
+        {
+            this.generation++;
         }
     }
 

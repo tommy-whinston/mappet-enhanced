@@ -20,6 +20,7 @@ import mchorse.mappet.blocks.BlockTrigger;
 import mchorse.mappet.commands.CommandMappet;
 import mchorse.mappet.commands.scripts.ScriptProposalCommands;
 import mchorse.mappet.compat.ClientStatesHolder;
+import mchorse.mappet.network.ClientScriptSync;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketClientStatesApply;
 import mchorse.mappet.utils.ScriptProposalManager;
@@ -191,7 +192,11 @@ public final class Mappet implements ModInitializer
         });
         ServerLifecycleEvents.SERVER_STARTED.register(Mappet::serverStarted);
         ServerLifecycleEvents.SERVER_STOPPED.register(Mappet::serverStopped);
-        ServerTickEvents.END_SERVER_TICK.register(server -> FacadeSyncQueue.flush());
+        ServerTickEvents.END_SERVER_TICK.register(server ->
+        {
+            FacadeSyncQueue.flush();
+            ClientScriptSync.tick();
+        });
         ServerPlayerEvents.AFTER_RESPAWN.register((newPlayer, oldPlayer, alive) -> MorphVisibilityManager.onViewerChanged(newPlayer));
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> MorphVisibilityManager.onViewerChanged(player));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->

@@ -15,7 +15,9 @@ import net.minecraft.nbt.NbtList;
 import net.minecraft.text.Text;
 
 import javax.script.ScriptException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -146,8 +148,7 @@ public final class ClientScriptManager
 
     public void receive(NbtCompound data)
     {
-        this.scripts.clear();
-
+        Map<String, Script> next = new LinkedHashMap<String, Script>();
         NbtList list = data == null ? null : data.getList("Scripts", NbtElement.COMPOUND_TYPE);
 
         if (list != null)
@@ -164,16 +165,31 @@ public final class ClientScriptManager
 
                 id = normalizeId(id);
 
-                Script script = new Script();
+                Script current = this.scripts.get(id);
+                boolean unique = entry.getBoolean("Unique");
+                byte[] code = entry.getByteArray("Code");
 
-                script.deserializeNBT(entry);
-                script.setId(id);
-                this.scripts.put(id, script);
+                if (current != null && current.unique == unique
+                    && Arrays.equals(current.code.getBytes(StandardCharsets.UTF_8), code))
+                {
+                    next.put(id, current);
+                }
+                else
+                {
+                    Script script = new Script();
+
+                    script.deserializeNBT(entry);
+                    script.setId(id);
+                    next.put(id, script);
+                }
             }
         }
 
-        /* Reuse compiled scripts whose source did not change. */
-        this.compiler.replaceInMemory(this.scripts.values());
+        this.scripts.clear();
+        this.scripts.putAll(next);
+
+        /* Only changed scripts and their dependents are recompiled. */
+        this.compiler.replaceInMemoryIncremental(next.values());
 
         Mappet.LOGGER.info("Received {} Mappet client script(s)", this.scripts.size());
     }
@@ -195,12 +211,12 @@ public final class ClientScriptManager
             script.setId(id);
             script.code = code;
             this.scripts.put(id, script);
-            this.compiler.replaceInMemory(this.scripts.values());
+            this.compiler.replaceInMemoryIncremental(this.scripts.values());
         }
         else if (script != null && code != null && !code.equals(script.code))
         {
             script.code = code;
-            this.compiler.replaceInMemory(this.scripts.values());
+            this.compiler.replaceInMemoryIncremental(this.scripts.values());
         }
 
         return this.execute(id, function, null, null, true);
@@ -463,6 +479,6 @@ public final class ClientScriptManager
         this.statesDirty = false;
         this.lastSyncedStates = null;
         this.scripts.clear();
-        this.compiler.replaceInMemory(Collections.emptyList());
+        this.compiler.replaceInMemoryIncremental(Collections.emptyList());
     }
 }
