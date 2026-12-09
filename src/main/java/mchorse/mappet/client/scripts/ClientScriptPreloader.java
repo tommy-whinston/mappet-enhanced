@@ -36,6 +36,7 @@ public final class ClientScriptPreloader
     private static final int MAX_CHUNKS = 4096;
     private static final int MAX_SNAPSHOT_SIZE = 16 * 1024 * 1024;
     private static final long TRANSFER_TIMEOUT = 30000L;
+    private static final int MAX_COMPILE_WORKERS = 8;
 
     private static final Map<Long, Transfer> transfers = new LinkedHashMap<Long, Transfer>();
 
@@ -266,8 +267,11 @@ public final class ClientScriptPreloader
 
     private static ScriptManager compileAll(List<Script> scripts) throws InterruptedException
     {
-        /* Leave at least one core for the client while the world loads. */
-        int workers = Math.max(1, Math.min(2, Runtime.getRuntime().availableProcessors() - 1));
+        /* Half of the logical cores, capped to keep thread and memory
+         * overhead reasonable. This leaves enough CPU for world loading
+         * while still scaling up on machines with many cores. */
+        int workers = Math.max(1, Math.min(MAX_COMPILE_WORKERS, Runtime.getRuntime().availableProcessors() / 2));
+        workers = Math.min(workers, scripts.size());
 
         if (workers <= 1 || scripts.size() < 2)
         {
