@@ -3196,8 +3196,12 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         {
             Fold fold = this.foldRanges.get(i);
             int prefix = fold == null ? 0 : Math.min(fold.prefixLength, line.length());
+            int indent = prefix > 0 ? leadingWhitespace(line) : 0;
             int startX = nx;
+            int drawX = startX + this.font.getWidth(line.substring(0, Math.min(indent, line.length())));
             int skip = prefix;
+
+            nx = drawX;
 
             for (TextSegment segment : segments)
             {
@@ -3226,7 +3230,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             if (fold != null && j == textLine.getLines() - 1)
             {
                 String suffix = fold.braceAlreadyVisible ? " ... }" : " { ... }";
-                int suffixX = startX + this.font.getWidth(line) - this.font.getWidth(line.substring(0, prefix));
+                int suffixX = drawX + this.font.getWidth(line) - this.font.getWidth(line.substring(0, prefix));
 
                 GuiDraw.drawString(this.font, suffix, suffixX, ny, 0xFF9AA0A6, false);
             }
