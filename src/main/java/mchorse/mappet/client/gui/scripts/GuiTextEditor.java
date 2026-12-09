@@ -59,7 +59,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private final Map<Integer, Integer> diagnosticBottoms = new HashMap<Integer, Integer>();
     private final Map<Integer, int[]> diagnosticWaves = new HashMap<Integer, int[]>();
 
-    private final Map<Integer, Integer> foldRanges = new HashMap<Integer, Integer>();
+    private final Map<Integer, Fold> foldRanges = new HashMap<Integer, Fold>();
     private final Map<Integer, Integer> foldArrowY = new HashMap<Integer, Integer>();
     private final Map<Integer, Integer> lineYs = new HashMap<Integer, Integer>();
 
@@ -262,9 +262,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         {
             boolean changed = this.foldRanges.entrySet().removeIf(entry ->
             {
+                Fold fold = entry.getValue();
+
                 for (Integer line : this.diagnostics.keySet())
                 {
-                    if (line > entry.getKey() && line < entry.getValue())
+                    if (line >= fold.hideFrom && line <= fold.hideTo)
                     {
                         return true;
                     }
@@ -445,9 +447,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             return false;
         }
 
-        for (Map.Entry<Integer, Integer> entry : this.foldRanges.entrySet())
+        for (Fold fold : this.foldRanges.values())
         {
-            if (line > entry.getKey() && line < entry.getValue())
+            if (line >= fold.hideFrom && line <= fold.hideTo)
             {
                 return true;
             }
@@ -478,27 +480,25 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private void toggleFold(int line)
     {
-        if (this.foldRanges.containsKey(line))
-        {
-            this.foldRanges.remove(line);
-        }
-        else
-        {
-            Integer end = this.getFoldableRanges().get(line);
+        Fold existing = this.foldRanges.remove(line);
 
-            if (end == null)
+        if (existing == null)
+        {
+            Fold fold = this.getFoldableRanges().get(line);
+
+            if (fold == null)
             {
                 return;
             }
 
-            this.foldRanges.put(line, end);
+            this.foldRanges.put(line, fold);
 
-            if (this.cursor.line > line && this.cursor.line < end)
+            if (this.cursor.line >= fold.hideFrom && this.cursor.line <= fold.hideTo)
             {
                 this.cursor.set(line, this.text.get(line).text.length());
             }
 
-            if (this.selection.line > line && this.selection.line < end)
+            if (this.selection.line >= fold.hideFrom && this.selection.line <= fold.hideTo)
             {
                 this.selection.set(-1, 0);
             }
@@ -509,11 +509,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.vertical.clamp();
     }
 
-    private Map<Integer, Integer> getFoldableRanges()
+    private Map<Integer, Fold> getFoldableRanges()
     {
         this.ensureBracketPairs();
 
-        Map<Integer, Integer> ranges = new HashMap<Integer, Integer>();
+        Map<Integer, Fold> ranges = new HashMap<Integer, Fold>();
 
         for (BracketPair pair : this.bracketPairs)
         {
@@ -529,11 +529,38 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 continue;
             }
 
-            Integer current = ranges.get(pair.openLine);
+            int display = pair.openLine;
+            int hideFrom = pair.openLine + 1;
+            boolean braceVisible = true;
 
-            if (current == null || pair.closeLine > current)
+            if (line.trim().equals("{"))
             {
-                ranges.put(pair.openLine, pair.closeLine);
+                int previous = pair.openLine - 1;
+
+                while (previous >= 0 && this.text.get(previous).text.trim().isEmpty())
+                {
+                    previous -= 1;
+                }
+
+                if (previous >= 0)
+                {
+                    String previousText = this.text.get(previous).text.trim();
+
+                    if (!previousText.startsWith("//") && !previousText.startsWith("/*") && !previousText.startsWith("*"))
+                    {
+                        display = previous;
+                        hideFrom = pair.openLine;
+                        braceVisible = false;
+                    }
+                }
+            }
+
+            Fold fold = new Fold(display, hideFrom, pair.closeLine, braceVisible);
+            Fold current = ranges.get(display);
+
+            if (current == null || pair.closeLine > current.hideTo)
+            {
+                ranges.put(display, fold);
             }
         }
 
@@ -568,7 +595,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         if (hover)
         {
-            for (Map.Entry<Integer, Integer> entry : this.getFoldableRanges().entrySet())
+            for (Map.Entry<Integer, Fold> entry : this.getFoldableRanges().entrySet())
             {
                 Integer y = this.lineYs.get(entry.getKey());
 
@@ -582,6 +609,22 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
                 this.drawFoldArrow(this.area.x + 3, y + 3, folded, color);
                 this.foldArrowY.put(entry.getKey(), y + 3);
+            }
+
+            for (Integer start : this.foldRanges.keySet())
+            {
+                if (this.foldArrowY.containsKey(start))
+                {
+                    continue;
+                }
+
+                Integer y = this.lineYs.get(start);
+
+                if (y != null)
+                {
+                    this.drawFoldArrow(this.area.x + 3, y + 3, true, 0xFFD4D4D4);
+                    this.foldArrowY.put(start, y + 3);
+                }
             }
         }
         else
@@ -2899,6 +2942,22 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
     }
 
+    private static class Fold
+    {
+        private final int displayLine;
+        private final int hideFrom;
+        private final int hideTo;
+        private final boolean braceAlreadyVisible;
+
+        private Fold(int displayLine, int hideFrom, int hideTo, boolean braceAlreadyVisible)
+        {
+            this.displayLine = displayLine;
+            this.hideFrom = hideFrom;
+            this.hideTo = hideTo;
+            this.braceAlreadyVisible = braceAlreadyVisible;
+        }
+    }
+
     private static class BracketPair
     {
         private final int openLine;
@@ -3094,6 +3153,15 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 nx += segment.width;
             }
 
+            Fold fold = this.foldRanges.get(i);
+
+            if (fold != null && j == textLine.getLines() - 1)
+            {
+                String suffix = fold.braceAlreadyVisible ? " ... }" : " { ... }";
+
+                GuiDraw.drawString(this.font, suffix, nx, ny, 0xFF9AA0A6, false);
+            }
+
             if (this.unusedLines.contains(i))
             {
                 GuiDraw.drawRect(this.area.x + this.getShiftX(), ny - 1, this.area.ex(), ny + this.lineHeight - 1, 0x66000000);
@@ -3129,7 +3197,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         for (int i = 0; i < this.text.size(); i++)
         {
             lineY[i] = y;
-            y += this.text.get(i).getLines() * this.lineHeight;
+
+            if (!this.isLineHidden(i))
+            {
+                y += this.text.get(i).getLines() * this.lineHeight;
+            }
         }
 
         int color = 0x55000000 | (this.highlighter.getStyle().lineNumbers & 0xFFFFFF);
@@ -3138,7 +3210,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         for (BracketPair pair : this.bracketPairs)
         {
-            if (pair.openLine == pair.closeLine || pair.openLine >= this.text.size() || pair.closeLine >= this.text.size())
+            if (pair.openLine == pair.closeLine || pair.openLine >= this.text.size() || pair.closeLine >= this.text.size()
+                    || this.isLineHidden(pair.openLine) || this.isLineHidden(pair.closeLine))
             {
                 continue;
             }
@@ -3229,7 +3302,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         BracketPair pair = this.findBracketPairAtCursor();
 
-        if (pair == null)
+        if (pair == null || this.isLineHidden(pair.openLine) || this.isLineHidden(pair.closeLine))
         {
             return;
         }
@@ -3240,7 +3313,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private void drawBracketChar(int nx, int[] lineY, int line, int column)
     {
-        if (line < 0 || line >= this.text.size())
+        if (line < 0 || line >= this.text.size() || this.isLineHidden(line))
         {
             return;
         }
