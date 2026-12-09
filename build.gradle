@@ -200,6 +200,23 @@ tasks.register('deployMod') {
 
     doLast {
         def jar = remapJar.archiveFile.get().asFile
+        def sha256 = { File file ->
+            def digest = java.security.MessageDigest.getInstance('SHA-256')
+            digest.digest(java.nio.file.Files.readAllBytes(file.toPath())).encodeHex().toString()
+        }
+        def canWrite = { File file ->
+            try
+            {
+                new RandomAccessFile(file, 'rw').close()
+                return true
+            }
+            catch (Exception ignored)
+            {
+                return false
+            }
+        }
+
+        def sourceHash = sha256(jar)
 
         modsDirs.each { dir ->
             if (!dir.exists())
@@ -209,20 +226,54 @@ tasks.register('deployMod') {
                 return
             }
 
+            /*
+             * Replacing a jar in place while Minecraft is running can truncate
+             * its zip entries. Fabric then fails to load a class later with
+             * "ZipFile invalid LOC header (bad signature)". Write a complete
+             * temporary file and move it into place instead.
+             */
             dir.listFiles()?.each { existing ->
                 if (existing.isFile() && existing.name.startsWith('mappet-') && existing.name.endsWith('.jar') && existing.name != jar.name)
                 {
-                    existing.delete()
-                    logger.lifecycle("Removed old ${existing.name} from ${dir}")
+                    logger.warn("Old Mappet jar left in ${dir}: ${existing.name}. Remove it before launching Minecraft.")
                 }
             }
 
-            project.copy {
-                from jar
-                into dir
+            File target = new File(dir, jar.name)
+
+            if (target.exists() && !canWrite(target))
+            {
+                logger.warn("Skipping deployMod for ${dir}: ${target.name} is in use. Close Minecraft and run deployMod again.")
+                return
             }
 
-            logger.lifecycle("Deployed ${jar.name} to ${dir}")
+            File temp = new File(dir, jar.name + '.tmp')
+
+            try
+            {
+                java.nio.file.Files.copy(jar.toPath(), temp.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+
+                try
+                {
+                    java.nio.file.Files.move(temp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+                }
+                catch (java.nio.file.AtomicMoveNotSupportedException ignored)
+                {
+                    java.nio.file.Files.move(temp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                }
+
+                if (sha256(target) != sourceHash)
+                {
+                    throw new java.io.IOException('deployed jar hash does not match the built jar')
+                }
+
+                logger.lifecycle("Deployed ${jar.name} to ${dir}")
+            }
+            catch (Exception e)
+            {
+                temp.delete()
+                logger.warn("Skipping deployMod for ${dir}: ${e.message}")
+            }
         }
     }
 }
