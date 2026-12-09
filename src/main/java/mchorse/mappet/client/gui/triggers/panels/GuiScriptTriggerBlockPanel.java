@@ -9,6 +9,7 @@ import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
@@ -30,28 +31,38 @@ public class GuiScriptTriggerBlockPanel extends GuiDataTriggerBlockPanel<ScriptT
 
     private GuiElement elements;
 
+    private boolean codeValid = true;
+
     public GuiScriptTriggerBlockPanel(MinecraftClient mc, GuiTriggerOverlayPanel overlay, ScriptTriggerBlock block)
     {
         super(mc, overlay, block);
 
         this.inline = new GuiToggleElement(mc, IKey.lang("mappet.gui.triggers.script.inline"), this.block.inline, (b) ->
         {
+            this.applyPendingCode();
+
             this.block.inline = b.isToggled();
 
             this.updateFields();
             this.changed();
         });
 
-        this.code = new GuiTextEditor(mc, (s) ->
+        this.code = new GuiTextEditor(mc, (s) -> {})
         {
-            this.block.code = s;
-            this.changed();
-        });
+            @Override
+            public void unfocus(GuiContext context)
+            {
+                super.unfocus(context);
+
+                GuiScriptTriggerBlockPanel.this.applyPendingCode();
+            }
+        };
         this.code.setAutocompleteClient(this.getType() == ContentType.CLIENT_SCRIPTS);
         this.code.setValidator(this::validateCode);
         this.code.context(() -> GuiScriptPanel.createScriptContextMenu(this.mc, code));
         this.code.setText(this.block.code);
         this.code.background().flex().h(160);
+        this.validateCode();
 
         this.function = new GuiTextElement(mc, 100, (text) ->
         {
@@ -89,14 +100,38 @@ public class GuiScriptTriggerBlockPanel extends GuiDataTriggerBlockPanel<ScriptT
 
             ((Compilable) engine).compile(this.code.getText());
             this.code.clearError();
+            this.codeValid = true;
         }
         catch (ScriptException e)
         {
             this.code.setError(e.getLineNumber(), e.getMessage());
+            this.codeValid = false;
         }
         catch (Throwable e)
         {
             this.code.clearError();
+            this.codeValid = false;
+        }
+    }
+
+    /**
+     * Push the editor's text to the trigger only after editing has finished.
+     * Invalid code is never applied, so an unfinished line cannot run on the
+     * server or disconnect clients with an empty text component.
+     */
+    public void applyPendingCode()
+    {
+        if (!this.codeValid)
+        {
+            return;
+        }
+
+        String text = this.code.getText();
+
+        if (!text.equals(this.block.code))
+        {
+            this.block.code = text;
+            this.changed();
         }
     }
 

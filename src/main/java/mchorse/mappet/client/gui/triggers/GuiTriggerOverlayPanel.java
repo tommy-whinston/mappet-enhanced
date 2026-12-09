@@ -232,6 +232,7 @@ public class GuiTriggerOverlayPanel extends GuiEditorOverlayPanel<AbstractTrigge
     @Override
     protected void fillData(AbstractTriggerBlock block)
     {
+        this.applyPendingCode();
         this.editor.removeAll();
 
         try
@@ -247,11 +248,20 @@ public class GuiTriggerOverlayPanel extends GuiEditorOverlayPanel<AbstractTrigge
     @Override
     public void onClose()
     {
+        this.applyPendingCode();
         super.onClose();
 
         if (this.onClose != null)
         {
             this.onClose.run();
+        }
+    }
+
+    private void applyPendingCode()
+    {
+        for (GuiScriptTriggerBlockPanel panel : this.editor.getChildren(GuiScriptTriggerBlockPanel.class))
+        {
+            panel.applyPendingCode();
         }
     }
 

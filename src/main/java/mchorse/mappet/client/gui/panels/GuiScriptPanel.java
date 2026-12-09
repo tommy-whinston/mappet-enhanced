@@ -34,6 +34,7 @@ import mchorse.mclib.client.gui.framework.elements.context.GuiContextMenu;
 import mchorse.mclib.client.gui.framework.elements.context.GuiSimpleContextMenu;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
 import mchorse.mclib.client.gui.framework.elements.input.color.GuiColorPicker;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
@@ -79,6 +80,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     private Map<String, Integer> lastScrolls = new HashMap<String, Integer>();
     private String pendingErrorScript;
     private int pendingErrorLine = -1;
+    private boolean codeValid = true;
 
     /* Context menu stuff */
 
@@ -298,7 +300,16 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
         this.iconBar.add(this.toggleRepl, this.docs, this.run);
 
-        this.code = new GuiTextEditor(mc, null);
+        this.code = new GuiTextEditor(mc, null)
+        {
+            @Override
+            public void unfocus(GuiContext context)
+            {
+                super.unfocus(context);
+
+                GuiScriptPanel.this.save();
+            }
+        };
         this.code.setValidator(this::validateCode);
         this.code.setAutocompleteClient(this.isClientScripts());
         this.code.setImportResolver(this::resolveImport);
@@ -349,6 +360,13 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
     protected void runScript(GuiIconElement element)
     {
+        this.validateCode();
+
+        if (!this.codeValid)
+        {
+            return;
+        }
+
         ClientPlayerEntity player = this.mc.player;
 
         this.save();
@@ -427,7 +445,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
             }
 
             this.unique.toggled(data.unique);
-            this.code.clearError();
+            this.validateCode();
 
             if (this.pendingErrorScript != null)
             {
@@ -462,7 +480,11 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     protected void preSave()
     {
         this.validateCode();
-        this.data.code = this.code.getText();
+
+        if (this.codeValid)
+        {
+            this.data.code = this.code.getText();
+        }
     }
 
     private void validateCode()
@@ -489,21 +511,25 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
             {
                 ((Compilable) engine).compile(source);
                 this.code.clearError();
+                this.codeValid = true;
             }
             catch (ScriptException e)
             {
                 ScriptException mapped = imports == null ? e : this.mapValidationException(imports, e);
 
                 this.code.setError(mapped.getLineNumber(), mapped.getMessage());
+                this.codeValid = false;
             }
         }
         catch (ScriptException e)
         {
             this.code.setError(e.getLineNumber(), e.getMessage());
+            this.codeValid = false;
         }
         catch (Throwable e)
         {
             this.code.clearError();
+            this.codeValid = false;
         }
     }
 
