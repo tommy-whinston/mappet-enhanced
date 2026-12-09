@@ -55,6 +55,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private Runnable validator;
     private boolean validationDirty;
 
+    /** Called after an autocomplete suggestion was inserted into the text. */
+    public Consumer<String> autocompleteCallback;
+
     private static final int AUTOCOMPLETE_ROWS = 5;
     private static final int AUTOCOMPLETE_ROW_HEIGHT = 20;
     private static final int AUTOCOMPLETE_MIN_WIDTH = 154;
@@ -449,6 +452,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         this.hideAutocomplete();
+
+        if (this.autocompleteCallback != null)
+        {
+            this.autocompleteCallback.accept(this.getText());
+        }
     }
 
     private void drawAutocomplete(GuiContext context)

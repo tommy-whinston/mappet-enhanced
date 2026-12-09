@@ -59,6 +59,13 @@ public class GuiScriptTriggerBlockPanel extends GuiDataTriggerBlockPanel<ScriptT
         };
         this.code.setAutocompleteClient(this.getType() == ContentType.CLIENT_SCRIPTS);
         this.code.setValidator(this::validateCode);
+        this.code.autocompleteCallback = text ->
+        {
+            if (!this.code.isFocused())
+            {
+                this.applyPendingCode();
+            }
+        };
         this.code.context(() -> GuiScriptPanel.createScriptContextMenu(this.mc, code));
         this.code.setText(this.block.code);
         this.code.background().flex().h(160);
