@@ -62,6 +62,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private String occurrenceText = "";
 
     private final Map<Integer, Fold> foldRanges = new HashMap<Integer, Fold>();
+    private Map<Integer, Fold> foldableRanges;
     private final Map<Integer, Integer> foldArrowY = new HashMap<Integer, Integer>();
     private final Map<Integer, Integer> lineYs = new HashMap<Integer, Integer>();
 
@@ -559,6 +560,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private Map<Integer, Fold> getFoldableRanges()
     {
+        if (this.foldableRanges != null)
+        {
+            return this.foldableRanges;
+        }
+
         this.ensureBracketPairs();
 
         Map<Integer, Fold> ranges = new HashMap<Integer, Fold>();
@@ -644,6 +650,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             }
         }
 
+        this.foldableRanges = ranges;
+
         return ranges;
     }
 
@@ -675,15 +683,16 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         if (hover)
         {
-            for (Map.Entry<Integer, Fold> entry : this.getFoldableRanges().entrySet())
-            {
-                Integer y = this.lineYs.get(entry.getKey());
+            Map<Integer, Fold> foldable = this.getFoldableRanges();
 
-                if (y == null)
+            for (Map.Entry<Integer, Integer> entry : this.lineYs.entrySet())
+            {
+                if (!foldable.containsKey(entry.getKey()))
                 {
                     continue;
                 }
 
+                Integer y = entry.getValue();
                 boolean folded = this.foldRanges.containsKey(entry.getKey());
                 int color = folded ? 0xFFD4D4D4 : 0xFF8A8A8A;
 
@@ -3125,6 +3134,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private void invalidateBracketPairs()
     {
         this.bracketPairs = null;
+        this.foldableRanges = null;
     }
 
     private void ensureBracketPairs()
