@@ -17,11 +17,6 @@ public class CommandScriptExec extends CommandScriptBase
 {
     private final String command;
 
-    public CommandScriptExec()
-    {
-        this("script");
-    }
-
     public CommandScriptExec(String command)
     {
         this.command = command;

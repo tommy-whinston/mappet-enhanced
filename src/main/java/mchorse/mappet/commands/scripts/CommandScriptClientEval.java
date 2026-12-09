@@ -15,11 +15,6 @@ public class CommandScriptClientEval extends MappetCommandBase
 {
     private final String syntaxCommand;
 
-    public CommandScriptClientEval()
-    {
-        this("script_client");
-    }
-
     public CommandScriptClientEval(String syntaxCommand)
     {
         this.syntaxCommand = syntaxCommand;

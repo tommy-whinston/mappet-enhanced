@@ -20,11 +20,6 @@ public class CommandScriptClientExec extends MappetCommandBase
 {
     private final String syntaxCommand;
 
-    public CommandScriptClientExec()
-    {
-        this("script_client");
-    }
-
     public CommandScriptClientExec(String syntaxCommand)
     {
         this.syntaxCommand = syntaxCommand;

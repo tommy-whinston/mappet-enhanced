@@ -7,16 +7,6 @@ public class CommandScriptClient extends MappetSubCommandBase
 {
     private final String command;
 
-    public CommandScriptClient()
-    {
-        this("script_client");
-    }
-
-    public CommandScriptClient(String command)
-    {
-        this(command, command);
-    }
-
     public CommandScriptClient(String command, String syntaxCommand)
     {
         this.command = command;

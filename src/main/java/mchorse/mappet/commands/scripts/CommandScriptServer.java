@@ -7,16 +7,6 @@ public class CommandScriptServer extends MappetSubCommandBase
 {
     private final String command;
 
-    public CommandScriptServer()
-    {
-        this("script_server");
-    }
-
-    public CommandScriptServer(String command)
-    {
-        this(command, command);
-    }
-
     public CommandScriptServer(String command, String syntaxCommand)
     {
         this.command = command;
