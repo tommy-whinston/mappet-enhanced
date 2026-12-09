@@ -35,9 +35,12 @@ public class GuiDocumentationOverlayPanel extends GuiOverlayPanel
 {
     private static final Map<Boolean, Docs> DOCS = new HashMap<>();
     private static final Map<Boolean, DocEntry> TOPS = new HashMap<>();
+    private static final Map<Boolean, String> LAST_PAGE = new HashMap<>();
+    private static final Map<Boolean, Integer> LAST_SCROLL = new HashMap<>();
 
     private final boolean client;
     private DocEntry entry;
+    private DocEntry current;
 
     public GuiDocEntrySearchList list;
     public GuiScrollElement documentation;
@@ -94,6 +97,7 @@ public class GuiDocumentationOverlayPanel extends GuiOverlayPanel
 
                 /* Schematics stay server-only; states are client-local. */
                 docs.remove("IMappetSchematic");
+                stripInternalDocumentation(docs);
 
                 DocList top = new DocList();
                 DocList scripting = new DocList();
@@ -151,9 +155,7 @@ public class GuiDocumentationOverlayPanel extends GuiOverlayPanel
                 return;
             }
 
-            docs.copyMethods("UILabelBaseComponent", "UIButtonComponent", "UILabelComponent", "UITextComponent", "UITextareaComponent", "UITextboxComponent", "UIToggleComponent");
-            docs.remove("UIParentComponent");
-            docs.remove("UILabelBaseComponent");
+            stripInternalDocumentation(docs);
             Map<String, DocList> docLists = new HashMap<>();
             DocList topPackage = new DocList();
             DocList scripting = new DocList();
@@ -293,6 +295,16 @@ public class GuiDocumentationOverlayPanel extends GuiOverlayPanel
         }
     }
 
+    private static void stripInternalDocumentation(Docs docs)
+    {
+        docs.classes.removeIf(docClass -> docClass.name.startsWith("mchorse.mappet.client.gui.utils.graphics."));
+        docs.packages.removeIf(docPackage -> docPackage.name.startsWith("mchorse.mappet.client.gui.utils.graphics"));
+
+        docs.copyMethods("UILabelBaseComponent", "UIButtonComponent", "UILabelComponent", "UITextComponent", "UITextareaComponent", "UITextboxComponent", "UIToggleComponent");
+        docs.remove("UIParentComponent");
+        docs.remove("UILabelBaseComponent");
+    }
+
     public static void mixinsHook()
     {}
 
@@ -374,6 +386,8 @@ public class GuiDocumentationOverlayPanel extends GuiOverlayPanel
 
     private void fill(DocEntry entryIn)
     {
+        this.current = entryIn;
+
         if (!(entryIn instanceof DocMethod))
         {
             this.entry = entryIn;
@@ -391,17 +405,98 @@ public class GuiDocumentationOverlayPanel extends GuiOverlayPanel
         parseDocs(this.client);
 
         DocEntry top = TOPS.get(this.client);
+        boolean restore = in == null;
 
         if (in != null)
         {
             this.entry = in;
         }
-        else if (this.entry == null)
+        else
         {
-            this.entry = top;
+            String last = LAST_PAGE.get(this.client);
+            DocEntry saved = last == null ? null : findEntry(top, last);
+
+            this.entry = saved == null ? top : saved;
         }
 
         this.pick(this.entry);
+
+        if (restore)
+        {
+            this.documentation.resize();
+            this.documentation.scroll.scrollTo(LAST_SCROLL.getOrDefault(this.client, 0));
+        }
+    }
+
+    private static DocEntry findEntry(DocEntry root, String key)
+    {
+        if (root == null || root instanceof DocMethod)
+        {
+            return null;
+        }
+
+        int hash = key.indexOf('#');
+
+        if (hash >= 0)
+        {
+            DocEntry parent = findEntry(root, key.substring(0, hash));
+
+            if (parent instanceof DocClass)
+            {
+                String method = key.substring(hash + 1);
+
+                for (DocMethod candidate : ((DocClass) parent).methods)
+                {
+                    if (candidate.name.equals(method))
+                    {
+                        return candidate;
+                    }
+                }
+            }
+
+            return parent;
+        }
+
+        if (key.equals(root.name))
+        {
+            return root;
+        }
+
+        for (DocEntry child : root.getEntries())
+        {
+            DocEntry found = findEntry(child, key);
+
+            if (found != null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    @Override
+    public void onClose()
+    {
+        DocEntry page = this.current != null ? this.current : this.entry;
+
+        if (page instanceof DocMethod)
+        {
+            DocMethod method = (DocMethod) page;
+
+            if (method.parent != null)
+            {
+                LAST_PAGE.put(this.client, method.parent.name + "#" + method.name);
+            }
+        }
+        else if (page != null)
+        {
+            LAST_PAGE.put(this.client, page.name);
+        }
+
+        LAST_SCROLL.put(this.client, this.documentation.scroll.scroll);
+
+        super.onClose();
     }
 
     private void openJavadocs()

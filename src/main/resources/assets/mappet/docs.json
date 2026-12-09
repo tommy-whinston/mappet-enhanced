@@ -57,7 +57,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.IScriptEvent",
@@ -338,7 +339,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.IScriptRayTrace",
@@ -415,7 +417,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.IScriptServer",
@@ -734,7 +737,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.IScriptWorld",
@@ -2914,7 +2918,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.blocks.IScriptBlockState",
@@ -3034,7 +3039,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.blocks.IScriptConditionModelTileEntity",
@@ -3234,7 +3240,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.blocks.IScriptEmitterTileEntity",
@@ -3355,7 +3362,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.blocks.IScriptModelTileEntity",
@@ -3622,7 +3630,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity",
@@ -3707,7 +3716,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.blocks.IScriptTriggerTileEntity",
@@ -3802,876 +3812,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
-    },
-    {
-      "name": "mchorse.mappet.api.scripts.user.client.IMinecraftArmRender",
-      "doc": "",
-      "interfaces": [],
-      "methods": [
-        {
-          "name": "setRotate",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "angle",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "x",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "z",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "setRotations",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "pitch",
-              "type": "float",
-              "doc": ""
-            },
-            {
-              "name": "yaw",
-              "type": "float",
-              "doc": ""
-            },
-            {
-              "name": "yawHead",
-              "type": "float",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getRotations",
-          "doc": "",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "getRotate",
-          "doc": "",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.data.ScriptVectorAngle",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "setPosition",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "x",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "z",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "setPosition",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "pos",
-              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getPosition",
-          "doc": "",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "isRender",
-          "doc": "",
-          "returns": {
-            "type": "boolean",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "setRender",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "render",
-              "type": "boolean",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "moveTo",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "interpolation",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "durationTicks",
-              "type": "int",
-              "doc": ""
-            },
-            {
-              "name": "x",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "z",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "rotateTo",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "interpolation",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "durationTicks",
-              "type": "int",
-              "doc": ""
-            },
-            {
-              "name": "angle",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "x",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "z",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "reset",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        }
-      ]
-    },
-    {
-      "name": "mchorse.mappet.api.scripts.user.client.IMinecraftCamera",
-      "doc": "",
-      "interfaces": [],
-      "methods": [
-        {
-          "name": "getShake",
-          "doc": "",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.client.IMinecraftCameraShake",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "setYaw",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "yaw",
-              "type": "float",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getYaw",
-          "doc": "",
-          "returns": {
-            "type": "float",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "setPitch",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "pitch",
-              "type": "float",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getPitch",
-          "doc": "",
-          "returns": {
-            "type": "float",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "setRoll",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "roll",
-              "type": "float",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getRoll",
-          "doc": "",
-          "returns": {
-            "type": "float",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "setEnabled",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "enabled",
-              "type": "boolean",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "isEnabled",
-          "doc": "",
-          "returns": {
-            "type": "boolean",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "setRenderWithEntity",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "entity",
-              "type": "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "rotateTo",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "interpolation",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "durationTicks",
-              "type": "int",
-              "doc": ""
-            },
-            {
-              "name": "pitch",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "yaw",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "roll",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "reset",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        }
-      ]
-    },
-    {
-      "name": "mchorse.mappet.api.scripts.user.client.IMinecraftCameraShake",
-      "doc": "",
-      "interfaces": [],
-      "methods": [
-        {
-          "name": "setActive",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "active",
-              "type": "boolean",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "isActive",
-          "doc": "",
-          "returns": {
-            "type": "boolean",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "setRotate",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "angle",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "x",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "z",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getRotate",
-          "doc": "",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.data.ScriptVectorAngle",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "setRotation",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "rotation",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getRotation",
-          "doc": "",
-          "returns": {
-            "type": "double",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "setZoom",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "zoom",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getZoom",
-          "doc": "",
-          "returns": {
-            "type": "double",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "setSpeed",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "minus",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "plus",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "setSpeed",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "speed",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getSpeed",
-          "doc": "",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "reset",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        }
-      ]
-    },
-    {
-      "name": "mchorse.mappet.api.scripts.user.client.IMinecraftHUD",
-      "doc": "",
-      "interfaces": [],
-      "methods": [
-        {
-          "name": "setPosition",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "x",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "setScale",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "x",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "setRotate",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "angle",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "x",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "z",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getPosition",
-          "doc": "",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "getScale",
-          "doc": "",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "getRotate",
-          "doc": "",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.data.ScriptVectorAngle",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "isRender",
-          "doc": "",
-          "returns": {
-            "type": "boolean",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "setRender",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "render",
-              "type": "boolean",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "setRotations",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "pitch",
-              "type": "float",
-              "doc": ""
-            },
-            {
-              "name": "yaw",
-              "type": "float",
-              "doc": ""
-            },
-            {
-              "name": "yawHead",
-              "type": "float",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getRotations",
-          "doc": "",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "moveTo",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "interpolation",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "durationTicks",
-              "type": "int",
-              "doc": ""
-            },
-            {
-              "name": "x",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "rotateTo",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "interpolation",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "durationTicks",
-              "type": "int",
-              "doc": ""
-            },
-            {
-              "name": "angle",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "x",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "double",
-              "doc": ""
-            },
-            {
-              "name": "z",
-              "type": "double",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "reset",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptChecker",
@@ -4756,7 +3898,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptCondition",
@@ -4878,7 +4021,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptConditionConditionBlock",
@@ -4925,7 +4069,8 @@
             "java.lang.Override"
           ]
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptConditionFactory",
@@ -5130,7 +4275,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptExpressionConditionBlock",
@@ -5177,7 +4323,8 @@
             "java.lang.Override"
           ]
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptItemConditionBlock",
@@ -5238,7 +4385,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptMorphConditionBlock",
@@ -5299,7 +4447,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptWorldTimeConditionBlock",
@@ -5398,7 +4547,8 @@
             "java.lang.Override"
           ]
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.utils.IScriptConditionBlock",
@@ -5415,7 +4565,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.utils.IScriptTargetConditionBlock",
@@ -5488,7 +4639,8 @@
             "java.lang.Override"
           ]
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.data.ScriptBox",
@@ -5627,6 +4779,38 @@
             }
           ],
           "annotations": []
+        }
+      ],
+      "fields": [
+        {
+          "name": "minX",
+          "type": "double",
+          "doc": ""
+        },
+        {
+          "name": "minY",
+          "type": "double",
+          "doc": ""
+        },
+        {
+          "name": "minZ",
+          "type": "double",
+          "doc": ""
+        },
+        {
+          "name": "maxX",
+          "type": "double",
+          "doc": ""
+        },
+        {
+          "name": "maxY",
+          "type": "double",
+          "doc": ""
+        },
+        {
+          "name": "maxZ",
+          "type": "double",
+          "doc": ""
         }
       ]
     },
@@ -5994,14 +5178,38 @@
           ],
           "annotations": []
         }
+      ],
+      "fields": [
+        {
+          "name": "x",
+          "type": "double",
+          "doc": "X coordinate"
+        },
+        {
+          "name": "y",
+          "type": "double",
+          "doc": "Y coordinate"
+        },
+        {
+          "name": "z",
+          "type": "double",
+          "doc": "Z coordinate"
+        }
       ]
     },
     {
       "name": "mchorse.mappet.api.scripts.user.data.ScriptVectorAngle",
-      "doc": "Vector with an additional angle component.",
+      "doc": "Vector with an additional angle component.\n\n<p>Used by camera shake, HUD and arm render APIs where a rotation angle is\ncombined with an XYZ vector.</p>",
       "superclass": "mchorse.mappet.api.scripts.user.data.ScriptVector",
       "interfaces": [],
-      "methods": []
+      "methods": [],
+      "fields": [
+        {
+          "name": "angle",
+          "type": "double",
+          "doc": "Rotation angle in degrees."
+        }
+      ]
     },
     {
       "name": "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
@@ -8323,7 +7531,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.entities.IScriptEntityItem",
@@ -8528,7 +7737,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.entities.IScriptNpc",
@@ -9556,7 +8766,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.entities.IScriptPlayer",
@@ -11078,7 +10289,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.factory.IScriptFactory",
@@ -12173,7 +11385,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.items.IScriptInventory",
@@ -12309,7 +11522,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.items.IScriptItem",
@@ -12352,7 +11566,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
@@ -12820,7 +12035,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.logs.IMappetLogger",
@@ -12891,7 +12107,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetSchematic",
@@ -13064,7 +12281,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
@@ -13266,7 +12484,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
@@ -13792,7 +13011,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetUIContext",
@@ -13891,7 +13111,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.nbt.INBT",
@@ -13990,7 +13211,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
@@ -14524,7 +13746,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.nbt.INBTList",
@@ -15127,7 +14350,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
@@ -15249,7 +14473,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.IScriptTriggerFactory",
@@ -15454,7 +14679,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptCommandTriggerBlock",
@@ -15462,7 +14688,8 @@
       "interfaces": [
         "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStringTriggerBlock"
       ],
-      "methods": []
+      "methods": [],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptDataTriggerBlock",
@@ -15497,7 +14724,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptItemTriggerBlock",
@@ -15558,7 +14786,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptMorphTriggerBlock",
@@ -15645,7 +14874,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptScriptTriggerBlock",
@@ -15732,7 +14962,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptSoundTriggerBlock",
@@ -15767,7 +14998,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStateTriggerBlock",
@@ -15854,7 +15086,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStringTriggerBlock",
@@ -15889,7 +15122,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptTriggerBlock",
@@ -15916,7 +15150,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.util.IScriptFile",
@@ -16123,7 +15358,8 @@
           "arguments": [],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.util.IScriptMath",
@@ -16236,7 +15472,8 @@
           ],
           "annotations": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIButtonComponent",
@@ -16350,6 +15587,13 @@
             "java.lang.Override"
           ]
         }
+      ],
+      "fields": [
+        {
+          "name": "background",
+          "type": "java.lang.Integer",
+          "doc": ""
+        }
       ]
     },
     {
@@ -16402,7 +15646,8 @@
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIComponent",
@@ -17441,6 +16686,88 @@
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
         }
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "java.lang.String",
+          "doc": ""
+        },
+        {
+          "name": "tooltip",
+          "type": "java.lang.String",
+          "doc": ""
+        },
+        {
+          "name": "visible",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "tooltipDirection",
+          "type": "int",
+          "doc": ""
+        },
+        {
+          "name": "marginTop",
+          "type": "int",
+          "doc": ""
+        },
+        {
+          "name": "marginBottom",
+          "type": "int",
+          "doc": ""
+        },
+        {
+          "name": "marginLeft",
+          "type": "int",
+          "doc": ""
+        },
+        {
+          "name": "marginRight",
+          "type": "int",
+          "doc": ""
+        },
+        {
+          "name": "x",
+          "type": "mchorse.mappet.api.ui.utils.UIUnit",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "mchorse.mappet.api.ui.utils.UIUnit",
+          "doc": ""
+        },
+        {
+          "name": "w",
+          "type": "mchorse.mappet.api.ui.utils.UIUnit",
+          "doc": ""
+        },
+        {
+          "name": "h",
+          "type": "mchorse.mappet.api.ui.utils.UIUnit",
+          "doc": ""
+        },
+        {
+          "name": "updateDelay",
+          "type": "int",
+          "doc": ""
+        },
+        {
+          "name": "keybinds",
+          "type": "java.util.List<UIKeybind>",
+          "doc": ""
+        },
+        {
+          "name": "context",
+          "type": "java.util.List<UIContextItem>",
+          "doc": ""
+        }
       ]
     },
     {
@@ -18165,6 +17492,13 @@
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
         }
+      ],
+      "fields": [
+        {
+          "name": "graphics",
+          "type": "java.util.List<Graphic>",
+          "doc": ""
+        }
       ]
     },
     {
@@ -18270,6 +17604,13 @@
             "java.lang.Override",
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "icon",
+          "type": "java.lang.String",
+          "doc": ""
         }
       ]
     },
@@ -18394,6 +17735,13 @@
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
         }
+      ],
+      "fields": [
+        {
+          "name": "label",
+          "type": "java.lang.String",
+          "doc": ""
+        }
       ]
     },
     {
@@ -18517,6 +17865,23 @@
             "java.lang.Override",
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "background",
+          "type": "java.lang.Integer",
+          "doc": ""
+        },
+        {
+          "name": "anchorX",
+          "type": "float",
+          "doc": ""
+        },
+        {
+          "name": "anchorY",
+          "type": "float",
+          "doc": ""
         }
       ]
     },
@@ -18656,6 +18021,48 @@
             "java.lang.Override",
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "scroll",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "scrollSize",
+          "type": "java.lang.Integer",
+          "doc": ""
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "layoutType",
+          "type": "mchorse.mappet.api.ui.utils.LayoutType",
+          "doc": ""
+        },
+        {
+          "name": "margin",
+          "type": "int",
+          "doc": ""
+        },
+        {
+          "name": "padding",
+          "type": "int",
+          "doc": ""
+        },
+        {
+          "name": "width",
+          "type": "java.lang.Integer",
+          "doc": ""
+        },
+        {
+          "name": "items",
+          "type": "java.lang.Integer",
+          "doc": ""
         }
       ]
     },
@@ -18868,6 +18275,38 @@
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
         }
+      ],
+      "fields": [
+        {
+          "name": "morph",
+          "type": "net.minecraft.nbt.NbtCompound",
+          "doc": ""
+        },
+        {
+          "name": "editing",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "pos",
+          "type": "javax.vecmath.Vector3f",
+          "doc": ""
+        },
+        {
+          "name": "rot",
+          "type": "javax.vecmath.Vector2f",
+          "doc": ""
+        },
+        {
+          "name": "distance",
+          "type": "float",
+          "doc": ""
+        },
+        {
+          "name": "fov",
+          "type": "float",
+          "doc": ""
+        }
       ]
     },
     {
@@ -18926,6 +18365,13 @@
             "java.lang.Override",
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "children",
+          "type": "java.util.List<UIComponent>",
+          "doc": ""
         }
       ]
     },
@@ -19048,6 +18494,13 @@
             "java.lang.Override",
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "stack",
+          "type": "net.minecraft.item.ItemStack",
+          "doc": ""
         }
       ]
     },
@@ -19239,6 +18692,23 @@
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
         }
+      ],
+      "fields": [
+        {
+          "name": "values",
+          "type": "java.util.List<String>",
+          "doc": ""
+        },
+        {
+          "name": "selected",
+          "type": "java.lang.Integer",
+          "doc": ""
+        },
+        {
+          "name": "background",
+          "type": "java.lang.Integer",
+          "doc": ""
+        }
       ]
     },
     {
@@ -19324,6 +18794,13 @@
             "java.lang.Override"
           ]
         }
+      ],
+      "fields": [
+        {
+          "name": "textAnchor",
+          "type": "float",
+          "doc": ""
+        }
       ]
     },
     {
@@ -19386,7 +18863,8 @@
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "name": "mchorse.mappet.api.ui.components.UITextboxComponent",
@@ -19502,6 +18980,13 @@
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
         }
+      ],
+      "fields": [
+        {
+          "name": "maxLength",
+          "type": "int",
+          "doc": ""
+        }
       ]
     },
     {
@@ -19607,6 +19092,13 @@
             "java.lang.Override",
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "state",
+          "type": "boolean",
+          "doc": ""
         }
       ]
     },
@@ -19877,767 +19369,47 @@
             "mchorse.mappet.api.ui.utils.DiscardMethod"
           ]
         }
-      ]
-    },
-    {
-      "name": "mchorse.mappet.client.gui.utils.graphics.GradientGraphic",
-      "doc": "",
-      "superclass": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-      "interfaces": [],
-      "methods": [
-        {
-          "name": "serializeNBT",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override"
-          ]
-        },
-        {
-          "name": "deserializeNBT",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-      "doc": "Graphic element.\n\n<p>This is a base interface for all graphic elements that are being constructed\nby {@link UIGraphicsComponent}. Besides storing extra information per a type of\ngraphic, every graphic has position and relative measurements (just like\n{@link UIComponent} has).</p>",
-      "interfaces": [
-        "mchorse.mappet.compat.INBTSerializable<NbtCompound>"
       ],
-      "methods": [
+      "fields": [
         {
-          "name": "x",
-          "doc": "Set X in pixels relative to parent component.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "int",
-              "doc": ""
-            }
-          ],
-          "annotations": []
+          "name": "value",
+          "type": "java.lang.Double",
+          "doc": ""
         },
         {
-          "name": "rx",
-          "doc": "Set X relative in percents to parent component. Passed value should be\n<code>0..1</code>, where <code>0</code> is fully left, and <code>1</code> is fully right.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "float",
-              "doc": ""
-            }
-          ],
-          "annotations": []
+          "name": "min",
+          "type": "java.lang.Double",
+          "doc": ""
         },
         {
-          "name": "rx",
-          "doc": "Set X relative in percents to parent component with offset. Passed value should be\n<code>0..1</code>, where <code>0</code> is fully left, and <code>1</code> is fully right.\n\n@param value Percentage how far into X.\n@param offset Offset in pixels (can be negative).",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "float",
-              "doc": "Percentage how far into X."
-            },
-            {
-              "name": "offset",
-              "type": "int",
-              "doc": "Offset in pixels (can be negative)."
-            }
-          ],
-          "annotations": []
+          "name": "max",
+          "type": "java.lang.Double",
+          "doc": ""
         },
         {
-          "name": "y",
-          "doc": "Set Y in pixels relative to parent component.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "int",
-              "doc": ""
-            }
-          ],
-          "annotations": []
+          "name": "integer",
+          "type": "boolean",
+          "doc": ""
         },
         {
-          "name": "ry",
-          "doc": "Set Y relative in percents to parent component. Passed value should be\n<code>0..1</code>, where <code>0</code> is fully top, and <code>1</code> is fully bottom.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "float",
-              "doc": ""
-            }
-          ],
-          "annotations": []
+          "name": "normal",
+          "type": "java.lang.Double",
+          "doc": ""
         },
         {
-          "name": "ry",
-          "doc": "Set Y relative in percents to parent component with offset. Passed value should be\n<code>0..1</code>, where <code>0</code> is fully top, and <code>1</code> is fully bottom.\n\n@param value Percentage how far into Y.\n@param offset Offset in pixels (can be negative).",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "float",
-              "doc": "Percentage how far into Y."
-            },
-            {
-              "name": "offset",
-              "type": "int",
-              "doc": "Offset in pixels (can be negative)."
-            }
-          ],
-          "annotations": []
+          "name": "weak",
+          "type": "java.lang.Double",
+          "doc": ""
         },
         {
-          "name": "w",
-          "doc": "Set width in pixels.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "int",
-              "doc": ""
-            }
-          ],
-          "annotations": []
+          "name": "strong",
+          "type": "java.lang.Double",
+          "doc": ""
         },
         {
-          "name": "rw",
-          "doc": "Set width relative in percents to parent component. Passed value should be\n<code>0..1</code>, where <code>0</code> is element will be <code>0%</code> of\nparent component's width, and <code>1</code> is <code>100%</code> of parent's\ncomponent width.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "float",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "rw",
-          "doc": "Set width relative in percents to parent component with offset. Passed value should be\n<code>0..1</code>, where <code>0</code> is element will be <code>0%</code> of\nparent component's width, and <code>1</code> is <code>100%</code> of parent's\ncomponent width.\n\n@param value Percentage of how wide relative to parent component.\n@param offset Offset in pixels (can be negative).",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "float",
-              "doc": "Percentage of how wide relative to parent component."
-            },
-            {
-              "name": "offset",
-              "type": "int",
-              "doc": "Offset in pixels (can be negative)."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "h",
-          "doc": "Set height in pixels.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "int",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "rh",
-          "doc": "Set height relative in percents to parent component. Passed value should be\n<code>0..1</code>, where <code>0</code> is element will be <code>0%</code> of\nparent component's height, and <code>1</code> is <code>100%</code> of parent's\ncomponent height.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "float",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "rh",
-          "doc": "Set height relative in percents to parent component with offset. Passed value should be\n<code>0..1</code>, where <code>0</code> is element will be <code>0%</code> of\nparent component's height, and <code>1</code> is <code>100%</code> of parent's\ncomponent height.\n\n@param value Percentage of how tall relative to parent component.\n@param offset Offset in pixels (can be negative).",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "float",
-              "doc": "Percentage of how tall relative to parent component."
-            },
-            {
-              "name": "offset",
-              "type": "int",
-              "doc": "Offset in pixels (can be negative)."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "xy",
-          "doc": "Set X and Y in pixels relative to parent component.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "x",
-              "type": "int",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "int",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "rxy",
-          "doc": "Set X and Y in pixels in percentage relative to parent component.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "x",
-              "type": "float",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "float",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "wh",
-          "doc": "Set width and height in pixels.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "w",
-              "type": "int",
-              "doc": ""
-            },
-            {
-              "name": "h",
-              "type": "int",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "rwh",
-          "doc": "Set relative width and height in percentage relative to parent component.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "w",
-              "type": "float",
-              "doc": ""
-            },
-            {
-              "name": "h",
-              "type": "float",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "anchor",
-          "doc": "Set both X and Y anchor point of this graphic object.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "anchor",
-              "type": "float",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "anchor",
-          "doc": "Set X and Y anchor point of this graphic object individually.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "x",
-              "type": "float",
-              "doc": ""
-            },
-            {
-              "name": "y",
-              "type": "float",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "anchorX",
-          "doc": "Set X anchor point of this graphic object.\n\n@param x A factor <code>0..1</code>, where <code>0</code> is the left edge, <code>1</code> is the right edge.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "x",
-              "type": "float",
-              "doc": "A factor <code>0..1</code>, where <code>0</code> is the left edge, <code>1</code> is the right edge."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "anchorY",
-          "doc": "Set Y anchor point of this graphic object.\n\n@param y A factor <code>0..1</code>, where <code>0</code> is the top edge, <code>1</code> is the bottom edge.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "y",
-              "type": "float",
-              "doc": "A factor <code>0..1</code>, where <code>0</code> is the top edge, <code>1</code> is the bottom edge."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "hoverOnly",
-          "doc": "Set this graphic to display only when when mouse is over it.",
-          "returns": {
-            "type": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "draw",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "context",
-              "type": "mchorse.mclib.client.gui.framework.elements.utils.GuiContext",
-              "doc": ""
-            },
-            {
-              "name": "elementArea",
-              "type": "mchorse.mclib.client.gui.utils.Area",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "mchorse.mappet.api.ui.utils.DiscardMethod",
-            "net.fabricmc.api.Environment"
-          ]
-        },
-        {
-          "name": "serializeNBT",
-          "doc": "",
-          "returns": {
-            "type": "net.minecraft.nbt.NbtCompound",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": [
-            "java.lang.Override",
-            "mchorse.mappet.api.ui.utils.DiscardMethod"
-          ]
-        },
-        {
-          "name": "serializeNBT",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "mchorse.mappet.api.ui.utils.DiscardMethod"
-          ]
-        },
-        {
-          "name": "deserializeNBT",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override",
-            "mchorse.mappet.api.ui.utils.DiscardMethod"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "mchorse.mappet.client.gui.utils.graphics.IconGraphic",
-      "doc": "",
-      "superclass": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-      "interfaces": [],
-      "methods": [
-        {
-          "name": "drawGraphic",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "area",
-              "type": "mchorse.mappet.api.ui.utils.UIArea",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override",
-            "net.fabricmc.api.Environment"
-          ]
-        },
-        {
-          "name": "serializeNBT",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override"
-          ]
-        },
-        {
-          "name": "deserializeNBT",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "mchorse.mappet.client.gui.utils.graphics.ImageGraphic",
-      "doc": "",
-      "superclass": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-      "interfaces": [],
-      "methods": [
-        {
-          "name": "drawGraphic",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "area",
-              "type": "mchorse.mappet.api.ui.utils.UIArea",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override",
-            "net.fabricmc.api.Environment"
-          ]
-        },
-        {
-          "name": "serializeNBT",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override"
-          ]
-        },
-        {
-          "name": "deserializeNBT",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "mchorse.mappet.client.gui.utils.graphics.RectGraphic",
-      "doc": "",
-      "superclass": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-      "interfaces": [],
-      "methods": [
-        {
-          "name": "drawGraphic",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "area",
-              "type": "mchorse.mappet.api.ui.utils.UIArea",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override",
-            "net.fabricmc.api.Environment"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "mchorse.mappet.client.gui.utils.graphics.ShadowGraphic",
-      "doc": "",
-      "superclass": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-      "interfaces": [],
-      "methods": [
-        {
-          "name": "serializeNBT",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override"
-          ]
-        },
-        {
-          "name": "deserializeNBT",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "mchorse.mappet.client.gui.utils.graphics.TextGraphic",
-      "doc": "",
-      "superclass": "mchorse.mappet.client.gui.utils.graphics.Graphic",
-      "interfaces": [],
-      "methods": [
-        {
-          "name": "drawGraphic",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "area",
-              "type": "mchorse.mappet.api.ui.utils.UIArea",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override",
-            "net.fabricmc.api.Environment"
-          ]
-        },
-        {
-          "name": "serializeNBT",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override"
-          ]
-        },
-        {
-          "name": "deserializeNBT",
-          "doc": "",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": ""
-            }
-          ],
-          "annotations": [
-            "java.lang.Override"
-          ]
+          "name": "increment",
+          "type": "java.lang.Double",
+          "doc": ""
         }
       ]
     }
@@ -20650,10 +19422,6 @@
     {
       "name": "mchorse.mappet.api.scripts.user.blocks",
       "doc": "This section covers Blocks. Here you can find all interfaces which relate to the blocks."
-    },
-    {
-      "name": "mchorse.mappet.api.scripts.user.client",
-      "doc": ""
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions",
@@ -20706,10 +19474,6 @@
     {
       "name": "mchorse.mappet.api.ui.components",
       "doc": "UI API is an Application Programming Inteface (API) which allows you\nto create custom graphical User Intefaces (UI). It could be used for\nplethora of things:\n\n<p>Custom dialogue system, disabling user input, diaries (discovering\nnotes, logs, lore fragments, etc.), mini-games, unlocking doors,\npoint-and-click games, player creation screen, custom administration\ntools, custom offers, and so on.</p>\n\n<p><b>All</b> UI components are based off {@link mchorse.mappet.api.ui.components.UIComponent},\ntherefore they all have UIComponent's methods.</p>\n\n<p>Here is a really basic example that drops an item upon pressing\na button:</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.button(\"Give me a diamond!\").id(\"button\");\n\n       button.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var s = c.getSubject();\n       var uiContext = s.getUIContext();\n\n       if (uiContext.getLast() === \"button\")\n       {\n           var pos = s.getPosition();\n\n           c.getWorld().dropItemStack(mappet.createItem(\"minecraft:diamond\"), pos.x, pos.y + 2, pos.z);\n       }\n   }\n}</pre>"
-    },
-    {
-      "name": "mchorse.mappet.client.gui.utils.graphics",
-      "doc": ""
     }
   ]
 }

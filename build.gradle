@@ -64,11 +64,12 @@ tasks.register('generateScriptDocs', JavaExec) {
     doFirst {
         def sourceRoots = [
             file('src/main/java/mchorse/mappet/api/scripts/user'),
-            file('src/main/java/mchorse/mappet/api/ui/components'),
-            file('src/main/java/mchorse/mappet/client/gui/utils/graphics')
+            file('src/main/java/mchorse/mappet/api/ui/components')
         ]
 
-        setArgs([generatedDocsFile.absolutePath] + sourceRoots.collect { it.absolutePath })
+        setArgs([generatedDocsFile.absolutePath] + sourceRoots.collect { it.absolutePath } + [
+            '--exclude-package=mchorse.mappet.api.scripts.user.client'
+        ])
     }
 }
 
@@ -92,7 +93,6 @@ tasks.register('generateClientScriptDocs', JavaExec) {
             file('src/main/java/mchorse/mappet/api/scripts/user/nbt').absolutePath,
             file('src/main/java/mchorse/mappet/api/scripts/user/items').absolutePath,
             file('src/main/java/mchorse/mappet/api/ui/components').absolutePath,
-            file('src/main/java/mchorse/mappet/client/gui/utils/graphics').absolutePath,
             file('src/main/java/mchorse/mappet/api/scripts/user/mappet').absolutePath,
             '--client',
             '--exclude=IMappetSchematic'

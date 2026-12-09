@@ -6,8 +6,10 @@ import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.ImportDeclaration;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
+import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.Parameter;
+import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.comments.Comment;
 import com.github.javaparser.ast.comments.JavadocComment;
 import com.github.javaparser.ast.expr.AnnotationExpr;
@@ -51,6 +53,7 @@ public final class ScriptDocsGenerator
         Path output = Path.of(args[0]);
         List<Path> roots = new ArrayList<>();
         Set<String> excludes = new LinkedHashSet<>();
+        Set<String> excludePackages = new LinkedHashSet<>();
         boolean client = false;
 
         for (int i = 1; i < args.length; i++)
@@ -60,6 +63,10 @@ public final class ScriptDocsGenerator
             if (arg.startsWith("--exclude="))
             {
                 excludes.add(arg.substring("--exclude=".length()));
+            }
+            else if (arg.startsWith("--exclude-package="))
+            {
+                excludePackages.add(arg.substring("--exclude-package=".length()));
             }
             else if (arg.equals("--client"))
             {
@@ -73,9 +80,13 @@ public final class ScriptDocsGenerator
 
         Documentation docs = generate(roots, client);
 
-        if (!excludes.isEmpty())
+        if (!excludes.isEmpty() || !excludePackages.isEmpty())
         {
-            docs.classes.removeIf(docClass -> excludes.stream().anyMatch(docClass.name::endsWith));
+            docs.classes.removeIf(docClass ->
+                excludes.stream().anyMatch(docClass.name::endsWith)
+                    || excludePackages.stream().anyMatch(pkg -> docClass.name.equals(pkg) || docClass.name.startsWith(pkg + ".")));
+            docs.packages.removeIf(docPackage ->
+                excludePackages.stream().anyMatch(pkg -> docPackage.name.equals(pkg) || docPackage.name.startsWith(pkg + ".")));
         }
 
         Path parent = output.toAbsolutePath().getParent();
@@ -210,6 +221,26 @@ public final class ScriptDocsGenerator
             for (Type type : declaration.getExtendedTypes())
             {
                 docClass.interfaces.add(resolver.resolve(type));
+            }
+        }
+
+        for (FieldDeclaration field : declaration.getFields())
+        {
+            if (!field.isPublic() || field.isStatic())
+            {
+                continue;
+            }
+
+            String doc = selectSide(field.getComment().map(ScriptDocsGenerator::commentText).orElse(""), client);
+
+            for (VariableDeclarator variable : field.getVariables())
+            {
+                DocField docField = new DocField();
+
+                docField.name = variable.getNameAsString();
+                docField.type = resolver.resolve(variable.getType());
+                docField.doc = doc;
+                docClass.fields.add(docField);
             }
         }
 
@@ -402,6 +433,14 @@ public final class ScriptDocsGenerator
         public String superclass;
         public final List<String> interfaces = new ArrayList<>();
         public final List<DocMethod> methods = new ArrayList<>();
+        public final List<DocField> fields = new ArrayList<>();
+    }
+
+    public static final class DocField
+    {
+        public String name = "";
+        public String type = "";
+        public String doc = "";
     }
 
     public static final class DocMethod

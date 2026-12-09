@@ -44,11 +44,19 @@ public class Docs
     {
         DocClass source = this.getClass(from);
 
+        if (source == null)
+        {
+            return;
+        }
+
         for (String string : to)
         {
             DocClass target = this.getClass(string);
 
-            target.methods.addAll(source.methods);
+            if (target != null)
+            {
+                target.methods.addAll(source.methods);
+            }
         }
     }
 }
