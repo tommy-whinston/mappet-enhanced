@@ -41,17 +41,7 @@ public abstract class BlockDustParticleMixin
             return;
         }
 
-        TileFacade tile = null;
-
-        if (world.getBlockEntity(pos) instanceof TileFacade existing)
-        {
-            tile = existing;
-        }
-        else if (world.getBlockEntity(pos.down()) instanceof TileFacade below)
-        {
-            /* Walking case: pos points at the air block right above the facade. */
-            tile = below;
-        }
+        TileFacade tile = this.findFacade(world, pos, x, z);
 
         if (tile == null)
         {
@@ -64,5 +54,56 @@ public abstract class BlockDustParticleMixin
         {
             ((SpriteBillboardParticleAccessor) (Object) this).setSprite(sprite);
         }
+    }
+
+    /**
+     * Sprinting particles at the edge of a block can be clamped to the
+     * neighbour's coordinate (x == blockX + 1), so {@code pos.down()} may point
+     * at the neighbouring block instead of the facade. Look around the landing
+     * block and pick the nearest facade.
+     */
+    private TileFacade findFacade(ClientWorld world, BlockPos pos, double x, double z)
+    {
+        BlockPos below = pos.down();
+        TileFacade best = null;
+        double bestDistance = Double.MAX_VALUE;
+
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                BlockPos candidate = below.add(dx, 0, dz);
+
+                if (world.getBlockEntity(candidate) instanceof TileFacade tile)
+                {
+                    double cx = candidate.getX() + 0.5D;
+                    double cz = candidate.getZ() + 0.5D;
+                    double distance = (cx - x) * (cx - x) + (cz - z) * (cz - z);
+
+                    if (distance < bestDistance)
+                    {
+                        bestDistance = distance;
+                        best = tile;
+                    }
+                }
+            }
+        }
+
+        if (best != null)
+        {
+            return best;
+        }
+
+        if (world.getBlockEntity(pos) instanceof TileFacade tile)
+        {
+            return tile;
+        }
+
+        if (world.getBlockEntity(below) instanceof TileFacade tile)
+        {
+            return tile;
+        }
+
+        return null;
     }
 }
