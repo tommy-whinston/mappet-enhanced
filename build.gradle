@@ -37,7 +37,7 @@ dependencies {
 
     /* Blockbuster bundles the 1.20.1 McLib, Metamorph, Aperture and
        Chameleon compatibility layers Mappet is built against. */
-    modImplementation files('libs/blockbuster-2.7.2-1.20.1.jar')
+    modImplementation files('libs/blockbuster-2.7.3-1.20.1.jar')
     implementation 'javax.vecmath:vecmath:1.5.2'
     /* These are runtime libraries, so nest them in the distributable Fabric
        mod instead of exposing them only on Loom's development classpath. */

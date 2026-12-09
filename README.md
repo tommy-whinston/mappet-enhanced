@@ -74,7 +74,7 @@
 | Minecraft | 1.20.1 |
 | Fabric Loader | 0.16.14+ |
 | Fabric API | для 1.20.1 |
-| Blockbuster | 2.7.2+ |
+| Blockbuster | 2.7.3+ |
 | Java | 17+ |
 
 ## Установка
@@ -103,7 +103,7 @@
 
 - JDK 21 — на нём работает Gradle; сам мод собирается в байткод Java 17.
 - Minecraft 1.20.1 с Fabric Loader 0.16.14+.
-- Blockbuster 2.7.2 для 1.20.1.
+- Blockbuster 2.7.3 для 1.20.1.
 
 ### Сборка
 
@@ -138,7 +138,7 @@ mods_dir_server=C:/path/to/server/mods
 | `src/main/java` | Исходники мода |
 | `src/main/resources` | Ассеты, миксины, `fabric.mod.json` |
 | `src/docgen/java` | Генератор документации скриптов |
-| `libs/` | Локальный jar Blockbuster 2.7.2 |
+| `libs/` | Локальный jar Blockbuster 2.7.3 |
 
 </details>
 
