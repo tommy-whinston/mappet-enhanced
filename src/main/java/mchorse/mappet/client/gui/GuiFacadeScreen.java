@@ -1,7 +1,7 @@
 package mchorse.mappet.client.gui;
 
 import mchorse.mappet.Mappet;
-import mchorse.mappet.client.gui.elements.GuiFacadeFaceListElement;
+import mchorse.mappet.client.gui.elements.GuiFacadeNetElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeTextureElement;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
@@ -43,8 +43,10 @@ public class GuiFacadeScreen extends GuiBase
     private BlockState selectedState = Blocks.STONE.getDefaultState();
     private final GuiSlotElement blockSlot;
     private final GuiInventoryElement inventory;
-    private final GuiFacadeFaceListElement faces;
+    private final GuiFacadeNetElement faces;
     private final GuiFacadeTextureElement materialPreview;
+    private final GuiButtonElement applyButton;
+    private final GuiButtonElement applyAllButton;
     private final GuiButtonElement[] sourceButtons = new GuiButtonElement[6];
     private final GuiLabel selectedLabel;
     private final GuiLabel materialLabel;
@@ -69,8 +71,9 @@ public class GuiFacadeScreen extends GuiBase
         /* The picker is a popup owned by the slot. Keep it closed initially and use one stable size. */
         this.inventory.flex().wh(220, 150);
 
-        this.faces = new GuiFacadeFaceListElement(mc, this::getTargetFaceData, this::selectTargetFace);
+        this.faces = new GuiFacadeNetElement(mc, this::getTargetFaceData, this::selectTargetFace);
         this.materialPreview = new GuiFacadeTextureElement(mc, () -> this.selectedState, () -> this.sourceFace);
+        this.blockSlot.tooltip(IKey.lang("mappet.gui.facade.block_tooltip"));
 
         this.selectedLabel = Elements.label(IKey.str("")).color(0xffffff);
         this.materialLabel = Elements.label(IKey.str("")).color(0xaaaaaa);
@@ -106,6 +109,9 @@ public class GuiFacadeScreen extends GuiBase
         GuiButtonElement applyAll = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.apply_all"), button -> this.applyAll());
         GuiButtonElement done = new GuiButtonElement(mc, IKey.lang("gui.done"), button -> this.closeScreen());
 
+        this.applyButton = apply;
+        this.applyAllButton = applyAll;
+
         apply.color(0xff2f6b35);
         clear.color(0xff5a2e2e);
 
@@ -129,12 +135,12 @@ public class GuiFacadeScreen extends GuiBase
             source,
             actions);
 
-        left.flex().w(0.46F).h(1F);
+        left.flex().w(0.52F).h(1F);
         this.faces.flex().w(1F).h(1F, -24);
-        right.flex().w(0.5F).h(240).anchorY(0.5F);
+        right.flex().w(0.44F).h(240).anchorY(0.5F);
 
-        GuiElement frame = Elements.row(mc, 20, left, right);
-        frame.flex().relative(this.viewport).xy(0.5F, 0.5F).w(0.86F).h(0.8F).anchor(0.5F, 0.5F);
+        GuiElement frame = Elements.row(mc, 16, left, right);
+        frame.flex().relative(this.viewport).xy(0.5F, 0.5F).w(0.88F).h(0.82F).anchor(0.5F, 0.5F);
         this.root.add(frame);
 
         this.loadTargetFace();
@@ -166,6 +172,7 @@ public class GuiFacadeScreen extends GuiBase
 
             boolean selected = side == this.sourceFace;
 
+            button.setEnabled(!this.selectedState.isAir());
             button.color(selected ? 0xffa744d1 : 0xff2b2b2b);
             button.textColor(selected ? 0xffffff : 0xbfbfbf, true);
         }
@@ -272,6 +279,8 @@ public class GuiFacadeScreen extends GuiBase
         this.loading = false;
         this.materialLabel.label = IKey.str(I18n.translate("mappet.gui.facade.block_label", this.blockName()));
         this.materialPreview.invalidate();
+        this.applyButton.setEnabled(!this.selectedState.isAir());
+        this.applyAllButton.setEnabled(!this.selectedState.isAir());
         this.updateSourceButtons();
         this.updateSelectedLabel();
     }

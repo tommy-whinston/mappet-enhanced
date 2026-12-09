@@ -16,19 +16,29 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * Two-dimensional list of the six facade faces.
+ * Single, clearly labelled cube net for selecting a facade face.
  *
- * <p>Rows are deliberately used instead of a cube net: every face has its own
- * readable label and texture preview, and there is no way to confuse the
- * facade net with the source-block net.</p>
+ * <p>Unlike the old two-net editor there is exactly one net here: the six cells
+ * are the six faces of the block being edited. Each cell previews its current
+ * texture, so a new user can see the whole block at a glance.</p>
  */
-public class GuiFacadeFaceListElement extends GuiElement
+public class GuiFacadeNetElement extends GuiElement
 {
-    private static final Direction[] FACES = {
-        Direction.NORTH, Direction.EAST, Direction.SOUTH,
-        Direction.WEST, Direction.UP, Direction.DOWN
+    private static final Direction[] NET = {
+        Direction.UP,
+        Direction.WEST, Direction.NORTH, Direction.EAST,
+        Direction.SOUTH,
+        Direction.DOWN
     };
 
+    private static final int[][] POSITIONS = {
+        {1, 0},
+        {0, 1}, {1, 1}, {2, 1},
+        {1, 2},
+        {1, 3}
+    };
+
+    private static final int PADDING = 8;
     private static final int GAP = 4;
 
     private record FacePreview(Sprite sprite, int tint) {}
@@ -40,7 +50,7 @@ public class GuiFacadeFaceListElement extends GuiElement
     private Direction selected = Direction.NORTH;
     private boolean dirty = true;
 
-    public GuiFacadeFaceListElement(MinecraftClient mc, Function<Direction, TileFacade.FaceRenderData> faces, Consumer<Direction> callback)
+    public GuiFacadeNetElement(MinecraftClient mc, Function<Direction, TileFacade.FaceRenderData> faces, Consumer<Direction> callback)
     {
         super(mc);
 
@@ -58,30 +68,38 @@ public class GuiFacadeFaceListElement extends GuiElement
         this.dirty = true;
     }
 
-    private int rowHeight()
+    private int cellSize()
     {
-        return Math.max(30, Math.min(48, (this.area.h - GAP * 5) / 6));
+        int horizontal = (this.area.w - PADDING * 2 - GAP * 2) / 3;
+        int vertical = (this.area.h - PADDING * 2 - GAP * 3) / 4;
+
+        return Math.max(24, Math.min(horizontal, vertical));
     }
 
-    private int startY(int rowHeight)
+    private int startX(int cell)
     {
-        int height = rowHeight * 6 + GAP * 5;
+        return this.area.x + (this.area.w - (cell * 3 + GAP * 2)) / 2;
+    }
 
-        return this.area.y + Math.max(0, (this.area.h - height) / 2);
+    private int startY(int cell)
+    {
+        return this.area.y + (this.area.h - (cell * 4 + GAP * 3)) / 2;
     }
 
     private Direction getSideAt(int mouseX, int mouseY)
     {
-        int rowHeight = this.rowHeight();
-        int startY = this.startY(rowHeight);
+        int cell = this.cellSize();
+        int startX = this.startX(cell);
+        int startY = this.startY(cell);
 
-        for (int i = 0; i < FACES.length; i++)
+        for (int i = 0; i < NET.length; i++)
         {
-            int y = startY + i * (rowHeight + GAP);
+            int x = startX + POSITIONS[i][0] * (cell + GAP);
+            int y = startY + POSITIONS[i][1] * (cell + GAP);
 
-            if (mouseX >= this.area.x + 4 && mouseX < this.area.ex() - 4 && mouseY >= y && mouseY < y + rowHeight)
+            if (mouseX >= x && mouseX < x + cell && mouseY >= y && mouseY < y + cell)
             {
-                return FACES[i];
+                return NET[i];
             }
         }
 
@@ -111,40 +129,21 @@ public class GuiFacadeFaceListElement extends GuiElement
             this.refresh();
         }
 
-        context.drawContext.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0x44000000);
-
-        int rowHeight = this.rowHeight();
-        int startY = this.startY(rowHeight);
+        int cell = this.cellSize();
+        int startX = this.startX(cell);
+        int startY = this.startY(cell);
         Direction hovered = this.getSideAt(context.mouseX, context.mouseY);
 
-        for (int i = 0; i < FACES.length; i++)
+        for (int i = 0; i < NET.length; i++)
         {
-            Direction side = FACES[i];
-            int x = this.area.x + 4;
-            int y = startY + i * (rowHeight + GAP);
-            int width = this.area.w - 8;
+            Direction side = NET[i];
+            int x = startX + POSITIONS[i][0] * (cell + GAP);
+            int y = startY + POSITIONS[i][1] * (cell + GAP);
             boolean active = side == this.selected;
             boolean hover = side == hovered;
-            int background = active ? 0xcc3c1f52 : hover ? 0xcc2d2d2d : 0xaa1b1b1b;
-
-            context.drawContext.fill(x, y, x + width, y + rowHeight, background);
-
-            if (active)
-            {
-                context.drawContext.fill(x, y, x + 3, y + rowHeight, 0xffb65cff);
-            }
-
-            int border = active ? 0xffc57aff : hover ? 0xffd8d8d8 : 0xff555555;
-
-            context.drawContext.drawBorder(x, y, width, rowHeight, border);
-
-            int previewSize = rowHeight - 8;
-            int previewX = x + 8;
-            int previewY = y + (rowHeight - previewSize) / 2;
             FacePreview preview = this.previews[side.getId()];
 
-            context.drawContext.fill(previewX, previewY, previewX + previewSize, previewY + previewSize, 0xff101010);
-            context.drawContext.drawBorder(previewX, previewY, previewSize, previewSize, 0xff444444);
+            context.drawContext.fill(x, y, x + cell, y + cell, active ? 0xcc3c1f52 : hover ? 0xcc2d2d2d : 0xaa1b1b1b);
 
             if (preview.sprite() != null)
             {
@@ -153,7 +152,7 @@ public class GuiFacadeFaceListElement extends GuiElement
                 float b = (preview.tint() & 255) / 255F;
 
                 context.drawContext.setShaderColor(r, g, b, 1F);
-                context.drawContext.drawSprite(previewX + 2, previewY + 2, 0, previewSize - 4, previewSize - 4, preview.sprite());
+                context.drawContext.drawSprite(x + 4, y + 4, 0, cell - 8, cell - 15, preview.sprite());
                 context.drawContext.setShaderColor(1F, 1F, 1F, 1F);
             }
             else
@@ -161,14 +160,26 @@ public class GuiFacadeFaceListElement extends GuiElement
                 String empty = "—";
                 int textWidth = this.font.getWidth(empty);
 
-                context.drawContext.drawTextWithShadow(this.font, empty,
-                    previewX + (previewSize - textWidth) / 2, previewY + previewSize / 2 - 4, 0xff777777);
+                context.drawContext.drawTextWithShadow(this.font, empty, x + (cell - textWidth) / 2, y + (cell - 15) / 2, 0xff777777);
             }
 
-            int textX = previewX + previewSize + 12;
-            String faceName = this.capitalize(I18n.translate("mappet.direction." + side.getName()));
+            int labelY = y + cell - 12;
 
-            context.drawContext.drawTextWithShadow(this.font, faceName, textX, y + rowHeight / 2 - 4, active ? 0xffffff : 0xdddddd);
+            context.drawContext.fill(x + 1, labelY, x + cell - 1, y + cell - 1, 0x99000000);
+
+            String label = this.capitalize(I18n.translate("mappet.direction." + side.getName()));
+            int labelWidth = this.font.getWidth(label);
+
+            context.drawContext.drawTextWithShadow(this.font, label, x + (cell - labelWidth) / 2, labelY + 2, active ? 0xffffff : 0xcccccc);
+
+            int border = active ? 0xffc57aff : hover ? 0xffd8d8d8 : 0xff555555;
+
+            context.drawContext.drawBorder(x, y, cell, cell, border);
+
+            if (active)
+            {
+                context.drawContext.drawBorder(x + 1, y + 1, cell - 2, cell - 2, border);
+            }
         }
 
         super.draw(context);

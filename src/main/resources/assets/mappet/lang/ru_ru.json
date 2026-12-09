@@ -668,6 +668,7 @@
     "mappet.gui.facade.faces":  "Грани",
     "mappet.gui.facade.selected_face":  "Грань: %s",
     "mappet.gui.facade.block_label":  "Блок: %s",
+    "mappet.gui.facade.block_tooltip":  "Нажмите, чтобы выбрать блок",
     "mappet.gui.facade.empty":  "Пусто",
     "mappet.gui.facade.choose_block":  "Блок",
     "mappet.gui.facade.source_area":  "Сторона текстуры",

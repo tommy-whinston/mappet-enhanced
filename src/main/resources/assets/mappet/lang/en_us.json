@@ -679,6 +679,7 @@
     "mappet.gui.facade.faces":  "Faces",
     "mappet.gui.facade.selected_face":  "Face: %s",
     "mappet.gui.facade.block_label":  "Block: %s",
+    "mappet.gui.facade.block_tooltip":  "Click to choose a block",
     "mappet.gui.facade.empty":  "Empty",
     "mappet.gui.facade.choose_block":  "Block",
     "mappet.gui.facade.source_area":  "Texture side",
