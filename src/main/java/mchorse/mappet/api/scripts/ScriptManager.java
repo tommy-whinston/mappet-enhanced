@@ -37,8 +37,6 @@ public class ScriptManager extends BaseManager<Script>
 
     /** Definitions and JavaScript source loaded from disk once per reload/save. */
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
-    /** Legacy metadata files were saved as {@code name.js.json}. */
-    private boolean migratedJsMetadata;
     /** Only successfully compiled scripts are published here. */
     private final Map<String, Script> compiledScripts = new HashMap<String, Script>();
     /** Parsed import lists cached by script id and source code. */
@@ -475,8 +473,6 @@ public class ScriptManager extends BaseManager<Script>
 
         Set<String> set = new LinkedHashSet<String>();
 
-        this.migrateJsMetadata();
-        this.recursiveFind(set, this.folder, "");
         this.recursiveFindJavaScript(set, this.folder, "");
 
         return set;
@@ -526,40 +522,29 @@ public class ScriptManager extends BaseManager<Script>
             return null;
         }
 
-        Script script = null;
-        File metadataFile = this.getFile(id);
-
-        /* Scripts no longer need a .json metadata file; only read it when an
-         * older world still has one. */
-        if (metadataFile != null && metadataFile.isFile())
-        {
-            script = super.load(id);
-        }
-
         File scriptFile = this.getScriptFile(id);
 
-        if (scriptFile != null && scriptFile.isFile())
+        if (scriptFile == null || !scriptFile.isFile())
         {
-            try
-            {
-                String code = FileUtils.readFileToString(scriptFile, Utils.getCharset());
-
-                if (script == null)
-                {
-                    script = new Script();
-                    script.setId(id);
-                }
-
-                script.code = normalizeCode(code);
-            }
-            catch (Exception e)
-            {
-                Mappet.LOGGER.error("Failed to read Mappet script {}", id, e);
-                return null;
-            }
+            return null;
         }
 
-        return script;
+        try
+        {
+            String code = FileUtils.readFileToString(scriptFile, Utils.getCharset());
+            Script script = new Script();
+
+            script.setId(id);
+            script.code = normalizeCode(code);
+
+            return script;
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.error("Failed to read Mappet script {}", id, e);
+
+            return null;
+        }
     }
 
     private static String normalizeCode(String code)
@@ -600,10 +585,7 @@ public class ScriptManager extends BaseManager<Script>
             return false;
         }
 
-        /* .js is the source of truth now; remove the old metadata file if it
-         * was created by a previous version. */
-        super.delete(id);
-
+        /* .js is the only script storage now. */
         Script script = this.create(id, definitionTag);
         script.code = code;
         this.scripts.put(id, script);
@@ -625,7 +607,7 @@ public class ScriptManager extends BaseManager<Script>
 
         File scriptFile = this.getScriptFile(name);
 
-        return super.exists(name) || (scriptFile != null && scriptFile.exists());
+        return scriptFile != null && scriptFile.exists();
     }
 
     @Override
@@ -635,12 +617,13 @@ public class ScriptManager extends BaseManager<Script>
         newId = normalizeId(newId);
 
         File scriptFile = this.getScriptFile(id);
-        boolean result = super.rename(id, newId);
 
-        if (scriptFile != null && scriptFile.exists())
+        if (scriptFile == null || !scriptFile.exists())
         {
-            result = scriptFile.renameTo(this.getScriptFile(newId)) || result;
+            return false;
         }
+
+        boolean result = scriptFile.renameTo(this.getScriptFile(newId));
 
         if (result)
         {
@@ -667,21 +650,21 @@ public class ScriptManager extends BaseManager<Script>
     {
         name = normalizeId(name);
 
-        boolean result = super.delete(name);
         File scriptFile = this.getScriptFile(name);
-        result = (scriptFile != null && scriptFile.delete()) || result;
 
-        if (result)
+        if (scriptFile == null || !scriptFile.delete())
         {
-            this.scripts.remove(name);
-
-            if (this.compileEnabled)
-            {
-                this.rebuildCompiledScripts();
-            }
+            return false;
         }
 
-        return result;
+        this.scripts.remove(name);
+
+        if (this.compileEnabled)
+        {
+            this.rebuildCompiledScripts();
+        }
+
+        return true;
     }
 
     private void recursiveFindJavaScript(Set<String> set, File folder, String prefix)
@@ -703,15 +686,18 @@ public class ScriptManager extends BaseManager<Script>
             }
             else if (file.isDirectory())
             {
-                this.recursiveFindJavaScript(set, file, prefix + name + "/");
+                File[] children = file.listFiles();
+
+                if (children == null || children.length == 0)
+                {
+                    set.add(prefix + name + "/");
+                }
+                else
+                {
+                    this.recursiveFindJavaScript(set, file, prefix + name + "/");
+                }
             }
         }
-    }
-
-    @Override
-    protected boolean isData(File file)
-    {
-        return file.getName().endsWith(".json") || file.getName().endsWith(".js");
     }
 
     public File getScriptFile(String id)
@@ -727,62 +713,6 @@ public class ScriptManager extends BaseManager<Script>
     private static String normalizeId(String id)
     {
         return id != null && id.endsWith(".js") ? id.substring(0, id.length() - 3) : id;
-    }
-
-    /**
-     * Older builds appended {@code .js} to script IDs, which produced a
-     * metadata file named {@code test.js.json} next to {@code test.js}. That
-     * made the script show up twice. Merge such metadata into the canonical
-     * {@code test.json} file.
-     */
-    private void migrateJsMetadata()
-    {
-        if (this.migratedJsMetadata || this.folder == null)
-        {
-            return;
-        }
-
-        this.migratedJsMetadata = true;
-        this.migrateJsMetadata(this.folder);
-    }
-
-    private void migrateJsMetadata(File folder)
-    {
-        File[] files = folder.listFiles();
-
-        if (files == null)
-        {
-            return;
-        }
-
-        for (File file : files)
-        {
-            if (file.isDirectory())
-            {
-                this.migrateJsMetadata(file);
-
-                continue;
-            }
-
-            String name = file.getName();
-
-            if (!name.endsWith(".js.json"))
-            {
-                continue;
-            }
-
-            String base = name.substring(0, name.length() - ".json".length());
-            File target = new File(folder, normalizeId(base) + ".json");
-
-            if (target.exists())
-            {
-                file.delete();
-            }
-            else
-            {
-                file.renameTo(target);
-            }
-        }
     }
 
     public void initiateAllScripts()

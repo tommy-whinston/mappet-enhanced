@@ -31,7 +31,6 @@ import mchorse.mappet.tile.TileEmitter;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.tile.TileRegion;
 import mchorse.mappet.tile.TileTrigger;
-import mchorse.mappet.utils.NBTToJsonLike;
 import mchorse.mappet.utils.FacadeSyncQueue;
 import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mappet.utils.MappetNpcSelector;
@@ -57,7 +56,6 @@ import net.fabricmc.api.EnvType;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -66,8 +64,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
 import java.util.logging.Handler;
 
 /** Mappet's Fabric 1.20.1 entry point. */
@@ -222,9 +218,6 @@ public final class Mappet implements ModInitializer
         root.mkdirs();
         closeLogger();
         logger = new MappetLogger(MOD_ID, root);
-        migrateClientSettings(root);
-        migrateScriptsFolder(root, "scripts", "scripts_server");
-        migrateScriptsFolder(root, "client_scripts", "scripts_client");
         settings = new ServerSettings(new File(root, "settings.json")); settings.load();
         clientSettings = new ClientSettings(new File(root, "client_settings.json")); clientSettings.load();
         states = new States(new File(root, "states.json")); states.load();
@@ -246,81 +239,6 @@ public final class Mappet implements ModInitializer
         for (ServerWorld world : server.getWorlds())
         {
             CommonProxy.eventHandler.onWorldLoad(world);
-        }
-    }
-
-    /**
-     * Older worlds kept client triggers inside settings.json. Move them into
-     * client_settings.json once, then strip the legacy key so server settings
-     * contain server triggers only.
-     */
-    private static void migrateClientSettings(File root)
-    {
-        File settingsFile = new File(root, "settings.json");
-        File clientSettingsFile = new File(root, "client_settings.json");
-
-        if (!settingsFile.isFile())
-        {
-            return;
-        }
-
-        try
-        {
-            NbtCompound tag = NBTToJsonLike.read(settingsFile);
-
-            if (!tag.contains("ClientTriggers"))
-            {
-                return;
-            }
-
-            NbtCompound legacy = tag.getCompound("ClientTriggers").copy();
-
-            /* The first build called the server-data trigger "client_data". */
-            if (legacy.contains("client_data"))
-            {
-                if (!legacy.contains("server_data"))
-                {
-                    legacy.put("server_data", legacy.get("client_data").copy());
-                }
-
-                legacy.remove("client_data");
-            }
-
-            if (!clientSettingsFile.isFile())
-            {
-                NbtCompound clientTag = new NbtCompound();
-
-                clientTag.put("Triggers", legacy);
-                NBTToJsonLike.write(clientSettingsFile, clientTag);
-            }
-
-            tag.remove("ClientTriggers");
-            NBTToJsonLike.write(settingsFile, tag);
-        }
-        catch (Exception e)
-        {
-            LOGGER.warn("Failed to migrate Mappet client settings", e);
-        }
-    }
-
-    private static void migrateScriptsFolder(File root, String oldName, String newName)
-    {
-        File oldFolder = new File(root, oldName);
-        File newFolder = new File(root, newName);
-
-        if (!oldFolder.isDirectory() || newFolder.exists())
-        {
-            return;
-        }
-
-        try
-        {
-            Files.move(oldFolder.toPath(), newFolder.toPath());
-            LOGGER.info("Moved Mappet scripts folder {} to {}", oldFolder, newFolder);
-        }
-        catch (IOException e)
-        {
-            LOGGER.warn("Failed to move Mappet scripts folder {} to {}", oldFolder, newFolder, e);
         }
     }
 

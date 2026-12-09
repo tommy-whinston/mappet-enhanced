@@ -296,26 +296,6 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
         {
             NbtCompound tag = NBTToJsonLike.read(this.file);
 
-            if (!tag.contains("Hotkeys"))
-            {
-                /* Backward compatibility with beta */
-                File hotkeys = new File(this.file.getParentFile(), "hotkeys.json");
-
-                if (hotkeys.isFile())
-                {
-                    try
-                    {
-                        NbtCompound hotkeysTag = NBTToJsonLike.read(hotkeys);
-
-                        tag.put("Hotkeys", hotkeysTag);
-                        hotkeys.delete();
-                    }
-                    catch (Exception e)
-                    {
-                    }
-                }
-            }
-
             this.deserializeNBT(tag);
         }
         catch (Exception e)
