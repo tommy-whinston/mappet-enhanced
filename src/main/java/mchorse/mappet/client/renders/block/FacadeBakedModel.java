@@ -112,6 +112,33 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         return resolveFaceSprite(material, tile.getSourceFace(side), Random.create());
     }
 
+    /**
+     * Particle sprite for a facade. Prefer the face the particle belongs to,
+     * but fall back to any textured face when that side is empty. Otherwise
+     * running on a facade with an empty top face shows the plain facade skin.
+     */
+    public static Sprite getFacadeParticleSprite(TileFacade tile, Direction preferredSide)
+    {
+        Sprite sprite = getFacadeSideSprite(tile, preferredSide);
+
+        if (sprite != null)
+        {
+            return sprite;
+        }
+
+        for (Direction side : Direction.values())
+        {
+            sprite = getFacadeSideSprite(tile, side);
+
+            if (sprite != null)
+            {
+                return sprite;
+            }
+        }
+
+        return null;
+    }
+
     private static BakedQuad firstQuad(BakedModel model, BlockState state, Direction face, Random random)
     {
         List<BakedQuad> quads = model.getQuads(state, face, random);

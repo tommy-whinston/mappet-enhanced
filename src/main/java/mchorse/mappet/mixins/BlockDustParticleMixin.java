@@ -58,7 +58,7 @@ public abstract class BlockDustParticleMixin
             return;
         }
 
-        Sprite sprite = FacadeBakedModel.getFacadeSideSprite(tile, Direction.UP);
+        Sprite sprite = FacadeBakedModel.getFacadeParticleSprite(tile, Direction.UP);
 
         if (sprite != null)
         {
