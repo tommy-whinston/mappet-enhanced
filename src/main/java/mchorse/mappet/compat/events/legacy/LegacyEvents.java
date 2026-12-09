@@ -64,10 +64,11 @@ public final class LegacyEvents
 
     public static class BlockEvent extends Event
     {
-        protected final World world; protected final BlockPos pos; protected final BlockState state; protected final PlayerEntity player;
-        protected BlockEvent(World w,BlockPos p,BlockState s,PlayerEntity player){world=w;pos=p;state=s;this.player=player;}
-        public World getWorld(){return world;} public BlockPos getPos(){return pos;} public BlockState getState(){return state;} public PlayerEntity getPlayer(){return player;}
-        public static class BreakEvent extends BlockEvent { public BreakEvent(World w,BlockPos p,BlockState s,PlayerEntity player){super(w,p,s,player);} }
+        protected final World world; protected final BlockPos pos; protected final BlockState state; protected final PlayerEntity player; protected final net.minecraft.block.entity.BlockEntity blockEntity;
+        protected BlockEvent(World w,BlockPos p,BlockState s,PlayerEntity player){this(w,p,s,player,null);}
+        protected BlockEvent(World w,BlockPos p,BlockState s,PlayerEntity player,net.minecraft.block.entity.BlockEntity blockEntity){world=w;pos=p;state=s;this.player=player;this.blockEntity=blockEntity;}
+        public World getWorld(){return world;} public BlockPos getPos(){return pos;} public BlockState getState(){return state;} public PlayerEntity getPlayer(){return player;} public net.minecraft.block.entity.BlockEntity getBlockEntity(){return blockEntity;}
+        public static class BreakEvent extends BlockEvent { public BreakEvent(World w,BlockPos p,BlockState s,PlayerEntity player){super(w,p,s,player);} public BreakEvent(World w,BlockPos p,BlockState s,PlayerEntity player,net.minecraft.block.entity.BlockEntity blockEntity){super(w,p,s,player,blockEntity);} }
         public static class PlaceEvent extends BlockEvent { public PlaceEvent(World w,BlockPos p,BlockState s,PlayerEntity player){super(w,p,s,player);} public BlockState getPlacedBlock(){return state;} }
     }
 

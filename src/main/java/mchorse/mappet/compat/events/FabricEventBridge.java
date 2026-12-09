@@ -61,7 +61,7 @@ public final class FabricEventBridge
         ServerWorldEvents.UNLOAD.register((server, world) -> CommonProxy.eventHandler.onWorldUnload(world));
 
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
-            BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(world, pos, state, player);
+            BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(world, pos, state, player, blockEntity);
             CommonProxy.eventHandler.onPlayerBreakBlock(event);
             CommonProxy.scriptedItemEventHandler.onPlayerWithScriptedItemBreakBlock(event);
             return !event.isCanceled();

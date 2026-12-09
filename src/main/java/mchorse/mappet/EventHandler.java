@@ -12,6 +12,7 @@ import mchorse.mappet.api.scripts.code.entities.ai.rotations.EntityAIRotations;
 import mchorse.mappet.api.scripts.code.entities.ai.rotations.RotationDataStorage;
 import mchorse.mappet.api.scripts.code.items.ScriptInventory;
 import mchorse.mappet.api.scripts.code.items.ScriptItemStack;
+import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
@@ -51,6 +52,7 @@ import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.item.Items;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.damage.DamageSource;
@@ -293,6 +295,16 @@ public class EventHandler
                     .set("x", event.getPos().getX())
                     .set("y", event.getPos().getY())
                     .set("z", event.getPos().getZ());
+
+            if (event.getBlockEntity() != null)
+            {
+                NbtCompound nbt = event.getBlockEntity().createNbt();
+
+                if (nbt != null)
+                {
+                    context.getValues().put("nbt", new ScriptNBTCompound(nbt.copy()));
+                }
+            }
 
             this.trigger(event, Mappet.settings.blockBreak, context);
         }
