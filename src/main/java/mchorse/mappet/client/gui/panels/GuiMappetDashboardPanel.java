@@ -60,6 +60,7 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     protected T data;
     protected boolean allowed;
     protected boolean save;
+    protected String pendingDuplicate;
 
     public GuiMappetDashboardPanel(MinecraftClient mc, GuiMappetDashboard dashboard)
     {
@@ -95,12 +96,7 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
                 String id = fullPath;
 
                 menu.action(Icons.EDIT, IKey.lang("mappet.gui.panels.context.edit"), () -> this.pickData(id));
-
-                if (this.data != null && id.equals(this.data.getId()))
-                {
-                    menu.action(Icons.DUPE, IKey.lang("mappet.gui.panels.context.duplicate"), () -> this.dupeData((GuiIconElement) null));
-                }
-
+                menu.action(Icons.DUPE, IKey.lang("mappet.gui.panels.context.duplicate"), () -> this.duplicate(id));
                 menu.action(Icons.EDIT, IKey.lang("mappet.gui.panels.context.rename"), () -> this.renameSelected(id));
                 menu.action(Icons.REMOVE, IKey.lang("mappet.gui.panels.context.remove"), () -> this.removeSelected(id), Colors.NEGATIVE);
             }
@@ -371,6 +367,7 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
 
     public void pickData(String id)
     {
+        this.pendingDuplicate = null;
         this.save();
 
         Dispatcher.sendToServer(new PacketContentRequestData(this.getType(), id));
@@ -489,6 +486,28 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
 
             return promptModal.setValue(name).filename();
         });
+    }
+
+    /**
+     * Duplicates the right-clicked entry. If it isn't open yet, request its
+     * data first and finish duplication once the panel receives it.
+     */
+    protected void duplicate(String id)
+    {
+        if (id == null)
+        {
+            return;
+        }
+
+        if (this.data != null && id.equals(this.data.getId()))
+        {
+            this.dupeData((GuiIconElement) null);
+
+            return;
+        }
+
+        this.pickData(id);
+        this.pendingDuplicate = id;
     }
 
     protected void dupeData(String name)
@@ -614,6 +633,27 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         this.allowed = allowed;
         this.editor.setEnabled(allowed);
         this.save = data != null && allowed;
+
+        if (data == null)
+        {
+            this.pendingDuplicate = null;
+        }
+        else if (this.pendingDuplicate != null && this.pendingDuplicate.equals(data.getId()))
+        {
+            String id = this.pendingDuplicate;
+
+            this.pendingDuplicate = null;
+
+            /* Run after the panel's own fill() finished, so duplicating an
+             * unopened script doesn't save the previous editor contents. */
+            MinecraftClient.getInstance().execute(() ->
+            {
+                if (this.data != null && id.equals(this.data.getId()))
+                {
+                    this.dupeData((GuiIconElement) null);
+                }
+            });
+        }
     }
 
     /**
