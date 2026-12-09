@@ -293,6 +293,8 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     {
         super(mc, dashboard);
 
+        this.sidebarLeft = Mappet.dashboardSidebarLeft != null && Mappet.dashboardSidebarLeft.get();
+
         this.tabs = new GuiScriptTabs(mc, id ->
         {
             if (this.data == null || !id.equals(this.data.getId()))
@@ -316,7 +318,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
             }
         });
         this.format.tooltip(IKey.lang("mappet.gui.scripts.context.format"), Direction.LEFT);
-        this.side = new GuiIconElement(mc, Icons.MOVE_LEFT, (b) ->
+        this.side = new GuiIconElement(mc, this.isSidebarLeft() ? Icons.MOVE_RIGHT : Icons.MOVE_LEFT, (b) ->
         {
             this.toggleSidebarSide();
             b.both(this.isSidebarLeft() ? Icons.MOVE_RIGHT : Icons.MOVE_LEFT);
@@ -364,6 +366,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         this.editor.add(this.code);
         this.sidebar.prepend(sideBarToggles);
 
+        this.applySidebarSide();
         this.fill(null);
     }
 

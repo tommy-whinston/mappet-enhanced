@@ -1,5 +1,6 @@
 package mchorse.mappet.client.gui.panels;
 
+import mchorse.mappet.Mappet;
 import mchorse.mappet.api.utils.AbstractData;
 import mchorse.mappet.api.utils.ContentFactory;
 import mchorse.mappet.api.utils.IContentType;
@@ -293,6 +294,16 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     public void toggleSidebarSide()
     {
         this.sidebarLeft = !this.sidebarLeft;
+
+        if (Mappet.dashboardSidebarLeft != null)
+        {
+            Mappet.dashboardSidebarLeft.set(this.sidebarLeft);
+
+            if (Mappet.dashboardSidebarLeft.getConfig() != null)
+            {
+                Mappet.dashboardSidebarLeft.getConfig().save();
+            }
+        }
 
         this.applySidebarSide();
     }

@@ -121,6 +121,7 @@ public final class Mappet implements ModInitializer
     public static ValueBoolean enableForgeTriggers;
     public static ValueInt journalButtonX;
     public static ValueInt journalButtonY;
+    public static ValueBoolean dashboardSidebarLeft;
     public static ValueSyntaxStyle scriptEditorSyntaxStyle;
     public static ValueBoolean scriptUIDebug;
     public static ValueBoolean scriptDocsNewStructure;
@@ -142,6 +143,8 @@ public final class Mappet implements ModInitializer
         eventUseServerForCommands = builder.category("events").getBoolean("use_server_for_commands", false);
         journalButtonX = builder.category("gui").getInt("journal_button_x", 0, 0, 300);
         journalButtonY = builder.getInt("journal_button_y", 0, 0, 300);
+        dashboardSidebarLeft = builder.getBoolean("sidebar_left", false);
+        dashboardSidebarLeft.invisible();
         builder.getCategory().markClientSide();
         builder.category("script_editor").register(scriptEditorSyntaxStyle = new ValueSyntaxStyle("syntax_style"));
         scriptUIDebug = builder.getBoolean("ui_debug", false);
