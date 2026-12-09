@@ -184,9 +184,7 @@ public final class KeyboardHandler
                 if (script != null)
                 {
                     mc.player.networkHandler.sendChatCommand(
-                        "mp script exec " +
-                        mc.player.getName().getString() +
-                        " " +
+                        "mp script server exec @s " +
                         script.getId()
                     );
                 }

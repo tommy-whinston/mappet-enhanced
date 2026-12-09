@@ -403,7 +403,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
         this.save();
 
-        player.networkHandler.sendCommand("mp script exec " + player.getUuid() + " " + this.data.getId());
+        player.networkHandler.sendChatCommand("mp script server exec @s " + this.data.getId());
     }
 
     @Override
