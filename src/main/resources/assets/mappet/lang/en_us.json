@@ -123,7 +123,6 @@
     "mappet.gui.overlays.text_fullscreen":  "Edit in fullscreen...",
     "mappet.gui.block_pos.context.paste":  "Paste your current position",
     "mappet.gui.block_pos.context.remove":  "Remove block position",
-    "mappet.gui.items.context.remove":  "Remove item",
     "mappet.gui.trigger.sound":  "Sound event",
     "mappet.gui.trigger.edit":  "Edit actions...",
     "mappet.gui.trigger.quantity":  "There are %s actions",

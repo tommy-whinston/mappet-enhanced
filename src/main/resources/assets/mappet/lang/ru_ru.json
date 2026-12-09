@@ -123,7 +123,6 @@
     "mappet.gui.overlays.text_fullscreen":  "Редактировать в полноэкранном режиме...",
     "mappet.gui.block_pos.context.paste":  "Вставить ваше текущее местоположение",
     "mappet.gui.block_pos.context.remove":  "Удалить позицию блока",
-    "mappet.gui.items.context.remove":  "Удалить предмет",
     "mappet.gui.trigger.sound":  "Звуковое событие",
     "mappet.gui.trigger.edit":  "Редактировать действия...",
     "mappet.gui.trigger.quantity":  "Здесь %s действий",

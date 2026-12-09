@@ -5,6 +5,7 @@
 ## 1. Что уже сделано
 
 - Удалён `client/gui/elements/GuiFacadeFaceElement.java` — старая сетка граней, заменённая на `GuiFacadeNetElement`.
+- Удалён `client/gui/utils/GuiItemsElement.java` и связанный ключ `mappet.gui.items.context.remove` — старый редактор списка предметов.
 - Удалены legacy-файлы `en_US.lang` и `ru_RU.lang`; Fabric 1.20.1 читает только JSON.
 - Удалены неиспользуемые private-члены:
     - `GuiHUDScenePanel.lastTick`;
@@ -58,11 +59,10 @@ public class MetamorphHandler
 
 ## 4. Что осталось решить
 
-### 4.1. Три мёртвых GUI-класса
+### 4.1. Два мёртвых GUI-класса
 
-Не удалял, потому что ты явно одобрил только `GuiFacadeFaceElement`:
+Не удалял, потому что ты явно одобрил только `GuiFacadeFaceElement` и `GuiItemsElement`:
 
-- `client/gui/utils/GuiItemsElement.java` — нет ссылок;
 - `client/gui/utils/overlays/GuiEntityOverlayPanel.java` — нет ссылок;
 - `client/gui/utils/text/GuiClickableText.java` — нет ссылок.
 
@@ -104,6 +104,6 @@ public class MetamorphHandler
 ## 7. Следующие шаги
 
 1. Решить по `MetamorphHandler`: зарегистрировать или удалить.
-2. Решить по трём оставшимся GUI-классам.
+2. Решить по двум оставшимся GUI-классам.
 3. Решить по `copy()`.
 4. Отдельно — TODO в `NpcState` и унификация `ScriptManager`.
