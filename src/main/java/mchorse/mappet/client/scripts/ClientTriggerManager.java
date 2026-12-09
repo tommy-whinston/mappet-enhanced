@@ -52,6 +52,7 @@ public final class ClientTriggerManager
     private final Map<AbstractTriggerBlock, Integer> counters = new HashMap<AbstractTriggerBlock, Integer>();
     private boolean joinPending;
     private boolean scriptsReady;
+    private boolean settingsReceived;
     private boolean initialized;
     private boolean wasAlive;
     private RegistryKey<World> lastDimension;
@@ -105,6 +106,7 @@ public final class ClientTriggerManager
 
         Mappet.LOGGER.info("Received {} Mappet client trigger(s): {}", this.triggers.size(), summary);
 
+        this.settingsReceived = true;
         ClientScriptManager.get().setPriorityScripts(this.getScriptIds());
 
         this.tryJoin();
@@ -124,11 +126,22 @@ public final class ClientTriggerManager
 
     public void tryJoin()
     {
-        if (this.joinPending && this.scriptsReady && ClientScriptManager.get().isStatesLoaded())
+        if (!this.joinPending || !this.settingsReceived || !this.scriptsReady
+            || !ClientScriptManager.get().isStatesLoaded())
         {
-            this.joinPending = false;
-            this.run("client_join", null);
+            return;
         }
+
+        /* Settings can arrive without a client_join trigger; in that case
+         * there is nothing to run, but waiting for the trigger map prevents
+         * losing the event if settings are still in flight. */
+        if (!this.triggers.containsKey("client_join"))
+        {
+            return;
+        }
+
+        this.joinPending = false;
+        this.run("client_join", null);
     }
 
     public Set<String> getScriptIds()
@@ -542,7 +555,8 @@ public final class ClientTriggerManager
     {
         MinecraftClient client = MinecraftClient.getInstance();
 
-        if (client.player == null || hotkey == null)
+        if (client.player == null || hotkey == null || !this.scriptsReady
+            || !ClientScriptManager.get().isStatesLoaded())
         {
             return;
         }
@@ -762,6 +776,7 @@ public final class ClientTriggerManager
         this.counters.clear();
         this.joinPending = false;
         this.scriptsReady = false;
+        this.settingsReceived = false;
         this.initialized = false;
         this.wasAlive = false;
         this.lastDimension = null;

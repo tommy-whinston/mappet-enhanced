@@ -51,13 +51,12 @@ public final class ClientScriptManager
     private final Map<Long, Transfer> transfers = new LinkedHashMap<Long, Transfer>();
     private final Set<String> priorityScripts = new LinkedHashSet<String>();
     private final Set<String> pendingCompile = new LinkedHashSet<String>();
-    private final ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
+    private ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     private static final long STATE_SYNC_INTERVAL = 5000L;
     private static final long FULL_REQUEST_COOLDOWN = 2000L;
     private long latestTransfer = -1;
     private long version;
     private boolean loaded;
-    private boolean scriptsReady;
     private long lastFullRequest;
 
     private States states;
@@ -88,6 +87,12 @@ public final class ClientScriptManager
     public boolean isStatesLoaded()
     {
         return this.statesLoaded;
+    }
+
+    /** Version of the scripts currently available to triggers, or -1. */
+    public long getLoadedVersion()
+    {
+        return this.loaded ? this.version : -1L;
     }
 
     /** Marks states as changed; the actual sync happens on a timer or logout. */
@@ -173,6 +178,14 @@ public final class ClientScriptManager
 
     public void receiveChunk(int kind, long version, long baseVersion, long transferId, int index, int total, boolean compressed, int size, byte[] data)
     {
+        /* The login preload already has this version; ignore the duplicate
+         * full snapshot instead of reassembling and recompiling it. */
+        if (kind == PacketClientScripts.KIND_FULL
+            && (this.loaded && version == this.version || ClientScriptPreloader.isPreloading(version)))
+        {
+            return;
+        }
+
         long now = System.currentTimeMillis();
 
         this.transfers.entrySet().removeIf(entry -> now - entry.getValue().started > TRANSFER_TIMEOUT);
@@ -360,7 +373,6 @@ public final class ClientScriptManager
         this.compilePriority();
         this.version = version;
         this.loaded = true;
-        this.scriptsReady = true;
         ClientTriggerManager.get().setScriptsReady(true);
 
         Mappet.LOGGER.info("Received {} Mappet client script(s)", this.scripts.size());
@@ -452,6 +464,12 @@ public final class ClientScriptManager
         return script;
     }
 
+    public void requestFullSnapshot()
+    {
+        this.lastFullRequest = 0;
+        this.requestFull();
+    }
+
     private void requestFull()
     {
         long now = System.currentTimeMillis();
@@ -463,6 +481,35 @@ public final class ClientScriptManager
 
         this.lastFullRequest = now;
         Dispatcher.sendToServer(new PacketClientScriptsRequest());
+    }
+
+    /** Applies scripts that were compiled during the login phase. */
+    public void applyPrecompiled(ScriptManager compiler, Collection<Script> definitions, long version)
+    {
+        /* A newer full snapshot may have arrived while the login preload was
+         * still compiling; never overwrite newer scripts with older ones. */
+        if (this.loaded && version <= this.version)
+        {
+            return;
+        }
+
+        this.compiler = compiler;
+        this.scripts.clear();
+
+        for (Script script : definitions)
+        {
+            String id = normalizeId(script.getId());
+
+            if (id != null && !id.isEmpty())
+            {
+                this.scripts.put(id, script);
+            }
+        }
+
+        this.pendingCompile.clear();
+        this.version = version;
+        this.loaded = true;
+        ClientTriggerManager.get().setScriptsReady(true);
     }
 
     /** Scripts used by join/tick/hotkey triggers are compiled first. */
@@ -829,6 +876,18 @@ public final class ClientScriptManager
     public void reset()
     {
         this.pushStates();
+        this.clear();
+    }
+
+    /** Clears server-bound state before a new connection without sending packets. */
+    public void resetForConnect()
+    {
+        this.clear();
+        ClientTriggerManager.get().reset();
+    }
+
+    private void clear()
+    {
         ClientScriptFactory.clearObjects();
         this.states = null;
         this.statesLoaded = false;
@@ -841,7 +900,6 @@ public final class ClientScriptManager
         this.latestTransfer = -1;
         this.version = 0;
         this.loaded = false;
-        this.scriptsReady = false;
         this.lastFullRequest = 0;
         ClientTriggerManager.get().setScriptsReady(false);
         this.compiler.replaceInMemoryIncremental(Collections.emptyList());

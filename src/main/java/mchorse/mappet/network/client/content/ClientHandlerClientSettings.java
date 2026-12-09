@@ -12,6 +12,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.nbt.NbtCompound;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -22,9 +23,14 @@ public class ClientHandlerClientSettings extends ClientMessageHandler<PacketClie
     @Override
     public void run(ClientPlayerEntity player, PacketClientSettings message)
     {
+        apply(message.tag);
+    }
+
+    public static void apply(NbtCompound tag)
+    {
         ClientSettings settings = new ClientSettings(null);
 
-        settings.deserializeSyncNBT(message.tag);
+        settings.deserializeSyncNBT(tag);
         ClientTriggerManager.get().receive(settings.triggers);
 
         KeyboardHandler.clientHotkeys.clear();
@@ -42,7 +48,7 @@ public class ClientHandlerClientSettings extends ClientMessageHandler<PacketClie
 
         if (GuiMappetDashboard.dashboard != null)
         {
-            GuiMappetDashboard.dashboard.clientSettings.fill(message.tag);
+            GuiMappetDashboard.dashboard.clientSettings.fill(tag);
         }
     }
 }

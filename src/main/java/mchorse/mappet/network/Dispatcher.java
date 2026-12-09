@@ -146,7 +146,7 @@ public class Dispatcher
      * Bump this whenever the packet layout changes in an incompatible way.
      * Both sides exchange it right after joining a world.
      */
-    public static final int PROTOCOL_VERSION = 12;
+    public static final int PROTOCOL_VERSION = 13;
 
     public static final AbstractDispatcher DISPATCHER = new AbstractDispatcher(Mappet.MOD_ID)
     {

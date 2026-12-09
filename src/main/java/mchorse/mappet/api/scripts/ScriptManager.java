@@ -44,6 +44,7 @@ public class ScriptManager extends BaseManager<Script>
     /** Parsed import lists cached by script id and source code. */
     private final Map<String, CachedImports> importCache = new HashMap<String, CachedImports>();
     private int generation;
+    private boolean deferUniqueInit;
 
     /* Single shared factory: ScriptFactory is stateless apart from a Random,
      * so there is no need to allocate one per eval() call. */
@@ -366,6 +367,50 @@ public class ScriptManager extends BaseManager<Script>
     public void replaceInMemoryIncremental(Collection<Script> definitions)
     {
         this.compileScripts(this.applyInMemory(definitions));
+    }
+
+    /** Defers top-level initialization of unique scripts to the caller thread. */
+    public void setDeferUniqueInit(boolean deferUniqueInit)
+    {
+        this.deferUniqueInit = deferUniqueInit;
+    }
+
+    boolean isDeferUniqueInit()
+    {
+        return this.deferUniqueInit;
+    }
+
+    /**
+     * Initializes unique scripts that were compiled with deferred top-level
+     * execution. Must be called on the thread that is allowed to run scripts.
+     */
+    public Set<String> initializeDeferred()
+    {
+        Set<String> failed = new LinkedHashSet<String>();
+
+        /* Iterate definitions rather than the compiled map so top-level code
+         * still runs in the same order as it was defined. */
+        for (Map.Entry<String, Script> entry : this.scripts.entrySet())
+        {
+            Script compiled = this.compiledScripts.get(entry.getKey());
+
+            if (compiled != null && !compiled.initializeDeferred())
+            {
+                failed.add(entry.getKey());
+            }
+        }
+
+        for (String id : failed)
+        {
+            this.compiledScripts.remove(id);
+        }
+
+        if (!failed.isEmpty())
+        {
+            this.generation++;
+        }
+
+        return failed;
     }
 
     /** Recompiles changed in-memory definitions (used by the client runtime). */

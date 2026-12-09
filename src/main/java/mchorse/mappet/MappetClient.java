@@ -4,6 +4,7 @@ import mchorse.mappet.api.expressions.ExpressionManager;
 import mchorse.mappet.api.utils.logs.MappetLogger;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
 import mchorse.mappet.client.scripts.ClientScriptManager;
+import mchorse.mappet.client.scripts.ClientScriptPreloader;
 import mchorse.mappet.client.scripts.ClientScriptSources;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import mchorse.mappet.client.scripts.ClientTriggerManager;
@@ -12,6 +13,7 @@ import mchorse.mappet.client.renders.entity.RenderNpc;
 import mchorse.mappet.client.RenderingHandler;
 import mchorse.mappet.client.ClientEventBridge;
 import mchorse.mappet.client.KeyboardHandler;
+import mchorse.mappet.network.ClientScriptSync;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.PacketHandshake;
 import mchorse.mclib.network.ClientDispatcherHooks;
@@ -23,7 +25,10 @@ import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientLoginNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.nbt.NbtCompound;
 import mchorse.mappet.client.renders.tile.TileConditionModelRenderer;
@@ -51,6 +56,7 @@ import net.minecraft.resource.featuretoggle.FeatureSet;
 import net.minecraft.text.Text;
 
 import java.io.File;
+import java.util.concurrent.CompletableFuture;
 
 public class MappetClient implements ClientModInitializer
 {
@@ -141,6 +147,29 @@ public class MappetClient implements ClientModInitializer
         KeyboardHandler.register();
         ClientEventBridge.register();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> ClientScriptManager.get().pushStates());
+
+        ClientLoginConnectionEvents.INIT.register((handler, client) ->
+        {
+            /* Start every connection from a clean slate, even if a previous
+             * login failed before the play-phase disconnect was fired. */
+            ClientScriptPreloader.reset();
+            ClientScriptManager.get().resetForConnect();
+        });
+
+        ClientLoginNetworking.registerGlobalReceiver(ClientScriptSync.LOGIN_CHANNEL, (client, handler, buf, listenerAdder) ->
+        {
+            try
+            {
+                ClientScriptPreloader.receive(buf);
+            }
+            catch (Exception e)
+            {
+                Mappet.LOGGER.error("Failed to read preloaded Mappet client scripts", e);
+            }
+
+            return CompletableFuture.completedFuture(PacketByteBufs.empty());
+        });
+
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
         {
             resetServerBoundClientState();
@@ -152,11 +181,13 @@ public class MappetClient implements ClientModInitializer
             resetServerBoundClientState();
             ClientTriggerManager.get().leave();
             ClientScriptManager.get().reset();
+            ClientScriptPreloader.reset();
             ClientScriptSources.clear();
             handshakePending = false;
         });
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
+            ClientScriptPreloader.tick();
             ClientScriptManager.get().tickStates();
             ClientScriptManager.get().tickCompile();
             ClientTriggerManager.get().tick(client);
@@ -196,7 +227,9 @@ public class MappetClient implements ClientModInitializer
 
                 try
                 {
-                    Dispatcher.sendToServer(new PacketHandshake(Dispatcher.PROTOCOL_VERSION, Mappet.VERSION));
+                    long scriptVersion = Math.max(ClientScriptPreloader.getHandshakeVersion(), ClientScriptManager.get().getLoadedVersion());
+
+                    Dispatcher.sendToServer(new PacketHandshake(Dispatcher.PROTOCOL_VERSION, Mappet.VERSION, scriptVersion));
                 }
                 catch (Exception e)
                 {

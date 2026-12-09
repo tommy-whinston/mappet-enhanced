@@ -2,6 +2,7 @@ package mchorse.mappet.network.server;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.compat.ClientStatesHolder;
+import mchorse.mappet.network.ClientScriptSync;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.PacketHandshake;
 import mchorse.mappet.network.common.content.PacketClientStatesApply;
@@ -27,6 +28,11 @@ public class ServerHandlerHandshake extends ServerMessageHandler<PacketHandshake
             ));
 
             return;
+        }
+
+        if (message.scriptVersion != ClientScriptSync.getVersion())
+        {
+            ClientScriptSync.sendTo(player);
         }
 
         Dispatcher.sendTo(new PacketClientStatesApply(((ClientStatesHolder) player).mappet$getClientStates().serializeNBT()), player);

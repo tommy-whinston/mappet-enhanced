@@ -34,6 +34,7 @@ public class Script extends AbstractData
     private Invocable invocable;
     private final Map<String, ScriptObjectMirror> functions = new HashMap<String, ScriptObjectMirror>();
     private long compiledFingerprint;
+    private boolean deferredInit;
 
     private List<ScriptRange> ranges;
 
@@ -68,7 +69,14 @@ public class Script extends AbstractData
 
         if (this.unique)
         {
-            newCompiled.eval();
+            if (manager.isDeferUniqueInit())
+            {
+                this.deferredInit = true;
+            }
+            else
+            {
+                newCompiled.eval();
+            }
         }
 
         this.engine = newEngine;
@@ -103,6 +111,35 @@ public class Script extends AbstractData
         this.functions.clear();
         this.ranges = null;
         this.compiledFingerprint = 0L;
+        this.deferredInit = false;
+    }
+
+    /**
+     * Runs the top-level code of a script whose compilation was deferred.
+     * Returns false when initialization failed and the compiled state was
+     * discarded.
+     */
+    public boolean initializeDeferred()
+    {
+        if (!this.deferredInit || this.compiled == null)
+        {
+            return true;
+        }
+
+        try
+        {
+            this.compiled.eval();
+            this.deferredInit = false;
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.error("Mappet script '{}' failed to initialize: {}", this.getId(), e.getMessage());
+            this.clearCompiled();
+
+            return false;
+        }
     }
 
     ScriptImportResolver.Result composeSource(ScriptManager manager) throws ScriptException

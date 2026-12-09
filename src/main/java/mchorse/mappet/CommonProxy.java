@@ -45,6 +45,8 @@ import mchorse.mappet.network.common.PacketHandshake;
 import mchorse.mappet.compat.events.FabricEventBridge;
 import mchorse.mappet.utils.Colors;
 import mchorse.mappet.utils.ScriptUtils;
+import net.fabricmc.fabric.api.networking.v1.ServerLoginConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerLoginNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -93,6 +95,23 @@ public class CommonProxy
 
         Dispatcher.register();
 
+        ServerLoginConnectionEvents.QUERY_START.register((handler, server, sender, synchronizer) ->
+        {
+            try
+            {
+                ClientScriptSync.sendLogin(sender);
+            }
+            catch (Exception e)
+            {
+                Mappet.LOGGER.warn("Failed to send Mappet client scripts during login", e);
+            }
+        });
+
+        ServerLoginNetworking.registerGlobalReceiver(ClientScriptSync.LOGIN_CHANNEL, (server, handler, understood, buf, synchronizer, responseSender) ->
+        {
+            /* The client acknowledges each query; the payload is empty. */
+        });
+
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
         {
             try
@@ -113,14 +132,9 @@ public class CommonProxy
                 Mappet.LOGGER.warn("Failed to sync client settings to {}", handler.player.getName().getString(), e);
             }
 
-            try
-            {
-                ClientScriptSync.sendTo(handler.player);
-            }
-            catch (Exception e)
-            {
-                Mappet.LOGGER.warn("Failed to sync client scripts to {}", handler.player.getName().getString(), e);
-            }
+            /* Client scripts are sent during the login phase, so they can be
+             * compiled while the world is loading. If the client missed them,
+             * its handshake asks for a full snapshot. */
         });
 
         eventHandler = new EventHandler();

@@ -7,10 +7,14 @@ import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.api.utils.IContentType;
 import mchorse.mappet.network.common.scripts.PacketClientScripts;
 import mchorse.mclib.network.ForgeByteBufUtils;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PacketSender;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
+import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Identifier;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -27,6 +31,8 @@ import java.util.zip.Deflater;
 /** Server-side helper that pushes the client-script snapshot to players. */
 public final class ClientScriptSync
 {
+    public static final Identifier LOGIN_CHANNEL = new Identifier(Mappet.MOD_ID, "client_scripts_login");
+
     private static final long BROADCAST_DELAY = 1000L;
     private static final int CHUNK_SIZE = 32 * 1024;
     private static final int COMPRESSION_THRESHOLD = 1024;
@@ -47,6 +53,60 @@ public final class ClientScriptSync
     public static boolean isClientScripts(IContentType type)
     {
         return type != null && "CLIENT_SCRIPTS".equals(type.getName());
+    }
+
+    /** Current snapshot version, including the initial implicit version. */
+    public static long getVersion()
+    {
+        ensureState();
+
+        return version;
+    }
+
+    /** Sends settings and the current script snapshot during the login phase. */
+    public static void sendLogin(PacketSender sender)
+    {
+        if (Mappet.clientSettings != null)
+        {
+            try
+            {
+                PacketByteBuf buffer = PacketByteBufs.create();
+
+                buffer.writeByte(0);
+                buffer.writeNbt(Mappet.clientSettings.serializeSyncNBT());
+                sender.sendPacket(LOGIN_CHANNEL, buffer);
+            }
+            catch (Exception e)
+            {
+                /* Settings are also sent after join; a failed login query must
+                 * not prevent the script snapshot from being sent. */
+                Mappet.LOGGER.warn("Failed to send Mappet client settings during login", e);
+            }
+        }
+
+        if (Mappet.clientScripts == null)
+        {
+            return;
+        }
+
+        ensureState();
+
+        Snapshot snapshot = fullSnapshot(Mappet.clientScripts.getDefinitions());
+        long transferId = TRANSFER_IDS.incrementAndGet();
+        int total = Math.max(1, (snapshot.data.length + CHUNK_SIZE - 1) / CHUNK_SIZE);
+
+        for (int index = 0; index < total; index++)
+        {
+            int start = index * CHUNK_SIZE;
+            int end = Math.min(snapshot.data.length, start + CHUNK_SIZE);
+            byte[] chunk = Arrays.copyOfRange(snapshot.data, start, end);
+            PacketClientScripts packet = new PacketClientScripts(PacketClientScripts.KIND_FULL, version, 0L, transferId, index, total, snapshot.compressed, snapshot.size, chunk);
+            PacketByteBuf buffer = PacketByteBufs.create();
+
+            buffer.writeByte(1);
+            packet.toBytes(buffer);
+            sender.sendPacket(LOGIN_CHANNEL, buffer);
+        }
     }
 
     public static void sendTo(ServerPlayerEntity player)
