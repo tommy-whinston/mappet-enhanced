@@ -24,10 +24,13 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.nbt.NbtCompound;
 import mchorse.mappet.client.renders.tile.TileConditionModelRenderer;
 import mchorse.mappet.client.renders.tile.TileRegionRenderer;
 import mchorse.mappet.client.renders.tile.TileTriggerRenderer;
+import mchorse.mappet.client.renders.block.FacadeBakedModel;
+import mchorse.mappet.client.renders.tile.FacadeFallbackRenderer;
 import mchorse.mclib.config.gui.ConfigGuiProviders;
 import mchorse.mappet.utils.ValueButtons;
 import mchorse.mappet.utils.ValueSyntaxStyle;
@@ -85,6 +88,25 @@ public class MappetClient implements ClientModInitializer
         BlockEntityRendererRegistry.register(Mappet.conditionModelTile, context -> new TileConditionModelRenderer());
         BlockEntityRendererRegistry.register(Mappet.regionTile, context -> new TileRegionRenderer());
         BlockEntityRendererRegistry.register(Mappet.triggerTile, context -> new TileTriggerRenderer());
+
+        /*
+         * Sodium replaces terrain rendering and only understands FabricBakedModel
+         * through Indium. Without Indium, the facade would keep its plain purple
+         * fallback skin, so use a block entity renderer that paints the applied
+         * materials and stop the chunk model from emitting its default quads.
+         */
+        boolean sodium = FabricLoader.getInstance().isModLoaded("sodium")
+            || FabricLoader.getInstance().isModLoaded("embeddium");
+        boolean indium = FabricLoader.getInstance().isModLoaded("indium");
+        boolean facadeFallback = sodium && !indium;
+
+        FacadeBakedModel.setFallbackRendererActive(facadeFallback);
+
+        if (facadeFallback)
+        {
+            BlockEntityRendererRegistry.register(Mappet.facadeTile, context -> new FacadeFallbackRenderer());
+            Mappet.LOGGER.info("Sodium without Indium detected: using facade block entity renderer fallback");
+        }
         mchorse.mclib.config.Config mappetConfig = McLib.proxy.configs.modules.get(Mappet.MOD_ID);
         if (mappetConfig != null)
         {
