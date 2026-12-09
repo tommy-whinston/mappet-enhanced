@@ -13,6 +13,7 @@ import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
+import org.lwjgl.input.Keyboard;
 
 import javax.script.Compilable;
 import javax.script.ScriptEngine;
@@ -67,6 +68,9 @@ public class GuiScriptTriggerBlockPanel extends GuiDataTriggerBlockPanel<ScriptT
             }
         };
         this.code.context(() -> GuiScriptPanel.createScriptContextMenu(this.mc, code));
+        this.code.keys().ignoreFocus().register(IKey.lang("mappet.gui.scripts.keys.format"), Keyboard.KEY_L, this.code::formatCode)
+                .held(Keyboard.KEY_LCONTROL, Keyboard.KEY_LMENU)
+                .active(() -> this.code.isFocused());
         this.code.setText(this.block.code);
         this.code.background().flex().h(160);
         this.validateCode();

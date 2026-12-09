@@ -75,9 +75,9 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     public GuiToggleElement unique;
 
     /**
-     * A map of last remembered vertical scrolled within other scripts
+     * Remembered scroll and cursor state per script.
      */
-    private Map<String, Integer> lastScrolls = new HashMap<String, Integer>();
+    private Map<String, EditorState> lastStates = new HashMap<String, EditorState>();
     private String pendingErrorScript;
     private int pendingErrorLine = -1;
     private boolean codeValid = true;
@@ -102,7 +102,8 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
                 .action(Icons.VISIBLE, IKey.lang("mappet.gui.scripts.context.paste_block_pos"), () -> pasteBlockPosition(editor))
                 .action(Icons.SOUND, IKey.lang("mappet.gui.scripts.context.paste_sound"), () -> openSoundPicker(editor))
                 .action(Icons.MATERIAL, IKey.lang("mappet.gui.scripts.context.paste_colorRGB"), () -> openColorPicker(editor, false))
-                .action(Icons.MATERIAL, IKey.lang("mappet.gui.scripts.context.paste_colorARGB"), () -> openColorPicker(editor, true));
+                .action(Icons.MATERIAL, IKey.lang("mappet.gui.scripts.context.paste_colorARGB"), () -> openColorPicker(editor, true))
+                .action(Icons.EDIT, IKey.lang("mappet.gui.scripts.context.format"), editor::formatCode);
 
         if (editor.getImportErrorScript() != null)
         {
@@ -324,6 +325,10 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         this.code.keys().ignoreFocus().register(IKey.lang("mappet.gui.scripts.keys.word_wrap"), Keyboard.KEY_P, this::toggleWordWrap)
                 .category(GuiMappetDashboardPanel.KEYS_CATEGORY)
                 .held(Keyboard.KEY_LCONTROL);
+        this.code.keys().ignoreFocus().register(IKey.lang("mappet.gui.scripts.keys.format"), Keyboard.KEY_L, this.code::formatCode)
+                .category(GuiMappetDashboardPanel.KEYS_CATEGORY)
+                .held(Keyboard.KEY_LCONTROL, Keyboard.KEY_LMENU)
+                .active(() -> this.code.isFocused());
 
         this.repl = new GuiRepl(mc, this.isClientScripts());
 
@@ -418,6 +423,11 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     {
         String last = this.data == null ? null : this.data.getId();
 
+        if (last != null)
+        {
+            this.lastStates.put(last, new EditorState(this.code));
+        }
+
         super.fill(data, allowed);
 
         this.editor.setVisible(data != null);
@@ -430,25 +440,19 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
             updateStyle();
 
-            if (!this.code.getText().equals(data.code))
-            {
-                if (last != null)
-                {
-                    this.lastScrolls.put(last, this.code.vertical.scroll);
-                }
+            boolean changed = !this.code.getText().equals(data.code);
 
+            if (changed)
+            {
                 this.code.setText(data.code);
                 this.setRepl(false);
+            }
 
-                if (last != null)
-                {
-                    Integer scroll = this.lastScrolls.get(data.getId());
+            EditorState state = this.lastStates.get(data.getId());
 
-                    if (scroll != null)
-                    {
-                        this.code.vertical.scroll = scroll;
-                    }
-                }
+            if (state != null && (changed || last == null || !last.equals(data.getId())))
+            {
+                state.apply(this.code);
             }
 
             this.unique.toggled(data.unique);
@@ -469,6 +473,30 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
                 this.pendingErrorLine = -1;
             }
         }
+    }
+
+    private void saveCurrentEditorState()
+    {
+        if (this.data != null)
+        {
+            this.lastStates.put(this.data.getId(), new EditorState(this.code));
+        }
+    }
+
+    @Override
+    public void disappear()
+    {
+        this.saveCurrentEditorState();
+
+        super.disappear();
+    }
+
+    @Override
+    public void close()
+    {
+        this.saveCurrentEditorState();
+
+        super.close();
     }
 
     private void updateButtons()
@@ -637,5 +665,60 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     public Script getData()
     {
         return this.data;
+    }
+
+    /**
+     * Scroll and cursor snapshot used when switching between scripts.
+     */
+    private static class EditorState
+    {
+        private final int scrollX;
+        private final int scrollY;
+        private final int cursorLine;
+        private final int cursorOffset;
+        private final int selectionLine;
+        private final int selectionOffset;
+
+        EditorState(GuiTextEditor code)
+        {
+            this.scrollX = code.horizontal.scroll;
+            this.scrollY = code.vertical.scroll;
+            this.cursorLine = code.cursor.line;
+            this.cursorOffset = code.cursor.offset;
+            this.selectionLine = code.selection.line;
+            this.selectionOffset = code.selection.offset;
+        }
+
+        void apply(GuiTextEditor code)
+        {
+            int lines = code.getLines().size();
+
+            if (lines <= 0)
+            {
+                return;
+            }
+
+            int line = Math.max(0, Math.min(this.cursorLine, lines - 1));
+            int offset = Math.min(this.cursorOffset, code.getLines().get(line).text.length());
+
+            code.cursor.set(line, offset);
+
+            if (this.selectionLine >= 0 && this.selectionLine < lines)
+            {
+                int selectionLine = this.selectionLine;
+                int selectionOffset = Math.min(this.selectionOffset, code.getLines().get(selectionLine).text.length());
+
+                code.selection.set(selectionLine, selectionOffset);
+            }
+            else
+            {
+                code.selection.set(-1, 0);
+            }
+
+            code.horizontal.scroll = this.scrollX;
+            code.vertical.scroll = this.scrollY;
+            code.horizontal.clamp();
+            code.vertical.clamp();
+        }
     }
 }

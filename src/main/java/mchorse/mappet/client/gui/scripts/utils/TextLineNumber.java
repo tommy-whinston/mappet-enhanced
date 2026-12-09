@@ -5,6 +5,7 @@ public class TextLineNumber
     public String line;
     public int x;
     public int y;
+    public int index;
     public boolean draw;
 
     public void set(String line, int x, int y)

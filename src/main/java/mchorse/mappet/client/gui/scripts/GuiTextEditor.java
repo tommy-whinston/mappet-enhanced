@@ -3,6 +3,7 @@ package mchorse.mappet.client.gui.scripts;
 import mchorse.mappet.api.scripts.ScriptImportResolver;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
 import mchorse.mappet.client.gui.scripts.utils.HighlightedTextLine;
+import mchorse.mappet.client.gui.scripts.utils.ScriptFormatter;
 import mchorse.mappet.client.gui.scripts.utils.SyntaxHighlighter;
 import mchorse.mappet.client.gui.scripts.utils.SyntaxStyle;
 import mchorse.mappet.client.gui.scripts.utils.TextLineNumber;
@@ -20,6 +21,7 @@ import mchorse.mclib.client.gui.utils.IconRegistry;
 import mchorse.mclib.utils.ColorUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.resource.language.I18n;
 import org.lwjgl.input.Keyboard;
 
 import javax.vecmath.Vector2d;
@@ -51,6 +53,13 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private String errorMessage = "";
     private String importErrorScript;
     private int importErrorLine = -1;
+
+    private int errorLineTop = -1;
+    private int errorLineBottom = -1;
+    private int errorWaveStart = -1;
+    private int errorWaveEnd = -1;
+    private int currentLineTop = -1;
+    private int currentLineBottom = -1;
 
     private Runnable validator;
     private boolean validationDirty;
@@ -263,6 +272,51 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.validator = validator;
     }
 
+    /**
+     * Re-indent the whole document while preserving the cursor's logical
+     * position. The operation goes through the regular paste path, so it is
+     * undoable with Ctrl+Z.
+     */
+    public void formatCode()
+    {
+        if (!this.isVisible())
+        {
+            return;
+        }
+
+        String original = this.getText();
+        String formatted = ScriptFormatter.format(original);
+
+        if (formatted.equals(original))
+        {
+            return;
+        }
+
+        int line = this.cursor.line;
+        int offset = this.cursor.offset;
+        int oldIndent = this.text.isEmpty() ? 0 : leadingWhitespace(this.text.get(Math.max(0, Math.min(line, this.text.size() - 1))).text);
+
+        this.selectAll();
+        this.pasteText(formatted);
+        this.deselect();
+
+        if (!this.text.isEmpty())
+        {
+            line = Math.max(0, Math.min(line, this.text.size() - 1));
+
+            String text = this.text.get(line).text;
+            int newIndent = leadingWhitespace(text);
+
+            offset = Math.max(newIndent, offset + newIndent - oldIndent);
+            offset = Math.min(offset, text.length());
+            this.cursor.set(line, offset);
+            this.moveViewportToCursor();
+        }
+
+        this.horizontal.clamp();
+        this.vertical.clamp();
+    }
+
     public void setAutocompleteClient(boolean client)
     {
         this.autocompleteClient = client;
@@ -282,6 +336,13 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     @Override
     public void draw(GuiContext context)
     {
+        this.errorLineTop = -1;
+        this.errorLineBottom = -1;
+        this.errorWaveStart = -1;
+        this.errorWaveEnd = -1;
+        this.currentLineTop = -1;
+        this.currentLineBottom = -1;
+
         if (this.unusedDirty)
         {
             this.unusedDirty = false;
@@ -295,6 +356,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         super.draw(context);
+        this.drawErrorTooltip(context);
     }
 
     @Override
@@ -2307,14 +2369,128 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             int color = luminance < 128 ? 0x14FFFFFF : 0x12000000;
 
             GuiDraw.drawRect(this.area.x + this.getShiftX(), ny - 1, this.area.ex(), ny + height - 1, color);
+
+            this.currentLineTop = ny;
+            this.currentLineBottom = ny + height;
         }
 
         if (this.errorLine == i)
         {
-            GuiDraw.drawRect(this.area.x + this.getShiftX(), ny - 1, this.area.ex(), ny + height - 1, 0x33FF0000);
-            GuiDraw.drawRect(this.area.x + this.getShiftX(), ny + height - 2, this.area.ex(), ny + height, 0xFFFF4444);
+            GuiDraw.drawRect(this.area.x + this.getShiftX(), ny - 1, this.area.ex(), ny + height - 1, 0x1AFF5555);
+
+            int leading = leadingWhitespace(line);
+
+            this.errorLineTop = ny;
+            this.errorLineBottom = ny + height;
+            this.errorWaveStart = Math.max(this.area.x + this.getShiftX(), nx + this.font.getWidth(line.substring(0, Math.min(leading, line.length()))));
+            this.errorWaveEnd = this.area.ex();
         }
 
+    }
+
+    private static int brighten(int color, float amount)
+    {
+        int r = color >> 16 & 0xFF;
+        int g = color >> 8 & 0xFF;
+        int b = color & 0xFF;
+
+        r = (int) (r + (255 - r) * amount);
+        g = (int) (g + (255 - g) * amount);
+        b = (int) (b + (255 - b) * amount);
+
+        return r << 16 | g << 8 | b;
+    }
+
+    private void drawErrorMarker(int x, int y)
+    {
+        for (int row = 0; row < 3; row++)
+        {
+            int width = row == 1 ? 3 : 1;
+            int left = x - width / 2;
+
+            GuiDraw.drawRect(left, y + row, left + width, y + row + 1, 0xFFFF5555);
+        }
+    }
+
+    private void drawErrorTooltip(GuiContext context)
+    {
+        if (this.errorLineTop < 0 || this.errorMessage.isEmpty())
+        {
+            return;
+        }
+
+        int mouseX = context.mouseX;
+        int mouseY = context.mouseY;
+
+        if (mouseX < this.area.x || mouseX >= this.area.ex() || mouseY < this.errorLineTop || mouseY >= this.errorLineBottom)
+        {
+            return;
+        }
+
+        if (this.autocompleteVisible && this.isInsideAutocomplete(mouseX, mouseY))
+        {
+            return;
+        }
+
+        String message = this.errorMessage.trim();
+
+        if (message.isEmpty())
+        {
+            return;
+        }
+
+        String header = I18n.translate("mappet.gui.scripts.error.tooltip");
+        int maxWidth = Math.min(320, Math.max(120, this.area.w - 16));
+        List<String> lines = GuiDraw.listFormattedStringToWidth(message, maxWidth - 12, this.font::getWidth);
+
+        if (lines.size() > 8)
+        {
+            lines = new ArrayList<String>(lines.subList(0, 8));
+            lines.add("...");
+        }
+
+        int width = this.font.getWidth(header);
+
+        for (String line : lines)
+        {
+            width = Math.max(width, this.font.getWidth(line));
+        }
+
+        width = Math.min(maxWidth, width + 12);
+
+        int height = 16 + lines.size() * this.font.fontHeight + 6;
+        int x = mouseX + 12;
+
+        if (x + width > this.area.ex() - 4)
+        {
+            x = mouseX - width - 12;
+        }
+
+        x = Math.max(this.area.x + 2, Math.min(x, this.area.ex() - width - 2));
+
+        int y = this.errorLineBottom + 4;
+
+        if (y + height > this.area.ey() - 4)
+        {
+            y = this.errorLineTop - height - 4;
+        }
+
+        y = Math.max(this.area.y + 2, Math.min(y, this.area.ey() - height - 2));
+
+        GuiDraw.drawRect(x + 2, y + 2, x + width + 2, y + height + 2, 0x50000000);
+        GuiDraw.drawRect(x, y, x + width, y + height, 0xF01E1E1E);
+        GuiDraw.drawRect(x, y, x + 1, y + height, 0xFFFF5555);
+        GuiDraw.drawRect(x, y, x + width, y + 1, 0xFF3C3C3C);
+
+        GuiDraw.drawString(this.font, header, x + 6, y + 4, 0xFFFF6B6B, false);
+
+        int textY = y + 16;
+
+        for (String line : lines)
+        {
+            GuiDraw.drawString(this.font, line, x + 6, textY, 0xFFD4D4D4, false);
+            textY += this.font.fontHeight;
+        }
     }
 
     private static class SignatureHelp
@@ -2551,7 +2727,10 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 this.numbers.add(new TextLineNumber());
             }
 
-            this.numbers.get(this.lineNumber).set(label, x, ny);
+            TextLineNumber number = this.numbers.get(this.lineNumber);
+
+            number.set(label, x, ny);
+            number.index = i;
             this.lineNumber += 1;
         }
 
@@ -2807,12 +2986,14 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         this.drawBracketGuides();
 
+        SyntaxStyle style = this.highlighter.getStyle();
+
         if (this.lines)
         {
             /* Draw line numbers background */
             int x = this.area.x + this.getShiftX();
 
-            GuiDraw.drawRect(this.area.x, this.area.y, x, this.area.ey(), 0xff000000 + this.highlighter.getStyle().background);
+            GuiDraw.drawRect(this.area.x, this.area.y, x, this.area.ey(), 0xff000000 + style.background);
 
             /* Draw cached line numbers */
             for (TextLineNumber number : this.numbers)
@@ -2822,8 +3003,31 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                     break;
                 }
 
-                mchorse.mclib.client.gui.framework.elements.utils.GuiDraw.drawString(this.font, number.line, number.x, number.y, this.highlighter.getStyle().lineNumbers);
+                int color = style.lineNumbers;
+
+                if (number.index == this.errorLine)
+                {
+                    color = 0xFFFF6B6B;
+                }
+                else if (this.isFocused() && number.index == this.cursor.line)
+                {
+                    color = brighten(style.lineNumbers, 0.55F);
+                }
+
+                mchorse.mclib.client.gui.framework.elements.utils.GuiDraw.drawString(this.font, number.line, number.x, number.y, color);
                 number.draw = false;
+            }
+
+            if (this.isFocused() && this.currentLineTop >= 0)
+            {
+                int accent = 0xCC000000 | (style.secondary & 0xFFFFFF);
+
+                GuiDraw.drawRect(x - 2, this.currentLineTop, x, this.currentLineBottom, accent);
+            }
+
+            if (this.errorLineTop >= 0)
+            {
+                this.drawErrorMarker(x - 4, this.errorLineTop + 4);
             }
 
             this.lineNumber = 0;
@@ -2834,6 +3038,18 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             if (a > 0)
             {
                 GuiDraw.drawHorizontalGradientRect(x, this.area.y, x + 10, this.area.ey(), a << 24, 0);
+            }
+        }
+
+        if (this.errorLineTop >= 0 && this.errorWaveStart >= 0 && this.errorWaveEnd > this.errorWaveStart)
+        {
+            int waveY = this.errorLineBottom - 2;
+
+            for (int waveX = this.errorWaveStart; waveX < this.errorWaveEnd; waveX += 2)
+            {
+                int offset = ((waveX - this.errorWaveStart) / 2) % 2;
+
+                GuiDraw.drawRect(waveX, waveY + offset, Math.min(waveX + 2, this.errorWaveEnd), waveY + offset + 1, 0xFFFF5555);
             }
         }
 

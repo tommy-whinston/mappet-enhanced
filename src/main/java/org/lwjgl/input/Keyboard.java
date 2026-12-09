@@ -26,6 +26,7 @@ public final class Keyboard
     public static final int KEY_F6 = 64;
     public static final int KEY_HOME = 199;
     public static final int KEY_J = 36;
+    public static final int KEY_L = 38;
     public static final int KEY_LCONTROL = 29;
     public static final int KEY_LEFT = 203;
     public static final int KEY_LMENU = 56;
