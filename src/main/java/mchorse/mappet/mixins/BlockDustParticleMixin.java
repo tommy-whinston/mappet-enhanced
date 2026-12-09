@@ -64,7 +64,28 @@ public abstract class BlockDustParticleMixin
      */
     private TileFacade findFacade(ClientWorld world, BlockPos pos, double x, double z)
     {
+        if (world.getBlockEntity(pos) instanceof TileFacade inside)
+        {
+            return inside;
+        }
+
         BlockPos below = pos.down();
+        TileFacade direct = world.getBlockEntity(below) instanceof TileFacade tile ? tile : null;
+
+        /*
+         * In the common case the particle is directly above the facade. Only
+         * do the wider lookup when the clamped particle coordinate sits on a
+         * block edge and may have floored into the neighbouring column.
+         */
+        double fx = x - Math.floor(x);
+        double fz = z - Math.floor(z);
+        boolean nearEdge = fx < 0.02D || fx > 0.98D || fz < 0.02D || fz > 0.98D;
+
+        if (direct != null && !nearEdge)
+        {
+            return direct;
+        }
+
         TileFacade best = null;
         double bestDistance = Double.MAX_VALUE;
 
@@ -74,7 +95,7 @@ public abstract class BlockDustParticleMixin
             {
                 BlockPos candidate = below.add(dx, 0, dz);
 
-                if (world.getBlockEntity(candidate) instanceof TileFacade tile)
+                if (world.getBlockEntity(candidate) instanceof TileFacade candidateTile)
                 {
                     double cx = candidate.getX() + 0.5D;
                     double cz = candidate.getZ() + 0.5D;
@@ -83,27 +104,12 @@ public abstract class BlockDustParticleMixin
                     if (distance < bestDistance)
                     {
                         bestDistance = distance;
-                        best = tile;
+                        best = candidateTile;
                     }
                 }
             }
         }
 
-        if (best != null)
-        {
-            return best;
-        }
-
-        if (world.getBlockEntity(pos) instanceof TileFacade tile)
-        {
-            return tile;
-        }
-
-        if (world.getBlockEntity(below) instanceof TileFacade tile)
-        {
-            return tile;
-        }
-
-        return null;
+        return best != null ? best : direct;
     }
 }
