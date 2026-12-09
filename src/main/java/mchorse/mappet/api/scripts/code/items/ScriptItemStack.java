@@ -4,6 +4,7 @@ import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.user.items.IScriptItem;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
+import mchorse.mappet.utils.MappetText;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
@@ -131,7 +132,7 @@ public class ScriptItemStack implements IScriptItemStack
     @Override
     public void setDisplayName(String name)
     {
-        this.stack.setCustomName(net.minecraft.text.Text.literal(name));
+        this.stack.setCustomName(MappetText.literal(name));
     }
 
     private NbtList getLoreNBTList()
@@ -160,7 +161,7 @@ public class ScriptItemStack implements IScriptItemStack
 
     private static String encodeLore(String lore)
     {
-        return net.minecraft.text.Text.Serializer.toJson(net.minecraft.text.Text.literal(lore));
+        return net.minecraft.text.Text.Serializer.toJson(MappetText.literal(lore));
     }
 
     private static String decodeLore(String lore)

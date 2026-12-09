@@ -31,6 +31,7 @@ import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.capabilities.character.ICharacter;
 import mchorse.mappet.mixins.ServerPlayerEntityAccessor;
 import mchorse.mappet.utils.ClientLanguage;
+import mchorse.mappet.utils.MappetText;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.scripts.PacketClientControl;
 import mchorse.mappet.network.common.scripts.PacketEntityRotations;
@@ -195,7 +196,7 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public void disconnect(String reason)
     {
-        this.entity.networkHandler.disconnect(Text.literal(reason));
+        this.entity.networkHandler.disconnect(MappetText.literal(reason));
     }
 
     @Override
@@ -481,7 +482,7 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public void send(String message)
     {
-        this.entity.sendMessage(Text.literal(message));
+        this.entity.sendMessage(MappetText.literal(message));
     }
 
     @Override
@@ -526,19 +527,19 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public void sendTitle(String title)
     {
-        this.getMinecraftPlayer().networkHandler.sendPacket(new TitleS2CPacket(Text.literal(title)));
+        this.getMinecraftPlayer().networkHandler.sendPacket(new TitleS2CPacket(MappetText.literal(title)));
     }
 
     @Override
     public void sendSubtitle(String title)
     {
-        this.getMinecraftPlayer().networkHandler.sendPacket(new SubtitleS2CPacket(Text.literal(title)));
+        this.getMinecraftPlayer().networkHandler.sendPacket(new SubtitleS2CPacket(MappetText.literal(title)));
     }
 
     @Override
     public void sendActionBar(String title)
     {
-        this.getMinecraftPlayer().networkHandler.sendPacket(new OverlayMessageS2CPacket(Text.literal(title)));
+        this.getMinecraftPlayer().networkHandler.sendPacket(new OverlayMessageS2CPacket(MappetText.literal(title)));
     }
 
     /* XP methods */

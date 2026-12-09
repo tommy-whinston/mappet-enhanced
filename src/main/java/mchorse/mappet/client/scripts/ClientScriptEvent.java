@@ -11,6 +11,7 @@ import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.client.user.IScriptEntity;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.Mappet;
+import mchorse.mappet.utils.MappetText;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.nbt.AbstractNbtNumber;
@@ -168,7 +169,7 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
 
             try
             {
-                this.client.player.sendMessage(Text.literal(message), false);
+                this.client.player.sendMessage(MappetText.literal(message), false);
             }
             finally
             {

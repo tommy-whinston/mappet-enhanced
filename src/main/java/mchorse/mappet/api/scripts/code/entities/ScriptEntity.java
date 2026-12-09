@@ -35,6 +35,7 @@ import mchorse.mappet.network.common.scripts.PacketEntityRotations;
 import mchorse.mappet.network.common.scripts.PacketPlayAnimation;
 import mchorse.mappet.network.common.scripts.PacketWorldMorph;
 import mchorse.mappet.utils.EntityUtils;
+import mchorse.mappet.utils.MappetText;
 import mchorse.mappet.utils.RunnableExecutionFork;
 import mchorse.mclib.utils.Interpolation;
 import mchorse.mclib.utils.RayTracing;
@@ -711,9 +712,11 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     @Override
     public void setName(String name)
     {
-        this.entity.setCustomName(net.minecraft.text.Text.literal(name));
+        String safeName = name == null ? "" : name;
 
-        if (name.isEmpty())
+        this.entity.setCustomName(MappetText.literal(safeName));
+
+        if (safeName.isEmpty())
         {
             this.entity.setCustomNameVisible(false);
         }

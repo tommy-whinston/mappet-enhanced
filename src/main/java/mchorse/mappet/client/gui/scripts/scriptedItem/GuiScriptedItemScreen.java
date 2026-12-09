@@ -6,6 +6,7 @@ import mchorse.mappet.client.gui.utils.text.GuiText;
 import mchorse.mappet.common.ScriptedItemProps;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.items.PacketScriptedItemInfo;
+import mchorse.mappet.utils.MappetText;
 import mchorse.mappet.utils.NBTUtils;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
@@ -30,7 +31,7 @@ public class GuiScriptedItemScreen extends GuiBase
 {
     private static String encodeLore(String lore)
     {
-        return Text.Serializer.toJson(Text.literal(lore));
+        return Text.Serializer.toJson(MappetText.literal(lore));
     }
 
     private static String decodeLore(String lore)

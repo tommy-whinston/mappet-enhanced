@@ -2,6 +2,7 @@ package mchorse.mappet.api.scripts.code.items;
 
 import mchorse.mappet.api.scripts.user.items.IScriptInventory;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
+import mchorse.mappet.utils.MappetText;
 import net.minecraft.block.entity.LockableContainerBlockEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
@@ -52,7 +53,7 @@ public class ScriptInventory implements IScriptInventory
     {
         if (this.inventory instanceof LockableContainerBlockEntity container)
         {
-            container.setCustomName(Text.literal(name));
+            container.setCustomName(MappetText.literal(name));
             container.markDirty();
         }
     }

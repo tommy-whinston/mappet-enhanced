@@ -6,6 +6,7 @@ import mchorse.mappet.api.scripts.client.user.IScriptItemStack;
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.mappet.utils.MappetText;
 import mchorse.metamorph.api.MorphAPI;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import mchorse.metamorph.capabilities.morphing.IMorphing;
@@ -154,7 +155,7 @@ public class ClientScriptPlayer extends ClientScriptEntity implements IScriptPla
 
         try
         {
-            this.player.sendMessage(Text.literal(message), false);
+            this.player.sendMessage(MappetText.literal(message), false);
         }
         finally
         {

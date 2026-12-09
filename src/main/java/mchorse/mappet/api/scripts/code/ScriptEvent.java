@@ -14,6 +14,7 @@ import mchorse.mappet.api.scripts.user.entities.IScriptNpc;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.utils.MappetText;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.text.Text;
@@ -258,7 +259,7 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
     {
         for (PlayerEntity player : this.context.server.getPlayerManager().getPlayerList())
         {
-            player.sendMessage(Text.literal(message));
+            player.sendMessage(MappetText.literal(message));
         }
     }
 }
