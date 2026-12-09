@@ -145,7 +145,7 @@ public class GuiFacadeScreen extends GuiBase
         GuiButtonElement button = new GuiButtonElement(MinecraftClient.getInstance(),
             IKey.lang("mappet.direction." + side.getName()), clicked -> this.selectSourceFace(side));
 
-        button.flex().relative(row).x(index * 84).y(0).w(80).h(22);
+        button.flex().relative(row).x(index / 3F).y(0).w(1F / 3F, -4).h(22);
         this.sourceButtons[side.getId()] = button;
         row.add(button);
 
