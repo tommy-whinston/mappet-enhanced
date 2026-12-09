@@ -7,6 +7,7 @@
 - Удалён `client/gui/elements/GuiFacadeFaceElement.java` — старая сетка граней, заменённая на `GuiFacadeNetElement`.
 - Удалён `client/gui/utils/GuiItemsElement.java` и связанный ключ `mappet.gui.items.context.remove` — старый редактор списка предметов.
 - Удалены неиспользуемые `GuiMappetDashboardPanel.copy()`/`paste()`, пункт «Вставить» из контекстного меню и ключи `mappet.gui.panels.context.copy`/`paste`.
+- Удалены `client/gui/utils/overlays/GuiEntityOverlayPanel.java` и `client/gui/utils/text/GuiClickableText.java` вместе с ключом `mappet.gui.overlays.entities.main` — наследие удалённых квестов и диалогов.
 - `ScriptManager` переведён с `BaseManager` на `FolderManager`: убран неиспользуемый `.json`-кэш, `getFile()` теперь указывает на `.js`.
 - Удалены legacy-файлы `en_US.lang` и `ru_RU.lang`; Fabric 1.20.1 читает только JSON.
 - Удалены неиспользуемые private-члены:
@@ -61,16 +62,7 @@ public class MetamorphHandler
 
 ## 4. Что осталось решить
 
-### 4.1. Два мёртвых GUI-класса
-
-Не удалял, потому что ты явно одобрил только `GuiFacadeFaceElement` и `GuiItemsElement`:
-
-- `client/gui/utils/overlays/GuiEntityOverlayPanel.java` — нет ссылок;
-- `client/gui/utils/text/GuiClickableText.java` — нет ссылок.
-
-Если они не нужны — можно удалить тем же порядком: удалить → `compileJava`.
-
-### 4.2. Технический долг
+### 4.1. Технический долг
 
 - `api/npcs/NpcState.java` — 7 комментариев `//TODO make it work with ValueAPI`.
 - `api/scripts/ScriptManager.java` — две похожие ветки компиляции: `compileScripts()` и `rebuildCompiledScripts()`.
@@ -96,5 +88,4 @@ public class MetamorphHandler
 ## 7. Следующие шаги
 
 1. Решить по `MetamorphHandler`: зарегистрировать или удалить.
-2. Решить по двум оставшимся GUI-классам.
-3. Отдельно — TODO в `NpcState` и унификация двух веток компиляции `ScriptManager`.
+2. Отдельно — TODO в `NpcState` и унификация двух веток компиляции `ScriptManager`.

@@ -113,7 +113,6 @@
     "mappet.gui.search":  "Искать...",
     "mappet.gui.right_click":  "Кликните здесь правой кнопкой мыши...",
     "mappet.gui.player_journal":  "Open player\u0027s journal...",
-    "mappet.gui.overlays.entities.main":  "Выберите ID сущности...",
     "mappet.gui.overlays.sounds.main":  "Выберите звуковое событие...",
     "mappet.gui.overlays.npc":  "Выберите NPC...",
     "mappet.gui.overlays.faction":  "Выберите фракцию...",

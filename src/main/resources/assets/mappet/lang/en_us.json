@@ -113,7 +113,6 @@
     "mappet.gui.search":  "Search...",
     "mappet.gui.right_click":  "Right click here...",
     "mappet.gui.player_journal":  "Open player\u0027s journal...",
-    "mappet.gui.overlays.entities.main":  "Pick entity ID...",
     "mappet.gui.overlays.sounds.main":  "Pick a sound event...",
     "mappet.gui.overlays.npc":  "Pick an NPC...",
     "mappet.gui.overlays.faction":  "Pick a faction...",
