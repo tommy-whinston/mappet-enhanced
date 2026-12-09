@@ -169,7 +169,7 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
 
             try
             {
-                this.client.player.sendMessage(MappetText.literal(message), false);
+                this.client.player.sendMessage(MappetText.literal(MappetText.require(message, "c.send()")), false);
             }
             finally
             {

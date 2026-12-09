@@ -155,7 +155,7 @@ public class ClientScriptPlayer extends ClientScriptEntity implements IScriptPla
 
         try
         {
-            this.player.sendMessage(MappetText.literal(message), false);
+            this.player.sendMessage(MappetText.literal(MappetText.require(message, "player.send()")), false);
         }
         finally
         {

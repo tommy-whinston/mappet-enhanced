@@ -482,7 +482,7 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public void send(String message)
     {
-        this.entity.sendMessage(MappetText.literal(message));
+        this.entity.sendMessage(MappetText.literal(MappetText.require(message, "player.send()")));
     }
 
     @Override
@@ -527,19 +527,19 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public void sendTitle(String title)
     {
-        this.getMinecraftPlayer().networkHandler.sendPacket(new TitleS2CPacket(MappetText.literal(title)));
+        this.getMinecraftPlayer().networkHandler.sendPacket(new TitleS2CPacket(MappetText.literal(MappetText.require(title, "player.sendTitle()"))));
     }
 
     @Override
     public void sendSubtitle(String title)
     {
-        this.getMinecraftPlayer().networkHandler.sendPacket(new SubtitleS2CPacket(MappetText.literal(title)));
+        this.getMinecraftPlayer().networkHandler.sendPacket(new SubtitleS2CPacket(MappetText.literal(MappetText.require(title, "player.sendSubtitle()"))));
     }
 
     @Override
     public void sendActionBar(String title)
     {
-        this.getMinecraftPlayer().networkHandler.sendPacket(new OverlayMessageS2CPacket(MappetText.literal(title)));
+        this.getMinecraftPlayer().networkHandler.sendPacket(new OverlayMessageS2CPacket(MappetText.literal(MappetText.require(title, "player.sendActionBar()"))));
     }
 
     /* XP methods */

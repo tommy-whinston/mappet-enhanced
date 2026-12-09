@@ -21,4 +21,19 @@ public final class MappetText
     {
         return Text.literal(text == null ? "" : text);
     }
+
+    /**
+     * Script message methods must not silently turn a missing value into an
+     * empty component. Throw a normal script error instead: the script engine
+     * reports it with the script/function/line, and no broken packet is sent.
+     */
+    public static String require(String text, String method)
+    {
+        if (text == null)
+        {
+            throw new IllegalArgumentException(method + " received null. Use a string or check c.getValue(\"...\").");
+        }
+
+        return text;
+    }
 }
