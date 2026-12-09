@@ -463,25 +463,48 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
 
         GuiModal.addFullModal(this.sidebar, () ->
         {
+            String path = this.getDataPath();
+            String base = fileName(this.data.getId());
+            String name = base + "_copy";
+            int index = 2;
+
+            while (this.namesList.hasInHierarchy(path + name))
+            {
+                name = base + "_copy" + index;
+                index += 1;
+            }
+
             GuiPromptModal promptModal = new GuiPromptModal(this.mc, IKey.lang("mappet.gui.panels.modals.dupe"), this::dupeData);
 
-            return promptModal.setValue(this.data.getId()).filename();
+            return promptModal.setValue(name).filename();
         });
     }
 
     protected void dupeData(String name)
     {
+        if (this.data == null)
+        {
+            return;
+        }
+
         name = this.normalizeName(name);
 
-        if (!this.namesList.hasInHierarchy(name))
+        if (name.isEmpty())
+        {
+            return;
+        }
+
+        String newId = this.getDataPath() + name;
+
+        if (!this.namesList.hasInHierarchy(newId))
         {
             this.save();
 
-            Dispatcher.sendToServer(new PacketContentData(this.getType(), name, this.data.serializeNBT()));
+            T data = (T) ContentFactory.create(this.getType(), newId, this.data.serializeNBT());
 
-            this.namesList.addFile(name);
+            Dispatcher.sendToServer(new PacketContentData(this.getType(), newId, data.serializeNBT()));
 
-            T data = (T) ContentFactory.create(this.getType(), name, this.data.serializeNBT());
+            this.namesList.addFile(newId);
 
             this.fill(data);
         }
