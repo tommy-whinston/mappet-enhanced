@@ -9,7 +9,6 @@ import mchorse.mappet.api.scripts.ScriptRange;
 import mchorse.mappet.api.utils.ContentType;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.scripts.GuiDocumentationOverlayPanel;
-import mchorse.mappet.client.gui.scripts.GuiRepl;
 import mchorse.mappet.client.gui.scripts.GuiScriptTabs;
 import mchorse.mappet.client.gui.scripts.GuiTextEditor;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
@@ -71,14 +70,12 @@ import java.util.Map;
 
 public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 {
-    public GuiIconElement toggleRepl;
     public GuiIconElement docs;
     public GuiIconElement run;
     public GuiIconElement format;
     public GuiIconElement side;
     public GuiScriptTabs tabs;
     public GuiTextEditor code;
-    public GuiRepl repl;
     public GuiToggleElement unique;
 
     /**
@@ -307,8 +304,6 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         this.namesList.setFileIcon(MMIcons.PROPERTIES);
         this.namesList.setFileExtension(".js");
 
-        this.toggleRepl = new GuiIconElement(mc, MPIcons.REPL, (b) -> this.setRepl(!this.repl.isVisible()));
-        this.toggleRepl.tooltip(IKey.lang("mappet.gui.scripts.repl.title"), Direction.LEFT);
         this.docs = new GuiIconElement(mc, Icons.HELP, this::openDocumentation);
         this.docs.tooltip(IKey.lang("mappet.gui.scripts.documentation.title"), Direction.LEFT);
         this.run = new GuiIconElement(mc, Icons.PLAY, this::runScript);
@@ -328,7 +323,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         });
         this.side.tooltip(IKey.lang("mappet.gui.scripts.sidebar.side"), Direction.LEFT);
 
-        this.iconBar.add(this.toggleRepl, this.docs, this.run, this.format, this.side);
+        this.iconBar.add(this.side, this.docs, this.run, this.format);
 
         this.code = new GuiTextEditor(mc, null)
         {
@@ -355,9 +350,6 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
                 .category(GuiMappetDashboardPanel.KEYS_CATEGORY)
                 .held(Keyboard.KEY_LCONTROL);
 
-        this.repl = new GuiRepl(mc, this.isClientScripts());
-
-
         this.unique = new GuiToggleElement(mc, IKey.lang("mappet.gui.npcs.meta.unique"), (b) -> this.data.unique = b.isToggled());
 
         GuiElement sideBarToggles = Elements.column(mc,2,this.unique);
@@ -367,12 +359,10 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
         this.tabs.flex().relative(this.editor).x(0).y(0).w(1F).h(20);
         this.code.flex().relative(this.editor).x(0).y(20).w(1F).h(1F, -20);
-        this.repl.flex().relative(this.editor).x(0).y(20).w(1F).h(1F, -20);
 
         this.editor.add(this.tabs);
         this.editor.add(this.code);
         this.sidebar.prepend(sideBarToggles);
-        this.add(this.repl);
 
         this.fill(null);
     }
@@ -480,7 +470,6 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
             if (changed)
             {
                 this.code.setText(data.code);
-                this.setRepl(false);
             }
 
             EditorState state = this.lastStates.get(data.getId());
@@ -566,15 +555,8 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
     private void updateButtons()
     {
-        this.run.setVisible(this.data != null && this.allowed && this.code.isVisible());
-        this.format.setVisible(this.data != null && this.code.isVisible());
-    }
-
-    private void setRepl(boolean showRepl)
-    {
-        this.repl.setVisible(showRepl);
-        this.code.setVisible(!showRepl);
-        this.updateButtons();
+        this.run.setVisible(this.data != null && this.allowed);
+        this.format.setVisible(this.data != null);
     }
 
     @Override
@@ -780,9 +762,6 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         {
             this.code.getHighlighter().setStyle(style);
             this.code.resetHighlight();
-
-            this.repl.repl.getHighlighter().setStyle(style);
-            this.repl.repl.resetHighlight();
         }
     }
 

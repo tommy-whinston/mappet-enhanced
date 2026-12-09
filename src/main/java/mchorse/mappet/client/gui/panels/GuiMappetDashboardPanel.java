@@ -338,7 +338,7 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     {
         boolean left = this.sidebar.isVisible() == this.sidebarLeft;
 
-        this.toggleSidebar.both(left ? Icons.LEFT_HANDLE : Icons.RIGHT_HANDLE);
+        this.toggleSidebar.both(left ? Icons.LEFTLOAD : Icons.RIGHTLOAD);
     }
 
     protected void toggleWithSidebar()
