@@ -154,6 +154,7 @@ public class MappetClient implements ClientModInitializer
              * login failed before the play-phase disconnect was fired. */
             ClientScriptPreloader.reset();
             ClientScriptManager.get().resetForConnect();
+            KeyboardHandler.resetClientHotkeys();
         });
 
         ClientLoginNetworking.registerGlobalReceiver(ClientScriptSync.LOGIN_CHANNEL, (client, handler, buf, listenerAdder) ->
@@ -183,6 +184,7 @@ public class MappetClient implements ClientModInitializer
             ClientScriptManager.get().reset();
             ClientScriptPreloader.reset();
             ClientScriptSources.clear();
+            KeyboardHandler.resetClientHotkeys();
             handshakePending = false;
         });
         ClientTickEvents.END_CLIENT_TICK.register(client ->
@@ -257,9 +259,7 @@ public class MappetClient implements ClientModInitializer
     {
         ClientProxy.resetRequests();
         mchorse.mappet.client.gui.GuiMappetDashboard.dashboard = null;
-        KeyboardHandler.hotkeys.clear();
-        KeyboardHandler.held.clear();
-        KeyboardHandler.resetClientHotkeys();
+        KeyboardHandler.resetServerHotkeys();
         RenderingHandler.reset();
     }
 }

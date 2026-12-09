@@ -33,9 +33,11 @@ import org.lwjgl.glfw.GLFW;
 import org.lwjgl.input.Keyboard;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Environment(EnvType.CLIENT)
@@ -49,6 +51,8 @@ public final class KeyboardHandler
 
     private static final Set<Integer> pressed = new HashSet<>();
     private static final Set<Integer> clientPressed = new HashSet<>();
+    private static final Map<Integer, Boolean> toggled = new HashMap<>();
+    private static final Map<Integer, Boolean> clientToggled = new HashMap<>();
     private static boolean jumpWasDown;
     private static boolean attackWasDown;
     private static boolean useWasDown;
@@ -212,22 +216,19 @@ public final class KeyboardHandler
 
             if (down && pressed.add(hotkey.keycode))
             {
-                Dispatcher.sendToServer(
-                    new PacketEventHotkey(hotkey.keycode, true)
-                );
+                boolean state = true;
 
-                if (hotkey.toggle && !held.contains(hotkey))
+                if (hotkey.toggle)
                 {
-                    held.add(hotkey);
+                    state = !toggled.getOrDefault(hotkey.keycode, false);
+                    toggled.put(hotkey.keycode, state);
                 }
-            }
-            else if (!down && pressed.remove(hotkey.keycode))
-            {
-                Dispatcher.sendToServer(
-                    new PacketEventHotkey(hotkey.keycode, false)
-                );
 
-                held.remove(hotkey);
+                Dispatcher.sendToServer(new PacketEventHotkey(hotkey.keycode, state));
+            }
+            else if (!down)
+            {
+                pressed.remove(hotkey.keycode);
             }
         }
 
@@ -238,17 +239,19 @@ public final class KeyboardHandler
 
             if (down && clientPressed.add(hotkey.keycode))
             {
-                ClientTriggerManager.get().runHotkey(hotkey, true);
+                boolean state = true;
 
-                if (hotkey.toggle && !clientHeld.contains(hotkey))
+                if (hotkey.toggle)
                 {
-                    clientHeld.add(hotkey);
+                    state = !clientToggled.getOrDefault(hotkey.keycode, false);
+                    clientToggled.put(hotkey.keycode, state);
                 }
+
+                ClientTriggerManager.get().runHotkey(hotkey, state);
             }
-            else if (!down && clientPressed.remove(hotkey.keycode))
+            else if (!down)
             {
-                ClientTriggerManager.get().runHotkey(hotkey, false);
-                clientHeld.remove(hotkey);
+                clientPressed.remove(hotkey.keycode);
             }
         }
 
@@ -259,7 +262,16 @@ public final class KeyboardHandler
     {
         clientHotkeys.clear();
         clientHeld.clear();
+        clientToggled.clear();
         clientPressed.clear();
+    }
+
+    public static void resetServerHotkeys()
+    {
+        hotkeys.clear();
+        held.clear();
+        toggled.clear();
+        pressed.clear();
     }
 
     public static void updateHeldKeys()
