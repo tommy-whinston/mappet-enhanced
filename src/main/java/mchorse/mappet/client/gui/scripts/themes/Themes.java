@@ -45,6 +45,8 @@ public class Themes
             }
         }
 
+        themes.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+
         return themes;
     }
 
@@ -107,33 +109,7 @@ public class Themes
         editorThemes = new File(ClientProxy.configFolder, "themes");
         editorThemes.mkdirs();
 
-        File monokai = new File(editorThemes, "monokai.json");
-        File dracula = new File(editorThemes, "dracula.json");
-
-        if (!monokai.isFile())
-        {
-            writeTheme(monokai, new SyntaxStyle());
-        }
-
-        if (!dracula.isFile())
-        {
-            SyntaxStyle draculaStyle = new SyntaxStyle();
-
-            draculaStyle.title = "Dracula";
-            draculaStyle.shadow = true;
-            draculaStyle.primary = 0xcc7832;
-            draculaStyle.secondary = 0x9876aa;
-            draculaStyle.identifier = 0xffc66d;
-            draculaStyle.special = 0xcc7832;
-            draculaStyle.strings = 0x619554;
-            draculaStyle.comments = 0x808080;
-            draculaStyle.numbers = 0x6694b8;
-            draculaStyle.other = 0xa9b7c6;
-            draculaStyle.lineNumbers = 0x5e6163;
-            draculaStyle.background = 0x2b2b2b;
-
-            writeTheme(dracula, draculaStyle);
-        }
+        BuiltinThemes.install(editorThemes);
 
         /* Mappet's config is loaded before client-only theme initialization.
          * Restore the style for the filename that ValueSyntaxStyle retained. */
