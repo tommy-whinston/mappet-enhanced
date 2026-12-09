@@ -447,11 +447,9 @@ public final class ClientScriptManager
     private Script readScript(String id, NbtCompound entry)
     {
         Script current = this.scripts.get(id);
-        boolean unique = entry.getBoolean("Unique");
         byte[] code = entry.getByteArray("Code");
 
-        if (current != null && current.unique == unique
-            && Arrays.equals(current.code.getBytes(StandardCharsets.UTF_8), code))
+        if (current != null && Arrays.equals(current.code.getBytes(StandardCharsets.UTF_8), code))
         {
             return current;
         }

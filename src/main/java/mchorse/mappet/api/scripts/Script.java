@@ -7,7 +7,6 @@ import mchorse.mappet.api.utils.AbstractData;
 import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.events.RegisterScriptVariablesEvent;
 import net.minecraft.nbt.NbtCompound;
-import javax.script.Bindings;
 import javax.script.Compilable;
 import javax.script.CompiledScript;
 import javax.script.Invocable;
@@ -26,11 +25,8 @@ public class Script extends AbstractData
 {
     public String code = "";
 
-    public boolean unique = true;
-
     private ScriptEngine engine;
     private CompiledScript compiled;
-    private Bindings baseBindings;
     private Invocable invocable;
     private final Map<String, ScriptObjectMirror> functions = new HashMap<String, ScriptObjectMirror>();
     private long compiledFingerprint;
@@ -45,7 +41,7 @@ public class Script extends AbstractData
     /**
      * Compile this script and all of its cached libraries without reading from
      * disk. The compiled state is published only after the complete source was
-     * compiled (and, for unique scripts, initialized) successfully.
+     * compiled (and initialized) successfully.
      */
     public void compile(ScriptManager manager) throws ScriptException
     {
@@ -71,24 +67,18 @@ public class Script extends AbstractData
         newEngine.put("mappet", manager.createScriptFactory());
 
         CompiledScript newCompiled = ((Compilable) newEngine).compile(source.code);
-        Bindings newBaseBindings = newEngine.createBindings();
-        newBaseBindings.putAll(newEngine.getBindings(ScriptContext.ENGINE_SCOPE));
 
-        if (this.unique)
+        if (manager.isDeferInit())
         {
-            if (manager.isDeferUniqueInit())
-            {
-                this.deferredInit = true;
-            }
-            else
-            {
-                newCompiled.eval();
-            }
+            this.deferredInit = true;
+        }
+        else
+        {
+            newCompiled.eval();
         }
 
         this.engine = newEngine;
         this.compiled = newCompiled;
-        this.baseBindings = newBaseBindings;
         this.invocable = (Invocable) newEngine;
         this.functions.clear();
         this.ranges = source.ranges;
@@ -113,7 +103,6 @@ public class Script extends AbstractData
     {
         this.engine = null;
         this.compiled = null;
-        this.baseBindings = null;
         this.invocable = null;
         this.functions.clear();
         this.ranges = null;
@@ -209,14 +198,6 @@ public class Script extends AbstractData
             throw new ScriptException("Script is not compiled: " + this.getId());
         }
 
-        if (!this.unique)
-        {
-            Bindings bindings = this.engine.createBindings();
-            bindings.putAll(this.baseBindings);
-            this.compiled.eval(bindings);
-            this.engine.setBindings(bindings, ScriptContext.ENGINE_SCOPE);
-        }
-
         /*
          * The varargs overload can also be selected by a scripting engine's
          * overload resolution when the caller did not pass extra arguments.
@@ -247,37 +228,34 @@ public class Script extends AbstractData
 
     private Object invoke(String function, Object... args) throws ScriptException, NoSuchMethodException
     {
-        if (this.unique)
+        ScriptObjectMirror cached = this.functions.get(function);
+
+        if (cached == null)
         {
-            ScriptObjectMirror cached = this.functions.get(function);
+            Object value = this.engine.get(function);
 
-            if (cached == null)
+            if (value instanceof ScriptObjectMirror && ((ScriptObjectMirror) value).isFunction())
             {
-                Object value = this.engine.get(function);
-
-                if (value instanceof ScriptObjectMirror && ((ScriptObjectMirror) value).isFunction())
-                {
-                    cached = (ScriptObjectMirror) value;
-                    this.functions.put(function, cached);
-                }
+                cached = (ScriptObjectMirror) value;
+                this.functions.put(function, cached);
             }
+        }
 
-            if (cached != null)
+        if (cached != null)
+        {
+            try
             {
-                try
-                {
-                    return cached.call(null, args);
-                }
-                catch (NashornException e)
-                {
-                    /* Mirror NashornScriptEngine.throwAsScriptException() so
-                     * callers keep receiving line-aware ScriptExceptions. */
-                    ScriptException exception = new ScriptException(e.getMessage(), e.getFileName(), e.getLineNumber(), e.getColumnNumber());
+                return cached.call(null, args);
+            }
+            catch (NashornException e)
+            {
+                /* Mirror NashornScriptEngine.throwAsScriptException() so
+                 * callers keep receiving line-aware ScriptExceptions. */
+                ScriptException exception = new ScriptException(e.getMessage(), e.getFileName(), e.getLineNumber(), e.getColumnNumber());
 
-                    exception.initCause(e);
+                exception.initCause(e);
 
-                    throw exception;
-                }
+                throw exception;
             }
         }
 
@@ -303,14 +281,6 @@ public class Script extends AbstractData
         if (this.compiled == null || this.engine == null)
         {
             throw new ScriptException("Script is not compiled: " + this.getId());
-        }
-
-        if (!this.unique)
-        {
-            Bindings bindings = this.engine.createBindings();
-            bindings.putAll(this.baseBindings);
-            this.compiled.eval(bindings);
-            this.engine.setBindings(bindings, ScriptContext.ENGINE_SCOPE);
         }
 
         this.prepareEvent(event);
@@ -374,7 +344,6 @@ public class Script extends AbstractData
     {
         NbtCompound tag = new NbtCompound();
 
-        tag.putBoolean("Unique", this.unique);
         tag.putByteArray("Code", this.code.getBytes(StandardCharsets.UTF_8));
 
         return tag;
@@ -383,7 +352,6 @@ public class Script extends AbstractData
     @Override
     public void deserializeNBT(NbtCompound tag)
     {
-        this.unique = tag.getBoolean("Unique");
         this.code = new String(tag.getByteArray("Code"), StandardCharsets.UTF_8);
     }
 }

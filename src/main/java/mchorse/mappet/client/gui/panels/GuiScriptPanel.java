@@ -29,15 +29,12 @@ import mchorse.mappet.client.scripts.ClientScriptSources;
 import mchorse.mappet.utils.MPIcons;
 import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mclib.client.gui.framework.GuiBase;
-import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
-import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
 import mchorse.mclib.client.gui.framework.elements.context.GuiContextMenu;
 import mchorse.mclib.client.gui.framework.elements.context.GuiSimpleContextMenu;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
 import mchorse.mclib.client.gui.framework.elements.input.color.GuiColorPicker;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
-import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.config.values.ValueInt;
@@ -76,7 +73,6 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     public GuiIconElement side;
     public GuiScriptTabs tabs;
     public GuiTextEditor code;
-    public GuiToggleElement unique;
 
     /**
      * Remembered scroll and cursor state per script.
@@ -352,19 +348,11 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
                 .category(GuiMappetDashboardPanel.KEYS_CATEGORY)
                 .held(Keyboard.KEY_LCONTROL);
 
-        this.unique = new GuiToggleElement(mc, IKey.lang("mappet.gui.npcs.meta.unique"), (b) -> this.data.unique = b.isToggled());
-
-        GuiElement sideBarToggles = Elements.column(mc,2,this.unique);
-        sideBarToggles.flex().relative(this.sidebar).x(10).y(1F, -10).w(1F, -20).anchorY(1F);
-
-        this.names.flex().hTo(sideBarToggles.area, -5);
-
         this.tabs.flex().relative(this.editor).x(0).y(0).w(1F).h(20);
         this.code.flex().relative(this.editor).x(0).y(20).w(1F).h(1F, -20);
 
         this.editor.add(this.tabs);
         this.editor.add(this.code);
-        this.sidebar.prepend(sideBarToggles);
 
         this.applySidebarSide();
         this.fill(null);
@@ -459,7 +447,6 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         }
 
         this.editor.setVisible(data != null);
-        this.unique.setVisible(data != null && allowed);
         this.updateButtons();
 
         if (data != null)
@@ -482,7 +469,6 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
                 state.apply(this.code);
             }
 
-            this.unique.toggled(data.unique);
             this.validateCode();
 
             if (this.pendingErrorScript != null)

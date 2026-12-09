@@ -239,7 +239,7 @@ public final class ClientScriptSync
         {
             Script other = second.get(entry.getKey());
 
-            if (other == null || other.unique != entry.getValue().unique || !other.code.equals(entry.getValue().code))
+            if (other == null || !other.code.equals(entry.getValue().code))
             {
                 return false;
             }
@@ -259,7 +259,7 @@ public final class ClientScriptSync
             Script old = previous.get(entry.getKey());
             Script script = entry.getValue();
 
-            if (old == null || old.unique != script.unique || !old.code.equals(script.code))
+            if (old == null || !old.code.equals(script.code))
             {
                 NbtCompound data = script.serializeNBT();
 
@@ -384,7 +384,6 @@ public final class ClientScriptSync
             }
 
             digest.update(script.getId().getBytes(StandardCharsets.UTF_8));
-            digest.update((byte) (script.unique ? 1 : 0));
             digest.update(script.code.getBytes(StandardCharsets.UTF_8));
             digest.update((byte) 0);
         }

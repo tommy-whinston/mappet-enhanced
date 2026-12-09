@@ -44,7 +44,7 @@ public class ScriptManager extends BaseManager<Script>
     /** Parsed import lists cached by script id and source code. */
     private final Map<String, CachedImports> importCache = new HashMap<String, CachedImports>();
     private int generation;
-    private boolean deferUniqueInit;
+    private boolean deferInit;
 
     /* Single shared factory: ScriptFactory is stateless apart from a Random,
      * so there is no need to allocate one per eval() call. */
@@ -210,7 +210,7 @@ public class ScriptManager extends BaseManager<Script>
 
             Script current = this.scripts.get(id);
 
-            if (current != null && current.unique == script.unique && current.code.equals(script.code))
+            if (current != null && current.code.equals(script.code))
             {
                 next.put(id, current);
             }
@@ -334,7 +334,7 @@ public class ScriptManager extends BaseManager<Script>
                 ScriptImportResolver.Result source = script.composeSource(this);
                 Script previous = this.compiledScripts.get(id);
 
-                if (previous != null && previous.isCompiled() && previous.unique == script.unique
+                if (previous != null && previous.isCompiled()
                     && previous.getCompiledFingerprint() == Script.fingerprint(source))
                 {
                     this.compiledScripts.put(id, previous);
@@ -403,19 +403,19 @@ public class ScriptManager extends BaseManager<Script>
         this.compileScripts(this.applyInMemory(definitions));
     }
 
-    /** Defers top-level initialization of unique scripts to the caller thread. */
-    public void setDeferUniqueInit(boolean deferUniqueInit)
+    /** Defers top-level initialization of scripts to the caller thread. */
+    public void setDeferInit(boolean deferInit)
     {
-        this.deferUniqueInit = deferUniqueInit;
+        this.deferInit = deferInit;
     }
 
-    boolean isDeferUniqueInit()
+    boolean isDeferInit()
     {
-        return this.deferUniqueInit;
+        return this.deferInit;
     }
 
     /**
-     * Initializes unique scripts that were compiled with deferred top-level
+     * Initializes scripts that were compiled with deferred top-level
      * execution. Must be called on the thread that is allowed to run scripts.
      */
     public Set<String> initializeDeferred()
@@ -565,18 +565,18 @@ public class ScriptManager extends BaseManager<Script>
 
         NbtCompound definitionTag = tag.copy();
         String code = normalizeCode(new String(definitionTag.getByteArray("Code"), StandardCharsets.UTF_8));
-        boolean unique = definitionTag.getBoolean("Unique");
         Script current = this.scripts.get(id);
 
         /* Editor synchronization sends every script on join. Nothing changed,
          * so do not rewrite the file or rebuild the script cache. */
-        if (current != null && current.unique == unique && current.code.equals(code) && (!this.compileEnabled || this.compiledScripts.containsKey(id)))
+        if (current != null && current.code.equals(code) && (!this.compileEnabled || this.compiledScripts.containsKey(id)))
         {
             return true;
         }
 
         NbtCompound metadataTag = definitionTag.copy();
         metadataTag.remove("Code");
+        metadataTag.remove("Unique");
 
         boolean metadataSaved = super.save(id, metadataTag);
         boolean sourceSaved = false;
@@ -848,7 +848,7 @@ public class ScriptManager extends BaseManager<Script>
                 ScriptImportResolver.Result source = definition.composeSource(this);
                 Script previous = this.compiledScripts.get(id);
 
-                if (previous != null && previous.isCompiled() && previous.unique == definition.unique && previous.getCompiledFingerprint() == Script.fingerprint(source))
+                if (previous != null && previous.isCompiled() && previous.getCompiledFingerprint() == Script.fingerprint(source))
                 {
                     /* Source and imports are unchanged, so keep the live Nashorn
                      * context (including its global state and warm functions). */

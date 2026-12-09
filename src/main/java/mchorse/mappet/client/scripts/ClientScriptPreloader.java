@@ -290,7 +290,7 @@ public final class ClientScriptPreloader
         {
             ScriptManager manager = new ScriptManager(null, true, true, new ClientScriptFactory());
 
-            manager.setDeferUniqueInit(true);
+            manager.setDeferInit(true);
             manager.setInMemory(cloneDefinitions(scripts));
 
             Set<String> ids = new LinkedHashSet<String>();
@@ -346,7 +346,7 @@ public final class ClientScriptPreloader
                 {
                     ScriptManager worker = new ScriptManager(null, true, true, new ClientScriptFactory());
 
-                    worker.setDeferUniqueInit(true);
+                    worker.setDeferInit(true);
                     worker.setInMemory(cloneDefinitions(scripts));
 
                     Set<String> ids = new LinkedHashSet<String>();
@@ -397,7 +397,6 @@ public final class ClientScriptPreloader
 
             copy.setId(script.getId());
             copy.code = script.code;
-            copy.unique = script.unique;
             copies.add(copy);
         }
 
@@ -451,8 +450,8 @@ public final class ClientScriptPreloader
 
             if (compiledManager != null)
             {
-                /* Nashorn compilation ran on the worker; the top-level code of
-                 * unique scripts still has to run on the client thread. */
+                /* Nashorn compilation ran on the worker; the top-level code
+                 * still has to run on the client thread. */
                 compiledManager.initializeDeferred();
             }
 
