@@ -14,7 +14,7 @@
     - Панель со списком файлов и кнопками можно перемещать слева направо; выбранное положение сохраняется между запусками игры.
     - Добавлены команды `/mp script server exec` и `/mp script client exec`.
     - Клиентским скриптам теперь доступны публичные API Fabric (`FabricLoader`, `EnvType` и Fabric API), JOML и fastutil.
-    - Также открыты безопасные части JDK и библиотек: `java.time`, `java.text`, `java.math`, `java.util.stream`, `java.util.regex`, `java.util.function`, `java.nio.charset`, `ByteBuffer`, `MessageDigest`, `SecureRandom`, `Base64`, Guava (`base`, `collect`, `primitives`, `math`, `hash`, `escape`) и Gson для работы с JSON-деревом.
+    - Также открыты безопасные части JDK и библиотек: `java.time`, `java.text`, `java.math`, `java.util.stream`, `java.util.regex`, `java.util.function`, `java.nio.charset`, буферы NIO, `MessageDigest`, `SecureRandom`, `Base64`, `HexFormat`, `URLEncoder`/`URLDecoder`, `CRC32`/`Deflater`/`Inflater`, расширенные коллекции JDK, Guava (`base`, `collect`, `primitives`, `math`, `hash`, `escape`) и Gson для работы с JSON-деревом.
 - Исправления:
     - Черновики скриптов сохраняются даже с незакрытыми кавычками или скобками и после запуска скрипта, поэтому изменения не пропадают при повторном открытии панели.
     - Скрипты из папок теперь корректно дублируются в ту же папку.
