@@ -79,6 +79,9 @@ public class GuiFacadeScreen extends GuiBase
         this.materialLabel = Elements.label(IKey.str("")).color(0xaaaaaa);
         this.selectedLabel.flex().h(20);
 
+        GuiLabel facesLabel = Elements.label(IKey.lang("mappet.gui.facade.faces")).color(0x9a9a9a);
+        GuiLabel sourceLabel = Elements.label(IKey.lang("mappet.gui.facade.source_area")).color(0x9a9a9a);
+
         GuiElement materialRow = new GuiElement(mc);
 
         materialRow.flex().h(64);
@@ -99,11 +102,6 @@ public class GuiFacadeScreen extends GuiBase
         this.createSourceButton(sourceBottom, Direction.WEST, 1);
         this.createSourceButton(sourceBottom, Direction.EAST, 2);
 
-        GuiElement source = Elements.column(mc, 6,
-            Elements.label(IKey.lang("mappet.gui.facade.source_area")).color(0x9a9a9a),
-            sourceTop,
-            sourceBottom);
-
         GuiButtonElement apply = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.apply"), button -> this.applyCurrentFace());
         GuiButtonElement clear = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.clear_face"), button -> this.clearCurrentFace());
         GuiButtonElement applyAll = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.apply_all"), button -> this.applyAll());
@@ -122,25 +120,28 @@ public class GuiFacadeScreen extends GuiBase
         done.flex().relative(secondary).x(2F / 3F).w(1F / 3F, -4).h(20);
         secondary.add(clear, applyAll, done);
 
-        GuiElement actions = Elements.column(mc, 4, apply, secondary);
+        GuiElement left = new GuiElement(mc);
+        GuiElement right = new GuiElement(mc);
+        GuiElement frame = new GuiElement(mc);
 
-        apply.flex().w(1F).h(26);
+        facesLabel.flex().relative(left).xy(0, 0).w(1F).h(12);
+        this.faces.flex().relative(left).xy(0, 12).w(1F).h(1F, -12);
+        left.add(facesLabel, this.faces);
 
-        GuiElement left = Elements.column(mc, 6,
-            Elements.label(IKey.lang("mappet.gui.facade.faces")).color(0x9a9a9a),
-            this.faces);
-        GuiElement right = Elements.column(mc, 8,
-            this.selectedLabel,
-            materialRow,
-            source,
-            actions);
+        this.selectedLabel.flex().relative(right).xy(0, 0).w(1F).h(20);
+        materialRow.flex().relative(right).xy(0, 28).w(1F).h(64);
+        sourceLabel.flex().relative(right).xy(0, 100).w(1F).h(12);
+        sourceTop.flex().relative(right).xy(0, 116).w(1F).h(24);
+        sourceBottom.flex().relative(right).xy(0, 144).w(1F).h(24);
+        apply.flex().relative(right).xy(0, 176).w(1F).h(26);
+        secondary.flex().relative(right).xy(0, 206).w(1F).h(20);
+        right.add(this.selectedLabel, materialRow, sourceLabel, sourceTop, sourceBottom, apply, secondary);
 
-        left.flex().w(0.52F).h(1F);
-        this.faces.flex().w(1F).h(1F, -24);
-        right.flex().w(0.44F).h(240).anchorY(0.5F);
+        left.flex().relative(frame).xy(0, 0).w(0.5F).h(1F);
+        right.flex().relative(frame).x(0.5F, 16).y(0.5F).w(0.46F, -16).h(240).anchorY(0.5F);
 
-        GuiElement frame = Elements.row(mc, 16, left, right);
         frame.flex().relative(this.viewport).xy(0.5F, 0.5F).w(0.88F).h(0.82F).anchor(0.5F, 0.5F);
+        frame.add(left, right);
         this.root.add(frame);
 
         this.loadTargetFace();
