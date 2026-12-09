@@ -122,6 +122,7 @@ public final class Mappet implements ModInitializer
     public static ValueBoolean dashboardOnlyCreative;
     public static ValueBoolean eventUseServerForCommands;
     public static ValueBoolean enableForgeTriggers;
+    public static ValueBoolean updateNotifications;
     public static ValueInt journalButtonX;
     public static ValueInt journalButtonY;
     public static ValueBoolean dashboardSidebarLeft;
@@ -148,6 +149,7 @@ public final class Mappet implements ModInitializer
         journalButtonY = builder.getInt("journal_button_y", 0, 0, 300);
         dashboardSidebarLeft = builder.getBoolean("sidebar_left", false);
         dashboardSidebarLeft.invisible();
+        updateNotifications = builder.getBoolean("update_notifications", true);
         builder.getCategory().markClientSide();
         builder.category("script_editor").register(scriptEditorSyntaxStyle = new ValueSyntaxStyle("syntax_style"));
         scriptUIDebug = builder.getBoolean("ui_debug", false);

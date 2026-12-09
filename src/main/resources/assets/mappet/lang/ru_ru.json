@@ -94,6 +94,8 @@
     "mappet.config.comments.gui.journal_button_x":  "Сдвиг кнопки журнала в интерфейсе инвентаря по оси X.",
     "mappet.config.gui.journal_button_y":  "Кнопка журнала Y",
     "mappet.config.comments.gui.journal_button_y":  "Сдвиг кнопки журнала в интерфейсе инвентаря по оси Y.",
+    "mappet.config.gui.update_notifications":  "Уведомления об обновлениях",
+    "mappet.config.comments.gui.update_notifications":  "Показывать в чате сообщение, если доступна новая версия мода.",
     "mappet.config.script_editor.title":  "Редактор скриптов",
     "mappet.config.script_editor.tooltip":  "Опции настроек интерфейса редактор скриптов",
     "mappet.config.comments.script_editor.syntax_style":  "Эта кнопка открывает редактор темы, где вы можете управлять и редактировать темы редактора скриптов, подсвечивающие синтаксис.",

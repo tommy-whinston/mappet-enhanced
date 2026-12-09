@@ -38,7 +38,7 @@ public final class MappetUpdateChecker
 
     public static synchronized void check()
     {
-        if (requested)
+        if (requested || Mappet.updateNotifications != null && !Mappet.updateNotifications.get())
         {
             return;
         }
@@ -147,7 +147,8 @@ public final class MappetUpdateChecker
     {
         MinecraftClient client = MinecraftClient.getInstance();
 
-        if (shown || latestVersion == null || latestUrl == null || client.player == null)
+        if (shown || latestVersion == null || latestUrl == null || client.player == null
+            || Mappet.updateNotifications != null && !Mappet.updateNotifications.get())
         {
             return;
         }

@@ -94,6 +94,8 @@
     "mappet.config.comments.gui.journal_button_x":  "Offsets the journal button in inventory GUIs on X axis.",
     "mappet.config.gui.journal_button_y":  "Journal button Y",
     "mappet.config.comments.gui.journal_button_y":  "Offsets the journal button in inventory GUIs on Y axis.",
+    "mappet.config.gui.update_notifications":  "Update notifications",
+    "mappet.config.comments.gui.update_notifications":  "Show a chat message when a newer mod version is available.",
     "mappet.config.script_editor.title":  "Script editor",
     "mappet.config.script_editor.tooltip":  "Options to tweak script editor\u0027s GUI preferences",
     "mappet.config.comments.script_editor.syntax_style":  "This button opens theme editor where you can manage and edit script editor highlighting themes.",

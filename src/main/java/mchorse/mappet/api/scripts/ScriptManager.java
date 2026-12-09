@@ -526,7 +526,16 @@ public class ScriptManager extends BaseManager<Script>
             return null;
         }
 
-        Script script = super.load(id);
+        Script script = null;
+        File metadataFile = this.getFile(id);
+
+        /* Scripts no longer need a .json metadata file; only read it when an
+         * older world still has one. */
+        if (metadataFile != null && metadataFile.isFile())
+        {
+            script = super.load(id);
+        }
+
         File scriptFile = this.getScriptFile(id);
 
         if (scriptFile != null && scriptFile.isFile())
@@ -574,11 +583,6 @@ public class ScriptManager extends BaseManager<Script>
             return true;
         }
 
-        NbtCompound metadataTag = definitionTag.copy();
-        metadataTag.remove("Code");
-        metadataTag.remove("Unique");
-
-        boolean metadataSaved = super.save(id, metadataTag);
         boolean sourceSaved = false;
 
         try
@@ -591,10 +595,14 @@ public class ScriptManager extends BaseManager<Script>
             Mappet.LOGGER.error("Failed to write Mappet script {}", id, e);
         }
 
-        if (!metadataSaved || !sourceSaved)
+        if (!sourceSaved)
         {
             return false;
         }
+
+        /* .js is the source of truth now; remove the old metadata file if it
+         * was created by a previous version. */
+        super.delete(id);
 
         Script script = this.create(id, definitionTag);
         script.code = code;
