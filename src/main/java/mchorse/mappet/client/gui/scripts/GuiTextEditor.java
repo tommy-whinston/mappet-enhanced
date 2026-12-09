@@ -59,6 +59,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private final Map<Integer, Integer> diagnosticBottoms = new HashMap<Integer, Integer>();
     private final Map<Integer, int[]> diagnosticWaves = new HashMap<Integer, int[]>();
 
+    private String occurrenceText = "";
+
     private final Map<Integer, Fold> foldRanges = new HashMap<Integer, Fold>();
     private final Map<Integer, Integer> foldArrowY = new HashMap<Integer, Integer>();
     private final Map<Integer, Integer> lineYs = new HashMap<Integer, Integer>();
@@ -423,6 +425,52 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.vertical.clamp();
     }
 
+    private void wrapSelection(String open, String close)
+    {
+        Cursor min = new Cursor(this.getMin().line, this.getMin().offset);
+        Cursor max = new Cursor(this.getMax().line, this.getMax().offset);
+        String selected = this.getSelectedText();
+
+        this.pasteText(open + selected + close);
+
+        int innerStart = min.offset + open.length();
+        int innerEnd = max.offset + open.length();
+
+        this.selection.set(min.line, innerStart);
+        this.cursor.set(max.line, innerEnd);
+        this.moveViewportToCursor();
+    }
+
+    private static String[] getWrapPair(char character)
+    {
+        if (character == '"')
+        {
+            return new String[] {"\"", "\""};
+        }
+        else if (character == '\'')
+        {
+            return new String[] {"'", "'"};
+        }
+        else if (character == '(' || character == ')')
+        {
+            return new String[] {"(", ")"};
+        }
+        else if (character == '[' || character == ']')
+        {
+            return new String[] {"[", "]"};
+        }
+        else if (character == '{' || character == '}')
+        {
+            return new String[] {"{", "}"};
+        }
+        else if (character == '`')
+        {
+            return new String[] {"`", "`"};
+        }
+
+        return null;
+    }
+
     public void setAutocompleteClient(boolean client)
     {
         this.autocompleteClient = client;
@@ -699,6 +747,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             this.validator.run();
         }
 
+        this.updateOccurrenceText();
+
         super.draw(context);
         this.drawErrorTooltip(context);
     }
@@ -709,6 +759,18 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         if (!this.isFocused())
         {
             return super.keyTyped(context);
+        }
+
+        if (this.isSelected() && context.typedChar != 0)
+        {
+            String[] pair = getWrapPair(context.typedChar);
+
+            if (pair != null)
+            {
+                this.wrapSelection(pair[0], pair[1]);
+
+                return true;
+            }
         }
 
         if (this.autocompleteVisible)
@@ -2741,6 +2803,21 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             this.currentLineBottom = ny + height;
         }
 
+        if (!this.wrapping && !this.occurrenceText.isEmpty() && line.length() >= this.occurrenceText.length())
+        {
+            int index = line.indexOf(this.occurrenceText);
+
+            while (index >= 0)
+            {
+                int x = nx + this.font.getWidth(line.substring(0, index));
+                int width = this.font.getWidth(this.occurrenceText);
+
+                GuiDraw.drawRect(x - 1, ny - 1, x + width + 1, ny + height - 1, 0x2E57A5FF);
+
+                index = line.indexOf(this.occurrenceText, index + this.occurrenceText.length());
+            }
+        }
+
         if (this.diagnostics.containsKey(i))
         {
             GuiDraw.drawRect(this.area.x + this.getShiftX(), ny - 1, this.area.ex(), ny + height - 1, 0x1AFF5555);
@@ -2778,6 +2855,21 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
             GuiDraw.drawRect(left, y + row, left + width, y + row + 1, 0xFFFF5555);
         }
+    }
+
+    private void updateOccurrenceText()
+    {
+        if (!this.isSelected())
+        {
+            this.occurrenceText = "";
+
+            return;
+        }
+
+        String selected = this.getSelectedText();
+
+        this.occurrenceText = selected.length() >= 2 && selected.length() <= 128
+                && selected.indexOf('\n') < 0 && !selected.trim().isEmpty() ? selected : "";
     }
 
     private void drawErrorTooltip(GuiContext context)
