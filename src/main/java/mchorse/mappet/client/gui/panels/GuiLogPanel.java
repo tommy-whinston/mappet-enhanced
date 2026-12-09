@@ -281,7 +281,8 @@ public class GuiLogPanel extends GuiDashboardPanel<GuiMappetDashboard>
             String previousKey = this.getRepeatKey(previous);
             String lineKey = this.getRepeatKey(line);
 
-            if (previousKey != null && previousKey.equals(lineKey))
+            if (previousKey != null && previousKey.equals(lineKey)
+                && this.isSameMinute(previous, line))
             {
                 int count = 1;
                 java.util.regex.Matcher matcher = repeatPattern.matcher(previous);
@@ -300,6 +301,29 @@ public class GuiLogPanel extends GuiDashboardPanel<GuiMappetDashboard>
         this.logLines.add(line);
     }
 
+    private boolean isSameMinute(String first, String second)
+    {
+        String firstMinute = this.getMinuteKey(first);
+        String secondMinute = this.getMinuteKey(second);
+
+        return firstMinute != null && firstMinute.equals(secondMinute);
+    }
+
+    private String getMinuteKey(String line)
+    {
+        int close = line.indexOf(']');
+
+        if (close < 0)
+        {
+            return null;
+        }
+
+        String timestamp = line.substring(1, close);
+        int lastColon = timestamp.lastIndexOf(':');
+
+        return lastColon < 0 ? timestamp : timestamp.substring(0, lastColon);
+    }
+
     private String getRepeatKey(String line)
     {
         int firstClose = line.indexOf(']');
@@ -312,12 +336,6 @@ public class GuiLogPanel extends GuiDashboardPanel<GuiMappetDashboard>
         }
 
         String level = line.substring(secondOpen + 1, secondClose);
-
-        if (!level.equals("ERROR") && !level.equals("WARNING"))
-        {
-            return null;
-        }
-
         String message = line.substring(secondClose + 1).trim();
         java.util.regex.Matcher matcher = repeatPattern.matcher(message);
 
