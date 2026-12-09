@@ -13,6 +13,18 @@ import java.util.List;
 
 public class CommandScriptClientEval extends MappetCommandBase
 {
+    private final String syntaxCommand;
+
+    public CommandScriptClientEval()
+    {
+        this("script_client");
+    }
+
+    public CommandScriptClientEval(String syntaxCommand)
+    {
+        this.syntaxCommand = syntaxCommand;
+    }
+
     @Override
     public String getName()
     {
@@ -28,7 +40,7 @@ public class CommandScriptClientEval extends MappetCommandBase
     @Override
     public String getSyntax()
     {
-        return "{l}{6}/{r}mp {8}script_client eval{r} {7}<target> <code...>{r}";
+        return "{l}{6}/{r}mp {8}" + this.syntaxCommand + " eval{r} {7}<target> <code...>{r}";
     }
 
     @Override

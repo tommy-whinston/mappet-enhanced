@@ -5,16 +5,30 @@ import net.minecraft.server.command.ServerCommandSource;
 
 public class CommandScriptClient extends MappetSubCommandBase
 {
+    private final String command;
+
     public CommandScriptClient()
     {
-        this.add(new CommandScriptClientEval());
-        this.add(new CommandScriptClientExec());
+        this("script_client");
+    }
+
+    public CommandScriptClient(String command)
+    {
+        this(command, command);
+    }
+
+    public CommandScriptClient(String command, String syntaxCommand)
+    {
+        this.command = command;
+
+        this.add(new CommandScriptClientEval(syntaxCommand));
+        this.add(new CommandScriptClientExec(syntaxCommand));
     }
 
     @Override
     public String getName()
     {
-        return "script_client";
+        return this.command;
     }
 
     @Override

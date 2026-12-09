@@ -18,6 +18,18 @@ import java.util.List;
 
 public class CommandScriptClientExec extends MappetCommandBase
 {
+    private final String syntaxCommand;
+
+    public CommandScriptClientExec()
+    {
+        this("script_client");
+    }
+
+    public CommandScriptClientExec(String syntaxCommand)
+    {
+        this.syntaxCommand = syntaxCommand;
+    }
+
     @Override
     public String getName()
     {
@@ -33,7 +45,7 @@ public class CommandScriptClientExec extends MappetCommandBase
     @Override
     public String getSyntax()
     {
-        return "{l}{6}/{r}mp {8}script_client exec{r} {7}<target> <id> [function] [data]{r}";
+        return "{l}{6}/{r}mp {8}" + this.syntaxCommand + " exec{r} {7}<target> <id> [function] [data]{r}";
     }
 
     @Override
