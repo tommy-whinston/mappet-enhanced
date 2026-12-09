@@ -409,7 +409,6 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         ClientPlayerEntity player = this.mc.player;
 
         this.save();
-        this.save = false;
 
         player.networkHandler.sendCommand("mp script exec " + player.getUuid() + " " + this.data.getId());
     }
@@ -581,12 +580,10 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     @Override
     protected void preSave()
     {
-        this.validateCode();
-
-        if (this.codeValid)
-        {
-            this.data.code = this.code.getText();
-        }
+        /* Save drafts even while the code doesn't compile yet. Otherwise
+         * leaving the panel with an unfinished string/quote silently throws
+         * away everything typed since the last successful validation. */
+        this.data.code = this.code.getText();
     }
 
     private void validateCode()
