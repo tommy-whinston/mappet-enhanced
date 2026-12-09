@@ -43,6 +43,9 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
 {
     public static final IKey KEYS_CATEGORY = IKey.lang("mappet.gui.panels.keys.category");
 
+    private static final int SIDEBAR_WIDTH = 160;
+    private static final int ICON_BAR_WIDTH = 20;
+
     public GuiElement iconBar;
     public GuiIconElement toggleSidebar;
     public GuiElement sidebar;
@@ -62,9 +65,9 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         super(mc, dashboard);
 
         this.sidebar = new GuiElement(mc);
-        this.sidebar.flex().relative(this).x(1F).w(200).h(1F).anchorX(1F);
+        this.sidebar.flex().relative(this).x(1F).w(SIDEBAR_WIDTH).h(1F).anchorX(1F);
         this.iconBar = new GuiElement(mc);
-        this.iconBar.flex().relative(this.sidebar).x(-20).w(20).h(1F).column(0).stretch();
+        this.iconBar.flex().relative(this.sidebar).x(-ICON_BAR_WIDTH).w(ICON_BAR_WIDTH).h(1F).column(0).stretch();
 
         this.toggleSidebar = new GuiIconElement(mc, Icons.RIGHTLOAD, (element) -> this.toggleSidebar());
         this.iconBar.add(this.toggleSidebar);
@@ -283,7 +286,6 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     private void toggleSidebar()
     {
         this.sidebar.toggleVisible();
-        this.toggleSidebar.both(this.sidebar.isVisible() ? Icons.RIGHTLOAD : Icons.LEFTLOAD);
 
         this.applySidebarSide();
     }
@@ -306,24 +308,37 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         {
             if (this.sidebarLeft)
             {
-                this.sidebar.flex().relative(this).x(0).w(200).h(1F).anchorX(0);
-                this.iconBar.flex().relative(this.sidebar).x(200).w(20).h(1F).column(0).stretch();
-                this.editor.flex().relative(this).x(220).w(1F, -220).h(1F);
+                this.sidebar.flex().relative(this).x(0).w(SIDEBAR_WIDTH).h(1F).anchorX(0);
+                this.iconBar.flex().relative(this.sidebar).x(SIDEBAR_WIDTH).w(ICON_BAR_WIDTH).h(1F).column(0).stretch();
+                this.editor.flex().relative(this).x(SIDEBAR_WIDTH + ICON_BAR_WIDTH).w(1F, -(SIDEBAR_WIDTH + ICON_BAR_WIDTH)).h(1F);
             }
             else
             {
-                this.sidebar.flex().relative(this).x(1F).w(200).h(1F).anchorX(1F);
-                this.iconBar.flex().relative(this.sidebar).x(-20).w(20).h(1F).column(0).stretch();
-                this.editor.flex().relative(this).x(0).w(1F, -220).h(1F);
+                this.sidebar.flex().relative(this).x(1F).w(SIDEBAR_WIDTH).h(1F).anchorX(1F);
+                this.iconBar.flex().relative(this.sidebar).x(-ICON_BAR_WIDTH).w(ICON_BAR_WIDTH).h(1F).column(0).stretch();
+                this.editor.flex().relative(this).x(0).w(1F, -(SIDEBAR_WIDTH + ICON_BAR_WIDTH)).h(1F);
             }
+        }
+        else if (this.sidebarLeft)
+        {
+            this.iconBar.flex().relative(this).x(0).w(ICON_BAR_WIDTH).h(1F).column(0).stretch();
+            this.editor.flex().relative(this).x(ICON_BAR_WIDTH).w(1F, -ICON_BAR_WIDTH).h(1F);
         }
         else
         {
-            this.iconBar.flex().relative(this).x(1F, -20).w(20).h(1F).column(0).stretch();
-            this.editor.flex().relative(this).x(0).wTo(this.iconBar.area).h(1F);
+            this.iconBar.flex().relative(this).x(1F, -ICON_BAR_WIDTH).w(ICON_BAR_WIDTH).h(1F).column(0).stretch();
+            this.editor.flex().relative(this).x(0).w(1F, -ICON_BAR_WIDTH).h(1F);
         }
 
+        this.updateSidebarIcon();
         this.resize();
+    }
+
+    private void updateSidebarIcon()
+    {
+        boolean left = this.sidebar.isVisible() == this.sidebarLeft;
+
+        this.toggleSidebar.both(left ? Icons.LEFTLOAD : Icons.RIGHTLOAD);
     }
 
     protected void toggleWithSidebar()
@@ -706,7 +721,7 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     {
         this.iconBar.area.draw(0x77000000);
 
-        if (this.sidebarLeft && this.sidebar.isVisible())
+        if (this.sidebarLeft)
         {
             GuiDraw.drawHorizontalGradientRect(this.iconBar.area.ex(), this.iconBar.area.y, this.iconBar.area.ex() + 6, this.iconBar.area.ey(), 0x29000000, 0);
         }
