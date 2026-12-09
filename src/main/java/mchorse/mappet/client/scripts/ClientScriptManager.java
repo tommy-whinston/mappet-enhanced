@@ -268,14 +268,16 @@ public final class ClientScriptManager
         }
         catch (ScriptException e)
         {
-            Mappet.LOGGER.error("Client script '{}' failed in {}: {}", id, function, e.getMessage());
-            Mappet.logClientError("Client script '" + id + "' failed in " + function + ": " + e.getMessage());
+            String error = errorText(e);
+
+            Mappet.LOGGER.error("Client script '{}' failed in {}: {}", id, function, error);
+            Mappet.logClientError("Client script '" + id + "' failed in " + function + ": " + error);
 
             if (reportErrors)
             {
                 String fileName = e.getFileName() == null ? id : e.getFileName();
 
-                this.reportError("mappet.error.script.error", id, fileName, e.getLineNumber(), e.getColumnNumber(), e.getMessage());
+                this.reportError("mappet.error.script.error", id, fileName, e.getLineNumber(), e.getColumnNumber(), error);
             }
         }
         catch (Exception e)
@@ -294,6 +296,19 @@ public final class ClientScriptManager
         }
 
         return null;
+    }
+
+    private static String errorText(ScriptException error)
+    {
+        String message = error.getMessage();
+
+        if (message == null)
+        {
+            return "";
+        }
+
+        /* Nashorn prints the column right next to the line number. */
+        return message.replaceAll("(line number \\d+)\\((\\d+)\\)", "$1 ($2)");
     }
 
     private void reportError(String key, Object... args)
@@ -382,14 +397,16 @@ public final class ClientScriptManager
         }
         catch (ScriptException e)
         {
-            Mappet.LOGGER.error("Inline client script failed: {}", e.getMessage());
-            Mappet.logClientError("Inline client script failed: " + e.getMessage());
+            String error = errorText(e);
+
+            Mappet.LOGGER.error("Inline client script failed: {}", error);
+            Mappet.logClientError("Inline client script failed: " + error);
 
             if (reportErrors)
             {
                 String fileName = e.getFileName() == null ? id : e.getFileName();
 
-                this.reportError("mappet.error.script.error", id, fileName, e.getLineNumber(), e.getColumnNumber(), e.getMessage());
+                this.reportError("mappet.error.script.error", id, fileName, e.getLineNumber(), e.getColumnNumber(), error);
             }
         }
         catch (Exception e)

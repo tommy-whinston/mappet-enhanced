@@ -513,7 +513,66 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         String name = Keyboard.getKeyName(keyCode);
 
-        return name != null && name.length() == 1 && !Character.isLetter(name.charAt(0));
+        /* Some layouts don't expose a name for digit keys through GLFW. */
+        return name == null || (name.length() == 1 && !Character.isLetter(name.charAt(0)));
+    }
+
+    /**
+     * When the selected text is already surrounded by the same bracket or
+     * quote, typing the closing character moves the caret after the closing
+     * character instead of wrapping the selection a second time.
+     */
+    private boolean moveOutOfWrappedSelection(char typed)
+    {
+        char open;
+
+        if (typed == ')')
+        {
+            open = '(';
+        }
+        else if (typed == ']')
+        {
+            open = '[';
+        }
+        else if (typed == '}')
+        {
+            open = '{';
+        }
+        else if (typed == '"' || typed == '\'')
+        {
+            open = typed;
+        }
+        else
+        {
+            return false;
+        }
+
+        Cursor min = this.getMin();
+        Cursor max = this.getMax();
+
+        if (!this.hasLine(min.line) || !this.hasLine(max.line))
+        {
+            return false;
+        }
+
+        String first = this.text.get(min.line).text;
+        String last = this.text.get(max.line).text;
+
+        if (min.offset <= 0 || max.offset >= last.length())
+        {
+            return false;
+        }
+
+        if (first.charAt(min.offset - 1) != open || last.charAt(max.offset) != typed)
+        {
+            return false;
+        }
+
+        this.selection.set(-1, 0);
+        this.cursor.set(max.line, max.offset + 1);
+        this.moveViewportToCursor();
+
+        return true;
     }
 
     public void setAutocompleteClient(boolean client)
@@ -829,6 +888,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
                 this.pendingWrapInput = false;
 
+                if (this.moveOutOfWrappedSelection(context.typedChar))
+                {
+                    return true;
+                }
+
                 String[] pair = getWrapPair(context.typedChar);
 
                 if (pair != null)
@@ -844,6 +908,16 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                  * character to charTyped, so fall back to the physical key. */
                 boolean shift = mchorse.mclib.client.gui.utils.GuiUtils.isShiftKeyDown();
                 char typed = getWrapKeyChar(context.keyCode, shift);
+
+                if (typed != 0 && this.moveOutOfWrappedSelection(typed))
+                {
+                    this.pendingWrapInput = true;
+                    this.pendingWrapChar = typed;
+                    this.pendingWrapUntil = System.currentTimeMillis() + 250;
+
+                    return true;
+                }
+
                 String[] pair = typed == 0 ? null : getWrapPair(typed);
 
                 if (pair != null)
