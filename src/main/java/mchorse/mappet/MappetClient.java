@@ -69,14 +69,18 @@ public class MappetClient implements ClientModInitializer
 
         ClientDispatcherHooks.install();
         ClientDispatcherHooks.registerClientReceivers(Dispatcher.DISPATCHER);
-        ModelLoadingPlugin.register(context -> context.modifyModelAfterBake().register((model, modelContext) ->
-            (modelContext.id().equals(new net.minecraft.util.Identifier(Mappet.MOD_ID, "block/facade"))
-                || modelContext.id().equals(new net.minecraft.util.Identifier(Mappet.MOD_ID, "item/facade"))
-                || (modelContext.id() instanceof net.minecraft.client.util.ModelIdentifier modelId
-                    && modelId.getNamespace().equals(Mappet.MOD_ID) && modelId.getPath().equals("facade")
-                    && modelId.getVariant().equals("inventory")))
-                ? new mchorse.mappet.client.renders.block.FacadeBakedModel(model)
-                : model));
+        ModelLoadingPlugin.register(context ->
+        {
+            mchorse.mappet.client.renders.block.FacadeBakedModel.clearSpriteCache();
+            context.modifyModelAfterBake().register((model, modelContext) ->
+                (modelContext.id().equals(new net.minecraft.util.Identifier(Mappet.MOD_ID, "block/facade"))
+                    || modelContext.id().equals(new net.minecraft.util.Identifier(Mappet.MOD_ID, "item/facade"))
+                    || (modelContext.id() instanceof net.minecraft.client.util.ModelIdentifier modelId
+                        && modelId.getNamespace().equals(Mappet.MOD_ID) && modelId.getPath().equals("facade")
+                        && modelId.getVariant().equals("inventory")))
+                    ? new mchorse.mappet.client.renders.block.FacadeBakedModel(model)
+                    : model);
+        });
         EntityRendererRegistry.register(Mappet.npcEntity, RenderNpc::new);
         BlockEntityRendererRegistry.register(Mappet.conditionModelTile, context -> new TileConditionModelRenderer());
         BlockEntityRendererRegistry.register(Mappet.regionTile, context -> new TileRegionRenderer());

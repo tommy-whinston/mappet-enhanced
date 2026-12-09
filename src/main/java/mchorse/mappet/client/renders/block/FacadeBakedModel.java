@@ -20,11 +20,17 @@ import net.minecraft.util.math.random.Random;
 import net.minecraft.world.BlockRenderView;
 
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /** Chunk-baked facade model: no block entity renderer and no per-frame work. */
 public class FacadeBakedModel implements BakedModel, FabricBakedModel
 {
+    private static final Map<SpriteKey, Sprite> SPRITE_CACHE = new ConcurrentHashMap<>();
+
+    private record SpriteKey(BlockState state, Direction sourceFace) {}
+
     private final BakedModel fallback;
 
     public FacadeBakedModel(BakedModel fallback)
@@ -93,10 +99,36 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
     /** Sprite painted on a facade face rendered out of given material and its source face. */
     public static Sprite resolveFaceSprite(BlockState material, Direction sourceFace, Random random)
     {
+        SpriteKey key = new SpriteKey(material, sourceFace);
+        Sprite cached = SPRITE_CACHE.get(key);
+
+        if (cached != null)
+        {
+            return cached;
+        }
+
         BakedModel sourceModel = MinecraftClient.getInstance().getBlockRenderManager().getModel(material);
         BakedQuad sourceQuad = firstQuad(sourceModel, material, sourceFace, random);
+        Sprite sprite = sourceQuad == null ? sourceModel.getParticleSprite() : sourceQuad.getSprite();
 
-        return sourceQuad == null ? sourceModel.getParticleSprite() : sourceQuad.getSprite();
+        if (sprite != null)
+        {
+            /* Keep the cache bounded for heavily modded packs. */
+            if (SPRITE_CACHE.size() > 16384)
+            {
+                SPRITE_CACHE.clear();
+            }
+
+            SPRITE_CACHE.put(key, sprite);
+        }
+
+        return sprite;
+    }
+
+    /** Called when block models are reloaded, so cached sprites never outlive their atlas. */
+    public static void clearSpriteCache()
+    {
+        SPRITE_CACHE.clear();
     }
 
     /** Sprite used by step/break particles on a facade: the texture of requested side's material. */

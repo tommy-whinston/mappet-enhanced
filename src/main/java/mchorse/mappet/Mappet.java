@@ -31,6 +31,7 @@ import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.tile.TileRegion;
 import mchorse.mappet.tile.TileTrigger;
 import mchorse.mappet.utils.NBTToJsonLike;
+import mchorse.mappet.utils.FacadeSyncQueue;
 import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mappet.utils.MappetNpcSelector;
 import mchorse.mappet.utils.MorphVisibilityManager;
@@ -48,6 +49,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.api.EnvType;
@@ -186,6 +188,7 @@ public final class Mappet implements ModInitializer
         });
         ServerLifecycleEvents.SERVER_STARTED.register(Mappet::serverStarted);
         ServerLifecycleEvents.SERVER_STOPPED.register(Mappet::serverStopped);
+        ServerTickEvents.END_SERVER_TICK.register(server -> FacadeSyncQueue.flush());
         ServerPlayerEvents.AFTER_RESPAWN.register((newPlayer, oldPlayer, alive) -> MorphVisibilityManager.onViewerChanged(newPlayer));
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> MorphVisibilityManager.onViewerChanged(player));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
@@ -305,6 +308,7 @@ public final class Mappet implements ModInitializer
         MorphVisibilityManager.save(server);
         if (CommonProxy.eventHandler != null) CommonProxy.eventHandler.reset();
         ScriptProposalManager.clear();
+        FacadeSyncQueue.clear();
         closeLogger();
         Mappet.server = null;
     }
