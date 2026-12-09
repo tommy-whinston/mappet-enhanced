@@ -10,6 +10,7 @@ import mchorse.mappet.api.utils.ContentType;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.scripts.GuiDocumentationOverlayPanel;
 import mchorse.mappet.client.gui.scripts.GuiRepl;
+import mchorse.mappet.client.gui.scripts.GuiScriptTabs;
 import mchorse.mappet.client.gui.scripts.GuiTextEditor;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
 import mchorse.mappet.client.gui.scripts.utils.GuiItemStackOverlayPanel;
@@ -74,6 +75,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     public GuiIconElement docs;
     public GuiIconElement run;
     public GuiIconElement format;
+    public GuiScriptTabs tabs;
     public GuiTextEditor code;
     public GuiRepl repl;
     public GuiToggleElement unique;
@@ -293,6 +295,14 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     {
         super(mc, dashboard);
 
+        this.tabs = new GuiScriptTabs(mc, id ->
+        {
+            if (this.data == null || !id.equals(this.data.getId()))
+            {
+                this.pickData(id);
+            }
+        });
+
         this.namesList.setFileIcon(MMIcons.PROPERTIES);
         this.namesList.setFileExtension(".js");
 
@@ -348,9 +358,11 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
         this.names.flex().hTo(sideBarToggles.area, -5);
 
-        this.code.flex().relative(this.editor).wh(1F, 1F);
-        this.repl.flex().relative(this.editor).wh(1F, 1F);
+        this.tabs.flex().relative(this.editor).x(0).y(0).w(1F).h(20);
+        this.code.flex().relative(this.editor).x(0).y(20).w(1F).h(1F, -20);
+        this.repl.flex().relative(this.editor).x(0).y(20).w(1F).h(1F, -20);
 
+        this.editor.add(this.tabs);
         this.editor.add(this.code);
         this.sidebar.prepend(sideBarToggles);
         this.add(this.repl);
@@ -438,6 +450,15 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
 
         super.fill(data, allowed);
 
+        if (data != null)
+        {
+            this.tabs.open(data.getId());
+        }
+        else
+        {
+            this.tabs.setCurrent(null);
+        }
+
         this.editor.setVisible(data != null);
         this.unique.setVisible(data != null && allowed);
         this.updateButtons();
@@ -480,6 +501,17 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
                 this.pendingErrorScript = null;
                 this.pendingErrorLine = -1;
             }
+        }
+    }
+
+    @Override
+    public void fillNames(List<String> names)
+    {
+        super.fillNames(names);
+
+        if (this.tabs != null)
+        {
+            this.tabs.retain(names);
         }
     }
 
