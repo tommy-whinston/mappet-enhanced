@@ -532,6 +532,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             int display = pair.openLine;
             int hideFrom = pair.openLine + 1;
             boolean braceVisible = true;
+            int prefix = 0;
 
             if (line.trim().equals("{"))
             {
@@ -554,11 +555,50 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                     }
                 }
             }
+            else
+            {
+                String trimmed = line.trim();
 
-            Fold fold = new Fold(display, hideFrom, pair.closeLine, braceVisible);
+                if (trimmed.startsWith("}"))
+                {
+                    int close = line.indexOf('}');
+                    String after = line.substring(close + 1).trim();
+
+                    if (after.startsWith("else") || after.startsWith("catch") || after.startsWith("finally"))
+                    {
+                        prefix = close + 1;
+
+                        while (prefix < line.length() && Character.isWhitespace(line.charAt(prefix)))
+                        {
+                            prefix += 1;
+                        }
+                    }
+                }
+            }
+
+            int hideTo = pair.closeLine;
+            String closeLine = this.text.get(pair.closeLine).text.trim();
+            int closeBrace = closeLine.indexOf('}');
+
+            if (closeBrace >= 0)
+            {
+                String after = closeLine.substring(closeBrace + 1).trim();
+
+                if (after.startsWith("else") || after.startsWith("catch") || after.startsWith("finally"))
+                {
+                    hideTo = pair.closeLine - 1;
+                }
+            }
+
+            if (hideTo < hideFrom)
+            {
+                continue;
+            }
+
+            Fold fold = new Fold(display, hideFrom, hideTo, braceVisible, prefix);
             Fold current = ranges.get(display);
 
-            if (current == null || pair.closeLine > current.hideTo)
+            if (current == null || hideTo > current.hideTo)
             {
                 ranges.put(display, fold);
             }
@@ -2948,13 +2988,15 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         private final int hideFrom;
         private final int hideTo;
         private final boolean braceAlreadyVisible;
+        private final int prefixLength;
 
-        private Fold(int displayLine, int hideFrom, int hideTo, boolean braceAlreadyVisible)
+        private Fold(int displayLine, int hideFrom, int hideTo, boolean braceAlreadyVisible, int prefixLength)
         {
             this.displayLine = displayLine;
             this.hideFrom = hideFrom;
             this.hideTo = hideTo;
             this.braceAlreadyVisible = braceAlreadyVisible;
+            this.prefixLength = prefixLength;
         }
     }
 
@@ -3146,21 +3188,39 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         if (segments != null)
         {
+            Fold fold = this.foldRanges.get(i);
+            int prefix = fold == null ? 0 : Math.min(fold.prefixLength, line.length());
             int startX = nx;
+            int skip = prefix;
 
             for (TextSegment segment : segments)
             {
-                mchorse.mclib.client.gui.framework.elements.utils.GuiDraw.drawString(this.font, segment.text, nx, ny, segment.color, this.highlighter.getStyle().shadow);
+                String text = segment.text;
 
-                nx += segment.width;
+                if (skip >= text.length())
+                {
+                    skip -= text.length();
+
+                    continue;
+                }
+
+                if (skip > 0)
+                {
+                    text = text.substring(skip);
+                    skip = 0;
+                }
+
+                if (!text.isEmpty())
+                {
+                    GuiDraw.drawString(this.font, text, nx, ny, segment.color, this.highlighter.getStyle().shadow);
+                    nx += this.font.getWidth(text);
+                }
             }
-
-            Fold fold = this.foldRanges.get(i);
 
             if (fold != null && j == textLine.getLines() - 1)
             {
                 String suffix = fold.braceAlreadyVisible ? " ... }" : " { ... }";
-                int suffixX = startX + this.font.getWidth(line);
+                int suffixX = startX + this.font.getWidth(line) - this.font.getWidth(line.substring(0, prefix));
 
                 GuiDraw.drawString(this.font, suffix, suffixX, ny, 0xFF9AA0A6, false);
             }
