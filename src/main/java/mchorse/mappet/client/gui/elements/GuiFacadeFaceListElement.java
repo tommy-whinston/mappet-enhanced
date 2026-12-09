@@ -31,7 +31,7 @@ public class GuiFacadeFaceListElement extends GuiElement
 
     private static final int GAP = 4;
 
-    private record FacePreview(Sprite sprite, int tint, String name) {}
+    private record FacePreview(Sprite sprite, int tint) {}
 
     private final Function<Direction, TileFacade.FaceRenderData> faces;
     private final Consumer<Direction> callback;
@@ -60,7 +60,7 @@ public class GuiFacadeFaceListElement extends GuiElement
 
     private int rowHeight()
     {
-        return Math.max(34, Math.min(58, (this.area.h - GAP * 5) / 6));
+        return Math.max(30, Math.min(48, (this.area.h - GAP * 5) / 6));
     }
 
     private int startY(int rowHeight)
@@ -138,9 +138,9 @@ public class GuiFacadeFaceListElement extends GuiElement
 
             context.drawContext.drawBorder(x, y, width, rowHeight, border);
 
-            int previewSize = rowHeight - 12;
+            int previewSize = rowHeight - 8;
             int previewX = x + 8;
-            int previewY = y + 6;
+            int previewY = y + (rowHeight - previewSize) / 2;
             FacePreview preview = this.previews[side.getId()];
 
             context.drawContext.fill(previewX, previewY, previewX + previewSize, previewY + previewSize, 0xff101010);
@@ -165,15 +165,10 @@ public class GuiFacadeFaceListElement extends GuiElement
                     previewX + (previewSize - textWidth) / 2, previewY + previewSize / 2 - 4, 0xff777777);
             }
 
-            int textX = previewX + previewSize + 10;
-            int maxWidth = x + width - textX - 8;
+            int textX = previewX + previewSize + 12;
             String faceName = this.capitalize(I18n.translate("mappet.direction." + side.getName()));
-            String material = preview.name().isEmpty() ? I18n.translate("mappet.gui.facade.empty") : preview.name();
 
-            material = this.font.trimToWidth(material, Math.max(10, maxWidth));
-
-            context.drawContext.drawTextWithShadow(this.font, faceName, textX, y + 7, active ? 0xffffff : 0xdddddd);
-            context.drawContext.drawTextWithShadow(this.font, material, textX, y + 7 + 11, active ? 0xd8c0ff : 0x999999);
+            context.drawContext.drawTextWithShadow(this.font, faceName, textX, y + rowHeight / 2 - 4, active ? 0xffffff : 0xdddddd);
         }
 
         super.draw(context);
@@ -199,14 +194,12 @@ public class GuiFacadeFaceListElement extends GuiElement
             BlockState state = data == null ? null : data.state();
             Sprite sprite = null;
             int tint = 0xffffff;
-            String name = "";
 
             if (state != null && !state.isAir())
             {
                 Direction sourceFace = data.sourceFace() == null ? side : data.sourceFace();
 
                 sprite = FacadeBakedModel.resolveFaceSprite(state, sourceFace, Random.create(42L));
-                name = state.getBlock().getName().getString();
 
                 if (mc.world != null)
                 {
@@ -219,7 +212,7 @@ public class GuiFacadeFaceListElement extends GuiElement
                 }
             }
 
-            this.previews[side.getId()] = new FacePreview(sprite, tint, name);
+            this.previews[side.getId()] = new FacePreview(sprite, tint);
         }
 
         this.dirty = false;

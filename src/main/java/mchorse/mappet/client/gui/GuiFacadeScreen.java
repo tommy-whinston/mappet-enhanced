@@ -72,26 +72,23 @@ public class GuiFacadeScreen extends GuiBase
         this.faces = new GuiFacadeFaceListElement(mc, this::getTargetFaceData, this::selectTargetFace);
         this.materialPreview = new GuiFacadeTextureElement(mc, () -> this.selectedState, () -> this.sourceFace);
 
-        this.selectedLabel = Elements.label(IKey.lang("mappet.gui.facade.selected_face")).background();
-        this.materialLabel = Elements.label(IKey.str("")).background();
+        this.selectedLabel = Elements.label(IKey.str("")).color(0xffffff);
+        this.materialLabel = Elements.label(IKey.str("")).color(0xaaaaaa);
+        this.selectedLabel.flex().h(20);
 
         GuiElement materialRow = new GuiElement(mc);
 
-        materialRow.flex().h(42);
-        this.blockSlot.flex().relative(materialRow).xy(0, 0).wh(42, 42);
-        this.materialPreview.flex().relative(materialRow).xy(48, 0).wh(42, 42);
-        this.materialLabel.flex().relative(materialRow).xy(96, 0).w(1F, -96).h(42);
+        materialRow.flex().h(64);
+        this.blockSlot.flex().relative(materialRow).xy(0, 8).wh(48, 48);
+        this.materialPreview.flex().relative(materialRow).xy(56, 0).wh(64, 64);
+        this.materialLabel.flex().relative(materialRow).xy(128, 22).w(1F, -128).h(20);
         materialRow.add(this.blockSlot, this.materialPreview, this.materialLabel);
-
-        GuiElement material = Elements.column(mc, 6,
-            Elements.label(IKey.lang("mappet.gui.facade.choose_block")).background(),
-            materialRow);
 
         GuiElement sourceTop = new GuiElement(mc);
         GuiElement sourceBottom = new GuiElement(mc);
 
-        sourceTop.flex().h(22);
-        sourceBottom.flex().h(22);
+        sourceTop.flex().h(24);
+        sourceBottom.flex().h(24);
         this.createSourceButton(sourceTop, Direction.UP, 0);
         this.createSourceButton(sourceTop, Direction.DOWN, 1);
         this.createSourceButton(sourceTop, Direction.NORTH, 2);
@@ -100,7 +97,7 @@ public class GuiFacadeScreen extends GuiBase
         this.createSourceButton(sourceBottom, Direction.EAST, 2);
 
         GuiElement source = Elements.column(mc, 6,
-            Elements.label(IKey.lang("mappet.gui.facade.source_area")).background(),
+            Elements.label(IKey.lang("mappet.gui.facade.source_area")).color(0x9a9a9a),
             sourceTop,
             sourceBottom);
 
@@ -110,30 +107,34 @@ public class GuiFacadeScreen extends GuiBase
         GuiButtonElement done = new GuiButtonElement(mc, IKey.lang("gui.done"), button -> this.closeScreen());
 
         apply.color(0xff2f6b35);
-        clear.color(0xff6b2f2f);
+        clear.color(0xff5a2e2e);
 
-        GuiElement actions = Elements.column(mc, 4, apply, clear, applyAll, done);
+        GuiElement secondary = new GuiElement(mc);
+        secondary.flex().h(20);
+        clear.flex().relative(secondary).x(0).w(1F / 3F, -4).h(20);
+        applyAll.flex().relative(secondary).x(1F / 3F).w(1F / 3F, -4).h(20);
+        done.flex().relative(secondary).x(2F / 3F).w(1F / 3F, -4).h(20);
+        secondary.add(clear, applyAll, done);
 
-        apply.flex().w(1F).h(22);
-        clear.flex().w(1F).h(22);
-        applyAll.flex().w(1F).h(22);
-        done.flex().w(1F).h(22);
+        GuiElement actions = Elements.column(mc, 4, apply, secondary);
+
+        apply.flex().w(1F).h(26);
 
         GuiElement left = Elements.column(mc, 6,
-            Elements.label(IKey.lang("mappet.gui.facade.faces")).background(),
+            Elements.label(IKey.lang("mappet.gui.facade.faces")).color(0x9a9a9a),
             this.faces);
         GuiElement right = Elements.column(mc, 8,
             this.selectedLabel,
-            material,
+            materialRow,
             source,
             actions);
 
-        left.flex().w(0.52F).h(1F);
-        this.faces.flex().w(1F).h(1F, -26);
-        right.flex().w(0.44F).h(1F);
+        left.flex().w(0.46F).h(1F);
+        this.faces.flex().w(1F).h(1F, -24);
+        right.flex().w(0.5F).h(240).anchorY(0.5F);
 
-        GuiElement frame = Elements.row(mc, 12, left, right);
-        frame.flex().relative(this.viewport).xy(0.5F, 0.5F).w(0.9F).h(0.86F).anchor(0.5F, 0.5F);
+        GuiElement frame = Elements.row(mc, 20, left, right);
+        frame.flex().relative(this.viewport).xy(0.5F, 0.5F).w(0.86F).h(0.8F).anchor(0.5F, 0.5F);
         this.root.add(frame);
 
         this.loadTargetFace();
@@ -145,7 +146,7 @@ public class GuiFacadeScreen extends GuiBase
         GuiButtonElement button = new GuiButtonElement(MinecraftClient.getInstance(),
             IKey.lang("mappet.direction." + side.getName()), clicked -> this.selectSourceFace(side));
 
-        button.flex().relative(row).x(index / 3F).y(0).w(1F / 3F, -4).h(22);
+        button.flex().relative(row).x(index / 3F).y(0).w(1F / 3F, -4).h(24);
         this.sourceButtons[side.getId()] = button;
         row.add(button);
 
@@ -269,7 +270,7 @@ public class GuiFacadeScreen extends GuiBase
         this.loading = true;
         this.blockSlot.setStack(this.selectedState.isAir() ? ItemStack.EMPTY : new ItemStack(this.selectedState.getBlock().asItem()));
         this.loading = false;
-        this.materialLabel.label = IKey.str(this.blockName());
+        this.materialLabel.label = IKey.str(I18n.translate("mappet.gui.facade.block_label", this.blockName()));
         this.materialPreview.invalidate();
         this.updateSourceButtons();
         this.updateSelectedLabel();
@@ -277,7 +278,7 @@ public class GuiFacadeScreen extends GuiBase
 
     private void updateSelectedLabel()
     {
-        this.selectedLabel.label = IKey.str(I18n.translate("mappet.gui.facade.selected_face", this.capitalize(this.faceName(this.targetSide))));
+        this.selectedLabel.label = IKey.str(this.capitalize(this.faceName(this.targetSide)));
     }
 
     private void applyCurrentFace()
