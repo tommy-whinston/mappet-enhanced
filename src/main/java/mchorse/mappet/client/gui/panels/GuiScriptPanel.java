@@ -75,6 +75,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     public GuiIconElement docs;
     public GuiIconElement run;
     public GuiIconElement format;
+    public GuiIconElement side;
     public GuiScriptTabs tabs;
     public GuiTextEditor code;
     public GuiRepl repl;
@@ -320,8 +321,14 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
             }
         });
         this.format.tooltip(IKey.lang("mappet.gui.scripts.context.format"), Direction.LEFT);
+        this.side = new GuiIconElement(mc, Icons.LEFTLOAD, (b) ->
+        {
+            this.toggleSidebarSide();
+            b.icon(this.isSidebarLeft() ? Icons.RIGHTLOAD : Icons.LEFTLOAD);
+        });
+        this.side.tooltip(IKey.lang("mappet.gui.scripts.sidebar.side"), Direction.LEFT);
 
-        this.iconBar.add(this.toggleRepl, this.docs, this.run, this.format);
+        this.iconBar.add(this.toggleRepl, this.docs, this.run, this.format, this.side);
 
         this.code = new GuiTextEditor(mc, null)
         {

@@ -51,6 +51,7 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     public GuiStringFolderList namesList;
 
     public GuiElement editor;
+    protected boolean sidebarLeft;
     protected boolean update;
     protected T data;
     protected boolean allowed;
@@ -284,15 +285,42 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         this.sidebar.toggleVisible();
         this.toggleSidebar.both(this.sidebar.isVisible() ? Icons.RIGHTLOAD : Icons.LEFTLOAD);
 
+        this.applySidebarSide();
+    }
+
+    public void toggleSidebarSide()
+    {
+        this.sidebarLeft = !this.sidebarLeft;
+
+        this.applySidebarSide();
+    }
+
+    public boolean isSidebarLeft()
+    {
+        return this.sidebarLeft;
+    }
+
+    protected void applySidebarSide()
+    {
         if (this.sidebar.isVisible())
         {
-            this.toggleWithSidebar();
-            this.iconBar.flex().relative(this.sidebar).x(-20);
+            if (this.sidebarLeft)
+            {
+                this.sidebar.flex().relative(this).x(0).w(200).h(1F).anchorX(0);
+                this.iconBar.flex().relative(this.sidebar).x(200).w(20).h(1F).column(0).stretch();
+                this.editor.flex().relative(this).x(220).w(1F, -220).h(1F);
+            }
+            else
+            {
+                this.sidebar.flex().relative(this).x(1F).w(200).h(1F).anchorX(1F);
+                this.iconBar.flex().relative(this.sidebar).x(-20).w(20).h(1F).column(0).stretch();
+                this.editor.flex().relative(this).x(0).w(1F, -220).h(1F);
+            }
         }
         else
         {
-            this.toggleFull();
-            this.iconBar.flex().relative(this).x(1F, -20);
+            this.iconBar.flex().relative(this).x(1F, -20).w(20).h(1F).column(0).stretch();
+            this.editor.flex().relative(this).x(0).wTo(this.iconBar.area).h(1F);
         }
 
         this.resize();
@@ -677,7 +705,15 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     public void draw(GuiContext context)
     {
         this.iconBar.area.draw(0x77000000);
-        GuiDraw.drawHorizontalGradientRect(this.iconBar.area.x - 6, this.iconBar.area.y, this.iconBar.area.x, this.iconBar.area.ey(), 0, 0x29000000);
+
+        if (this.sidebarLeft && this.sidebar.isVisible())
+        {
+            GuiDraw.drawHorizontalGradientRect(this.iconBar.area.ex(), this.iconBar.area.y, this.iconBar.area.ex() + 6, this.iconBar.area.ey(), 0x29000000, 0);
+        }
+        else
+        {
+            GuiDraw.drawHorizontalGradientRect(this.iconBar.area.x - 6, this.iconBar.area.y, this.iconBar.area.x, this.iconBar.area.ey(), 0, 0x29000000);
+        }
 
         if (this.sidebar.isVisible())
         {

@@ -531,8 +531,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
             int display = pair.openLine;
             int hideFrom = pair.openLine + 1;
-            boolean braceVisible = true;
+            int hideTo = pair.closeLine - 1;
             int prefix = 0;
+            int endColumn = pair.openColumn;
 
             if (line.trim().equals("{"))
             {
@@ -551,7 +552,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                     {
                         display = previous;
                         hideFrom = pair.openLine;
-                        braceVisible = false;
+                        endColumn = this.text.get(previous).text.length();
                     }
                 }
             }
@@ -576,18 +577,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 }
             }
 
-            int hideTo = pair.closeLine;
-            String closeLine = this.text.get(pair.closeLine).text.trim();
-            int closeBrace = closeLine.indexOf('}');
-
-            if (closeBrace >= 0)
+            while (endColumn > prefix && Character.isWhitespace(line.charAt(endColumn - 1)))
             {
-                String after = closeLine.substring(closeBrace + 1).trim();
-
-                if (isChainedKeyword(after))
-                {
-                    hideTo = pair.closeLine - 1;
-                }
+                endColumn -= 1;
             }
 
             if (hideTo < hideFrom)
@@ -595,7 +587,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 continue;
             }
 
-            Fold fold = new Fold(display, hideFrom, hideTo, braceVisible, prefix);
+            Fold fold = new Fold(display, hideFrom, hideTo, prefix, endColumn);
             Fold current = ranges.get(display);
 
             if (current == null || hideTo > current.hideTo)
@@ -2993,16 +2985,16 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         private final int displayLine;
         private final int hideFrom;
         private final int hideTo;
-        private final boolean braceAlreadyVisible;
         private final int prefixLength;
+        private final int endColumn;
 
-        private Fold(int displayLine, int hideFrom, int hideTo, boolean braceAlreadyVisible, int prefixLength)
+        private Fold(int displayLine, int hideFrom, int hideTo, int prefixLength, int endColumn)
         {
             this.displayLine = displayLine;
             this.hideFrom = hideFrom;
             this.hideTo = hideTo;
-            this.braceAlreadyVisible = braceAlreadyVisible;
             this.prefixLength = prefixLength;
+            this.endColumn = endColumn;
         }
     }
 
@@ -3196,43 +3188,34 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         {
             Fold fold = this.foldRanges.get(i);
             int prefix = fold == null ? 0 : Math.min(fold.prefixLength, line.length());
-            int indent = prefix > 0 ? leadingWhitespace(line) : 0;
-            int startX = nx;
-            int drawX = startX + this.font.getWidth(line.substring(0, Math.min(indent, line.length())));
-            int skip = prefix;
-
-            nx = drawX;
+            int end = fold == null ? line.length() : Math.min(fold.endColumn, line.length());
+            int indent = fold != null && prefix > 0 ? leadingWhitespace(line) : 0;
+            int drawX = nx + this.font.getWidth(line.substring(0, Math.min(indent, line.length())));
+            int position = 0;
 
             for (TextSegment segment : segments)
             {
                 String text = segment.text;
+                int segmentStart = position;
+                int segmentEnd = position + text.length();
 
-                if (skip >= text.length())
+                position = segmentEnd;
+
+                int from = Math.max(segmentStart, prefix);
+                int to = Math.min(segmentEnd, end);
+
+                if (from < to)
                 {
-                    skip -= text.length();
+                    String part = text.substring(from - segmentStart, to - segmentStart);
 
-                    continue;
-                }
-
-                if (skip > 0)
-                {
-                    text = text.substring(skip);
-                    skip = 0;
-                }
-
-                if (!text.isEmpty())
-                {
-                    GuiDraw.drawString(this.font, text, nx, ny, segment.color, this.highlighter.getStyle().shadow);
-                    nx += this.font.getWidth(text);
+                    GuiDraw.drawString(this.font, part, drawX, ny, segment.color, this.highlighter.getStyle().shadow);
+                    drawX += this.font.getWidth(part);
                 }
             }
 
             if (fold != null && j == textLine.getLines() - 1)
             {
-                String suffix = fold.braceAlreadyVisible ? " ... }" : " { ... }";
-                int suffixX = drawX + this.font.getWidth(line) - this.font.getWidth(line.substring(0, prefix));
-
-                GuiDraw.drawString(this.font, suffix, suffixX, ny, 0xFF9AA0A6, false);
+                GuiDraw.drawString(this.font, " ...", drawX, ny, 0xFF9AA0A6, false);
             }
 
             if (this.unusedLines.contains(i))
