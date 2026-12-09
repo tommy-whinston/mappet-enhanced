@@ -7,12 +7,10 @@ import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.api.utils.manager.BaseManager;
 import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mappet.utils.Utils;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.Formatting;
 import org.apache.commons.io.FileUtils;
 
 import javax.script.ScriptEngine;
@@ -27,7 +25,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 public class ScriptManager extends BaseManager<Script>
 {
@@ -43,22 +40,9 @@ public class ScriptManager extends BaseManager<Script>
     /** Only successfully compiled scripts are published here. */
     private final Map<String, Script> compiledScripts = new HashMap<String, Script>();
     private int generation;
-    /**
-     * REPL engines, keyed by the UUID of whoever opened the REPL rather than by
-     * the entity itself: keying by entity kept the whole player object (and its
-     * world and connection) alive for as long as the server ran.
-     */
-    private final Map<UUID, ScriptEngine> repls = new HashMap<UUID, ScriptEngine>();
-    private String replOutput = "";
-
-    /** Stands in for the console/server REPL, which has no player UUID. */
-    private static final UUID SERVER_REPL = new UUID(0L, 0L);
-
-    /** Safety valve so a busy server cannot accumulate engines without bound. */
-    private static final int MAX_REPLS = 32;
 
     /* Single shared factory: ScriptFactory is stateless apart from a Random,
-     * so there is no need to allocate one per eval()/REPL call. */
+     * so there is no need to allocate one per eval() call. */
     private final ScriptFactory scriptFactory;
 
     public ScriptManager(File folder)
@@ -90,74 +74,6 @@ public class ScriptManager extends BaseManager<Script>
     public ScriptFactory createScriptFactory()
     {
         return this.scriptFactory;
-    }
-
-    /**
-     * Execute a REPL code that came from a player
-     */
-    public String executeRepl(Object key, String code) throws ScriptException
-    {
-        UUID id = replKey(key);
-        ScriptEngine engine = this.repls.get(id);
-
-        this.replOutput = "";
-
-        if (engine == null)
-        {
-            if (this.repls.size() >= MAX_REPLS)
-            {
-                this.repls.clear();
-            }
-
-            engine = ScriptUtils.createEngine();
-
-            engine.put("____manager____", this);
-            engine.put("mappet", this.scriptFactory);
-
-            ScriptEvent event = new ScriptEvent(this.prepareContext(key), "", "");
-            engine.put("c", event);
-            engine.put("s", event.getSubject());
-
-            engine.eval("var __p__ = print; print = function(message) { ____manager____.replPrint(message); __p__(message); };");
-
-            this.repls.put(id, engine);
-        }
-
-        Object object = engine.eval(code);
-
-        if (this.replOutput.isEmpty())
-        {
-            this.replPrint(object);
-        }
-
-        return this.replOutput;
-    }
-
-    /**
-     * Map a REPL owner to a stable identity that does not hold on to game
-     * objects.
-     */
-    private static UUID replKey(Object key)
-    {
-        return key instanceof Entity ? ((Entity) key).getUuid() : SERVER_REPL;
-    }
-
-    /**
-     * Drops the REPL engine of a player, which must happen when they leave:
-     * otherwise the engine and everything it captured stay in memory until the
-     * server restarts.
-     */
-    public void removeRepl(UUID id)
-    {
-        if (id != null)
-        {
-            this.repls.remove(id);
-        }
-    }
-
-    public void clearRepls()
-    {
-        this.repls.clear();
     }
 
     public Object eval(ScriptEngine engine, String code, DataContext context) throws ScriptException
@@ -193,16 +109,6 @@ public class ScriptManager extends BaseManager<Script>
         }
 
         return context;
-    }
-
-    public void replPrint(Object object)
-    {
-        if (object == null)
-        {
-            object = Formatting.GRAY + "undefined";
-        }
-
-        this.replOutput += object.toString() + "\n";
     }
 
     /**

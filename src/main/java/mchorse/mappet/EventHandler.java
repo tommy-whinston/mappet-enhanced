@@ -610,13 +610,6 @@ public class EventHandler
         }
 
         this.loggedInPlayers.remove(event.player.getUuid());
-
-        /* Release the player's REPL engine, otherwise it keeps the player
-         * object and its whole graph alive until the server restarts */
-        if (Mappet.scripts != null)
-        {
-            Mappet.scripts.removeRepl(event.player.getUuid());
-        }
     }
 
     /**

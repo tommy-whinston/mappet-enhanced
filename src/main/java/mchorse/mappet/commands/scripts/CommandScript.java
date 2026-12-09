@@ -12,7 +12,6 @@ public class CommandScript extends MappetSubCommandBase
 
     protected CommandScript(String command)
     {
-        this.add(new CommandScriptEval(command));
         this.add(new CommandScriptExec(command));
     }
 

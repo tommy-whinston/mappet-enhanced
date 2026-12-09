@@ -50,7 +50,6 @@
     "mappet.commands.mp.data.load":  "Loads saved data by §7\u003cid\u003e§r. §7[global]§r determines whether global states should be loaded too (it\u0027s §7true§r (enabled) by default). §7[players]§r allows to pick another player whose inventory and player states should be loaded to.",
     "mappet.commands.mp.data.save":  "Saves global states, and current player\u0027s states and inventory to data by §7\u003cid\u003e§r.",
     "mappet.commands.mp.script.help":  "Scripts subcommand.",
-    "mappet.commands.mp.script.eval":  "This command executes JS code snippet provided in §7\u003ccode...\u003e§r. Variable §7c§r is provided which is a §7IScriptEvent§r which has either player subject (if the command was executed from player) or with server.",
     "mappet.commands.mp.script.exec":  "This command executes script by §7\u003cid\u003e§r (from world\u0027s §7mappet/scripts/§r folder, without file extension) upon player(s) or server (if §7~§r was provided) found by §7\u003ctarget\u003e§r selector. Script\u0027s §7[function]§r (§7main§r if omitted) function will be called. You can also pass arbitrary NBT data to the event using §7[data]§r argument.",
     "mappet.commands.mp.script_server.help":  "Server scripts subcommand.",
     "mappet.commands.mp.script_client.help":  "Client scripts subcommand.",

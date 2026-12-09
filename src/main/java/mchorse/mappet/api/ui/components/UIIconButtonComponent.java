@@ -70,15 +70,15 @@ public class UIIconButtonComponent extends UIComponent
     /**
      * Change icon component's icon.
      *
-     * <p>You can find out all available icons by entering following line into
-     * Mappet's REPL (it returns a Java Set):</p>
+     * <p>All available icons can be listed from a script, for example:</p>
      *
      * <pre>{@code
-     *    Java.type("mchorse.mclib.client.gui.utils.IconRegistry").icons.keySet()
+     *    var icons = Java.type("mchorse.mclib.client.gui.utils.IconRegistry").icons.keySet();
+     *    c.send(icons);
      * }</pre>
      *
-     * <p>So using that piece of code, you can get create a GUI that shows
-     * every icon with a tooltip:</p>
+     * <p>Using that piece of code, you can create a GUI that shows every icon
+     * with a tooltip:</p>
      *
      * <pre>{@code
      *    function main(c)
