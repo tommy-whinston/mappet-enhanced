@@ -51,8 +51,7 @@ public final class ClientScriptSources
 
     public static void receive(NbtCompound tag)
     {
-        sources.clear();
-
+        Map<String, String> next = new HashMap<String, String>();
         NbtList list = tag == null ? null : tag.getList("Scripts", NbtElement.COMPOUND_TYPE);
 
         if (list != null)
@@ -64,12 +63,20 @@ public final class ClientScriptSources
 
                 if (!id.isEmpty())
                 {
-                    sources.put(id, new String(entry.getByteArray("Code"), StandardCharsets.UTF_8));
+                    next.put(id, new String(entry.getByteArray("Code"), StandardCharsets.UTF_8));
                 }
             }
         }
 
-        Mappet.LOGGER.info("Received {} server script source(s) for editor autocomplete", sources.size());
+        boolean changed = !sources.equals(next);
+
+        sources.clear();
+        sources.putAll(next);
+
+        if (changed)
+        {
+            Mappet.LOGGER.info("Received {} server script source(s) for editor autocomplete", sources.size());
+        }
 
         GuiMappetDashboard dashboard = GuiMappetDashboard.dashboard;
 
