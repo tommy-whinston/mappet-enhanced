@@ -17,7 +17,7 @@ import java.nio.file.Files;
 public final class BuiltinThemes
 {
     private static final String MARKER = ".builtin";
-    private static final String MARKER_VERSION = "1";
+    private static final int MARKER_VERSION = 2;
 
     private BuiltinThemes() {}
 
@@ -25,7 +25,7 @@ public final class BuiltinThemes
     {
         File marker = new File(folder, MARKER);
 
-        if (marker.isFile())
+        if (readMarker(marker) >= MARKER_VERSION)
         {
             return;
         }
@@ -46,14 +46,42 @@ public final class BuiltinThemes
         install(folder, "gruvbox_light.json", gruvboxLight());
         install(folder, "everforest_dark.json", everforestDark());
         install(folder, "ayu_mirage.json", ayuMirage());
+        install(folder, "trench_night.json", trenchNight());
+        install(folder, "one_light.json", oneLight());
+        install(folder, "github_dark.json", githubDark());
+        install(folder, "material_palenight.json", materialPalenight());
+        install(folder, "oceanic_next.json", oceanicNext());
+        install(folder, "night_owl.json", nightOwl());
+        install(folder, "tomorrow_night.json", tomorrowNight());
+        install(folder, "monokai_pro.json", monokaiPro());
+        install(folder, "horizon.json", horizon());
+        install(folder, "rose_pine_dawn.json", rosePineDawn());
+        install(folder, "kanagawa_lotus.json", kanagawaLotus());
 
         try
         {
-            Files.writeString(marker.toPath(), MARKER_VERSION);
+            Files.writeString(marker.toPath(), String.valueOf(MARKER_VERSION));
         }
         catch (IOException e)
         {
             Mappet.LOGGER.warn("Could not write editor themes marker {}", marker, e);
+        }
+    }
+
+    private static int readMarker(File marker)
+    {
+        if (!marker.isFile())
+        {
+            return 0;
+        }
+
+        try
+        {
+            return Integer.parseInt(Files.readString(marker.toPath()).trim());
+        }
+        catch (Exception e)
+        {
+            return 0;
         }
     }
 
@@ -315,6 +343,182 @@ public final class BuiltinThemes
         style.comments = 0x6a7480;
         style.numbers = 0xffcc66;
         style.other = 0xcbccc6;
+
+        return style;
+    }
+
+    private static SyntaxStyle trenchNight()
+    {
+        SyntaxStyle style = base("Trench Night", 0x1b1b1b, 0x4e4e4e, true);
+
+        style.primary = 0xff8bb9;
+        style.secondary = 0x6ba5ff;
+        style.identifier = 0xffdd4c;
+        style.special = 0xff79d2;
+        style.strings = 0xff9d71;
+        style.comments = 0x496552;
+        style.numbers = 0x99ff8f;
+        style.other = 0xd2e2ff;
+
+        return style;
+    }
+
+    private static SyntaxStyle oneLight()
+    {
+        SyntaxStyle style = base("One Light", 0xfafafa, 0x8a8a8f, false);
+
+        style.primary = 0xa626a4;
+        style.secondary = 0x4078f2;
+        style.identifier = 0x9a6a00;
+        style.special = 0x986801;
+        style.strings = 0x50a14f;
+        style.comments = 0x8a8a8f;
+        style.numbers = 0x986801;
+        style.other = 0x383a42;
+
+        return style;
+    }
+
+    private static SyntaxStyle githubDark()
+    {
+        SyntaxStyle style = base("GitHub Dark", 0x0d1117, 0x6e7681, true);
+
+        style.primary = 0xff7b72;
+        style.secondary = 0xd2a8ff;
+        style.identifier = 0x79c0ff;
+        style.special = 0xffa657;
+        style.strings = 0xa5d6ff;
+        style.comments = 0x8b949e;
+        style.numbers = 0x79c0ff;
+        style.other = 0xc9d1d9;
+
+        return style;
+    }
+
+    private static SyntaxStyle materialPalenight()
+    {
+        SyntaxStyle style = base("Material Palenight", 0x292d3e, 0x7a82a8, true);
+
+        style.primary = 0xc792ea;
+        style.secondary = 0x82aaff;
+        style.identifier = 0xffcb6b;
+        style.special = 0xf78c6c;
+        style.strings = 0xc3e88d;
+        style.comments = 0x7a82a8;
+        style.numbers = 0xf78c6c;
+        style.other = 0xa6accd;
+
+        return style;
+    }
+
+    private static SyntaxStyle oceanicNext()
+    {
+        SyntaxStyle style = base("Oceanic Next", 0x1b2b34, 0x7a8a96, true);
+
+        style.primary = 0xc594c5;
+        style.secondary = 0x6699cc;
+        style.identifier = 0xfac863;
+        style.special = 0xf99157;
+        style.strings = 0x99c794;
+        style.comments = 0x7a8a96;
+        style.numbers = 0xf99157;
+        style.other = 0xc0c5ce;
+
+        return style;
+    }
+
+    private static SyntaxStyle nightOwl()
+    {
+        SyntaxStyle style = base("Night Owl", 0x011627, 0x5f7e97, true);
+
+        style.primary = 0xc792ea;
+        style.secondary = 0x82aaff;
+        style.identifier = 0xaddb67;
+        style.special = 0x7fdbca;
+        style.strings = 0xecc48d;
+        style.comments = 0x637777;
+        style.numbers = 0xf78c6c;
+        style.other = 0xd6deeb;
+
+        return style;
+    }
+
+    private static SyntaxStyle tomorrowNight()
+    {
+        SyntaxStyle style = base("Tomorrow Night", 0x1d1f21, 0x7a7a7a, true);
+
+        style.primary = 0xb294bb;
+        style.secondary = 0x81a2be;
+        style.identifier = 0xf0c674;
+        style.special = 0xde935f;
+        style.strings = 0xb5bd68;
+        style.comments = 0x969896;
+        style.numbers = 0xde935f;
+        style.other = 0xc5c8c6;
+
+        return style;
+    }
+
+    private static SyntaxStyle monokaiPro()
+    {
+        SyntaxStyle style = base("Monokai Pro", 0x2d2a2e, 0x8a888a, true);
+
+        style.primary = 0xff6188;
+        style.secondary = 0xa9dc76;
+        style.identifier = 0xffd866;
+        style.special = 0xfc9867;
+        style.strings = 0xffd866;
+        style.comments = 0x8a888a;
+        style.numbers = 0xab9df2;
+        style.other = 0xfcfcfa;
+
+        return style;
+    }
+
+    private static SyntaxStyle horizon()
+    {
+        SyntaxStyle style = base("Horizon", 0x1c1e26, 0x6c6f93, true);
+
+        style.primary = 0xe95678;
+        style.secondary = 0x25b0bc;
+        style.identifier = 0xfab795;
+        style.special = 0xf09483;
+        style.strings = 0xfab795;
+        style.comments = 0x6c6f93;
+        style.numbers = 0xfac29a;
+        style.other = 0xd5d8da;
+
+        return style;
+    }
+
+    private static SyntaxStyle rosePineDawn()
+    {
+        SyntaxStyle style = base("Rosé Pine Dawn", 0xfaf4ed, 0x7a7590, false);
+
+        style.primary = 0x7a6394;
+        style.secondary = 0x3d7a85;
+        style.identifier = 0xb35b79;
+        style.special = 0xb35b79;
+        style.strings = 0xa66a00;
+        style.comments = 0x7a7590;
+        style.numbers = 0x9c4a63;
+        style.other = 0x575279;
+
+        return style;
+    }
+
+    private static SyntaxStyle kanagawaLotus()
+    {
+        SyntaxStyle style = base("Kanagawa Lotus", 0xf2ecbc, 0x6f6f65, false);
+
+        style.primary = 0x624c83;
+        style.secondary = 0x4d699b;
+        style.identifier = 0x77713f;
+        style.special = 0xb35b79;
+        style.strings = 0x5a7339;
+        style.comments = 0x6f6f65;
+        style.numbers = 0xb35b79;
+        style.other = 0x545464;
 
         return style;
     }
