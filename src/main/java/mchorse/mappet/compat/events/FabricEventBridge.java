@@ -14,10 +14,18 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
+import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 /** Wires Fabric's public callbacks into Mappet's complete legacy trigger pipeline. */
 public final class FabricEventBridge
@@ -64,7 +72,14 @@ public final class FabricEventBridge
             BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(world, pos, state, player, blockEntity);
             CommonProxy.eventHandler.onPlayerBreakBlock(event);
             CommonProxy.scriptedItemEventHandler.onPlayerWithScriptedItemBreakBlock(event);
-            return !event.isCanceled();
+
+            if (event.isCanceled())
+            {
+                restoreCanceledBlock(world, pos, state, blockEntity);
+                return false;
+            }
+
+            return true;
         });
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
             PlayerInteractEvent.LeftClickBlock event = new PlayerInteractEvent.LeftClickBlock(player, hand, pos);
@@ -91,5 +106,31 @@ public final class FabricEventBridge
             CommonProxy.scriptedItemEventHandler.onPlayerWithScriptedItemInteractWithEntity(event);
             return event.isCanceled() ? ActionResult.FAIL : ActionResult.PASS;
         });
+    }
+
+    /**
+     * Restores a block and its block entity on clients after a canceled break.
+     * The client may have already predicted the break and removed the sign or
+     * its text, so the server has to resend both the state and the NBT.
+     */
+    private static void restoreCanceledBlock(World world, BlockPos pos, BlockState state, BlockEntity blockEntity)
+    {
+        if (!(world instanceof ServerWorld serverWorld))
+        {
+            return;
+        }
+
+        BlockUpdateS2CPacket blockPacket = new BlockUpdateS2CPacket(pos, state);
+        BlockEntityUpdateS2CPacket entityPacket = blockEntity == null ? null : BlockEntityUpdateS2CPacket.create(blockEntity);
+
+        for (ServerPlayerEntity player : PlayerLookup.tracking(serverWorld, pos))
+        {
+            player.networkHandler.sendPacket(blockPacket);
+
+            if (entityPacket != null)
+            {
+                player.networkHandler.sendPacket(entityPacket);
+            }
+        }
     }
 }
