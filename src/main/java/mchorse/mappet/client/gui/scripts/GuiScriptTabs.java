@@ -19,16 +19,18 @@ public class GuiScriptTabs extends GuiElement
     private static final int MAX_TAB_WIDTH = 160;
 
     private final Consumer<String> callback;
+    private final Consumer<String> closeCallback;
     private final List<String> tabs = new ArrayList<String>();
 
     private String current;
     private int scroll;
 
-    public GuiScriptTabs(MinecraftClient mc, Consumer<String> callback)
+    public GuiScriptTabs(MinecraftClient mc, Consumer<String> callback, Consumer<String> closeCallback)
     {
         super(mc);
 
         this.callback = callback;
+        this.closeCallback = closeCallback;
     }
 
     public void open(String id)
@@ -68,6 +70,36 @@ public class GuiScriptTabs extends GuiElement
         }
 
         this.clampScroll();
+    }
+
+    public String remove(String id)
+    {
+        int index = this.tabs.indexOf(id);
+
+        if (index < 0)
+        {
+            return this.current;
+        }
+
+        boolean active = id.equals(this.current);
+
+        this.tabs.remove(index);
+
+        if (active)
+        {
+            if (this.tabs.isEmpty())
+            {
+                this.current = null;
+            }
+            else
+            {
+                this.current = this.tabs.get(Math.min(index, this.tabs.size() - 1));
+            }
+        }
+
+        this.clampScroll();
+
+        return this.current;
     }
 
     private void ensureVisible(String id)
@@ -122,14 +154,14 @@ public class GuiScriptTabs extends GuiElement
 
     private int getTabWidth(String id)
     {
-        int width = this.font.getWidth(this.getLabel(id)) + 14;
+        int width = this.font.getWidth(this.getLabel(id)) + 26;
 
         return Math.max(MIN_TAB_WIDTH, Math.min(MAX_TAB_WIDTH, width));
     }
 
     private String getLabel(String id)
     {
-        int max = MAX_TAB_WIDTH - 14;
+        int max = MAX_TAB_WIDTH - 26;
         String label = id;
 
         if (this.font.getWidth(label) > max)
@@ -173,8 +205,10 @@ public class GuiScriptTabs extends GuiElement
                 GuiDraw.drawRect(x + width, this.area.y + 4, x + width + 1, this.area.ey() - 4, 0xFF2A2E35);
 
                 String label = this.getLabel(tab);
+                boolean closeHover = mouseX >= x + width - 13 && mouseX < x + width && hover;
 
                 GuiDraw.drawString(this.font, label, x + 7, this.area.y + 6, active ? 0xFFFFFFFF : 0xFF9AA0A6, false);
+                GuiDraw.drawString(this.font, "x", x + width - 12, this.area.y + 6, closeHover || active ? 0xFFFFFFFF : 0xFF6F757D, false);
             }
 
             x += width + 1;
@@ -198,7 +232,14 @@ public class GuiScriptTabs extends GuiElement
 
                 if (context.mouseX >= x && context.mouseX < x + width)
                 {
-                    this.callback.accept(tab);
+                    if (context.mouseX >= x + width - 13)
+                    {
+                        this.closeCallback.accept(tab);
+                    }
+                    else
+                    {
+                        this.callback.accept(tab);
+                    }
 
                     return true;
                 }

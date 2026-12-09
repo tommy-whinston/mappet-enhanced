@@ -564,7 +564,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                     int close = line.indexOf('}');
                     String after = line.substring(close + 1).trim();
 
-                    if (after.startsWith("else") || after.startsWith("catch") || after.startsWith("finally"))
+                    if (isChainedKeyword(after))
                     {
                         prefix = close + 1;
 
@@ -584,7 +584,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             {
                 String after = closeLine.substring(closeBrace + 1).trim();
 
-                if (after.startsWith("else") || after.startsWith("catch") || after.startsWith("finally"))
+                if (isChainedKeyword(after))
                 {
                     hideTo = pair.closeLine - 1;
                 }
@@ -2980,6 +2980,12 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
             return "WORD";
         }
+    }
+
+    private static boolean isChainedKeyword(String after)
+    {
+        return after.startsWith("else") || after.startsWith("catch") || after.startsWith("finally")
+                || after.startsWith("while") || after.startsWith("case") || after.startsWith("default");
     }
 
     private static class Fold

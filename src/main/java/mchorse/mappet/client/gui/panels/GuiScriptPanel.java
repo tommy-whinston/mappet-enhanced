@@ -301,7 +301,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
             {
                 this.pickData(id);
             }
-        });
+        }, this::closeTab);
 
         this.namesList.setFileIcon(MMIcons.PROPERTIES);
         this.namesList.setFileExtension(".js");
@@ -512,6 +512,25 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         if (this.tabs != null)
         {
             this.tabs.retain(names);
+        }
+    }
+
+    private void closeTab(String id)
+    {
+        boolean active = this.data != null && id.equals(this.data.getId());
+        String next = this.tabs.remove(id);
+
+        if (active)
+        {
+            if (next != null)
+            {
+                this.pickData(next);
+            }
+            else
+            {
+                this.save();
+                this.fill(null);
+            }
         }
     }
 
