@@ -742,10 +742,10 @@ public final class ClientTriggerManager
             }
         }
 
-        if (!client.player.networkHandler.sendCommand(value))
-        {
-            Mappet.logClientWarn("Client command failed to parse: " + value);
-        }
+        /* Always send the command packet instead of relying on the client's
+         * command tree: proxies and permission plugins may not expose the
+         * command client-side, even though the server accepts it. */
+        client.player.networkHandler.sendChatCommand(value);
     }
 
     private void playSound(String sound)
