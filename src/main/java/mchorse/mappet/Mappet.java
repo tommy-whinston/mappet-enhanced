@@ -66,6 +66,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.logging.Handler;
 
 /** Mappet's Fabric 1.20.1 entry point. */
@@ -219,6 +221,8 @@ public final class Mappet implements ModInitializer
         closeLogger();
         logger = new MappetLogger(MOD_ID, root);
         migrateClientSettings(root);
+        migrateScriptsFolder(root, "scripts", "scripts_server");
+        migrateScriptsFolder(root, "client_scripts", "scripts_client");
         settings = new ServerSettings(new File(root, "settings.json")); settings.load();
         clientSettings = new ClientSettings(new File(root, "client_settings.json")); clientSettings.load();
         states = new States(new File(root, "states.json")); states.load();
@@ -227,8 +231,8 @@ public final class Mappet implements ModInitializer
         npcs = new NpcManager(new File(root, "npcs"));
         factions = new FactionManager(new File(root, "factions"));
         data = new DataManager(new File(root, "data"));
-        scripts = new ScriptManager(new File(root, "scripts"));
-        clientScripts = new ScriptManager(new File(root, "client_scripts"), false, false);
+        scripts = new ScriptManager(new File(root, "scripts_server"));
+        clientScripts = new ScriptManager(new File(root, "scripts_client"), false, false);
         huds = new HUDManager(new File(root, "huds"));
 
         ScriptUtils.initiateScriptEngine();
@@ -294,6 +298,27 @@ public final class Mappet implements ModInitializer
         catch (Exception e)
         {
             LOGGER.warn("Failed to migrate Mappet client settings", e);
+        }
+    }
+
+    private static void migrateScriptsFolder(File root, String oldName, String newName)
+    {
+        File oldFolder = new File(root, oldName);
+        File newFolder = new File(root, newName);
+
+        if (!oldFolder.isDirectory() || newFolder.exists())
+        {
+            return;
+        }
+
+        try
+        {
+            Files.move(oldFolder.toPath(), newFolder.toPath());
+            LOGGER.info("Moved Mappet scripts folder {} to {}", oldFolder, newFolder);
+        }
+        catch (IOException e)
+        {
+            LOGGER.warn("Failed to move Mappet scripts folder {} to {}", oldFolder, newFolder, e);
         }
     }
 
