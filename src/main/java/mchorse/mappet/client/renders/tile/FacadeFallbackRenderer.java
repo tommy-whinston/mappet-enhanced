@@ -120,7 +120,7 @@ public class FacadeFallbackRenderer implements BlockEntityRenderer<TileFacade>
             case WEST -> new float[] {z, 1F - y};
             case NORTH -> new float[] {1F - x, 1F - y};
             case SOUTH -> new float[] {x, 1F - y};
-            case DOWN -> new float[] {x, 1F - z};
+            case DOWN -> new float[] {x, z};
             case UP -> new float[] {x, z};
         };
     }
