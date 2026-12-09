@@ -13,7 +13,14 @@ import org.lwjgl.glfw.GLFW;
 public final class Keyboard
 {
     public static final int KEY_ESCAPE = 1;
+    public static final int KEY_0 = 11;
     public static final int KEY_1 = 2;
+    public static final int KEY_2 = 3;
+    public static final int KEY_9 = 10;
+    public static final int KEY_APOSTROPHE = 40;
+    public static final int KEY_GRAVE = 41;
+    public static final int KEY_LEFT_BRACKET = 26;
+    public static final int KEY_RIGHT_BRACKET = 27;
     public static final int KEY_A = 30;
     public static final int KEY_BACK = 14;
     public static final int KEY_C = 46;
@@ -52,6 +59,18 @@ public final class Keyboard
         int glfw = KeyCodes.lwjgl2ToGlfw(key);
 
         return glfw >= 0 && GLFW.glfwGetKey(window, glfw) == GLFW.GLFW_PRESS;
+    }
+
+    /**
+     * Layout-specific name of the key, e.g. {@code "["} on a US layout or
+     * {@code "х"} on a Russian one. Used to avoid treating letter keys as
+     * punctuation on non-US keyboard layouts.
+     */
+    public static String getKeyName(int key)
+    {
+        int glfw = KeyCodes.lwjgl2ToGlfw(key);
+
+        return glfw < 0 ? null : GLFW.glfwGetKeyName(glfw, GLFW.glfwGetKeyScancode(glfw));
     }
 
     public static void enableRepeatEvents(boolean enabled)

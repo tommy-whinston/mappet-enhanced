@@ -59,7 +59,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private final Map<Integer, Integer> diagnosticBottoms = new HashMap<Integer, Integer>();
     private final Map<Integer, int[]> diagnosticWaves = new HashMap<Integer, int[]>();
 
-    private String occurrenceText = "";
 
     private final Map<Integer, Fold> foldRanges = new HashMap<Integer, Fold>();
     private Map<Integer, Fold> foldableRanges;
@@ -99,6 +98,10 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private Set<Integer> unusedLines = new HashSet<Integer>();
     private boolean unusedDirty = true;
+
+    private boolean pendingWrapInput;
+    private char pendingWrapChar;
+    private long pendingWrapUntil;
     private List<String> codeLines;
     private boolean codeLinesDirty = true;
 
@@ -472,6 +475,47 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         return null;
     }
 
+    private static char getWrapKeyChar(int keyCode, boolean shift)
+    {
+        if (keyCode == Keyboard.KEY_APOSTROPHE)
+        {
+            return isNonLetterKey(keyCode) ? (shift ? '"' : '\'') : 0;
+        }
+        else if (keyCode == Keyboard.KEY_2)
+        {
+            return isNonLetterKey(keyCode) && shift ? '"' : 0;
+        }
+        else if (keyCode == Keyboard.KEY_9)
+        {
+            return isNonLetterKey(keyCode) && shift ? '(' : 0;
+        }
+        else if (keyCode == Keyboard.KEY_0)
+        {
+            return isNonLetterKey(keyCode) && shift ? ')' : 0;
+        }
+        else if (keyCode == Keyboard.KEY_LEFT_BRACKET)
+        {
+            return isNonLetterKey(keyCode) ? (shift ? '{' : '[') : 0;
+        }
+        else if (keyCode == Keyboard.KEY_RIGHT_BRACKET)
+        {
+            return isNonLetterKey(keyCode) ? (shift ? '}' : ']') : 0;
+        }
+        else if (keyCode == Keyboard.KEY_GRAVE)
+        {
+            return isNonLetterKey(keyCode) ? '`' : 0;
+        }
+
+        return 0;
+    }
+
+    private static boolean isNonLetterKey(int keyCode)
+    {
+        String name = Keyboard.getKeyName(keyCode);
+
+        return name != null && name.length() == 1 && !Character.isLetter(name.charAt(0));
+    }
+
     public void setAutocompleteClient(boolean client)
     {
         this.autocompleteClient = client;
@@ -577,6 +621,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             }
 
             String line = this.text.get(pair.openLine).text;
+            String displayLine = line;
 
             if (pair.openColumn >= line.length() || line.charAt(pair.openColumn) != '{')
             {
@@ -606,7 +651,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                     {
                         display = previous;
                         hideFrom = pair.openLine;
-                        endColumn = this.text.get(previous).text.length();
+                        displayLine = this.text.get(previous).text;
+                        endColumn = displayLine.length();
                     }
                 }
             }
@@ -631,7 +677,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 }
             }
 
-            while (endColumn > prefix && Character.isWhitespace(line.charAt(endColumn - 1)))
+            endColumn = Math.min(endColumn, displayLine.length());
+
+            while (endColumn > prefix && Character.isWhitespace(displayLine.charAt(endColumn - 1)))
             {
                 endColumn -= 1;
             }
@@ -756,8 +804,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             this.validator.run();
         }
 
-        this.updateOccurrenceText();
-
         super.draw(context);
         this.drawErrorTooltip(context);
     }
@@ -770,15 +816,45 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             return super.keyTyped(context);
         }
 
-        if (this.isSelected() && context.typedChar != 0)
+        if (this.isSelected())
         {
-            String[] pair = getWrapPair(context.typedChar);
-
-            if (pair != null)
+            if (context.typedChar != 0)
             {
-                this.wrapSelection(pair[0], pair[1]);
+                if (this.pendingWrapInput && context.typedChar == this.pendingWrapChar && System.currentTimeMillis() <= this.pendingWrapUntil)
+                {
+                    this.pendingWrapInput = false;
 
-                return true;
+                    return true;
+                }
+
+                this.pendingWrapInput = false;
+
+                String[] pair = getWrapPair(context.typedChar);
+
+                if (pair != null)
+                {
+                    this.wrapSelection(pair[0], pair[1]);
+
+                    return true;
+                }
+            }
+            else
+            {
+                /* Some keyboard layouts/IMEs don't deliver the shifted
+                 * character to charTyped, so fall back to the physical key. */
+                boolean shift = mchorse.mclib.client.gui.utils.GuiUtils.isShiftKeyDown();
+                char typed = getWrapKeyChar(context.keyCode, shift);
+                String[] pair = typed == 0 ? null : getWrapPair(typed);
+
+                if (pair != null)
+                {
+                    this.wrapSelection(pair[0], pair[1]);
+                    this.pendingWrapInput = true;
+                    this.pendingWrapChar = typed;
+                    this.pendingWrapUntil = System.currentTimeMillis() + 250;
+
+                    return true;
+                }
             }
         }
 
@@ -2812,21 +2888,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             this.currentLineBottom = ny + height;
         }
 
-        if (!this.wrapping && !this.occurrenceText.isEmpty() && line.length() >= this.occurrenceText.length())
-        {
-            int index = line.indexOf(this.occurrenceText);
-
-            while (index >= 0)
-            {
-                int x = nx + this.font.getWidth(line.substring(0, index));
-                int width = this.font.getWidth(this.occurrenceText);
-
-                GuiDraw.drawRect(x - 1, ny - 1, x + width + 1, ny + height - 1, 0x2E57A5FF);
-
-                index = line.indexOf(this.occurrenceText, index + this.occurrenceText.length());
-            }
-        }
-
         if (this.diagnostics.containsKey(i))
         {
             GuiDraw.drawRect(this.area.x + this.getShiftX(), ny - 1, this.area.ex(), ny + height - 1, 0x1AFF5555);
@@ -2864,21 +2925,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
             GuiDraw.drawRect(left, y + row, left + width, y + row + 1, 0xFFFF5555);
         }
-    }
-
-    private void updateOccurrenceText()
-    {
-        if (!this.isSelected())
-        {
-            this.occurrenceText = "";
-
-            return;
-        }
-
-        String selected = this.getSelectedText();
-
-        this.occurrenceText = selected.length() >= 2 && selected.length() <= 128
-                && selected.indexOf('\n') < 0 && !selected.trim().isEmpty() ? selected : "";
     }
 
     private void drawErrorTooltip(GuiContext context)
