@@ -826,14 +826,14 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
             }
 
             int line = Math.max(0, Math.min(this.cursorLine, lines - 1));
-            int offset = Math.min(this.cursorOffset, code.getLines().get(line).text.length());
+            int offset = Math.max(0, Math.min(this.cursorOffset, code.getLines().get(line).text.length()));
 
             code.cursor.set(line, offset);
 
             if (this.selectionLine >= 0 && this.selectionLine < lines)
             {
                 int selectionLine = this.selectionLine;
-                int selectionOffset = Math.min(this.selectionOffset, code.getLines().get(selectionLine).text.length());
+                int selectionOffset = Math.max(0, Math.min(this.selectionOffset, code.getLines().get(selectionLine).text.length()));
 
                 code.selection.set(selectionLine, selectionOffset);
             }

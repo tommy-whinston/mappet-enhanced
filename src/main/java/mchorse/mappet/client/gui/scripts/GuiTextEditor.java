@@ -898,7 +898,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         Completion completion = this.autocomplete.get(this.autocompleteIndex);
         String line = this.text.get(this.cursor.line).text;
-        int start = Math.min(this.cursor.offset, line.length());
+        int start = Math.max(0, Math.min(this.cursor.offset, line.length()));
         int end = start;
 
         while (start > 0 && isWordChar(line.charAt(start - 1)))
@@ -1296,7 +1296,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         String line = this.text.get(this.cursor.line).text;
-        int index = Math.min(this.cursor.offset, line.length());
+        int index = Math.max(0, Math.min(this.cursor.offset, line.length()));
         int start = index;
 
         while (start > 0 && isWordChar(line.charAt(start - 1)))
@@ -1315,7 +1315,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         String line = this.text.get(this.cursor.line).text;
-        int start = Math.min(this.cursor.offset, line.length());
+        int start = Math.max(0, Math.min(this.cursor.offset, line.length()));
 
         while (start > 0 && isWordChar(line.charAt(start - 1)))
         {
@@ -1561,7 +1561,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         String line = this.text.get(this.cursor.line).text;
-        int dot = Math.min(this.cursor.offset, line.length()) - prefix.length() - 1;
+        int dot = Math.max(0, Math.min(this.cursor.offset, line.length())) - prefix.length() - 1;
 
         if (dot < 0 || dot >= line.length() || line.charAt(dot) != '.')
         {
@@ -1858,7 +1858,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         String line = codeLines.get(this.cursor.line);
-        int offset = Math.min(this.cursor.offset, line.length());
+        int offset = Math.max(0, Math.min(this.cursor.offset, line.length()));
         int[] open = findOpenParenthesis(codeLines, this.cursor.line, offset);
 
         if (open == null)
