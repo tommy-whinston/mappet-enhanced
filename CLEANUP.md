@@ -9,6 +9,8 @@
 - Удалены неиспользуемые `GuiMappetDashboardPanel.copy()`/`paste()`, пункт «Вставить» из контекстного меню и ключи `mappet.gui.panels.context.copy`/`paste`.
 - Удалены `client/gui/utils/overlays/GuiEntityOverlayPanel.java` и `client/gui/utils/text/GuiClickableText.java` вместе с ключом `mappet.gui.overlays.entities.main` — наследие удалённых квестов и диалогов.
 - `ScriptManager` переведён с `BaseManager` на `FolderManager`: убран неиспользуемый `.json`-кэш, `getFile()` теперь указывает на `.js`.
+- `ScriptManager`: две ветки компиляции объединены в `compileOne()` и `commitCompiled()`; сохранены проверка fingerprint, перекомпиляция зависимостей, обработка ошибок и `generation`.
+- `NpcState`: сложные поля (`States`, `Post`, `Patrol`, `PatrolTriggers`, `SteeringOffsets`, `Morph`, `Drops`) подключены к `ValueSerializer` через адаптер `NpcValue`; ручная NBT-сериализация удалена, публичные типы полей сохранены.
 - Удалены legacy-файлы `en_US.lang` и `ru_RU.lang`; Fabric 1.20.1 читает только JSON.
 - Удалены неиспользуемые private-члены:
     - `GuiHUDScenePanel.lastTick`;
@@ -60,13 +62,7 @@ public class MetamorphHandler
 
 ## 4. Отложено (не чистка)
 
-### 4.1. Технический долг
-
-- `api/npcs/NpcState.java` — 7 комментариев `//TODO make it work with ValueAPI`.
-- `api/scripts/ScriptManager.java` — две похожие ветки компиляции: `compileScripts()` и `rebuildCompiledScripts()`.
-- Пустые `catch` без логирования: `DataContext.parse()`, `CommandStateBase`, `ClientScriptWorld`. По коду именно эти три ничего не пишут; если ошибка уже логируется вызывающим кодом — можно оставить как есть.
-
-Это не мёртвый код, а кандидаты на отдельный рефакторинг.
+- Пустые `catch` в `DataContext.parse()`, `CommandStateBase` и `ClientScriptWorld` оставлены как есть по решению от 2026-12-10.
 
 ## 5. Не трогать
 

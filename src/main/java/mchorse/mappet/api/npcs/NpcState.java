@@ -6,6 +6,7 @@ import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.utils.NBTUtils;
 import mchorse.mappet.utils.NpcStateUtils;
+import mchorse.mclib.config.values.GenericBaseValue;
 import mchorse.mclib.config.values.GenericValue;
 import mchorse.mclib.config.values.Value;
 import mchorse.mclib.config.values.ValueBoolean;
@@ -36,7 +37,7 @@ public class NpcState implements INBTSerializable<NbtCompound>
 
     public ValueString id = new ValueString("Id", "");
 
-    public States states = new States(); //TODO make it work with ValueAPI
+    public States states = new States();
 
     /**
      * Unique
@@ -139,7 +140,7 @@ public class NpcState implements INBTSerializable<NbtCompound>
     /**
      * Block position where the NPC must stay on the post
      */
-    public BlockPos postPosition; //TODO make it work with ValueAPI
+    public BlockPos postPosition;
 
     /**
      * What distance away from the post will NPC will return into the
@@ -162,17 +163,17 @@ public class NpcState implements INBTSerializable<NbtCompound>
     /**
      * List of position through which an NPC must patrol through
      */
-    public List<BlockPos> patrol = new ArrayList<BlockPos>(); //TODO make it work with ValueAPI
+    public List<BlockPos> patrol = new ArrayList<BlockPos>();
 
     /**
      * List of triggers on each patrol point
      */
-    public List<Trigger> patrolTriggers = new ArrayList<Trigger>(); //TODO make it work with ValueAPI
+    public List<Trigger> patrolTriggers = new ArrayList<Trigger>();
 
     /**
      * List of NPC's x-offset when steered
      */
-    public List<BlockPos> steeringOffset = new ArrayList<BlockPos>(); //TODO make it work with ValueAPI
+    public List<BlockPos> steeringOffset = new ArrayList<BlockPos>();
 
     /**
      * The UUID of the player that must be followed
@@ -189,7 +190,7 @@ public class NpcState implements INBTSerializable<NbtCompound>
     /**
      * How does the NPC looks like
      */
-    public AbstractMorph morph; //TODO make it work with ValueAPI
+    public AbstractMorph morph;
 
     /**
      * Sight distance, is how far away can an NPC find a target to attack
@@ -205,7 +206,7 @@ public class NpcState implements INBTSerializable<NbtCompound>
     /**
      * What kind of items will the NPC is going to drop
      */
-    public List<NpcDrop> drops = new ArrayList<NpcDrop>(); //TODO make it work with ValueAPI
+    public List<NpcDrop> drops = new ArrayList<NpcDrop>();
 
     /**
      * How much XP drops an NPC after getting killed
@@ -389,6 +390,178 @@ public class NpcState implements INBTSerializable<NbtCompound>
         this.registerValue(respawnPosY);
         this.registerValue(respawnPosZ);
         this.registerValue(respawnSaveUUID);
+
+        /* Complex fields are bridged into ValueSerializer without changing
+         * their public types, so existing addons and GUI code keep working. */
+        this.registerBridge(new NpcValue<States>("States",
+            () -> this.states,
+            (value) -> this.states = value,
+            (value) -> value.serializeNBT(),
+            (tag) ->
+            {
+                if (tag instanceof NbtCompound)
+                {
+                    this.states.deserializeNBT((NbtCompound) tag);
+                }
+                else
+                {
+                    this.states.deserializeNBT(new NbtCompound());
+                }
+
+                return this.states;
+            }));
+        this.registerBridge(new NpcValue<BlockPos>("Post",
+            () -> this.postPosition,
+            (value) -> this.postPosition = value,
+            (value) -> value == null ? new NbtList() : NBTUtils.blockPosTo(value),
+            (tag) -> tag instanceof NbtList ? NBTUtils.blockPosFrom(tag) : this.postPosition));
+        this.registerBridge(new NpcValue<List<BlockPos>>("Patrol",
+            () -> this.patrol,
+            (value) -> this.patrol = value,
+            (value) ->
+            {
+                NbtList points = new NbtList();
+
+                for (BlockPos pos : value)
+                {
+                    points.add(NBTUtils.blockPosTo(pos));
+                }
+
+                return points;
+            },
+            (tag) ->
+            {
+                if (tag instanceof NbtList)
+                {
+                    NbtList points = (NbtList) tag;
+
+                    this.patrol.clear();
+
+                    for (int i = 0; i < points.size(); i++)
+                    {
+                        BlockPos pos = NBTUtils.blockPosFrom(points.get(i));
+
+                        if (pos != null)
+                        {
+                            this.patrol.add(pos);
+                        }
+                    }
+                }
+
+                return this.patrol;
+            }));
+        this.registerBridge(new NpcValue<List<Trigger>>("PatrolTriggers",
+            () -> this.patrolTriggers,
+            (value) -> this.patrolTriggers = value,
+            (value) ->
+            {
+                NbtList triggers = new NbtList();
+
+                for (Trigger trigger : value)
+                {
+                    triggers.add(trigger.serializeNBT());
+                }
+
+                return triggers;
+            },
+            (tag) ->
+            {
+                if (tag instanceof NbtList)
+                {
+                    NbtList triggers = (NbtList) tag;
+
+                    this.patrolTriggers.clear();
+
+                    for (int i = 0; i < triggers.size(); i++)
+                    {
+                        Trigger trigger = new Trigger();
+
+                        trigger.deserializeNBT(triggers.getCompound(i));
+                        this.patrolTriggers.add(trigger);
+                    }
+                }
+
+                return this.patrolTriggers;
+            }));
+        this.registerBridge(new NpcValue<List<BlockPos>>("SteeringOffsets",
+            () -> this.steeringOffset,
+            (value) -> this.steeringOffset = value,
+            (value) ->
+            {
+                NbtList offsets = new NbtList();
+
+                for (BlockPos pos : value)
+                {
+                    offsets.add(NBTUtils.blockPosTo(pos));
+                }
+
+                return offsets;
+            },
+            (tag) ->
+            {
+                if (tag instanceof NbtList)
+                {
+                    NbtList offsets = (NbtList) tag;
+
+                    this.steeringOffset.clear();
+
+                    for (int i = 0; i < offsets.size(); i++)
+                    {
+                        BlockPos pos = NBTUtils.blockPosFrom(offsets.get(i));
+
+                        if (pos != null)
+                        {
+                            this.steeringOffset.add(pos);
+                        }
+                    }
+                }
+
+                return this.steeringOffset;
+            }));
+        this.registerBridge(new NpcValue<AbstractMorph>("Morph",
+            () -> this.morph,
+            (value) -> this.morph = value,
+            (value) -> value == null ? new NbtCompound() : value.toNBT(),
+            (tag) -> tag instanceof NbtCompound ? MorphManager.INSTANCE.morphFromNBT((NbtCompound) tag) : this.morph));
+        this.registerBridge(new NpcValue<List<NpcDrop>>("Drops",
+            () -> this.drops,
+            (value) -> this.drops = value,
+            (value) ->
+            {
+                NbtList drops = new NbtList();
+
+                for (NpcDrop drop : value)
+                {
+                    drops.add(drop.serializeNBT());
+                }
+
+                return drops;
+            },
+            (tag) ->
+            {
+                this.drops.clear();
+
+                if (tag instanceof NbtList)
+                {
+                    NbtList drops = (NbtList) tag;
+
+                    for (int i = 0; i < drops.size(); i++)
+                    {
+                        NpcDrop drop = new NpcDrop();
+
+                        drop.deserializeNBT(drops.getCompound(i));
+
+                        if (drop.chance <= 0 || drop.stack.isEmpty())
+                        {
+                            continue;
+                        }
+
+                        this.drops.add(drop);
+                    }
+                }
+
+                return this.drops;
+            }));
     }
 
     private void registerValue(GenericValue value)
@@ -397,13 +570,19 @@ public class NpcState implements INBTSerializable<NbtCompound>
         this.serealizableValues.put(value.id, value);
     }
 
+    private void registerBridge(GenericBaseValue<?> value)
+    {
+        this.serializer.registerNBTValue(value.id, value, true);
+    }
+
     private String processPropertyName(String property)
     {
         return CaseFormat.LOWER_UNDERSCORE.to(CaseFormat.UPPER_CAMEL, property);
     }
 
     /**
-     * I should've used my Value API for this, but now it's too late
+     * Edits a single property. Simple values go through the value API; complex
+     * fields keep their legacy parsing.
      */
     public boolean edit(String property, String value)
     {
@@ -486,57 +665,33 @@ public class NpcState implements INBTSerializable<NbtCompound>
 
         this.serializer.toNBT(tag);
 
-        if (all || options.contains("states"))
+        if (!all)
         {
-            tag.put("States", this.states.serializeNBT());
-        }
-        if ((all || options.contains("steering_offset")))
-        {
-            NbtList offsets = new NbtList();
-
-            for (int i = 0; i < this.steeringOffset.size(); i++)
+            if (!options.contains("states"))
             {
-                offsets.add(NBTUtils.blockPosTo(this.steeringOffset.get(i)));
+                tag.remove("States");
             }
-
-            tag.put("SteeringOffsets", offsets);
-        }
-        if ((all || options.contains("post")))
-        {
-            tag.put("Post", this.postPosition == null ? new NbtList() : NBTUtils.blockPosTo(this.postPosition));
-        }
-        if ((all || options.contains("patrol")))
-        {
-            NbtList points = new NbtList();
-            NbtList triggers = new NbtList();
-
-            for (int i = 0; i < this.patrol.size(); i++)
+            if (!options.contains("steering_offset"))
             {
-                points.add(NBTUtils.blockPosTo(this.patrol.get(i)));
+                tag.remove("SteeringOffsets");
             }
-
-            for (int i = 0; i < this.patrolTriggers.size(); i++)
+            if (!options.contains("post"))
             {
-                triggers.add(this.patrolTriggers.get(i).serializeNBT());
+                tag.remove("Post");
             }
-
-            tag.put("Patrol", points);
-            tag.put("PatrolTriggers", triggers);
-        }
-        if ((all || options.contains("morph")))
-        {
-            tag.put("Morph", this.morph == null ? new NbtCompound() : this.morph.toNBT());
-        }
-        if ((all || options.contains("drops")))
-        {
-            NbtList drops = new NbtList();
-
-            for (NpcDrop drop : this.drops)
+            if (!options.contains("patrol"))
             {
-                drops.add(drop.serializeNBT());
+                tag.remove("Patrol");
+                tag.remove("PatrolTriggers");
             }
-
-            tag.put("Drops", drops);
+            if (!options.contains("morph"))
+            {
+                tag.remove("Morph");
+            }
+            if (!options.contains("drops"))
+            {
+                tag.remove("Drops");
+            }
         }
 
         /* Triggers */
@@ -581,82 +736,10 @@ public class NpcState implements INBTSerializable<NbtCompound>
     {
         this.serializer.fromNBT(tag);
 
-        if (tag.contains("States"))
+        /* Old saves may contain Patrol without PatrolTriggers. */
+        if (tag.contains("Patrol", Constants.NBT.TAG_LIST) && !tag.contains("PatrolTriggers", Constants.NBT.TAG_LIST))
         {
-            this.states.deserializeNBT(tag.getCompound("States"));
-        }
-        if (tag.contains("SteeringOffsets", Constants.NBT.TAG_LIST))
-        {
-            NbtList offsets = tag.getList("SteeringOffsets", Constants.NBT.TAG_LIST);
-
-            this.steeringOffset.clear();
-
-            for (int i = 0; i < offsets.size(); i++)
-            {
-                BlockPos pos = NBTUtils.blockPosFrom(offsets.get(i));
-
-                if (pos != null)
-                {
-                    this.steeringOffset.add(pos);
-                }
-            }
-        }
-        if (tag.contains("Post", Constants.NBT.TAG_LIST))
-        {
-            this.postPosition = NBTUtils.blockPosFrom(tag.get("Post"));
-        }
-        if (tag.contains("Patrol", Constants.NBT.TAG_LIST))
-        {
-            NbtList points = tag.getList("Patrol", Constants.NBT.TAG_LIST);
-
-            this.patrol.clear();
-
-            for (int i = 0; i < points.size(); i++)
-            {
-                BlockPos pos = NBTUtils.blockPosFrom(points.get(i));
-
-                if (pos != null)
-                {
-                    this.patrol.add(pos);
-                }
-            }
-
-            NbtList triggers = tag.getList("PatrolTriggers", Constants.NBT.TAG_COMPOUND);
-
             this.patrolTriggers.clear();
-
-            for (int i = 0; i < triggers.size(); i++)
-            {
-                Trigger trigger = new Trigger();
-                trigger.deserializeNBT(triggers.getCompound(i));
-
-                this.patrolTriggers.add(trigger);
-            }
-        }
-        if (tag.contains("Morph", Constants.NBT.TAG_COMPOUND))
-        {
-            this.morph = MorphManager.INSTANCE.morphFromNBT(tag.getCompound("Morph"));
-        }
-        if (tag.contains("Drops"))
-        {
-            NbtList drops = tag.getList("Drops", Constants.NBT.TAG_COMPOUND);
-
-            this.drops.clear();
-
-            for (int i = 0; i < drops.size(); i++)
-            {
-                NbtCompound tagDrop = drops.getCompound(i);
-                NpcDrop drop = new NpcDrop();
-
-                drop.deserializeNBT(tagDrop);
-
-                if (drop.chance <= 0 || drop.stack.isEmpty())
-                {
-                    continue;
-                }
-
-                this.drops.add(drop);
-            }
         }
 
         /* Triggers */
