@@ -1,56 +1,69 @@
 package mchorse.mappet.network.common.scripts;
 
 import io.netty.buffer.ByteBuf;
-import mchorse.mappet.api.scripts.Script;
-import mchorse.mclib.network.ForgeByteBufUtils;
 import mchorse.mclib.network.IMessage;
-import mchorse.mclib.utils.NBTUtils;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-
-import java.util.Collection;
 
 /**
- * Full snapshot of server-stored client scripts. Sent when a player joins and
- * whenever a client script is changed, so every client runs the same code.
+ * One chunk of a compressed client-script snapshot. Large snapshots are split
+ * into several packets and reassembled on the client.
  */
 public class PacketClientScripts implements IMessage
 {
-    public NbtCompound data;
+    public static final int MAX_CHUNK_SIZE = 64 * 1024;
+
+    public long transferId;
+    public int index;
+    public int total;
+    public boolean compressed;
+    public int size;
+    public byte[] data;
 
     public PacketClientScripts()
     {}
 
-    public PacketClientScripts(Collection<Script> scripts)
+    public PacketClientScripts(long transferId, int index, int total, boolean compressed, int size, byte[] data)
     {
-        NbtList list = new NbtList();
-
-        for (Script script : scripts)
-        {
-            if (script == null || script.getId() == null)
-            {
-                continue;
-            }
-
-            NbtCompound entry = script.serializeNBT();
-
-            entry.putString("Id", script.getId());
-            list.add(entry);
-        }
-
-        this.data = new NbtCompound();
-        this.data.put("Scripts", list);
+        this.transferId = transferId;
+        this.index = index;
+        this.total = total;
+        this.compressed = compressed;
+        this.size = size;
+        this.data = data;
     }
 
     @Override
     public void fromBytes(ByteBuf buf)
     {
-        this.data = NBTUtils.readInfiniteTag(buf);
+        this.transferId = buf.readLong();
+        this.index = buf.readInt();
+        this.total = buf.readInt();
+        this.compressed = buf.readBoolean();
+        this.size = buf.readInt();
+
+        int length = buf.readInt();
+
+        if (length < 0 || length > MAX_CHUNK_SIZE)
+        {
+            this.data = new byte[0];
+
+            return;
+        }
+
+        this.data = new byte[length];
+        buf.readBytes(this.data);
     }
 
     @Override
     public void toBytes(ByteBuf buf)
     {
-        ForgeByteBufUtils.writeTag(buf, this.data == null ? new NbtCompound() : this.data);
+        byte[] chunk = this.data == null ? new byte[0] : this.data;
+
+        buf.writeLong(this.transferId);
+        buf.writeInt(this.index);
+        buf.writeInt(this.total);
+        buf.writeBoolean(this.compressed);
+        buf.writeInt(this.size);
+        buf.writeInt(chunk.length);
+        buf.writeBytes(chunk);
     }
 }

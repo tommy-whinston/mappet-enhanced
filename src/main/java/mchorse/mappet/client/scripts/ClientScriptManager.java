@@ -5,8 +5,11 @@ import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.ui.UIContext;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketClientStatesPush;
+import mchorse.mclib.utils.NBTUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.nbt.NbtCompound;
@@ -15,6 +18,8 @@ import net.minecraft.nbt.NbtList;
 import net.minecraft.text.Text;
 
 import javax.script.ScriptException;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,6 +27,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.zip.Inflater;
 
 /**
  * Client-side registry of server-stored client scripts. The server sends a
@@ -32,9 +38,15 @@ public final class ClientScriptManager
 {
     private static final ClientScriptManager INSTANCE = new ClientScriptManager();
 
+    private static final int MAX_CHUNKS = 4096;
+    private static final int MAX_SNAPSHOT_SIZE = 16 * 1024 * 1024;
+    private static final long TRANSFER_TIMEOUT = 30000L;
+
     private final Map<String, Script> scripts = new LinkedHashMap<String, Script>();
+    private final Map<Long, Transfer> transfers = new LinkedHashMap<Long, Transfer>();
     private final ScriptManager compiler = new ScriptManager(null, true, true, new ClientScriptFactory());
     private static final long STATE_SYNC_INTERVAL = 5000L;
+    private long latestTransfer = -1;
 
     private States states;
     private boolean statesLoaded;
@@ -144,6 +156,146 @@ public final class ClientScriptManager
     public void flushStates()
     {
         this.pushStates();
+    }
+
+    public void receiveChunk(long transferId, int index, int total, boolean compressed, int size, byte[] data)
+    {
+        long now = System.currentTimeMillis();
+
+        this.transfers.entrySet().removeIf(entry -> now - entry.getValue().started > TRANSFER_TIMEOUT);
+
+        if (transferId < this.latestTransfer)
+        {
+            return;
+        }
+
+        if (transferId > this.latestTransfer)
+        {
+            this.latestTransfer = transferId;
+            this.transfers.clear();
+        }
+
+        if (total <= 0 || total > MAX_CHUNKS || index < 0 || index >= total || data == null
+            || size < 0 || size > MAX_SNAPSHOT_SIZE)
+        {
+            return;
+        }
+
+        Transfer transfer = this.transfers.get(transferId);
+
+        if (transfer == null)
+        {
+            transfer = new Transfer(total, compressed, size);
+            this.transfers.put(transferId, transfer);
+        }
+
+        if (transfer.total != total || transfer.compressed != compressed || transfer.size != size)
+        {
+            this.transfers.remove(transferId);
+
+            return;
+        }
+
+        if (transfer.chunks[index] == null)
+        {
+            transfer.chunks[index] = data;
+            transfer.received += 1;
+        }
+
+        if (transfer.received < total)
+        {
+            return;
+        }
+
+        this.transfers.remove(transferId);
+
+        try
+        {
+            ByteArrayOutputStream output = new ByteArrayOutputStream(Math.max(64, size));
+
+            for (byte[] chunk : transfer.chunks)
+            {
+                output.write(chunk);
+            }
+
+            byte[] bytes = output.toByteArray();
+
+            if (compressed)
+            {
+                bytes = inflate(bytes, size);
+            }
+
+            ByteBuf buffer = Unpooled.wrappedBuffer(bytes);
+
+            try
+            {
+                this.receive(NBTUtils.readInfiniteTag(buffer));
+            }
+            finally
+            {
+                buffer.release();
+            }
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.error("Failed to receive Mappet client scripts", e);
+            Mappet.logClientError("Failed to receive Mappet client scripts: " + e.getMessage());
+        }
+    }
+
+    private static byte[] inflate(byte[] data, int expected) throws IOException
+    {
+        if (expected < 0 || expected > MAX_SNAPSHOT_SIZE)
+        {
+            throw new IOException("Invalid Mappet client scripts size: " + expected);
+        }
+
+        Inflater inflater = new Inflater();
+
+        try
+        {
+            inflater.setInput(data);
+
+            ByteArrayOutputStream output = new ByteArrayOutputStream(Math.max(64, expected));
+            byte[] buffer = new byte[8192];
+
+            while (!inflater.finished())
+            {
+                int count;
+
+                try
+                {
+                    count = inflater.inflate(buffer);
+                }
+                catch (java.util.zip.DataFormatException e)
+                {
+                    throw new IOException(e);
+                }
+
+                if (count <= 0)
+                {
+                    if (inflater.needsInput() || inflater.needsDictionary())
+                    {
+                        break;
+                    }
+
+                    continue;
+                }
+
+                output.write(buffer, 0, count);
+
+                if (output.size() > MAX_SNAPSHOT_SIZE)
+                {
+                    throw new IOException("Mappet client scripts snapshot is too large");
+                }
+            }
+
+            return output.toByteArray();
+        }
+        finally
+        {
+            inflater.end();
+        }
     }
 
     public void receive(NbtCompound data)
@@ -479,6 +631,26 @@ public final class ClientScriptManager
         this.statesDirty = false;
         this.lastSyncedStates = null;
         this.scripts.clear();
+        this.transfers.clear();
+        this.latestTransfer = -1;
         this.compiler.replaceInMemoryIncremental(Collections.emptyList());
+    }
+
+    private static final class Transfer
+    {
+        private final byte[][] chunks;
+        private final boolean compressed;
+        private final int size;
+        private final int total;
+        private final long started = System.currentTimeMillis();
+        private int received;
+
+        private Transfer(int total, boolean compressed, int size)
+        {
+            this.chunks = new byte[total][];
+            this.compressed = compressed;
+            this.size = size;
+            this.total = total;
+        }
     }
 }

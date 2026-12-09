@@ -13,6 +13,13 @@ public class ClientHandlerClientScripts extends ClientMessageHandler<PacketClien
     @Override
     public void run(ClientPlayerEntity player, PacketClientScripts message)
     {
-        ClientScriptManager.get().receive(message.data);
+        ClientScriptManager.get().receiveChunk(
+            message.transferId,
+            message.index,
+            message.total,
+            message.compressed,
+            message.size,
+            message.data
+        );
     }
 }
