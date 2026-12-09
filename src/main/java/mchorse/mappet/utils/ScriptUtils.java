@@ -19,6 +19,9 @@ import org.openjdk.nashorn.api.scripting.NashornScriptEngineFactory;
 import javax.script.Bindings;
 import javax.script.ScriptContext;
 import javax.script.ScriptEngine;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import static mchorse.mappet.network.Dispatcher.DISPATCHER;
@@ -37,8 +40,9 @@ public class ScriptUtils
     /**
      * Creates an engine for client scripts. {@code Java.type()},
      * {@code Packages} and {@code JavaImporter} are restricted to Minecraft,
-     * Mojang and mchorse classes, so a client script cannot reach the JDK,
-     * file system, processes or reflection through Java interop.
+     * Mojang, mchorse, Fabric's public API and a safe subset of the JDK, so a
+     * client script cannot reach arbitrary JDK internals, processes or
+     * reflection through Java interop.
      */
     public static ScriptEngine createClientEngine()
     {
@@ -47,10 +51,50 @@ public class ScriptUtils
 
     private static final class MinecraftClassFilter implements ClassFilter
     {
+        private static final String[] PREFIXES = {
+            "net.minecraft.",
+            "com.mojang.",
+            "mchorse.",
+            "net.fabricmc.api.",
+            "net.fabricmc.loader.api.",
+            "net.fabricmc.fabric.api.",
+            "java.time.",
+            "java.math.",
+            "java.util.regex.",
+            "java.util.function."
+        };
+
+        private static final Set<String> CLASSES = new HashSet<String>(Arrays.asList(
+            "java.util.UUID",
+            "java.util.ArrayList",
+            "java.util.LinkedList",
+            "java.util.HashMap",
+            "java.util.LinkedHashMap",
+            "java.util.HashSet",
+            "java.util.LinkedHashSet",
+            "java.util.List",
+            "java.util.Map",
+            "java.util.Set",
+            "java.util.Collection",
+            "java.util.Collections",
+            "java.util.Arrays",
+            "java.util.Optional",
+            "java.util.Date",
+            "java.util.Random"
+        ));
+
         @Override
         public boolean exposeToScripts(String className)
         {
-            return className.startsWith("net.minecraft.") || className.startsWith("com.mojang.") || className.startsWith("mchorse.");
+            for (String prefix : PREFIXES)
+            {
+                if (className.startsWith(prefix))
+                {
+                    return true;
+                }
+            }
+
+            return CLASSES.contains(className);
         }
     }
 
