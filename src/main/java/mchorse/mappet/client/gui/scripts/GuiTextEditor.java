@@ -2383,7 +2383,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             this.errorLineTop = ny;
             this.errorLineBottom = ny + height;
             this.errorWaveStart = Math.max(this.area.x + this.getShiftX(), nx + this.font.getWidth(line.substring(0, Math.min(leading, line.length()))));
-            this.errorWaveEnd = this.area.ex();
+            this.errorWaveEnd = Math.min(this.area.ex(), nx + this.font.getWidth(line));
         }
 
     }
