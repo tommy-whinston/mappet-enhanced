@@ -257,9 +257,11 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
     @Override
     public void send(String message)
     {
+        String text = MappetText.require(message, "c.send()");
+
         for (PlayerEntity player : this.context.server.getPlayerManager().getPlayerList())
         {
-            player.sendMessage(MappetText.literal(MappetText.require(message, "c.send()")));
+            player.sendMessage(MappetText.literal(text));
         }
     }
 }

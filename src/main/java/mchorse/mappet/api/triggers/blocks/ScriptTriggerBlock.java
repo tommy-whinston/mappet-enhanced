@@ -8,8 +8,6 @@ import mchorse.mappet.utils.ScriptUtils;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.Formatting;
 
-import javax.script.ScriptException;
-
 public class ScriptTriggerBlock extends DataTriggerBlock
 {
     private static final long ERROR_LOG_INTERVAL = 5000L;
@@ -72,9 +70,12 @@ public class ScriptTriggerBlock extends DataTriggerBlock
             {
                 Mappet.scripts.eval(ScriptUtils.createEngine(), this.code, context);
             }
-            catch (ScriptException scriptException)
+            catch (Exception exception)
             {
-                this.logError(scriptException);
+                /* Nashorn propagates Java RuntimeExceptions from c.send(null)
+                 * and similar calls directly, not wrapped in ScriptException.
+                 * A bad trigger must never take the server thread down. */
+                this.logError(exception);
             }
         }
 
@@ -129,23 +130,55 @@ public class ScriptTriggerBlock extends DataTriggerBlock
     private void logError(Throwable error)
     {
         long now = System.currentTimeMillis();
-        String id = this.string.isEmpty() ? "<inline>" : this.string;
+        String id = this.inline ? "<inline>" : (this.string.isEmpty() ? "<empty>" : this.string);
+        String source = this.inline ? id + " " + shorten(this.code) : id + ":" + this.function;
+        String detail = errorText(error);
 
         if (this.lastErrorLog == 0L || now - this.lastErrorLog >= ERROR_LOG_INTERVAL)
         {
             if (this.suppressedErrors > 0)
             {
-                Mappet.LOGGER.error("Script trigger {}:{} suppressed {} errors", id, this.function, this.suppressedErrors);
+                String suppressed = "Script trigger " + source + " suppressed " + this.suppressedErrors + " errors";
+
+                Mappet.LOGGER.error(suppressed);
+                this.logToMappet(suppressed);
             }
 
             this.lastErrorLog = now;
             this.suppressedErrors = 0;
-            Mappet.LOGGER.error("Script trigger {}:{} failed", id, this.function, error);
+
+            String message = "Script trigger " + source + " failed: " + detail;
+
+            Mappet.LOGGER.error(message, error);
+            this.logToMappet(message);
         }
         else
         {
             this.suppressedErrors++;
         }
+    }
+
+    private void logToMappet(String message)
+    {
+        if (Mappet.logger != null)
+        {
+            Mappet.logger.error(message);
+        }
+    }
+
+    private static String errorText(Throwable error)
+    {
+        String message = error.getMessage();
+        String text = error.getClass().getSimpleName() + (message == null ? "" : ": " + message);
+
+        return text.replace('\n', ' ').replace('\r', ' ');
+    }
+
+    private static String shorten(String code)
+    {
+        String text = code == null ? "" : code.replace('\n', ' ').replace('\r', ' ');
+
+        return text.length() > 120 ? text.substring(0, 120) + "..." : text;
     }
 
     @Override

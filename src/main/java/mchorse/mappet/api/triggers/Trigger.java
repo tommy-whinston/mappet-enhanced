@@ -1,6 +1,7 @@
 package mchorse.mappet.api.triggers;
 
 import mchorse.mappet.CommonProxy;
+import mchorse.mappet.Mappet;
 import mchorse.mappet.api.triggers.blocks.AbstractTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.CommandTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.ScriptTriggerBlock;
@@ -95,7 +96,23 @@ public class Trigger implements INBTSerializable<NbtCompound>
                 return;
             }
 
-            block.triggerWithFrequency(context);
+            try
+            {
+                block.triggerWithFrequency(context);
+            }
+            catch (Exception e)
+            {
+                /* A malformed trigger must not crash the server tick or the
+                 * network handler that fired it. */
+                String message = "Trigger block " + block.getClass().getSimpleName() + " failed: " + e;
+
+                Mappet.LOGGER.error(message, e);
+
+                if (Mappet.logger != null)
+                {
+                    Mappet.logger.error(message);
+                }
+            }
         }
     }
 
