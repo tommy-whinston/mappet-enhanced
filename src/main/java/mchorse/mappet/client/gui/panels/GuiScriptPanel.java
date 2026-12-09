@@ -70,6 +70,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     public GuiIconElement toggleRepl;
     public GuiIconElement docs;
     public GuiIconElement run;
+    public GuiIconElement format;
     public GuiTextEditor code;
     public GuiRepl repl;
     public GuiToggleElement unique;
@@ -298,8 +299,16 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         this.docs.tooltip(IKey.lang("mappet.gui.scripts.documentation.title"), Direction.LEFT);
         this.run = new GuiIconElement(mc, Icons.PLAY, this::runScript);
         this.run.tooltip(IKey.lang("mappet.gui.scripts.run"), Direction.LEFT);
+        this.format = new GuiIconElement(mc, Icons.EDIT, (b) ->
+        {
+            if (this.data != null)
+            {
+                this.code.formatCode();
+            }
+        });
+        this.format.tooltip(IKey.lang("mappet.gui.scripts.context.format"), Direction.LEFT);
 
-        this.iconBar.add(this.toggleRepl, this.docs, this.run);
+        this.iconBar.add(this.toggleRepl, this.docs, this.run, this.format);
 
         this.code = new GuiTextEditor(mc, null)
         {
@@ -325,10 +334,6 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         this.code.keys().ignoreFocus().register(IKey.lang("mappet.gui.scripts.keys.word_wrap"), Keyboard.KEY_P, this::toggleWordWrap)
                 .category(GuiMappetDashboardPanel.KEYS_CATEGORY)
                 .held(Keyboard.KEY_LCONTROL);
-        this.code.keys().ignoreFocus().register(IKey.lang("mappet.gui.scripts.keys.format"), Keyboard.KEY_L, this.code::formatCode)
-                .category(GuiMappetDashboardPanel.KEYS_CATEGORY)
-                .held(Keyboard.KEY_LCONTROL, Keyboard.KEY_LMENU)
-                .active(() -> this.code.isFocused());
 
         this.repl = new GuiRepl(mc, this.isClientScripts());
 
@@ -502,6 +507,7 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     private void updateButtons()
     {
         this.run.setVisible(this.data != null && this.allowed && this.code.isVisible());
+        this.format.setVisible(this.data != null && this.code.isVisible());
     }
 
     private void setRepl(boolean showRepl)
@@ -552,13 +558,13 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
             {
                 ScriptException mapped = imports == null ? e : this.mapValidationException(imports, e);
 
-                this.code.setError(mapped.getLineNumber(), mapped.getMessage());
+                this.code.setError(mapped.getLineNumber(), mapped.getColumnNumber(), mapped.getMessage());
                 this.codeValid = false;
             }
         }
         catch (ScriptException e)
         {
-            this.code.setError(e.getLineNumber(), e.getMessage());
+            this.code.setError(e.getLineNumber(), e.getColumnNumber(), e.getMessage());
             this.codeValid = false;
         }
         catch (Throwable e)

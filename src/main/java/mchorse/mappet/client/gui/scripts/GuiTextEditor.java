@@ -50,9 +50,14 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private int lineNumber = 0;
 
     private int errorLine = -1;
+    private int errorColumn = -1;
     private String errorMessage = "";
     private String importErrorScript;
     private int importErrorLine = -1;
+
+    private final Map<Integer, Integer> foldRanges = new HashMap<Integer, Integer>();
+    private final Map<Integer, Integer> foldArrowY = new HashMap<Integer, Integer>();
+    private final Map<Integer, Integer> lineYs = new HashMap<Integer, Integer>();
 
     private int errorLineTop = -1;
     private int errorLineBottom = -1;
@@ -99,6 +104,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private static final String SCRIPT_FACTORY = "mchorse.mappet.api.scripts.user.factory.IScriptFactory";
 
     private static final Pattern WORD_PATTERN = Pattern.compile("[A-Za-z_$][A-Za-z0-9_$]*");
+    private static final Pattern ERROR_LOCATION_PATTERN = Pattern.compile("<eval>:(\\d+):(\\d+)");
     private static final Pattern DECL_PATTERN = Pattern.compile("\\b(?:var|let|const)\\s+([^;]+)");
     private static final Pattern CHAIN_PATTERN = Pattern.compile("([A-Za-z_$][A-Za-z0-9_$]*(?:\\.[A-Za-z_$][A-Za-z0-9_$]*(?:\\([^()]*\\))?)*)$");
     private static final Pattern SEGMENT_PATTERN = Pattern.compile("([A-Za-z_$][A-Za-z0-9_$]*)(?:\\([^()]*\\))?");
@@ -176,8 +182,69 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     public void setError(int line, String message)
     {
+        this.setError(line, -1, message);
+    }
+
+    public void setError(int line, int column, String message)
+    {
+        String raw = message == null ? "" : message;
+
         this.errorLine = line > 0 ? this.refineErrorLine(line - 1) : -1;
-        this.errorMessage = message == null ? "" : message;
+        this.errorColumn = line > 0 ? column : -1;
+
+        if (this.errorColumn < 0)
+        {
+            Matcher matcher = ERROR_LOCATION_PATTERN.matcher(raw);
+
+            if (matcher.find())
+            {
+                this.errorColumn = Integer.parseInt(matcher.group(2));
+            }
+        }
+
+        this.errorMessage = cleanErrorMessage(raw);
+
+        if (this.errorLine >= 0 && this.foldRanges != null)
+        {
+            boolean changed = this.foldRanges.entrySet().removeIf(entry ->
+                    this.errorLine > entry.getKey() && this.errorLine < entry.getValue());
+
+            if (changed)
+            {
+                this.foldArrowY.clear();
+                this.recalculateSizes();
+                this.vertical.clamp();
+            }
+        }
+    }
+
+    /**
+     * Nashorn's ScriptException message contains CR separators, the source
+     * line, a caret and a duplicated location suffix. The editor only needs
+     * the human readable first line; the location is shown separately.
+     */
+    private static String cleanErrorMessage(String message)
+    {
+        String text = message.replace("\r\n", "\n").replace('\r', '\n');
+        String first = "";
+
+        for (String line : text.split("\n"))
+        {
+            line = line.trim();
+
+            if (!line.isEmpty())
+            {
+                first = line;
+
+                break;
+            }
+        }
+
+        first = first.replaceFirst("^<eval>:\\d+:\\d+\\s*", "");
+        first = first.replaceFirst("\\s+in\\s+.+?\\s+at line number \\d+ at column number \\d+.*$", "");
+        first = first.replaceFirst("\\s+at line number \\d+ at column number \\d+.*$", "");
+
+        return first.trim();
     }
 
     /**
@@ -242,6 +309,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     public void clearError()
     {
         this.errorLine = -1;
+        this.errorColumn = -1;
         this.errorMessage = "";
     }
 
@@ -334,6 +402,170 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     }
 
     @Override
+    protected boolean isLineHidden(int line)
+    {
+        if (this.foldRanges == null)
+        {
+            return false;
+        }
+
+        for (Map.Entry<Integer, Integer> entry : this.foldRanges.entrySet())
+        {
+            if (line > entry.getKey() && line < entry.getValue())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private boolean handleFoldClick(GuiContext context)
+    {
+        if (this.lines && context.mouseX >= this.area.x + 2 && context.mouseX < this.area.x + 10)
+        {
+            for (Map.Entry<Integer, Integer> entry : this.foldArrowY.entrySet())
+            {
+                int y = entry.getValue();
+
+                if (context.mouseY >= y && context.mouseY < y + 6)
+                {
+                    this.toggleFold(entry.getKey());
+
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void toggleFold(int line)
+    {
+        if (this.foldRanges.containsKey(line))
+        {
+            this.foldRanges.remove(line);
+        }
+        else
+        {
+            Integer end = this.getFoldableRanges().get(line);
+
+            if (end == null)
+            {
+                return;
+            }
+
+            this.foldRanges.put(line, end);
+
+            if (this.cursor.line > line && this.cursor.line < end)
+            {
+                this.cursor.set(line, this.text.get(line).text.length());
+            }
+
+            if (this.selection.line > line && this.selection.line < end)
+            {
+                this.selection.set(-1, 0);
+            }
+        }
+
+        this.foldArrowY.clear();
+        this.recalculateSizes();
+        this.vertical.clamp();
+    }
+
+    private Map<Integer, Integer> getFoldableRanges()
+    {
+        this.ensureBracketPairs();
+
+        Map<Integer, Integer> ranges = new HashMap<Integer, Integer>();
+
+        for (BracketPair pair : this.bracketPairs)
+        {
+            if (pair.closeLine <= pair.openLine + 1)
+            {
+                continue;
+            }
+
+            String line = this.text.get(pair.openLine).text;
+
+            if (pair.openColumn >= line.length() || line.charAt(pair.openColumn) != '{')
+            {
+                continue;
+            }
+
+            Integer current = ranges.get(pair.openLine);
+
+            if (current == null || pair.closeLine > current)
+            {
+                ranges.put(pair.openLine, pair.closeLine);
+            }
+        }
+
+        return ranges;
+    }
+
+    private void drawFoldArrow(int x, int y, boolean folded, int color)
+    {
+        if (folded)
+        {
+            for (int row = 0; row < 5; row++)
+            {
+                int width = row == 0 || row == 4 ? 1 : (row == 1 || row == 3 ? 2 : 3);
+
+                GuiDraw.drawRect(x, y + row, x + width, y + row + 1, color);
+            }
+        }
+        else
+        {
+            for (int row = 0; row < 3; row++)
+            {
+                int width = 5 - row * 2;
+
+                GuiDraw.drawRect(x + row, y + row, x + row + width, y + row + 1, color);
+            }
+        }
+    }
+
+    private void drawFoldArrows(GuiContext context)
+    {
+        boolean hover = context.mouseX >= this.area.x && context.mouseX < this.area.x + this.getShiftX();
+
+        if (hover)
+        {
+            for (Map.Entry<Integer, Integer> entry : this.getFoldableRanges().entrySet())
+            {
+                Integer y = this.lineYs.get(entry.getKey());
+
+                if (y == null)
+                {
+                    continue;
+                }
+
+                boolean folded = this.foldRanges.containsKey(entry.getKey());
+                int color = folded ? 0xFFD4D4D4 : 0xFF8A8A8A;
+
+                this.drawFoldArrow(this.area.x + 3, y + 3, folded, color);
+                this.foldArrowY.put(entry.getKey(), y + 3);
+            }
+        }
+        else
+        {
+            for (Integer start : this.foldRanges.keySet())
+            {
+                Integer y = this.lineYs.get(start);
+
+                if (y == null)
+                {
+                    continue;
+                }
+
+                this.drawFoldArrow(this.area.x + 3, y + 3, true, 0xFFD4D4D4);
+                this.foldArrowY.put(start, y + 3);
+            }
+        }
+    }
+
+    @Override
     public void draw(GuiContext context)
     {
         this.errorLineTop = -1;
@@ -342,6 +574,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.errorWaveEnd = -1;
         this.currentLineTop = -1;
         this.currentLineBottom = -1;
+        this.lineYs.clear();
+        this.foldArrowY.clear();
 
         if (this.unusedDirty)
         {
@@ -832,6 +1066,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         if (this.autocompleteVisible)
         {
             this.hideAutocomplete();
+        }
+
+        if (this.handleFoldClick(context))
+        {
+            return true;
         }
 
         return super.mouseClicked(context);
@@ -1866,6 +2105,13 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         super.setText(text);
         this.invalidateBracketPairs();
+
+        if (this.foldRanges != null)
+        {
+            this.foldRanges.clear();
+            this.foldArrowY.clear();
+        }
+
         this.clearError();
         this.hideAutocomplete();
         this.unusedDirty = true;
@@ -1890,6 +2136,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     @Override
     protected void changedLine(int i)
     {
+        if (this.foldRanges != null)
+        {
+            this.foldRanges.remove(i);
+        }
+
         this.clearError();
         this.invalidateBracketPairs();
         this.unusedDirty = true;
@@ -1912,6 +2163,12 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     @Override
     protected void changedLineAfter(int i)
     {
+        if (this.foldRanges != null)
+        {
+            this.foldRanges.clear();
+            this.foldArrowY.clear();
+        }
+
         this.clearError();
         this.invalidateBracketPairs();
         this.unusedDirty = true;
@@ -2440,6 +2697,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         String header = I18n.translate("mappet.gui.scripts.error.tooltip");
+        String location = this.errorColumn >= 0
+                ? I18n.translate("mappet.gui.scripts.error.line_column", this.errorLine + 1, this.errorColumn)
+                : I18n.translate("mappet.gui.scripts.error.line", this.errorLine + 1);
         int maxWidth = Math.min(320, Math.max(120, this.area.w - 16));
         List<String> lines = GuiDraw.listFormattedStringToWidth(message, maxWidth - 12, this.font::getWidth);
 
@@ -2449,7 +2709,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             lines.add("...");
         }
 
-        int width = this.font.getWidth(header);
+        int width = Math.max(this.font.getWidth(header), this.font.getWidth(location));
 
         for (String line : lines)
         {
@@ -2458,7 +2718,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         width = Math.min(maxWidth, width + 12);
 
-        int height = 16 + lines.size() * this.font.fontHeight + 6;
+        int locationHeight = this.font.fontHeight + 2;
+        int height = 16 + locationHeight + lines.size() * this.font.fontHeight + 6;
         int x = mouseX + 12;
 
         if (x + width > this.area.ex() - 4)
@@ -2483,8 +2744,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         GuiDraw.drawRect(x, y, x + width, y + 1, 0xFF3C3C3C);
 
         GuiDraw.drawString(this.font, header, x + 6, y + 4, 0xFFFF6B6B, false);
+        GuiDraw.drawString(this.font, location, x + 6, y + 15, 0xFFA7AFBA, false);
 
-        int textY = y + 16;
+        int textY = y + 16 + locationHeight;
 
         for (String line : lines)
         {
@@ -2720,7 +2982,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         {
             String label = String.valueOf(i + 1);
 
-            int x = this.area.x + 5 + this.placements - this.font.getWidth(label);
+            int x = this.area.x + this.getShiftX() - 5 - this.font.getWidth(label);
 
             if (this.lineNumber >= this.numbers.size())
             {
@@ -2773,7 +3035,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     @Override
     protected int getShiftX()
     {
-        return this.lines ? 10 + this.placements : 0;
+        return this.lines ? 16 + this.placements : 0;
     }
 
     @Override
@@ -3015,8 +3277,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 }
 
                 mchorse.mclib.client.gui.framework.elements.utils.GuiDraw.drawString(this.font, number.line, number.x, number.y, color);
+                this.lineYs.put(number.index, number.y);
                 number.draw = false;
             }
+
+            this.drawFoldArrows(context);
 
             if (this.isFocused() && this.currentLineTop >= 0)
             {
@@ -3027,7 +3292,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
             if (this.errorLineTop >= 0)
             {
-                this.drawErrorMarker(x - 4, this.errorLineTop + 4);
+                this.drawErrorMarker(x - 3, this.errorLineTop + 4);
             }
 
             this.lineNumber = 0;

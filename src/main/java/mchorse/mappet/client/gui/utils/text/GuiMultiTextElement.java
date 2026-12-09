@@ -731,6 +731,35 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
         return line >= 0 && line < this.text.size();
     }
 
+    /**
+     * Whether a line is hidden by a code fold. Other text elements leave this
+     * as {@code false}.
+     */
+    protected boolean isLineHidden(int line)
+    {
+        return false;
+    }
+
+    protected int getNextVisibleLine(int line, int direction)
+    {
+        while (line >= 0 && line < this.text.size())
+        {
+            if (!this.isLineHidden(line))
+            {
+                return line;
+            }
+
+            line += direction;
+        }
+
+        return -1;
+    }
+
+    protected int getLastVisibleLine()
+    {
+        return this.getNextVisibleLine(this.text.size() - 1, -1);
+    }
+
     public Cursor getMin()
     {
         return this.selection.isThisLessTo(this.cursor) ? this.selection : this.cursor;
@@ -765,9 +794,11 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
             {
                 if (jumpLine)
                 {
-                    if (this.hasLine(this.cursor.line - 1))
+                    int previous = this.getNextVisibleLine(this.cursor.line - 1, -1);
+
+                    if (previous != -1)
                     {
-                        this.cursor.line -= 1;
+                        this.cursor.line = previous;
                         this.moveCursorToLineEnd();
                     }
                 }
@@ -780,9 +811,11 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
             {
                 if (jumpLine)
                 {
-                    if (this.hasLine(this.cursor.line + 1))
+                    int next = this.getNextVisibleLine(this.cursor.line + 1, 1);
+
+                    if (next != -1)
                     {
-                        this.cursor.line += 1;
+                        this.cursor.line = next;
                         this.moveCursorToLineStart();
                     }
                 }
@@ -799,9 +832,9 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
 
         if (y != 0)
         {
-            int ny = this.cursor.line + (y > 0 ? 1 : -1);
+            int ny = this.getNextVisibleLine(this.cursor.line + (y > 0 ? 1 : -1), y > 0 ? 1 : -1);
 
-            if (this.hasLine(ny))
+            if (ny != -1)
             {
                 this.cursor.line = ny;
                 this.cursor.offset = MathUtils.clamp(this.cursor.offset, 0, this.text.get(this.cursor.line).text.length());
@@ -856,6 +889,11 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
 
         for (int i = 0, c = this.text.size(); i < c; i++)
         {
+            if (this.isLineHidden(i))
+            {
+                continue;
+            }
+
             T textLine = this.text.get(i);
 
             if (line >= l && line < l + textLine.getLines())
@@ -872,8 +910,15 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
 
         if (current == null)
         {
-            current = this.text.get(this.text.size() - 1);
-            cursor.line = this.text.size() - 1;
+            int last = this.getLastVisibleLine();
+
+            if (last < 0)
+            {
+                last = this.text.size() - 1;
+            }
+
+            current = this.text.get(last);
+            cursor.line = last;
             s = current.getLines() - 1;
         }
 
@@ -922,7 +967,35 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
 
     private void moveCursorToUnwrapped(Cursor cursor, int x, int y)
     {
-        cursor.line = MathUtils.clamp(y / this.lineHeight, 0, this.text.size() - 1);
+        int targetLine = -1;
+        int top = 0;
+        int target = Math.max(0, y);
+
+        for (int i = 0; i < this.text.size(); i++)
+        {
+            if (this.isLineHidden(i))
+            {
+                continue;
+            }
+
+            T textLine = this.text.get(i);
+
+            targetLine = i;
+
+            if (target < top + textLine.getLines() * this.lineHeight)
+            {
+                break;
+            }
+
+            top += textLine.getLines() * this.lineHeight;
+        }
+
+        if (targetLine == -1)
+        {
+            targetLine = this.getLastVisibleLine();
+        }
+
+        cursor.line = Math.max(0, targetLine);
 
         String line = this.text.get(cursor.line).text;
         int w = this.font.getWidth(line);
@@ -1066,14 +1139,19 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
         int w = 0;
         int h = 0;
 
-        for (T textLine : this.text)
+        for (int i = 0; i < this.text.size(); i++)
         {
+            T textLine = this.text.get(i);
+
             if (!this.wrapping)
             {
                 w = Math.max(this.font.getWidth(textLine.text), w);
             }
 
-            h += textLine.getLines() * this.lineHeight;
+            if (!this.isLineHidden(i))
+            {
+                h += textLine.getLines() * this.lineHeight;
+            }
         }
 
         int offset = this.getShiftX();
@@ -1680,6 +1758,11 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
 
         for (int i = 0, ci = this.text.size(); i < ci; i++)
         {
+            if (this.isLineHidden(i))
+            {
+                continue;
+            }
+
             T textLine = this.text.get(i);
             String line = textLine.text;
             int newX = x - this.horizontal.scroll + this.getShiftX();
@@ -1864,9 +1947,18 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
         else
         {
             String line = this.text.get(cursor.line).text;
+            int y = 0;
+
+            for (int i = 0; i < cursor.line; i++)
+            {
+                if (!this.isLineHidden(i))
+                {
+                    y += this.lineHeight;
+                }
+            }
 
             pos.x = this.font.getWidth(cursor.start(line));
-            pos.y = cursor.line * this.lineHeight;
+            pos.y = y;
         }
 
         pos.x = pos.x - this.horizontal.scroll + this.getShiftX();
@@ -1882,6 +1974,11 @@ public class GuiMultiTextElement <T extends TextLine> extends GuiElement impleme
 
         for (int i = 0, c = this.text.size(); i < c; i++)
         {
+            if (this.isLineHidden(i))
+            {
+                continue;
+            }
+
             T textLine = this.text.get(i);
             int textLines = textLine.getLines();
 
