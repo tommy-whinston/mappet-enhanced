@@ -39,7 +39,6 @@ public class FacadeFallbackRenderer implements BlockEntityRenderer<TileFacade>
     {
         MatrixStack.Entry entry = matrices.peek();
         Matrix4f matrix = entry.getPositionMatrix();
-        VertexConsumer buffer = consumers.getBuffer(RenderLayer.getCutout());
 
         for (Direction side : Direction.values())
         {
@@ -50,13 +49,20 @@ public class FacadeFallbackRenderer implements BlockEntityRenderer<TileFacade>
                 continue;
             }
 
-            Sprite sprite = FacadeBakedModel.getFacadeSideSprite(tile, side);
+            FacadeBakedModel.FaceTexture texture = FacadeBakedModel.getFacadeSideTexture(tile, side);
 
-            if (sprite == null)
+            if (texture == null)
             {
                 continue;
             }
 
+            RenderLayer layer = switch (texture.layer())
+            {
+                case OPAQUE, CUTOUT -> RenderLayer.getCutout();
+                case TRANSLUCENT -> RenderLayer.getTranslucent();
+            };
+            VertexConsumer buffer = consumers.getBuffer(layer);
+            Sprite sprite = texture.sprite();
             float[] vertices = faceVertices(side);
             float nx = side.getOffsetX();
             float ny = side.getOffsetY();
