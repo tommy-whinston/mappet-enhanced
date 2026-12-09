@@ -10,7 +10,6 @@ import mchorse.mappet.network.common.content.PacketClientSettings;
 import mchorse.mclib.network.ClientMessageHandler;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 

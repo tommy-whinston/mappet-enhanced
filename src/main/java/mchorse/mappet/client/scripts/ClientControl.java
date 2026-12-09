@@ -1,6 +1,4 @@
 package mchorse.mappet.client.scripts;
-
-import com.mojang.blaze3d.platform.GlStateManager;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.GameOptions;
@@ -13,7 +11,6 @@ import org.lwjgl.glfw.GLFW;
 import java.net.URI;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.function.Consumer;
 
 /** Client-side implementation of the server-controlled client API. */
 public final class ClientControl

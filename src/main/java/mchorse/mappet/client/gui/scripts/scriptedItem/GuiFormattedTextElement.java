@@ -8,7 +8,6 @@ import mchorse.mclib.client.gui.utils.Area;
 import mchorse.mclib.utils.ColorUtils;
 import net.minecraft.client.MinecraftClient;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
-import net.minecraft.client.gui.screen.Screen;
 import org.lwjgl.input.Keyboard;
 
 import java.util.function.Consumer;

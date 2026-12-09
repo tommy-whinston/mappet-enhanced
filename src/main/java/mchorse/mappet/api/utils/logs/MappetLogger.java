@@ -4,7 +4,6 @@ import com.google.common.io.Files;
 import mchorse.mappet.api.scripts.user.logs.IMappetLogger;
 
 import java.io.File;
-import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;

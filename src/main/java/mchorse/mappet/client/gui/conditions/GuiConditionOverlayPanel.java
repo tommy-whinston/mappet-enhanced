@@ -33,7 +33,6 @@ import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.utils.ColorUtils;
 import net.minecraft.client.MinecraftClient;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
-import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.nbt.NbtCompound;

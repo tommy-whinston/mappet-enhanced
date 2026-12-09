@@ -194,7 +194,7 @@
         },
         {
           "name": "cancel",
-          "doc": "Cancel the trigger event.\n\n<p>Depending on the type of event, it can prevent the\ndefault behavior (for example for chat trigger, if you cancel it, it won't\nsend the message into the chat).</p>\n\n<pre>{@code\n   // Assuming this script was attached to global trigger \"On block placed,\"\n   // this script will cancel placing of the block by a player\n   function main(c)\n   {\n       if (c.get(\"block\") === \"minecraft:stone\")\n       {\n           c.cancel();\n       }\n   }\n}</pre>",
+          "doc": "Cancel the trigger event.\n\n<p>Depending on the type of event, it can prevent the\ndefault behavior (for example for chat trigger, if you cancel it, it won't\nsend the message into the chat).</p>\n\n<pre>{@code\n   // Assuming this script was attached to global trigger \"On block placed,\"\n   // this script will cancel placing of the block by a player\n   function main(c)\n   {\n       if (c.getValue(\"block\") === \"minecraft:stone\")\n       {\n           c.cancel();\n       }\n   }\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -241,7 +241,7 @@
         },
         {
           "name": "scheduleScript",
-          "doc": "Schedule execution of given script with specific function\ngiven ticks forward.\n\n<p>When scheduling a script, it will use same data which were passed\ninto current script's function. I.e. subject, object, world, server\nand values.</p>\n\n<p><b>ProTip</b>: if you put some values into this context using\n{@link #setValue(String, Object)}, then that value will be also available\nwhen the scheduled script will be executed.</p>\n\n<pre>{@code\n   // Script \"a\"\n   function main(c)\n   {\n       // As ProTip states, you can pass some value using\n       // setValue() and getValue() event's functions\n       c.setValue(\"message\", \"Hello!\");\n\n       // Schedule script \"b\" execution a second later\n       c.scheduleScript(\"b\", \"main\", 20);\n   }\n\n   // Script \"b\"\n   function main(c)\n   {\n       c.send(\"A second ago, script \\\"a\\\" told me deliver this message: \" + c.get(\"message\"));\n   }\n}</pre>",
+          "doc": "Schedule execution of given script with specific function\ngiven ticks forward.\n\n<p>When scheduling a script, it will use same data which were passed\ninto current script's function. I.e. subject, object, world, server\nand values.</p>\n\n<p><b>ProTip</b>: if you put some values into this context using\n{@link #setValue(String, Object)}, then that value will be also available\nwhen the scheduled script will be executed.</p>\n\n<pre>{@code\n   // Script \"a\"\n   function main(c)\n   {\n       // As ProTip states, you can pass some value using\n       // setValue() and getValue() event's functions\n       c.setValue(\"message\", \"Hello!\");\n\n       // Schedule script \"b\" execution a second later\n       c.scheduleScript(\"b\", \"main\", 20);\n   }\n\n   // Script \"b\"\n   function main(c)\n   {\n       c.send(\"A second ago, script \\\"a\\\" told me deliver this message: \" + c.getValue(\"message\"));\n   }\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -20290,7 +20290,7 @@
   "packages": [
     {
       "name": "mchorse.mappet.api.scripts.user",
-      "doc": "This section covers main Scripting API.\n\n<p>Here is an example script. If you put following code into world's\n<code>mappet/scripts/example.js</code> and execute command\n<code>/mp script eval @r example</code>, then you'll get teleported to\n(249, 56, -789) and you'll see the message in the chat.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       // Teleport the subject entity to specific coordinates, and\n       // send a message to everyone on the server\n       c.getSubject().setPosition(249, 56, -789);\n\n       c.send(\"Teleported \" + c.getSubject().getName() + \" to (249, 56, -789)\");\n   }\n}</pre>"
+      "doc": "This section covers main Scripting API.\n\n<p>Here is an example script. If you put following code into world's\n<code>mappet/scripts_server/example.js</code> and execute command\n<code>/mp script server exec @s example</code>, then you'll get teleported to\n(249, 56, -789) and you'll see the message in the chat.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       // Teleport the subject entity to specific coordinates, and\n       // send a message to everyone on the server\n       c.getSubject().setPosition(249, 56, -789);\n\n       c.send(\"Teleported \" + c.getSubject().getName() + \" to (249, 56, -789)\");\n   }\n}</pre>"
     },
     {
       "name": "mchorse.mappet.api.scripts.user.blocks",

@@ -5,10 +5,8 @@ import mchorse.mappet.client.gui.factions.GuiFactionCard;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.factions.PacketRequestFactions;
 import mchorse.mclib.client.gui.framework.GuiBase;
-import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
-import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.resource.language.I18n;
 

@@ -42,7 +42,6 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
 
     private HUDStage stage = new HUDStage(true);
     private HUDMorph current;
-    private long lastTick;
 
     public GuiHUDScenePanel(MinecraftClient mc, GuiMappetDashboard dashboard)
     {

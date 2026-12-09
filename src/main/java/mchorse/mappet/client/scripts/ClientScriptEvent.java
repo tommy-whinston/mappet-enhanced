@@ -18,7 +18,6 @@ import net.minecraft.nbt.AbstractNbtNumber;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtString;
-import net.minecraft.text.Text;
 
 import javax.script.ScriptEngine;
 import java.util.HashMap;

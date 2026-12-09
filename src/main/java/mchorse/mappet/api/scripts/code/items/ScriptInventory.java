@@ -7,7 +7,6 @@ import net.minecraft.block.entity.LockableContainerBlockEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Nameable;
-import net.minecraft.text.Text;
 
 public class ScriptInventory implements IScriptInventory
 {

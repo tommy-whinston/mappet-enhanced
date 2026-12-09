@@ -4,7 +4,6 @@ import mchorse.mappet.api.ui.utils.UIArea;
 import mchorse.mclib.client.gui.utils.Icon;
 import mchorse.mclib.client.gui.utils.IconRegistry;
 import mchorse.mclib.client.gui.utils.Icons;
-import mchorse.mclib.utils.ColorUtils;
 import net.minecraft.nbt.NbtCompound;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;

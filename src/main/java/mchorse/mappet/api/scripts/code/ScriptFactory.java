@@ -2,7 +2,6 @@ package mchorse.mappet.api.scripts.code;
 
 import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 import mchorse.mappet.Mappet;
-import mchorse.mappet.api.conditions.Checker;
 import mchorse.mappet.api.scripts.code.blocks.ScriptBlockState;
 import mchorse.mappet.api.scripts.code.blocks.ScriptTileEntity;
 import mchorse.mappet.api.scripts.code.entities.ScriptEntity;

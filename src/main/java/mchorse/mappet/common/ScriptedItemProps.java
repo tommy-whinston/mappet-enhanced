@@ -15,7 +15,6 @@ import java.util.LinkedHashMap;
  */
 public class ScriptedItemProps
 {
-    private HashMap<Trigger, String> initialState = new HashMap<>();
     public HashMap<String, Trigger> registered = new LinkedHashMap<>();
     public Trigger interactWithAir = new Trigger();
     public Trigger interactWithEntity = new Trigger();

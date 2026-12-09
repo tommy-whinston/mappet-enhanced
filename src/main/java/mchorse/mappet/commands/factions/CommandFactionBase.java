@@ -5,11 +5,7 @@ import mchorse.mappet.api.factions.Faction;
 import mchorse.mappet.commands.MappetCommandBase;
 import mchorse.mclib.commands.utils.CommandException;
 import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.math.BlockPos;
-
-import javax.annotation.Nullable;
 import java.util.List;
 import java.util.stream.Collectors;
 

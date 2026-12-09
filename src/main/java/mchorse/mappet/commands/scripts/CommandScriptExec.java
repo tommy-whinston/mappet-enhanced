@@ -7,9 +7,6 @@ import mchorse.mclib.commands.SubCommandBase;
 import mchorse.mclib.commands.utils.CommandException;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.math.BlockPos;
-
-import javax.annotation.Nullable;
 import javax.script.ScriptException;
 import java.util.List;
 

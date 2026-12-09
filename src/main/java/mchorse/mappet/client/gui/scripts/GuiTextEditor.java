@@ -22,7 +22,6 @@ import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.utils.IconRegistry;
 import mchorse.mclib.utils.ColorUtils;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.resource.language.I18n;
 import org.lwjgl.input.Keyboard;
 
@@ -3167,31 +3166,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         private String getArguments()
         {
             return this.isMethod() ? "(" + this.arguments + ")" : "";
-        }
-
-        private String getSignature()
-        {
-            return this.name + this.getArguments();
-        }
-
-        private String getKindName()
-        {
-            if (this.kind == KIND_METHOD)
-            {
-                return "METHOD";
-            }
-
-            if (this.kind == KIND_KEYWORD)
-            {
-                return "KEYWORD";
-            }
-
-            if (this.kind == KIND_VALUE)
-            {
-                return "VALUE";
-            }
-
-            return "WORD";
         }
     }
 

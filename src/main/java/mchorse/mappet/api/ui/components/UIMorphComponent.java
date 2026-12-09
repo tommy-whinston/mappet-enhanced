@@ -4,19 +4,9 @@ import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
-import mchorse.mappet.client.gui.GuiMappetDashboard;
-import mchorse.mappet.client.gui.utils.GuiMorphRenderer;
-import mchorse.mclib.client.gui.framework.elements.GuiElement;
-import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
-import mchorse.mclib.client.gui.utils.Icons;
-import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.utils.NBTUtils;
-import mchorse.metamorph.api.MorphManager;
 import mchorse.metamorph.api.MorphUtils;
 import mchorse.metamorph.api.morphs.AbstractMorph;
-import mchorse.metamorph.client.gui.creative.GuiNestedEdit;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import mchorse.mappet.compat.Constants;
@@ -25,7 +15,6 @@ import net.fabricmc.api.Environment;
 
 import javax.vecmath.Vector2f;
 import javax.vecmath.Vector3f;
-import java.text.DecimalFormat;
 
 /**
  * Morph UI component.

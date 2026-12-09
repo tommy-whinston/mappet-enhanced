@@ -11,7 +11,6 @@ import mchorse.mappet.commands.sounds.CommandCustomPlaySound;
 import mchorse.mappet.commands.states.CommandState;
 import mchorse.mclib.commands.utils.CommandException;
 import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.MinecraftServer;
 
 import java.util.List;
@@ -29,7 +28,7 @@ public class CommandMappet extends MappetSubCommandBase
         /*
          * Vanilla's @s selector is resolved relative to the command source. The
          * legacy command helper only resolves player names and multi-entity
-         * selectors, which made `/mp script exec @s ...` report entityNotFound
+         * selectors, which made `/mp script server exec @s ...` report entityNotFound
          * even when a player executed it. Handle the self selector explicitly.
          */
         if (argument.equals("@s"))

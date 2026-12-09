@@ -1,6 +1,4 @@
 package mchorse.mappet.api.scripts.code;
-
-import com.google.common.base.Predicate;
 import mchorse.blockbuster.common.GunProps;
 import mchorse.blockbuster.common.entity.EntityGunProjectile;
 import mchorse.mappet.Mappet;
@@ -58,10 +56,8 @@ import net.minecraft.particle.ParticleEffect;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.nbt.NbtHelper;
 import net.minecraft.world.World;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.world.chunk.Chunk;
 import net.minecraft.entity.EntityType;
 import net.minecraft.registry.Registries;
 

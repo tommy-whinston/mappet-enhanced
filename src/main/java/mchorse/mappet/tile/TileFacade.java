@@ -13,9 +13,6 @@ import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
-import java.util.HashMap;
-import java.util.Map;
-
 public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 {
     public record FaceRenderData(BlockState state, Direction sourceFace) {}

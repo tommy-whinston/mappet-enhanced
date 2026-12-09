@@ -8,10 +8,7 @@ import mchorse.mappet.compat.CommandBase;
 import mchorse.mclib.commands.utils.CommandException;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-
-import javax.annotation.Nullable;
 import java.util.List;
 
 public class CommandNpcSummon extends CommandNpcBase

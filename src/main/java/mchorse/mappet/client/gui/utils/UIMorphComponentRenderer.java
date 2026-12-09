@@ -4,7 +4,6 @@ import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.utils.GuiMorphRenderer;
-import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
 import mchorse.mclib.client.gui.utils.GuiUtils;
 import mchorse.metamorph.api.MorphManager;

@@ -2,7 +2,6 @@ package mchorse.mappet.client.gui.utils.graphics;
 
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mappet.api.ui.utils.UIArea;
-import mchorse.mclib.utils.ColorUtils;
 import mchorse.mclib.utils.resources.RLUtils;
 import net.minecraft.client.MinecraftClient;
 import mchorse.mappet.compat.client.LegacyGlStateManager;

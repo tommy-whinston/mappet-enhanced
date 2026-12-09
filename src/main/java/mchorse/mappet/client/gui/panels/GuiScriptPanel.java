@@ -1,7 +1,4 @@
 package mchorse.mappet.client.gui.panels;
-
-import mchorse.aperture.utils.APIcons;
-import mchorse.blockbuster.utils.mclib.BBIcons;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.api.scripts.ScriptImportResolver;
@@ -26,7 +23,6 @@ import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
 import mchorse.mappet.client.gui.utils.GuiMappetUtils;
 import mchorse.mappet.client.scripts.ClientScriptManager;
 import mchorse.mappet.client.scripts.ClientScriptSources;
-import mchorse.mappet.utils.MPIcons;
 import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
@@ -39,7 +35,6 @@ import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.config.values.ValueInt;
 import mchorse.mclib.utils.Color;
-import mchorse.mclib.utils.ColorUtils;
 import mchorse.mclib.utils.Direction;
 import mchorse.mclib.utils.RayTracing;
 import mchorse.metamorph.api.MorphManager;

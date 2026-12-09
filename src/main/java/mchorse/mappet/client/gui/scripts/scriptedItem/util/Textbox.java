@@ -9,7 +9,6 @@ import mchorse.mclib.utils.ColorUtils;
 import mchorse.mclib.utils.MathUtils;
 import net.minecraft.client.font.TextRenderer;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
-import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.SharedConstants;
 import org.lwjgl.input.Keyboard;
 

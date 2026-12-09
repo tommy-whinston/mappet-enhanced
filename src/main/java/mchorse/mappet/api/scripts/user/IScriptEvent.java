@@ -91,7 +91,7 @@ public interface IScriptEvent
      *    // this script will cancel placing of the block by a player
      *    function main(c)
      *    {
-     *        if (c.get("block") === "minecraft:stone")
+     *        if (c.getValue("block") === "minecraft:stone")
      *        {
      *            c.cancel();
      *        }
@@ -186,7 +186,7 @@ public interface IScriptEvent
      *    // Script "b"
      *    function main(c)
      *    {
-     *        c.send("A second ago, script \"a\" told me deliver this message: " + c.get("message"));
+     *        c.send("A second ago, script \"a\" told me deliver this message: " + c.getValue("message"));
      *    }
      * }</pre>
      */
