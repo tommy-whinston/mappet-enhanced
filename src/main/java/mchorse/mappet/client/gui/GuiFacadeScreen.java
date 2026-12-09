@@ -1,7 +1,7 @@
 package mchorse.mappet.client.gui;
 
 import mchorse.mappet.Mappet;
-import mchorse.mappet.client.gui.elements.GuiFacadeFaceElement;
+import mchorse.mappet.client.gui.elements.GuiFacadePreview;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
 import mchorse.mappet.tile.TileFacade;
@@ -27,24 +27,24 @@ import net.minecraft.util.math.Direction;
 /**
  * Texture Block editor.
  *
- * <p>The UI is deliberately split into three steps: choose the facade face,
- * choose the block whose texture is copied, and choose the side of that block.
- * The second cube net that used to represent the source block was replaced by
- * six explicit side buttons, because two identical cube nets were hard to
- * distinguish.</p>
+ * <p>The UI is deliberately split into three steps: choose the facade face on
+ * the rotatable 3D preview, choose the block whose texture is copied, and
+ * choose the side of that block. Six explicit side buttons make the source
+ * face unambiguous, unlike the old two-cube-net layout.</p>
  */
 public class GuiFacadeScreen extends GuiBase
 {
     private final PacketEditFacade message;
-    private Direction targetSide = Direction.NORTH;
+    private Direction targetSide = Direction.SOUTH;
     private Direction sourceFace = Direction.NORTH;
     private BlockState selectedState = Blocks.STONE.getDefaultState();
     private final GuiSlotElement blockSlot;
     private final GuiInventoryElement inventory;
-    private final GuiFacadeFaceElement targetCube;
+    private final GuiFacadePreview preview;
     private final GuiButtonElement[] sourceButtons = new GuiButtonElement[6];
     private String status = "";
     private boolean loading;
+    private boolean initialized;
 
     public GuiFacadeScreen(PacketEditFacade message)
     {
@@ -57,11 +57,12 @@ public class GuiFacadeScreen extends GuiBase
         /* The picker is a popup owned by the slot. Keep it closed initially and use one stable size. */
         this.inventory.flex().wh(220, 150);
 
-        this.targetCube = new GuiFacadeFaceElement(mc, this::getTargetFaceData, () -> this.targetSide, this::selectTargetFace);
+        this.preview = new GuiFacadePreview(mc, this::getTargetFaceData, this::selectTargetFace);
 
         GuiElement target = Elements.column(mc, 6,
             Elements.label(IKey.lang("mappet.gui.facade.target_area")).background(),
-            this.targetCube);
+            this.preview,
+            Elements.label(IKey.lang("mappet.gui.facade.rotate_hint")));
         GuiElement material = Elements.column(mc, 6,
             Elements.label(IKey.lang("mappet.gui.facade.choose_block")).background(),
             this.blockSlot);
@@ -81,17 +82,21 @@ public class GuiFacadeScreen extends GuiBase
         GuiButtonElement clear = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.clear_face"), button -> this.clearCurrentFace());
         GuiButtonElement applyAll = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.apply_all"), button -> this.applyAll());
         GuiButtonElement done = new GuiButtonElement(mc, IKey.lang("gui.done"), button -> this.closeScreen());
-        GuiElement actions = Elements.row(mc, 6, clear, applyAll, done);
+        GuiElement actions = Elements.column(mc, 4, clear, applyAll, done);
+
+        clear.flex().w(1F);
+        applyAll.flex().w(1F);
+        done.flex().w(1F);
 
         GuiElement right = Elements.column(mc, 8, material, source, actions);
 
-        target.flex().w(360).h(1F);
-        this.targetCube.flex().h(240).anchorY(0.5F);
+        target.flex().w(0.55F).h(1F);
+        this.preview.flex().w(1F).h(1F, -58);
         this.blockSlot.flex().wh(40, 40);
-        right.flex().w(300).h(260).anchorY(0.5F);
+        right.flex().w(0.42F).h(240).anchorY(0.5F);
 
-        GuiElement frame = Elements.row(mc, 16, target, right);
-        frame.flex().relative(this.viewport).xy(0.5F, 0.5F).w(0.9F).h(0.85F).anchor(0.5F, 0.5F);
+        GuiElement frame = Elements.row(mc, 10, target, right);
+        frame.flex().relative(this.viewport).xy(0.5F, 0.5F).w(0.94F).h(0.88F).anchor(0.5F, 0.5F);
         this.root.add(frame);
         this.loadTargetFace();
         this.status = IKey.lang("mappet.gui.facade.hint").get();
@@ -102,7 +107,7 @@ public class GuiFacadeScreen extends GuiBase
         GuiButtonElement button = new GuiButtonElement(MinecraftClient.getInstance(),
             IKey.lang("mappet.direction." + side.getName()), clicked -> this.selectSourceFace(side));
 
-        button.flex().w(88).h(20);
+        button.flex().w(78).h(20);
         this.sourceButtons[side.getId()] = button;
 
         return button;
@@ -131,12 +136,20 @@ public class GuiFacadeScreen extends GuiBase
         NbtCompound face = this.message.tag.getCompound(side.getName());
         BlockState state = net.minecraft.nbt.NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(), face.getCompound("State"));
 
-        return new TileFacade.FaceRenderData(state, Direction.byId(face.getInt("SourceFace")));
+        if (state == null || state.isAir())
+        {
+            state = Blocks.AIR.getDefaultState();
+        }
+
+        Direction sourceFace = Direction.byId(face.getInt("SourceFace"));
+
+        return new TileFacade.FaceRenderData(state, sourceFace == null ? side : sourceFace);
     }
 
     private void selectTargetFace(Direction side)
     {
         this.targetSide = side;
+        this.preview.setSelected(side);
         this.loadTargetFace();
         this.status = net.minecraft.client.resource.language.I18n.translate("mappet.gui.facade.target_selected", side.getName());
     }
@@ -164,6 +177,7 @@ public class GuiFacadeScreen extends GuiBase
 
         if (!(stack.getItem() instanceof BlockItem blockItem))
         {
+            this.resetBlockSlot();
             return;
         }
 
@@ -171,6 +185,7 @@ public class GuiFacadeScreen extends GuiBase
 
         if (block == Blocks.AIR || block == Mappet.facadeBlock)
         {
+            this.resetBlockSlot();
             return;
         }
 
@@ -180,15 +195,39 @@ public class GuiFacadeScreen extends GuiBase
             Registries.BLOCK.getId(block).toString());
     }
 
+    private void resetBlockSlot()
+    {
+        this.loading = true;
+        this.blockSlot.setStack(this.selectedState.isAir() ? ItemStack.EMPTY : new ItemStack(this.selectedState.getBlock().asItem()));
+        this.loading = false;
+    }
+
     private void loadTargetFace()
     {
         TileFacade.FaceRenderData data = this.getTargetFaceData(this.targetSide);
 
-        this.selectedState = data.state();
-        this.sourceFace = data.sourceFace();
+        /*
+         * On the first open show the face exactly as it is stored. When the
+         * user later switches to an empty face, keep the material that is
+         * already in the slot so the same texture can be applied quickly to
+         * several faces.
+         */
+        if (!this.initialized || !data.state().isAir())
+        {
+            this.selectedState = data.state();
+
+            if (data.sourceFace() != null)
+            {
+                this.sourceFace = data.sourceFace();
+            }
+        }
+
+        this.initialized = true;
         this.loading = true;
-        this.blockSlot.setStack(new ItemStack(this.selectedState.getBlock().asItem()));
+        this.blockSlot.setStack(this.selectedState.isAir() ? ItemStack.EMPTY : new ItemStack(this.selectedState.getBlock().asItem()));
         this.loading = false;
+        this.preview.setSelected(this.targetSide);
+        this.preview.invalidate();
         this.updateSourceButtons();
     }
 
@@ -199,6 +238,7 @@ public class GuiFacadeScreen extends GuiBase
         face.put("State", net.minecraft.nbt.NbtHelper.fromBlockState(this.selectedState));
         face.putInt("SourceFace", this.sourceFace.getId());
         this.message.tag.put(this.targetSide.getName(), face);
+        this.preview.invalidate();
         this.syncPreview();
     }
 
@@ -236,6 +276,7 @@ public class GuiFacadeScreen extends GuiBase
             this.message.tag.put(side.getName(), face);
         }
 
+        this.preview.invalidate();
         this.syncPreview();
         this.status = net.minecraft.client.resource.language.I18n.translate("mappet.gui.facade.applied_all",
             Registries.BLOCK.getId(this.selectedState.getBlock()).toString());
