@@ -13,7 +13,8 @@
     - Редактор показывает все ошибки разбора за один проход и подсвечивает их волновой линией, маркером в гуттере и подсказкой при наведении.
     - Панель со списком файлов и кнопками можно перемещать слева направо; выбранное положение сохраняется между запусками игры.
     - Добавлены команды `/mp script server exec` и `/mp script client exec`.
-    - Клиентским скриптам теперь доступны публичные API Fabric (`FabricLoader`, `EnvType` и Fabric API), а также `java.time`, `java.math`, `java.util.regex`, `java.util.function` и базовые коллекции JDK.
+    - Клиентским скриптам теперь доступны публичные API Fabric (`FabricLoader`, `EnvType` и Fabric API), JOML и fastutil.
+    - Также открыты безопасные части JDK и библиотек: `java.time`, `java.text`, `java.math`, `java.util.stream`, `java.util.regex`, `java.util.function`, `java.nio.charset`, `ByteBuffer`, `MessageDigest`, `SecureRandom`, `Base64`, Guava (`base`, `collect`, `primitives`, `math`, `hash`, `escape`) и Gson для работы с JSON-деревом.
 - Исправления:
     - Черновики скриптов сохраняются даже с незакрытыми кавычками или скобками и после запуска скрипта, поэтому изменения не пропадают при повторном открытии панели.
     - Скрипты из папок теперь корректно дублируются в ту же папку.

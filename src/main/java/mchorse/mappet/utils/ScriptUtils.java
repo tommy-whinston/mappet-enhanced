@@ -58,10 +58,23 @@ public class ScriptUtils
             "net.fabricmc.api.",
             "net.fabricmc.loader.api.",
             "net.fabricmc.fabric.api.",
+            "org.joml.",
+            "it.unimi.dsi.fastutil.",
+            "com.google.common.base.",
+            "com.google.common.collect.",
+            "com.google.common.primitives.",
+            "com.google.common.math.",
+            "com.google.common.hash.",
+            "com.google.common.escape.",
+            "com.google.common.html.",
+            "com.google.common.xml.",
             "java.time.",
             "java.math.",
+            "java.text.",
             "java.util.regex.",
-            "java.util.function."
+            "java.util.function.",
+            "java.util.stream.",
+            "java.nio.charset."
         };
 
         private static final Set<String> CLASSES = new HashSet<String>(Arrays.asList(
@@ -70,8 +83,12 @@ public class ScriptUtils
             "java.util.LinkedList",
             "java.util.HashMap",
             "java.util.LinkedHashMap",
+            "java.util.TreeMap",
             "java.util.HashSet",
             "java.util.LinkedHashSet",
+            "java.util.TreeSet",
+            "java.util.ArrayDeque",
+            "java.util.PriorityQueue",
             "java.util.List",
             "java.util.Map",
             "java.util.Set",
@@ -80,12 +97,59 @@ public class ScriptUtils
             "java.util.Arrays",
             "java.util.Optional",
             "java.util.Date",
-            "java.util.Random"
+            "java.util.Random",
+            "java.util.Objects",
+            "java.util.Comparator",
+            "java.util.StringJoiner",
+            "java.util.Locale",
+            "java.util.Currency",
+            "java.util.TimeZone",
+            "java.util.Calendar",
+            "java.util.GregorianCalendar",
+            "java.util.Base64",
+            "java.util.HexFormat",
+            "java.util.concurrent.TimeUnit",
+            "java.util.concurrent.ConcurrentHashMap",
+            "java.util.concurrent.ConcurrentLinkedQueue",
+            "java.util.concurrent.CopyOnWriteArrayList",
+            "java.util.concurrent.atomic.AtomicInteger",
+            "java.util.concurrent.atomic.AtomicLong",
+            "java.util.concurrent.atomic.AtomicBoolean",
+            "java.util.concurrent.ThreadLocalRandom",
+            "java.nio.ByteBuffer",
+            "java.nio.ByteOrder",
+            "java.security.MessageDigest",
+            "java.security.SecureRandom",
+            "com.google.gson.JsonParser",
+            "com.google.gson.JsonObject",
+            "com.google.gson.JsonArray",
+            "com.google.gson.JsonElement",
+            "com.google.gson.JsonPrimitive",
+            "com.google.gson.JsonNull",
+            "com.google.gson.JsonParseException",
+            "com.google.gson.JsonSyntaxException"
         ));
 
         @Override
         public boolean exposeToScripts(String className)
         {
+            /* Keep library internals and the file-oriented fastutil package
+             * closed even though their public parent packages are allowed. */
+            if (className.startsWith("com.google.common.") && className.contains(".internal."))
+            {
+                return false;
+            }
+
+            if (className.startsWith("org.joml.internal."))
+            {
+                return false;
+            }
+
+            if (className.startsWith("it.unimi.dsi.fastutil.io."))
+            {
+                return false;
+            }
+
             for (String prefix : PREFIXES)
             {
                 if (className.startsWith(prefix))
