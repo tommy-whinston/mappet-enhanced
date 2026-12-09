@@ -695,3 +695,5 @@ mappet.translation.wiki_url=https://github.com/Andruxioid/mappet_ru/wiki
 mappet.translation.community=Дискорд
 mappet.translation.community_url=https://discord.gg/QhvbgSWpYn
 mappet.translation.sounds=Открыть папку со звуками
+mappet.update.available=Доступно обновление Mappet Enhanced: %s
+mappet.update.click=Нажмите, чтобы открыть страницу релиза

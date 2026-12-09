@@ -940,5 +940,7 @@
     "mappet.gui.settings.triggers.variables.client_entity_interact":  "§7N/A§r\nThe target is available as c.getObject().",
     "mappet.gui.settings.triggers.client_dimension":  "World: dimension change",
     "mappet.gui.settings.triggers.descriptions.client_dimension":  "This event runs on the client when the dimension changes.",
-    "mappet.gui.settings.triggers.variables.client_dimension":  "§6dimension§r — the dimension ID."
+    "mappet.gui.settings.triggers.variables.client_dimension":  "§6dimension§r — the dimension ID.",
+    "mappet.update.available":  "Mappet Enhanced update available: %s",
+    "mappet.update.click":  "Click to open the release page"
 }

@@ -13,6 +13,7 @@ import mchorse.mappet.client.renders.entity.RenderNpc;
 import mchorse.mappet.client.RenderingHandler;
 import mchorse.mappet.client.ClientEventBridge;
 import mchorse.mappet.client.KeyboardHandler;
+import mchorse.mappet.client.MappetUpdateChecker;
 import mchorse.mappet.network.ClientScriptSync;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.PacketHandshake;
@@ -146,6 +147,7 @@ public class MappetClient implements ClientModInitializer
         RenderingHandler.register();
         KeyboardHandler.register();
         ClientEventBridge.register();
+        MappetUpdateChecker.check();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> ClientScriptManager.get().pushStates());
 
         ClientLoginConnectionEvents.INIT.register((handler, client) ->
@@ -175,6 +177,7 @@ public class MappetClient implements ClientModInitializer
         {
             resetServerBoundClientState();
             ClientTriggerManager.get().markJoin();
+            MappetUpdateChecker.onJoin();
             handshakePending = true;
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->

@@ -940,5 +940,7 @@
     "mappet.gui.settings.triggers.variables.client_entity_interact":  "§7N/A§r\nЦель доступна через c.getObject().",
     "mappet.gui.settings.triggers.client_dimension":  "Мир: смена измерения",
     "mappet.gui.settings.triggers.descriptions.client_dimension":  "Это событие выполняется на клиенте при смене измерения.",
-    "mappet.gui.settings.triggers.variables.client_dimension":  "§6dimension§r — ID измерения."
+    "mappet.gui.settings.triggers.variables.client_dimension":  "§6dimension§r — ID измерения.",
+    "mappet.update.available":  "Доступно обновление Mappet Enhanced: %s",
+    "mappet.update.click":  "Нажмите, чтобы открыть страницу релиза"
 }

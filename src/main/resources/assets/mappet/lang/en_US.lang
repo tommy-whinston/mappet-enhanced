@@ -713,3 +713,5 @@ mappet.translation.wiki_url=https://github.com/mchorse/mappet/wiki
 mappet.translation.community=Discord
 mappet.translation.community_url=https://discord.gg/QhvbgSWpYn
 mappet.translation.sounds=Open sounds folder
+mappet.update.available=Mappet Enhanced update available: %s
+mappet.update.click=Click to open the release page
