@@ -4,6 +4,8 @@ import mchorse.mappet.api.triggers.blocks.ScriptTriggerBlock;
 import mchorse.mappet.api.utils.ContentType;
 import mchorse.mappet.client.gui.panels.GuiScriptPanel;
 import mchorse.mappet.client.gui.scripts.GuiTextEditor;
+import mchorse.mappet.client.gui.scripts.utils.ScriptDiagnostic;
+import mchorse.mappet.client.gui.scripts.utils.ScriptDiagnostics;
 import mchorse.mappet.client.gui.triggers.GuiTriggerOverlayPanel;
 import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
@@ -101,6 +103,16 @@ public class GuiScriptTriggerBlockPanel extends GuiDataTriggerBlockPanel<ScriptT
 
     private void validateCode()
     {
+        List<ScriptDiagnostic> diagnostics = ScriptDiagnostics.collect(this.code.getText());
+
+        if (!diagnostics.isEmpty())
+        {
+            this.code.setDiagnostics(diagnostics);
+            this.codeValid = false;
+
+            return;
+        }
+
         try
         {
             ScriptEngine engine = this.getType() == ContentType.CLIENT_SCRIPTS ? ScriptUtils.createClientEngine() : ScriptUtils.createEngine();

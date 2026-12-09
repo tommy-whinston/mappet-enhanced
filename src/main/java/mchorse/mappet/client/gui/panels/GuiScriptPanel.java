@@ -15,6 +15,8 @@ import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
 import mchorse.mappet.client.gui.scripts.utils.GuiItemStackOverlayPanel;
 import mchorse.mappet.client.gui.scripts.utils.GuiMorphOverlayPanel;
 import mchorse.mappet.client.gui.scripts.utils.GuiScriptSoundOverlayPanel;
+import mchorse.mappet.client.gui.scripts.utils.ScriptDiagnostic;
+import mchorse.mappet.client.gui.scripts.utils.ScriptDiagnostics;
 import mchorse.mappet.client.gui.scripts.utils.SyntaxStyle;
 import mchorse.mappet.client.gui.scripts.utils.documentation.DocClass;
 import mchorse.mappet.client.gui.scripts.utils.documentation.DocMethod;
@@ -61,6 +63,7 @@ import net.minecraft.util.hit.HitResult;
 import org.lwjgl.input.Keyboard;
 
 import java.text.DecimalFormat;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -548,6 +551,51 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
                 source = ScriptImportResolver.stripImports(this.code.getText());
             }
 
+            String current = this.data == null ? "" : this.data.getId();
+            List<ScriptDiagnostic> diagnostics = ScriptDiagnostics.collect(source);
+            List<ScriptDiagnostic> currentDiagnostics = new ArrayList<ScriptDiagnostic>();
+            ScriptDiagnostic firstImported = null;
+            String firstImportedScript = null;
+
+            for (ScriptDiagnostic diagnostic : diagnostics)
+            {
+                ScriptRange range = imports == null ? null : this.findValidationRange(imports, diagnostic.line);
+
+                if (range == null || range.script.equals(current))
+                {
+                    int line = range == null ? diagnostic.line : diagnostic.line - range.lineOffset;
+
+                    currentDiagnostics.add(new ScriptDiagnostic(line, diagnostic.column, diagnostic.message));
+                }
+                else if (firstImported == null)
+                {
+                    firstImported = new ScriptDiagnostic(diagnostic.line - range.lineOffset, diagnostic.column, diagnostic.message);
+                    firstImportedScript = range.script;
+                }
+            }
+
+            if (!currentDiagnostics.isEmpty())
+            {
+                this.code.setDiagnostics(currentDiagnostics);
+                this.codeValid = false;
+
+                if (firstImported != null)
+                {
+                    this.code.setImportError(firstImportedScript, firstImported.line);
+                }
+
+                return;
+            }
+
+            if (firstImported != null)
+            {
+                this.code.setImportError(firstImportedScript, firstImported.line);
+                this.code.setError(1, firstImported.column, firstImported.message + " (in " + firstImportedScript + ")");
+                this.codeValid = false;
+
+                return;
+            }
+
             try
             {
                 ((Compilable) engine).compile(source);
@@ -572,6 +620,21 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
             this.code.clearError();
             this.codeValid = false;
         }
+    }
+
+    private ScriptRange findValidationRange(ScriptImportResolver.Result imports, int line)
+    {
+        for (int i = imports.ranges.size() - 1; i >= 0; i--)
+        {
+            ScriptRange range = imports.ranges.get(i);
+
+            if (range.lineOffset <= line - 1)
+            {
+                return range;
+            }
+        }
+
+        return null;
     }
 
     private ScriptException mapValidationException(ScriptImportResolver.Result imports, ScriptException e)

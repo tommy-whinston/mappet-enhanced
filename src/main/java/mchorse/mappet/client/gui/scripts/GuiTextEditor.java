@@ -3,6 +3,8 @@ package mchorse.mappet.client.gui.scripts;
 import mchorse.mappet.api.scripts.ScriptImportResolver;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
 import mchorse.mappet.client.gui.scripts.utils.HighlightedTextLine;
+import mchorse.mappet.client.gui.scripts.utils.ScriptDiagnostic;
+import mchorse.mappet.client.gui.scripts.utils.ScriptDiagnostics;
 import mchorse.mappet.client.gui.scripts.utils.ScriptFormatter;
 import mchorse.mappet.client.gui.scripts.utils.SyntaxHighlighter;
 import mchorse.mappet.client.gui.scripts.utils.SyntaxStyle;
@@ -49,20 +51,18 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private List<TextLineNumber> numbers = new ArrayList<TextLineNumber>(40);
     private int lineNumber = 0;
 
-    private int errorLine = -1;
-    private int errorColumn = -1;
-    private String errorMessage = "";
     private String importErrorScript;
     private int importErrorLine = -1;
+
+    private final Map<Integer, List<ScriptDiagnostic>> diagnostics = new HashMap<Integer, List<ScriptDiagnostic>>();
+    private final Map<Integer, Integer> diagnosticTops = new HashMap<Integer, Integer>();
+    private final Map<Integer, Integer> diagnosticBottoms = new HashMap<Integer, Integer>();
+    private final Map<Integer, int[]> diagnosticWaves = new HashMap<Integer, int[]>();
 
     private final Map<Integer, Integer> foldRanges = new HashMap<Integer, Integer>();
     private final Map<Integer, Integer> foldArrowY = new HashMap<Integer, Integer>();
     private final Map<Integer, Integer> lineYs = new HashMap<Integer, Integer>();
 
-    private int errorLineTop = -1;
-    private int errorLineBottom = -1;
-    private int errorWaveStart = -1;
-    private int errorWaveEnd = -1;
     private int currentLineTop = -1;
     private int currentLineBottom = -1;
 
@@ -187,27 +187,91 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     public void setError(int line, int column, String message)
     {
-        String raw = message == null ? "" : message;
+        this.setDiagnostics(Arrays.asList(new ScriptDiagnostic(line, column, message)));
+    }
 
-        this.errorLine = line > 0 ? this.refineErrorLine(line - 1) : -1;
-        this.errorColumn = line > 0 ? column : -1;
+    /**
+     * Replace all editor diagnostics. Lines are mapped through the same
+     * refinement used for the primary error, and messages from parser
+     * recovery are cleaned before they are shown.
+     */
+    public void setDiagnostics(List<ScriptDiagnostic> diagnostics)
+    {
+        this.diagnostics.clear();
 
-        if (this.errorColumn < 0)
+        if (diagnostics == null)
         {
-            Matcher matcher = ERROR_LOCATION_PATTERN.matcher(raw);
+            return;
+        }
 
-            if (matcher.find())
+        for (ScriptDiagnostic diagnostic : diagnostics)
+        {
+            if (diagnostic == null || diagnostic.line <= 0)
             {
-                this.errorColumn = Integer.parseInt(matcher.group(2));
+                continue;
+            }
+
+            int line = this.refineErrorLine(diagnostic.line - 1);
+            int column = diagnostic.column;
+            String raw = diagnostic.message == null ? "" : diagnostic.message;
+
+            if (column < 0)
+            {
+                Matcher matcher = ERROR_LOCATION_PATTERN.matcher(raw);
+
+                if (matcher.find())
+                {
+                    column = Integer.parseInt(matcher.group(2));
+                }
+            }
+
+            String message = ScriptDiagnostics.cleanMessage(raw);
+
+            if (message.isEmpty())
+            {
+                continue;
+            }
+
+            List<ScriptDiagnostic> lineDiagnostics = this.diagnostics.get(line);
+
+            if (lineDiagnostics == null)
+            {
+                lineDiagnostics = new ArrayList<ScriptDiagnostic>();
+                this.diagnostics.put(line, lineDiagnostics);
+            }
+
+            boolean duplicate = false;
+
+            for (ScriptDiagnostic existing : lineDiagnostics)
+            {
+                if (existing.column == column && existing.message.equals(message))
+                {
+                    duplicate = true;
+
+                    break;
+                }
+            }
+
+            if (!duplicate)
+            {
+                lineDiagnostics.add(new ScriptDiagnostic(line + 1, column, message));
             }
         }
 
-        this.errorMessage = cleanErrorMessage(raw);
-
-        if (this.errorLine >= 0 && this.foldRanges != null)
+        if (this.foldRanges != null && !this.diagnostics.isEmpty())
         {
             boolean changed = this.foldRanges.entrySet().removeIf(entry ->
-                    this.errorLine > entry.getKey() && this.errorLine < entry.getValue());
+            {
+                for (Integer line : this.diagnostics.keySet())
+                {
+                    if (line > entry.getKey() && line < entry.getValue())
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            });
 
             if (changed)
             {
@@ -216,35 +280,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 this.vertical.clamp();
             }
         }
-    }
-
-    /**
-     * Nashorn's ScriptException message contains CR separators, the source
-     * line, a caret and a duplicated location suffix. The editor only needs
-     * the human readable first line; the location is shown separately.
-     */
-    private static String cleanErrorMessage(String message)
-    {
-        String text = message.replace("\r\n", "\n").replace('\r', '\n');
-        String first = "";
-
-        for (String line : text.split("\n"))
-        {
-            line = line.trim();
-
-            if (!line.isEmpty())
-            {
-                first = line;
-
-                break;
-            }
-        }
-
-        first = first.replaceFirst("^<eval>:\\d+:\\d+\\s*", "");
-        first = first.replaceFirst("\\s+in\\s+.+?\\s+at line number \\d+ at column number \\d+.*$", "");
-        first = first.replaceFirst("\\s+at line number \\d+ at column number \\d+.*$", "");
-
-        return first.trim();
     }
 
     /**
@@ -308,9 +343,10 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     public void clearError()
     {
-        this.errorLine = -1;
-        this.errorColumn = -1;
-        this.errorMessage = "";
+        if (this.diagnostics != null)
+        {
+            this.diagnostics.clear();
+        }
     }
 
     public void setImportError(String script, int line)
@@ -568,10 +604,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     @Override
     public void draw(GuiContext context)
     {
-        this.errorLineTop = -1;
-        this.errorLineBottom = -1;
-        this.errorWaveStart = -1;
-        this.errorWaveEnd = -1;
+        this.diagnosticTops.clear();
+        this.diagnosticBottoms.clear();
+        this.diagnosticWaves.clear();
         this.currentLineTop = -1;
         this.currentLineBottom = -1;
         this.lineYs.clear();
@@ -2631,16 +2666,17 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             this.currentLineBottom = ny + height;
         }
 
-        if (this.errorLine == i)
+        if (this.diagnostics.containsKey(i))
         {
             GuiDraw.drawRect(this.area.x + this.getShiftX(), ny - 1, this.area.ex(), ny + height - 1, 0x1AFF5555);
 
             int leading = leadingWhitespace(line);
+            int start = Math.max(this.area.x + this.getShiftX(), nx + this.font.getWidth(line.substring(0, Math.min(leading, line.length()))));
+            int end = Math.min(this.area.ex(), nx + this.font.getWidth(line));
 
-            this.errorLineTop = ny;
-            this.errorLineBottom = ny + height;
-            this.errorWaveStart = Math.max(this.area.x + this.getShiftX(), nx + this.font.getWidth(line.substring(0, Math.min(leading, line.length()))));
-            this.errorWaveEnd = Math.min(this.area.ex(), nx + this.font.getWidth(line));
+            this.diagnosticTops.put(i, ny);
+            this.diagnosticBottoms.put(i, ny + height);
+            this.diagnosticWaves.put(i, new int[] {start, end});
         }
 
     }
@@ -2671,15 +2707,28 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private void drawErrorTooltip(GuiContext context)
     {
-        if (this.errorLineTop < 0 || this.errorMessage.isEmpty())
-        {
-            return;
-        }
-
         int mouseX = context.mouseX;
         int mouseY = context.mouseY;
+        int hovered = -1;
+        int lineTop = 0;
+        int lineBottom = 0;
 
-        if (mouseX < this.area.x || mouseX >= this.area.ex() || mouseY < this.errorLineTop || mouseY >= this.errorLineBottom)
+        for (Map.Entry<Integer, Integer> entry : this.diagnosticTops.entrySet())
+        {
+            int top = entry.getValue();
+            int bottom = this.diagnosticBottoms.get(entry.getKey());
+
+            if (mouseX >= this.area.x && mouseX < this.area.ex() && mouseY >= top && mouseY < bottom)
+            {
+                hovered = entry.getKey();
+                lineTop = top;
+                lineBottom = bottom;
+
+                break;
+            }
+        }
+
+        if (hovered < 0)
         {
             return;
         }
@@ -2689,17 +2738,37 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             return;
         }
 
-        String message = this.errorMessage.trim();
+        List<ScriptDiagnostic> diagnostics = this.diagnostics.get(hovered);
+
+        if (diagnostics == null || diagnostics.isEmpty())
+        {
+            return;
+        }
+
+        StringBuilder builder = new StringBuilder();
+
+        for (ScriptDiagnostic diagnostic : diagnostics)
+        {
+            if (builder.length() > 0)
+            {
+                builder.append('\n');
+            }
+
+            builder.append(diagnostic.message);
+        }
+
+        String message = builder.toString().trim();
 
         if (message.isEmpty())
         {
             return;
         }
 
+        ScriptDiagnostic primary = diagnostics.get(0);
         String header = I18n.translate("mappet.gui.scripts.error.tooltip");
-        String location = this.errorColumn >= 0
-                ? I18n.translate("mappet.gui.scripts.error.line_column", this.errorLine + 1, this.errorColumn)
-                : I18n.translate("mappet.gui.scripts.error.line", this.errorLine + 1);
+        String location = primary.column >= 0
+                ? I18n.translate("mappet.gui.scripts.error.line_column", primary.line, primary.column)
+                : I18n.translate("mappet.gui.scripts.error.line", primary.line);
         int maxWidth = Math.min(320, Math.max(120, this.area.w - 16));
         List<String> lines = GuiDraw.listFormattedStringToWidth(message, maxWidth - 12, this.font::getWidth);
 
@@ -2729,11 +2798,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         x = Math.max(this.area.x + 2, Math.min(x, this.area.ex() - width - 2));
 
-        int y = this.errorLineBottom + 4;
+        int y = lineBottom + 4;
 
         if (y + height > this.area.ey() - 4)
         {
-            y = this.errorLineTop - height - 4;
+            y = lineTop - height - 4;
         }
 
         y = Math.max(this.area.y + 2, Math.min(y, this.area.ey() - height - 2));
@@ -3267,7 +3336,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
                 int color = style.lineNumbers;
 
-                if (number.index == this.errorLine)
+                if (this.diagnostics.containsKey(number.index))
                 {
                     color = 0xFFFF6B6B;
                 }
@@ -3290,9 +3359,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 GuiDraw.drawRect(x - 2, this.currentLineTop, x, this.currentLineBottom, accent);
             }
 
-            if (this.errorLineTop >= 0)
+            for (Integer line : this.diagnosticTops.keySet())
             {
-                this.drawErrorMarker(x - 3, this.errorLineTop + 4);
+                this.drawErrorMarker(x - 3, this.diagnosticTops.get(line) + 4);
             }
 
             this.lineNumber = 0;
@@ -3306,15 +3375,18 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             }
         }
 
-        if (this.errorLineTop >= 0 && this.errorWaveStart >= 0 && this.errorWaveEnd > this.errorWaveStart)
+        for (Map.Entry<Integer, int[]> entry : this.diagnosticWaves.entrySet())
         {
-            int waveY = this.errorLineBottom - 2;
+            int[] wave = entry.getValue();
+            int start = wave[0];
+            int end = wave[1];
+            int waveY = this.diagnosticBottoms.get(entry.getKey()) - 2;
 
-            for (int waveX = this.errorWaveStart; waveX < this.errorWaveEnd; waveX += 2)
+            for (int waveX = start; waveX < end; waveX += 2)
             {
-                int offset = ((waveX - this.errorWaveStart) / 2) % 2;
+                int offset = ((waveX - start) / 2) % 2;
 
-                GuiDraw.drawRect(waveX, waveY + offset, Math.min(waveX + 2, this.errorWaveEnd), waveY + offset + 1, 0xFFFF5555);
+                GuiDraw.drawRect(waveX, waveY + offset, Math.min(waveX + 2, end), waveY + offset + 1, 0xFFFF5555);
             }
         }
 
