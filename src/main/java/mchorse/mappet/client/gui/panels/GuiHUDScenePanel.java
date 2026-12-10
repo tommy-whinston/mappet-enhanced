@@ -104,6 +104,12 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
     }
 
     @Override
+    protected boolean drawsPanelBackground()
+    {
+        return false;
+    }
+
+    @Override
     public ContentType getType()
     {
         return ContentType.HUDS;

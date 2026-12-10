@@ -788,16 +788,19 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     @Override
     public void draw(GuiContext context)
     {
-        this.area.draw(0xFF0E1013);
-        this.iconBar.area.draw(0xFF101216);
+        if (this.drawsPanelBackground())
+        {
+            this.area.draw(0xFF0E1013);
+            this.iconBar.area.draw(0xFF101216);
 
-        if (this.sidebarLeft)
-        {
-            GuiDraw.drawHorizontalGradientRect(this.iconBar.area.ex(), this.iconBar.area.y, this.iconBar.area.ex() + 6, this.iconBar.area.ey(), 0x29000000, 0);
-        }
-        else
-        {
-            GuiDraw.drawHorizontalGradientRect(this.iconBar.area.x - 6, this.iconBar.area.y, this.iconBar.area.x, this.iconBar.area.ey(), 0, 0x29000000);
+            if (this.sidebarLeft)
+            {
+                GuiDraw.drawHorizontalGradientRect(this.iconBar.area.ex(), this.iconBar.area.y, this.iconBar.area.ex() + 6, this.iconBar.area.ey(), 0x29000000, 0);
+            }
+            else
+            {
+                GuiDraw.drawHorizontalGradientRect(this.iconBar.area.x - 6, this.iconBar.area.y, this.iconBar.area.x, this.iconBar.area.ey(), 0, 0x29000000);
+            }
         }
 
         if (this.sidebar.isVisible())
@@ -811,5 +814,11 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         {
             GuiDraw.drawLockedArea(this.editor);
         }
+    }
+
+    /** Whether this panel paints its own dark background over the world. */
+    protected boolean drawsPanelBackground()
+    {
+        return true;
     }
 }
