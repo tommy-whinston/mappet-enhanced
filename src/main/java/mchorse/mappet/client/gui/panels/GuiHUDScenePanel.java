@@ -36,9 +36,7 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
     public GuiCollapseSection globalSection;
     public GuiNestedEdit morph;
     public GuiToggleElement followGuiScale;
-    public GuiToggleElement followGuiScaleOverride;
     public GuiTrackpadElement expire;
-    public GuiToggleElement expireOverride;
     public GuiHUDMorphTransformations transformations;
 
     public GuiTrackpadElement fov;
@@ -74,26 +72,8 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
                 this.current.referenceGuiScale = (int) this.mc.getWindow().getScaleFactor();
             }
         });
-        this.followGuiScaleOverride = new GuiToggleElement(mc, IKey.lang("mappet.gui.huds.override"), (b) ->
-        {
-            this.current.followGuiScaleOverride = b.isToggled();
-
-            if (b.isToggled() && this.current.followGuiScale && this.current.referenceGuiScale <= 0)
-            {
-                this.current.referenceGuiScale = (int) this.mc.getWindow().getScaleFactor();
-            }
-
-            this.updateFollowControl();
-        });
-        this.followGuiScaleOverride.tooltip(IKey.lang("mappet.gui.huds.override.tooltip"));
         this.expire = new GuiTrackpadElement(mc, (v) -> this.current.expire = v.intValue());
         this.expire.limit(0).integer();
-        this.expireOverride = new GuiToggleElement(mc, IKey.lang("mappet.gui.huds.override"), (b) ->
-        {
-            this.current.expireOverride = b.isToggled();
-            this.updateExpireControl();
-        });
-        this.expireOverride.tooltip(IKey.lang("mappet.gui.huds.override.tooltip"));
         this.transformations = new GuiHUDMorphTransformations(mc);
         this.column = Elements.column(mc, 5, 10);
         this.globalSection = new GuiCollapseSection(mc, IKey.lang("mappet.gui.huds.global_section"));
@@ -136,7 +116,7 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         this.globalSection.flex().relative(this).y(30).w(130);
         this.transformations.flex().relative(dashboard.root).x(0.5F).y(1F, -10).wh(190, 70).anchor(0.5F, 1F);
 
-        this.column.add(this.morph, this.followGuiScale, this.followGuiScaleOverride, Elements.label(IKey.lang("mappet.gui.huds.expire")).marginTop(12), this.expire, this.expireOverride);
+        this.column.add(this.morph, this.followGuiScale, Elements.label(IKey.lang("mappet.gui.huds.expire")).marginTop(12), this.expire);
         this.globalSection.addFields(Elements.label(IKey.lang("mappet.gui.huds.fov")).marginTop(8), this.fov, this.hide, this.global, this.globalFollowGuiScale);
         this.globalSection.addFields(Elements.label(IKey.lang("mappet.gui.huds.expire_all")).marginTop(12), this.globalExpire);
         this.globalSection.addFields(Elements.label(IKey.lang("mappet.gui.huds.global_scale")).marginTop(12), this.globalScale);
@@ -277,14 +257,14 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
 
         if (current != null)
         {
-            if (current.followGuiScaleOverride && current.followGuiScale && current.referenceGuiScale <= 0)
+            if (current.followGuiScale && current.referenceGuiScale <= 0)
             {
                 current.referenceGuiScale = (int) this.mc.getWindow().getScaleFactor();
             }
 
             this.morph.setMorph(current.morph.get());
-            this.followGuiScaleOverride.toggled(current.followGuiScaleOverride);
-            this.expireOverride.toggled(current.expireOverride);
+            this.followGuiScale.toggled(current.followGuiScale);
+            this.expire.setValue(current.expire);
             this.updateFollowControl();
             this.updateExpireControl();
             this.transformations.setMorph(current);
@@ -298,10 +278,8 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
             return;
         }
 
-        boolean override = this.current.followGuiScaleOverride;
-
-        this.followGuiScale.setEnabled(override);
-        this.followGuiScale.toggled(override ? this.current.followGuiScale : this.data.globalFollowGuiScale);
+        this.followGuiScale.setEnabled(!this.data.globalFollowGuiScale);
+        this.followGuiScale.toggled(this.data.globalFollowGuiScale || this.current.followGuiScale);
     }
 
     private void updateExpireControl()
@@ -311,10 +289,8 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
             return;
         }
 
-        boolean override = this.current.expireOverride;
-
-        this.expire.setEnabled(override);
-        this.expire.setValue(override ? this.current.expire : this.data.globalExpire);
+        this.expire.setEnabled(this.data.globalExpire <= 0);
+        this.expire.setValue(this.data.globalExpire > 0 ? this.data.globalExpire : this.current.expire);
     }
 
     public boolean isEditing()

@@ -30,9 +30,7 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
 {
     public Morph morph = new Morph();
     public int expire;
-    public boolean expireOverride;
     public boolean followGuiScale;
-    public boolean followGuiScaleOverride;
     public int referenceGuiScale;
     public Vector3f translate = new Vector3f();
     public Vector3f scale = new Vector3f(1, 1, 1);
@@ -82,8 +80,8 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
         float rz = this.rotate.z;
 
         float guiScale = 1F;
-        boolean follow = this.followGuiScaleOverride ? this.followGuiScale : globalFollowGuiScale;
-        int reference = this.followGuiScaleOverride ? this.referenceGuiScale : globalReferenceGuiScale;
+        boolean follow = globalFollowGuiScale || this.followGuiScale;
+        int reference = globalFollowGuiScale ? globalReferenceGuiScale : this.referenceGuiScale;
 
         if (follow && reference > 0)
         {
@@ -308,7 +306,7 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
             return false;
         }
 
-        int expire = this.expireOverride ? this.expire : globalExpire;
+        int expire = globalExpire > 0 ? globalExpire : this.expire;
 
         return expire > 0 && this.tick >= expire;
     }
@@ -326,20 +324,10 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
 
         tag.putInt("Expire", this.expire);
 
-        if (this.expireOverride)
-        {
-            tag.putBoolean("ExpireOverride", true);
-        }
-
         if (this.followGuiScale)
         {
             tag.putBoolean("FollowGuiScale", true);
             tag.putInt("ReferenceGuiScale", this.referenceGuiScale);
-        }
-
-        if (this.followGuiScaleOverride)
-        {
-            tag.putBoolean("FollowGuiScaleOverride", true);
         }
 
         if (this.translate.x != 0 || this.translate.y != 0 || this.translate.z != 0)
@@ -369,9 +357,7 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
         }
 
         this.expire = tag.getInt("Expire");
-        this.expireOverride = tag.getBoolean("ExpireOverride") || this.expire > 0;
         this.followGuiScale = tag.getBoolean("FollowGuiScale");
-        this.followGuiScaleOverride = tag.getBoolean("FollowGuiScaleOverride") || tag.getInt("ReferenceGuiScale") > 0;
         this.referenceGuiScale = tag.getInt("ReferenceGuiScale");
 
         NBTUtils.readFloatList(tag.getList("Translate", 5), this.translate);
@@ -383,9 +369,7 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
     {
         this.morph = other.morph;
         this.expire = other.expire;
-        this.expireOverride = other.expireOverride;
         this.followGuiScale = other.followGuiScale;
-        this.followGuiScaleOverride = other.followGuiScaleOverride;
         this.referenceGuiScale = other.referenceGuiScale;
         this.translate.set(other.translate);
         this.scale.set(other.scale);
