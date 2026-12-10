@@ -63,7 +63,7 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
     @Override
     protected GuiDashboardPanels createDashboardPanels(MinecraftClient mc)
     {
-        return new GuiDashboardPanels(mc);
+        return new GuiMappetDashboardPanels(mc);
     }
 
     public GuiCreativeMorphsMenu getMorphMenu()
