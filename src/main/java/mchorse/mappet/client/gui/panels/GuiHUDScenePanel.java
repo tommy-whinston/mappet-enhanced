@@ -98,14 +98,15 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
             return;
         }
 
-        int x = 10;
-
         if (this.isSidebarLeft())
         {
-            x = (this.sidebar.isVisible() ? SIDEBAR_WIDTH + ICON_BAR_WIDTH : ICON_BAR_WIDTH) + 10;
+            this.column.flex().relative(this).x(1F, -140).y(1F).w(130).anchorY(1F);
+        }
+        else
+        {
+            this.column.flex().relative(this).x(10).y(1F).w(130).anchorY(1F);
         }
 
-        this.column.flex().relative(this).x(x).y(1F).w(130).anchorY(1F);
         this.column.resize();
     }
 
