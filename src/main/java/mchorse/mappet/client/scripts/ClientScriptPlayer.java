@@ -324,6 +324,7 @@ public class ClientScriptPlayer extends ClientScriptEntity implements IScriptPla
         }
 
         RenderingHandler.stage.scenes.put(id, scene);
+        ClientHUDLibrary.markDisplayed(id);
 
         return true;
     }
@@ -375,11 +376,16 @@ public class ClientScriptPlayer extends ClientScriptEntity implements IScriptPla
             boolean hadScenes = !RenderingHandler.stage.scenes.isEmpty();
 
             RenderingHandler.stage.scenes.clear();
+            ClientHUDLibrary.clearDisplayed();
 
             return hadScenes;
         }
 
-        return RenderingHandler.stage.scenes.remove(id) != null;
+        boolean removed = RenderingHandler.stage.scenes.remove(id) != null;
+
+        ClientHUDLibrary.unmarkDisplayed(id);
+
+        return removed;
     }
 
     @Override

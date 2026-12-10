@@ -53,6 +53,8 @@ public final class HUDSceneSync
             return;
         }
 
+        Mappet.LOGGER.info("HUD sync: login snapshot version {} ({} bytes)", snapshot.version, snapshot.data.length);
+
         long transferId = TRANSFER_IDS.incrementAndGet();
         int total = Math.max(1, (snapshot.data.length + CHUNK_SIZE - 1) / CHUNK_SIZE);
 
@@ -75,6 +77,7 @@ public final class HUDSceneSync
 
         if (snapshot != null)
         {
+            Mappet.LOGGER.info("HUD sync: join snapshot version {} ({} bytes) for {}", snapshot.version, snapshot.data.length, player.getName().getString());
             sendSnapshot(player, snapshot);
         }
     }
@@ -119,6 +122,8 @@ public final class HUDSceneSync
 
         long version = ++HUDSceneSync.version;
 
+        Mappet.LOGGER.info("HUD sync: scene {} updated (version {})", id, version);
+
         for (ServerPlayerEntity player : Mappet.server.getPlayerManager().getPlayerList())
         {
             Dispatcher.sendTo(new PacketHUDLibraryDelta(version, id, false, scene.serializeNBT()), player);
@@ -133,6 +138,8 @@ public final class HUDSceneSync
         }
 
         long version = ++HUDSceneSync.version;
+
+        Mappet.LOGGER.info("HUD sync: scene {} removed (version {})", id, version);
 
         for (ServerPlayerEntity player : Mappet.server.getPlayerManager().getPlayerList())
         {
