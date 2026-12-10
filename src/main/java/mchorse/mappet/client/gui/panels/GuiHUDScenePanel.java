@@ -67,14 +67,42 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         this.global = new GuiToggleElement(mc, IKey.lang("mappet.gui.huds.global"), (b) -> this.data.global = b.isToggled());
 
         this.morphs.flex().relative(this.editor);
-        this.column.flex().relative(this.editor).y(1F).w(130).anchorY(1F);
+        this.column.flex().relative(this).y(1F).w(130).anchorY(1F);
         this.transformations.flex().relative(dashboard.root).x(0.5F).y(1F, -10).wh(190, 70).anchor(0.5F, 1F);
 
         this.column.add(this.morph, this.ortho, this.orthoX, this.orthoY, Elements.label(IKey.lang("mappet.gui.huds.expire")).marginTop(12), this.expire);
         this.column.add(Elements.label(IKey.lang("mappet.gui.huds.fov")).marginTop(12), this.fov, this.hide, this.global);
-        this.editor.add(this.column, this.transformations, this.morphs);
+        this.add(this.column);
+        this.editor.add(this.transformations, this.morphs);
 
         this.fill(null);
+        this.layoutColumn();
+    }
+
+    @Override
+    protected void applySidebarSide()
+    {
+        super.applySidebarSide();
+
+        this.layoutColumn();
+    }
+
+    private void layoutColumn()
+    {
+        if (this.column == null)
+        {
+            return;
+        }
+
+        int x = 10;
+
+        if (this.isSidebarLeft())
+        {
+            x = (this.sidebar.isVisible() ? SIDEBAR_WIDTH + ICON_BAR_WIDTH : ICON_BAR_WIDTH) + 10;
+        }
+
+        this.column.flex().relative(this).x(x).y(1F).w(130).anchorY(1F);
+        this.column.resize();
     }
 
     private void openMorphs()

@@ -42,8 +42,8 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
 {
     public static final IKey KEYS_CATEGORY = IKey.lang("mappet.gui.panels.keys.category");
 
-    private static final int SIDEBAR_WIDTH = 160;
-    private static final int ICON_BAR_WIDTH = 20;
+    protected static final int SIDEBAR_WIDTH = 160;
+    protected static final int ICON_BAR_WIDTH = 20;
 
     public GuiElement iconBar;
     public GuiIconElement toggleSide;
