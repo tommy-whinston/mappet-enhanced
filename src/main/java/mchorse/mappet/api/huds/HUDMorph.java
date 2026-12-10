@@ -7,7 +7,6 @@ import mchorse.metamorph.client.render.MorphRenderPipeline;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.mappet.compat.client.LegacyGlStateManager;
 import net.minecraft.nbt.NbtCompound;
@@ -56,7 +55,7 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
     }
 
     @Environment(EnvType.CLIENT)
-    public void render(Window resolution, float partialTicks)
+    public void render(float width, float height, float partialTicks)
     {
         if (this.morph.isEmpty())
         {
@@ -75,8 +74,8 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
 
         if (this.ortho)
         {
-            tx = resolution.getScaledWidth() * this.orthoX + tx;
-            ty = resolution.getScaledHeight() * this.orthoY + ty;
+            tx = width * this.orthoX + tx;
+            ty = height * this.orthoY + ty;
         }
 
         LegacyGlStateManager.pushMatrix();

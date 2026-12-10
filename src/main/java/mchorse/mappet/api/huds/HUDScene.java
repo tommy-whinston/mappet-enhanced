@@ -16,6 +16,8 @@ public class HUDScene extends AbstractData
     public float fov = 70F;
     public boolean hide;
     public boolean global;
+    /** GUI-scaled height the HUD was authored at; 0 means capture on first render. */
+    public int referenceHeight;
 
     @Environment(EnvType.CLIENT)
     public boolean update(boolean allowExpiring)
@@ -40,6 +42,11 @@ public class HUDScene extends AbstractData
         tag.putFloat("Fov", this.fov);
         tag.putBoolean("Hide", this.hide);
         tag.putBoolean("Global", this.global);
+
+        if (this.referenceHeight > 0)
+        {
+            tag.putInt("ReferenceHeight", this.referenceHeight);
+        }
 
         return tag;
     }
@@ -72,6 +79,11 @@ public class HUDScene extends AbstractData
         if (tag.contains("Global"))
         {
             this.global = tag.getBoolean("Global");
+        }
+
+        if (tag.contains("ReferenceHeight"))
+        {
+            this.referenceHeight = tag.getInt("ReferenceHeight");
         }
     }
 }

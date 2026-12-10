@@ -45,12 +45,11 @@ public class HUDStage
     {
         MinecraftClient mc = MinecraftClient.getInstance();
 
-        this.renderOrtho.clear();
-
         this.enableGLStates();
 
         int w = resolution.getScaledWidth();
         int h = resolution.getScaledHeight();
+        float aspect = (float) resolution.getFramebufferWidth() / (float) resolution.getFramebufferHeight();
         float lastX = LegacyOpenGlHelper.lastBrightnessX;
         float lastY = LegacyOpenGlHelper.lastBrightnessY;
 
@@ -62,12 +61,11 @@ public class HUDStage
         float rx = (float) Math.ceil(resolution.getFramebufferWidth() / (double) w);
         float ry = (float) Math.ceil(resolution.getFramebufferHeight() / (double) h);
 
-        int vx = (int) (0 * rx);
+        int vx = 0;
         int vy = (int) (resolution.getFramebufferHeight() - h * ry);
         int vw = (int) (w * rx);
         int vh = (int) (h * ry);
 
-        float aspect = (float) vw / (float) vh;
         float lastFov = Float.MIN_VALUE;
 
         LegacyGlStateManager.viewport(vx, vy, vw, vh);
@@ -96,11 +94,7 @@ public class HUDStage
 
             for (HUDMorph morph : scene.morphs)
             {
-                if (morph.ortho)
-                {
-                    this.renderOrtho.add(morph);
-                }
-                else
+                if (!morph.ortho)
                 {
                     this.renderPerpsective.add(morph);
                 }
@@ -112,23 +106,50 @@ public class HUDStage
             {
                 LegacyOpenGlHelper.setLightmapTextureCoords(LegacyOpenGlHelper.lightmapTexUnit, 240, 240);
 
-                morph.render(resolution, partialTicks);
+                morph.render(w, h, partialTicks);
             }
         }
 
         LegacyGlStateManager.popMatrix();
 
-        this.setupOrtho(mc, w, h, true);
-
-        LegacyGlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
-
-        this.renderOrtho.sort(this::depthSort);
-
-        for (HUDMorph morph : this.renderOrtho)
+        /* 2D HUDs use a stable virtual canvas. Window resizes and fullscreen
+         * then only scale the layout instead of moving elements around. */
+        for (HUDScene scene : this.scenes.values())
         {
-            LegacyOpenGlHelper.setLightmapTextureCoords(LegacyOpenGlHelper.lightmapTexUnit, 240, 240);
+            if (mc.options.hudHidden && scene.hide && !this.ignoreF1)
+            {
+                continue;
+            }
 
-            morph.render(resolution, partialTicks);
+            if (scene.referenceHeight <= 0)
+            {
+                scene.referenceHeight = h;
+            }
+
+            float virtualHeight = scene.referenceHeight;
+            float virtualWidth = virtualHeight * aspect;
+
+            this.setupOrtho(mc, virtualWidth, virtualHeight, true);
+            LegacyGlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
+
+            this.renderOrtho.clear();
+
+            for (HUDMorph morph : scene.morphs)
+            {
+                if (morph.ortho)
+                {
+                    this.renderOrtho.add(morph);
+                }
+            }
+
+            this.renderOrtho.sort(this::depthSort);
+
+            for (HUDMorph morph : this.renderOrtho)
+            {
+                LegacyOpenGlHelper.setLightmapTextureCoords(LegacyOpenGlHelper.lightmapTexUnit, 240, 240);
+
+                morph.render(virtualWidth, virtualHeight, partialTicks);
+            }
         }
 
         this.disableGLStates();
@@ -149,7 +170,7 @@ public class HUDStage
         return diff < 0 ? -1 : 1;
     }
 
-    private void setupOrtho(MinecraftClient mc, int w, int h, boolean flip)
+    private void setupOrtho(MinecraftClient mc, float w, float h, boolean flip)
     {
         /* Return back to orthographic projection */
         Window window = mc.getWindow();

@@ -124,6 +124,11 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
 
         if (data != null)
         {
+            if (data.referenceHeight <= 0)
+            {
+                data.referenceHeight = this.mc.getWindow().getScaledHeight();
+            }
+
             this.stage.reset();
             this.stage.scenes.put(data.getId(), data);
 
