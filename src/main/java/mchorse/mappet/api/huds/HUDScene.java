@@ -18,6 +18,9 @@ public class HUDScene extends AbstractData
     public float fov = 70F;
     public boolean hide;
     public boolean global;
+    public boolean globalFollowGuiScale;
+    public int globalReferenceGuiScale;
+    public int globalExpire;
     public float globalScale = 1F;
     public Vector3f globalOffset = new Vector3f();
     /** GUI-scaled size the HUD was authored at; 0 means capture on first render. */
@@ -27,7 +30,7 @@ public class HUDScene extends AbstractData
     @Environment(EnvType.CLIENT)
     public boolean update(boolean allowExpiring)
     {
-        this.morphs.removeIf((morph) -> morph.update(allowExpiring));
+        this.morphs.removeIf((morph) -> morph.update(allowExpiring, this.globalExpire));
 
         return allowExpiring && this.morphs.isEmpty();
     }
@@ -47,6 +50,17 @@ public class HUDScene extends AbstractData
         tag.putFloat("Fov", this.fov);
         tag.putBoolean("Hide", this.hide);
         tag.putBoolean("Global", this.global);
+
+        if (this.globalFollowGuiScale)
+        {
+            tag.putBoolean("GlobalFollowGuiScale", true);
+            tag.putInt("GlobalReferenceGuiScale", this.globalReferenceGuiScale);
+        }
+
+        if (this.globalExpire > 0)
+        {
+            tag.putInt("GlobalExpire", this.globalExpire);
+        }
 
         if (this.globalScale != 1F)
         {
@@ -96,6 +110,10 @@ public class HUDScene extends AbstractData
         {
             this.global = tag.getBoolean("Global");
         }
+
+        this.globalFollowGuiScale = tag.getBoolean("GlobalFollowGuiScale");
+        this.globalReferenceGuiScale = tag.getInt("GlobalReferenceGuiScale");
+        this.globalExpire = tag.getInt("GlobalExpire");
 
         if (tag.contains("GlobalScale"))
         {
