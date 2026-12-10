@@ -6,6 +6,7 @@ import mchorse.mappet.api.utils.manager.IManager;
 import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.network.ClientScriptSync;
 import mchorse.mappet.network.Dispatcher;
+import mchorse.mappet.network.HUDSceneSync;
 import mchorse.mappet.network.common.content.PacketContentData;
 import mchorse.mappet.network.common.content.PacketContentFolder;
 import mchorse.mappet.network.common.content.PacketContentNames;
@@ -128,6 +129,11 @@ public class ServerHandlerContentFolder extends ServerMessageHandler<PacketConte
         if (ClientScriptSync.isClientScripts(message.type))
         {
             ClientScriptSync.broadcast();
+        }
+
+        if (HUDSceneSync.isHuds(message.type))
+        {
+            HUDSceneSync.broadcastAll();
         }
 
         CurrentSession senderSession = Character.get(player).getCurrentSession();

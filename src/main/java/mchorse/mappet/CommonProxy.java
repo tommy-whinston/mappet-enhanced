@@ -41,6 +41,7 @@ import mchorse.mappet.events.ScriptedItemEventHandler;
 import mchorse.mappet.network.ClientScriptSync;
 import mchorse.mappet.network.ClientSettingsSync;
 import mchorse.mappet.network.Dispatcher;
+import mchorse.mappet.network.HUDSceneSync;
 import mchorse.mappet.network.common.PacketHandshake;
 import mchorse.mappet.compat.events.FabricEventBridge;
 import mchorse.mappet.utils.Colors;
@@ -105,9 +106,23 @@ public class CommonProxy
             {
                 Mappet.LOGGER.warn("Failed to send Mappet client scripts during login", e);
             }
+
+            try
+            {
+                HUDSceneSync.sendLogin(sender);
+            }
+            catch (Exception e)
+            {
+                Mappet.LOGGER.warn("Failed to send Mappet HUD scenes during login", e);
+            }
         });
 
         ServerLoginNetworking.registerGlobalReceiver(ClientScriptSync.LOGIN_CHANNEL, (server, handler, understood, buf, synchronizer, responseSender) ->
+        {
+            /* The client acknowledges each query; the payload is empty. */
+        });
+
+        ServerLoginNetworking.registerGlobalReceiver(HUDSceneSync.LOGIN_CHANNEL, (server, handler, understood, buf, synchronizer, responseSender) ->
         {
             /* The client acknowledges each query; the payload is empty. */
         });
@@ -130,6 +145,17 @@ public class CommonProxy
             catch (Exception e)
             {
                 Mappet.LOGGER.warn("Failed to sync client settings to {}", handler.player.getName().getString(), e);
+            }
+
+            try
+            {
+                /* Login sync is the primary path; this also covers clients
+                 * that missed the login payload. */
+                HUDSceneSync.sendAll(handler.player);
+            }
+            catch (Exception e)
+            {
+                Mappet.LOGGER.warn("Failed to sync HUD scenes to {}", handler.player.getName().getString(), e);
             }
 
             /* Client scripts are sent during the login phase, so they can be

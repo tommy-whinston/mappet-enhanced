@@ -5,6 +5,7 @@ import mchorse.mappet.api.utils.manager.IManager;
 import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.network.ClientScriptSync;
 import mchorse.mappet.network.Dispatcher;
+import mchorse.mappet.network.HUDSceneSync;
 import mchorse.mappet.network.common.content.PacketContentData;
 import mchorse.mappet.network.common.content.PacketContentNames;
 import mchorse.mappet.utils.CurrentSession;
@@ -103,6 +104,23 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
         if (ClientScriptSync.isClientScripts(message.type))
         {
             ClientScriptSync.broadcast();
+        }
+
+        if (HUDSceneSync.isHuds(message.type))
+        {
+            if (message.rename != null)
+            {
+                HUDSceneSync.broadcastRemove(message.name);
+                HUDSceneSync.broadcastScene(message.rename);
+            }
+            else if (message.data == null)
+            {
+                HUDSceneSync.broadcastRemove(message.name);
+            }
+            else
+            {
+                HUDSceneSync.broadcastScene(message.name);
+            }
         }
 
         /* Synchronize names to other players (and to the sender after rename/delete). */

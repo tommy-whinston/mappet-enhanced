@@ -62,6 +62,8 @@ import mchorse.mappet.network.common.events.PacketPlayerJournal;
 import mchorse.mappet.network.common.events.PacketPlayerGUI;
 import mchorse.mappet.network.common.factions.PacketFactions;
 import mchorse.mappet.network.common.factions.PacketRequestFactions;
+import mchorse.mappet.network.common.huds.PacketHUDLibrary;
+import mchorse.mappet.network.common.huds.PacketHUDLibraryDelta;
 import mchorse.mappet.network.common.huds.PacketHUDMorph;
 import mchorse.mappet.network.common.huds.PacketHUDScene;
 import mchorse.mappet.network.common.items.PacketScriptedItemInfo;
@@ -245,6 +247,8 @@ public class Dispatcher
             /* HUD & UI */
             this.register(PacketHUDScene.class, "mchorse.mappet.network.client.huds.ClientHandlerHUDScene", Side.CLIENT);
             this.register(PacketHUDMorph.class, "mchorse.mappet.network.client.huds.ClientHandlerHUDMorph", Side.CLIENT);
+            this.register(PacketHUDLibrary.class, "mchorse.mappet.network.client.huds.ClientHandlerHUDLibrary", Side.CLIENT);
+            this.register(PacketHUDLibraryDelta.class, "mchorse.mappet.network.client.huds.ClientHandlerHUDLibraryDelta", Side.CLIENT);
 
             this.register(PacketUI.class, "mchorse.mappet.network.client.ui.ClientHandlerUI", Side.CLIENT);
             this.register(PacketUI.class, ServerHandlerUI.class, Side.SERVER);

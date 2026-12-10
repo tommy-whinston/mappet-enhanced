@@ -3,6 +3,7 @@ package mchorse.mappet;
 import mchorse.mappet.api.expressions.ExpressionManager;
 import mchorse.mappet.api.utils.logs.MappetLogger;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
+import mchorse.mappet.client.huds.ClientHUDLibrary;
 import mchorse.mappet.client.scripts.ClientScriptManager;
 import mchorse.mappet.client.scripts.ClientScriptPreloader;
 import mchorse.mappet.client.scripts.ClientScriptSources;
@@ -15,6 +16,8 @@ import mchorse.mappet.client.ClientEventBridge;
 import mchorse.mappet.client.KeyboardHandler;
 import mchorse.mappet.client.MappetUpdateChecker;
 import mchorse.mappet.network.ClientScriptSync;
+import mchorse.mappet.network.HUDSceneSync;
+import mchorse.mappet.network.common.huds.PacketHUDLibrary;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.PacketHandshake;
 import mchorse.mclib.network.ClientDispatcherHooks;
@@ -156,6 +159,7 @@ public class MappetClient implements ClientModInitializer
              * login failed before the play-phase disconnect was fired. */
             ClientScriptPreloader.reset();
             ClientScriptManager.get().resetForConnect();
+            ClientHUDLibrary.reset();
             KeyboardHandler.resetClientHotkeys();
         });
 
@@ -168,6 +172,23 @@ public class MappetClient implements ClientModInitializer
             catch (Exception e)
             {
                 Mappet.LOGGER.error("Failed to read preloaded Mappet client scripts", e);
+            }
+
+            return CompletableFuture.completedFuture(PacketByteBufs.empty());
+        });
+
+        ClientLoginNetworking.registerGlobalReceiver(HUDSceneSync.LOGIN_CHANNEL, (client, handler, buf, listenerAdder) ->
+        {
+            try
+            {
+                PacketHUDLibrary packet = new PacketHUDLibrary();
+
+                packet.fromBytes(buf);
+                ClientHUDLibrary.receiveChunk(packet);
+            }
+            catch (Exception e)
+            {
+                Mappet.LOGGER.error("Failed to read Mappet HUD scenes", e);
             }
 
             return CompletableFuture.completedFuture(PacketByteBufs.empty());
@@ -186,6 +207,7 @@ public class MappetClient implements ClientModInitializer
             ClientTriggerManager.get().leave();
             ClientScriptManager.get().reset();
             ClientScriptPreloader.reset();
+            ClientHUDLibrary.reset();
             ClientScriptSources.clear();
             KeyboardHandler.resetClientHotkeys();
             handshakePending = false;

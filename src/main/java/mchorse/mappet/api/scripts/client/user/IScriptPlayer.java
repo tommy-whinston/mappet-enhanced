@@ -132,6 +132,30 @@ public interface IScriptPlayer extends IScriptEntity
     void resetAllMinecraftHUDs();
 
     /**
+     * Set up an HUD scene locally from the client's HUD library. The library
+     * is synced by the server on join and after HUD changes.
+     *
+     * @param id HUD scene's ID/filename.
+     * @return whether the HUD was displayed (or is already displayed).
+     */
+    boolean setupHUD(String id);
+
+    /**
+     * Close a locally displayed HUD scene. Passing null or an empty string
+     * closes all HUD scenes displayed by client scripts.
+     *
+     * @param id HUD scene's ID/filename.
+     * @return whether any HUD scene was closed.
+     */
+    boolean closeHUD(String id);
+
+    /** Close all HUD scenes displayed by client scripts. */
+    default void closeAllHUD()
+    {
+        this.closeHUD(null);
+    }
+
+    /**
      * Get the local player's morph, or null if the player isn't morphed.
      * This only reads the morph that is currently rendered on this client.
      */

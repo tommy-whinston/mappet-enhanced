@@ -5,7 +5,10 @@ import mchorse.mappet.api.scripts.client.user.IScriptInventory;
 import mchorse.mappet.api.scripts.client.user.IScriptItemStack;
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
+import mchorse.mappet.api.huds.HUDScene;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.mappet.client.RenderingHandler;
+import mchorse.mappet.client.huds.ClientHUDLibrary;
 import mchorse.mappet.utils.MappetText;
 import mchorse.metamorph.api.MorphAPI;
 import mchorse.metamorph.api.morphs.AbstractMorph;
@@ -294,6 +297,47 @@ public class ClientScriptPlayer extends ClientScriptEntity implements IScriptPla
         {
             this.getMinecraftHUD(hud).reset();
         }
+    }
+
+    @Override
+    public boolean setupHUD(String id)
+    {
+        if (id == null || id.isEmpty())
+        {
+            return false;
+        }
+
+        /* Already displayed by a client or server script. */
+        if (RenderingHandler.stage.scenes.containsKey(id))
+        {
+            return true;
+        }
+
+        HUDScene scene = ClientHUDLibrary.copy(id);
+
+        if (scene == null)
+        {
+            return false;
+        }
+
+        RenderingHandler.stage.scenes.put(id, scene);
+
+        return true;
+    }
+
+    @Override
+    public boolean closeHUD(String id)
+    {
+        if (id == null || id.isEmpty())
+        {
+            boolean hadScenes = !RenderingHandler.stage.scenes.isEmpty();
+
+            RenderingHandler.stage.scenes.clear();
+
+            return hadScenes;
+        }
+
+        return RenderingHandler.stage.scenes.remove(id) != null;
     }
 
     @Override

@@ -3066,6 +3066,48 @@
           "annotations": []
         },
         {
+          "name": "setupHUD",
+          "doc": "Set up an HUD scene locally from the client's HUD library. The library\nis synced by the server on join and after HUD changes.\n\n@param id HUD scene's ID/filename.\n@return whether the HUD was displayed (or is already displayed).",
+          "returns": {
+            "type": "boolean",
+            "doc": "whether the HUD was displayed (or is already displayed)."
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": "HUD scene's ID/filename."
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "closeHUD",
+          "doc": "Close a locally displayed HUD scene. Passing null or an empty string\ncloses all HUD scenes displayed by client scripts.\n\n@param id HUD scene's ID/filename.\n@return whether any HUD scene was closed.",
+          "returns": {
+            "type": "boolean",
+            "doc": "whether any HUD scene was closed."
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": "HUD scene's ID/filename."
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "closeAllHUD",
+          "doc": "Close all HUD scenes displayed by client scripts.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "getMorph",
           "doc": "Get the local player's morph, or null if the player isn't morphed.\nThis only reads the morph that is currently rendered on this client.",
           "returns": {

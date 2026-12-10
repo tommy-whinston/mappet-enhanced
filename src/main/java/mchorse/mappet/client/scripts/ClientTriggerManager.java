@@ -12,6 +12,7 @@ import mchorse.mappet.api.triggers.blocks.MorphTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.ScriptTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.SoundTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.StateTriggerBlock;
+import mchorse.mappet.client.huds.ClientHUDLibrary;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.events.PacketPlayerGUI;
 import mchorse.metamorph.api.MorphAPI;
@@ -127,7 +128,8 @@ public final class ClientTriggerManager
     public void tryJoin()
     {
         if (!this.joinPending || !this.settingsReceived || !this.scriptsReady
-            || !ClientScriptManager.get().isStatesLoaded())
+            || !ClientScriptManager.get().isStatesLoaded()
+            || !ClientHUDLibrary.isLoaded())
         {
             return;
         }

@@ -21,6 +21,7 @@ import mchorse.mappet.commands.CommandMappet;
 import mchorse.mappet.commands.scripts.ScriptProposalCommands;
 import mchorse.mappet.compat.ClientStatesHolder;
 import mchorse.mappet.network.ClientScriptSync;
+import mchorse.mappet.network.HUDSceneSync;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketClientStatesApply;
 import mchorse.mappet.utils.ScriptProposalManager;
@@ -261,6 +262,7 @@ public final class Mappet implements ModInitializer
         ScriptProposalManager.clear();
         FacadeSyncQueue.clear();
         ClientScriptSync.reset();
+        HUDSceneSync.reset();
         closeLogger();
         Mappet.server = null;
     }
