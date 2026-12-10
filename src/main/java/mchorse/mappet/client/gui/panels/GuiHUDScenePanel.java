@@ -190,7 +190,7 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         this.current = current;
 
         this.column.setVisible(current != null && !this.previewMode);
-        this.transformations.setVisible(current != null && !this.previewMode);
+        this.transformations.setVisible(current != null);
 
         if (current != null)
         {
@@ -225,7 +225,7 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
             this.toggleSide.setVisible(false);
             this.toggleSidebar.setVisible(false);
             this.column.setVisible(false);
-            this.transformations.setVisible(false);
+            this.transformations.setVisible(this.current != null);
             this.morphs.setVisible(false);
             this.preview.both(Icons.INVISIBLE);
             this.preview.tooltip(IKey.lang("mappet.gui.huds.preview.exit"), Direction.LEFT);
