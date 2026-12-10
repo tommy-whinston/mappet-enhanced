@@ -25,6 +25,8 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.zip.Inflater;
@@ -38,10 +40,11 @@ import java.util.zip.Inflater;
 public final class ClientHUDLibrary
 {
     private static final int MAX_CHUNKS = 4096;
+    private static final int MAX_WORKERS = 8;
     private static final int MAX_SNAPSHOT_SIZE = 16 * 1024 * 1024;
     private static final long TRANSFER_TIMEOUT = 30000L;
 
-    private static final ExecutorService WORKERS = Executors.newFixedThreadPool(2, runnable ->
+    private static final ExecutorService IO_WORKER = Executors.newSingleThreadExecutor(runnable ->
     {
         Thread thread = new Thread(runnable, "Mappet HUD preloader");
 
@@ -181,14 +184,14 @@ public final class ClientHUDLibrary
         long generation = ClientHUDLibrary.generation;
         byte[][] chunks = transfer.chunks;
 
-        WORKERS.submit(() ->
+        IO_WORKER.submit(() ->
         {
             try
             {
                 byte[] data = assemble(chunks);
                 byte[] payload = transfer.compressed ? inflate(data, transfer.size) : data;
                 NbtCompound root = NbtIo.read(new DataInputStream(new ByteArrayInputStream(payload)), new NbtTagSizeTracker(MAX_SNAPSHOT_SIZE));
-                Map<String, HUDScene> parsed = parse(root);
+                Map<String, HUDScene> parsed = parseParallel(root);
 
                 MinecraftClient.getInstance().execute(() -> apply(parsed, transfer.version, generation));
             }
@@ -199,9 +202,9 @@ public final class ClientHUDLibrary
         });
     }
 
-    private static Map<String, HUDScene> parse(NbtCompound root)
+    private static Map<String, HUDScene> parseParallel(NbtCompound root) throws InterruptedException
     {
-        Map<String, HUDScene> parsed = new LinkedHashMap<String, HUDScene>();
+        Map<String, HUDScene> parsed = new ConcurrentHashMap<String, HUDScene>();
 
         if (root == null)
         {
@@ -209,8 +212,55 @@ public final class ClientHUDLibrary
         }
 
         NbtList list = root.getList("Scenes", Constants.NBT.TAG_COMPOUND);
+        int count = list.size();
+        int workers = Math.max(1, Math.min(MAX_WORKERS, Runtime.getRuntime().availableProcessors() / 2));
 
-        for (int i = 0; i < list.size(); i++)
+        workers = Math.min(workers, count);
+
+        if (workers <= 1)
+        {
+            parsed.putAll(parseRange(list, 0, count));
+
+            return parsed;
+        }
+
+        CountDownLatch latch = new CountDownLatch(workers);
+
+        for (int i = 0; i < workers; i++)
+        {
+            int start = i * count / workers;
+            int end = (i + 1) * count / workers;
+            Thread thread = new Thread(() ->
+            {
+                try
+                {
+                    parsed.putAll(parseRange(list, start, end));
+                }
+                catch (Throwable e)
+                {
+                    Mappet.LOGGER.error("Failed to parse Mappet HUD scenes in a worker", e);
+                }
+                finally
+                {
+                    latch.countDown();
+                }
+            }, "Mappet HUD preloader " + (i + 1));
+
+            thread.setDaemon(true);
+            thread.setPriority(Thread.NORM_PRIORITY - 1);
+            thread.start();
+        }
+
+        latch.await();
+
+        return parsed;
+    }
+
+    private static Map<String, HUDScene> parseRange(NbtList list, int start, int end)
+    {
+        Map<String, HUDScene> parsed = new LinkedHashMap<String, HUDScene>();
+
+        for (int i = start; i < end; i++)
         {
             NbtCompound entry = list.getCompound(i);
             String id = entry.getString("Id");
