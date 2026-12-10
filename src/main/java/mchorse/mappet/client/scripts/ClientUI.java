@@ -42,7 +42,16 @@ public final class ClientUI
         context.populateDefaultData();
         context.clearChanges();
 
-        client.setScreen(new GuiUserInterface(client, ui, context, true));
+        /* Client scripts can run from the network thread (for example when
+         * executed by a server command), so screen changes must happen on
+         * the render thread. */
+        client.execute(() ->
+        {
+            if (client.world != null)
+            {
+                client.setScreen(new GuiUserInterface(client, ui, context, true));
+            }
+        });
     }
 
     public static void close()
@@ -51,7 +60,7 @@ public final class ClientUI
 
         if (client.currentScreen instanceof GuiUserInterface screen && screen.isLocal())
         {
-            client.setScreen(null);
+            client.execute(() -> client.setScreen(null));
         }
     }
 
