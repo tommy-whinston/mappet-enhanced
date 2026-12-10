@@ -96,6 +96,18 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         parent.add(menu);
     }
 
+    /** Applies the saved file sidebar side to every dashboard file panel. */
+    public void syncSidebarSide()
+    {
+        this.npc.syncSidebarSide();
+        this.faction.syncSidebarSide();
+        this.hud.syncSidebarSide();
+        this.script.syncSidebarSide();
+        this.clientScript.syncSidebarSide();
+        this.region.syncSidebarSide();
+        this.conditionModel.syncSidebarSide();
+    }
+
     @Override
     protected void registerPanels(MinecraftClient mc)
     {

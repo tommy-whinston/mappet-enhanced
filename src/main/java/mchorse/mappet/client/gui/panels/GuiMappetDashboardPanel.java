@@ -29,6 +29,7 @@ import mchorse.mclib.client.gui.mclib.GuiDashboardPanel;
 import mchorse.mclib.client.gui.utils.GuiUtils;
 import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
+import mchorse.mclib.utils.Direction;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.resource.language.I18n;
 import org.apache.commons.io.FilenameUtils;
@@ -45,6 +46,7 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     private static final int ICON_BAR_WIDTH = 20;
 
     public GuiElement iconBar;
+    public GuiIconElement toggleSide;
     public GuiIconElement toggleSidebar;
     public GuiElement sidebar;
 
@@ -63,13 +65,17 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     {
         super(mc, dashboard);
 
+        this.sidebarLeft = Mappet.dashboardSidebarLeft != null && Mappet.dashboardSidebarLeft.get();
+
         this.sidebar = new GuiElement(mc);
         this.sidebar.flex().relative(this).x(1F).w(SIDEBAR_WIDTH).h(1F).anchorX(1F);
         this.iconBar = new GuiElement(mc);
         this.iconBar.flex().relative(this.sidebar).x(-ICON_BAR_WIDTH).w(ICON_BAR_WIDTH).h(1F).column(2);
 
+        this.toggleSide = new GuiIconElement(mc, this.sidebarLeft ? Icons.MOVE_RIGHT : Icons.MOVE_LEFT, (element) -> this.toggleSidebarSide());
+        this.toggleSide.tooltip(IKey.lang("mappet.gui.scripts.sidebar.side"), Direction.LEFT);
         this.toggleSidebar = new GuiIconElement(mc, Icons.RIGHTLOAD, (element) -> this.toggleSidebar());
-        this.iconBar.add(this.toggleSidebar);
+        this.iconBar.add(this.toggleSide, this.toggleSidebar);
 
         GuiDrawable drawable = new GuiDrawable((context) -> mchorse.mclib.client.gui.framework.elements.utils.GuiDraw.drawStringWithShadow(this.font, I18n.translate(this.getTitle()), this.names.area.x, this.area.y + 10, 0xffffff));
 
@@ -129,6 +135,8 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         this.add(this.sidebar, this.iconBar, this.editor);
 
         this.keys().register(IKey.lang("mappet.gui.panels.keys.toggle_sidebar"), Keyboard.KEY_N, () -> this.toggleSidebar.clickItself(GuiBase.getCurrent())).category(KEYS_CATEGORY);
+
+        this.applySidebarSide();
     }
 
     private void renameSelected(String id)
@@ -261,16 +269,27 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
     {
         this.sidebarLeft = !this.sidebarLeft;
 
-        if (Mappet.dashboardSidebarLeft != null)
+        if (Mappet.dashboardSidebarLeft == null)
         {
-            Mappet.dashboardSidebarLeft.set(this.sidebarLeft);
+            this.applySidebarSide();
 
-            if (Mappet.dashboardSidebarLeft.getConfig() != null)
-            {
-                Mappet.dashboardSidebarLeft.getConfig().save();
-            }
+            return;
         }
 
+        Mappet.dashboardSidebarLeft.set(this.sidebarLeft);
+
+        if (Mappet.dashboardSidebarLeft.getConfig() != null)
+        {
+            Mappet.dashboardSidebarLeft.getConfig().save();
+        }
+
+        this.dashboard.syncSidebarSide();
+    }
+
+    /** Applies the saved sidebar side to every dashboard file panel. */
+    public void syncSidebarSide()
+    {
+        this.sidebarLeft = Mappet.dashboardSidebarLeft != null && Mappet.dashboardSidebarLeft.get();
         this.applySidebarSide();
     }
 
@@ -308,6 +327,7 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         }
 
         this.updateSidebarIcon();
+        this.updateSideToggleIcon();
         this.resize();
     }
 
@@ -316,6 +336,11 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         boolean left = this.sidebar.isVisible() == this.sidebarLeft;
 
         this.toggleSidebar.both(left ? Icons.LEFTLOAD : Icons.RIGHTLOAD);
+    }
+
+    private void updateSideToggleIcon()
+    {
+        this.toggleSide.both(this.sidebarLeft ? Icons.MOVE_RIGHT : Icons.MOVE_LEFT);
     }
 
     protected void toggleWithSidebar()
