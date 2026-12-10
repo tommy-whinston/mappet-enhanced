@@ -22,7 +22,6 @@ public class HUDStage
 {
     public Map<String, HUDScene> scenes = new LinkedHashMap<String, HUDScene>();
 
-    private List<HUDMorph> renderOrtho = new ArrayList<HUDMorph>();
     private List<HUDMorph> renderPerpsective = new ArrayList<HUDMorph>();
     private boolean ignoreF1;
 
@@ -61,7 +60,7 @@ public class HUDStage
 
         /* Every scene is rendered into its own virtual canvas and then fitted
          * into the real window. Window resizes and fullscreen then only scale
-         * the whole HUD instead of moving 2D and 3D morphs around. */
+         * the whole HUD instead of moving morphs around. */
         for (HUDScene scene : this.scenes.values())
         {
             if (mc.options.hudHidden && scene.hide && !this.ignoreF1)
@@ -81,7 +80,7 @@ public class HUDStage
 
             LegacyGlStateManager.viewport(0, 0, fbW, fbH);
 
-            /* 3D morphs */
+            /* HUD morphs */
             LegacyGlStateManager.pushMatrix();
             LegacyGlStateManager.loadIdentity();
             LegacyGlStateManager.translate(0, -1, -2);
@@ -92,10 +91,7 @@ public class HUDStage
 
             for (HUDMorph morph : scene.morphs)
             {
-                if (!morph.ortho)
-                {
-                    this.renderPerpsective.add(morph);
-                }
+                this.renderPerpsective.add(morph);
             }
 
             this.renderPerpsective.sort(this::depthSort);
@@ -104,34 +100,10 @@ public class HUDStage
             {
                 LegacyOpenGlHelper.setLightmapTextureCoords(LegacyOpenGlHelper.lightmapTexUnit, 240, 240);
 
-                morph.render(scene.referenceWidth, scene.referenceHeight, partialTicks);
+                morph.render(partialTicks);
             }
 
             LegacyGlStateManager.popMatrix();
-
-            /* 2D morphs */
-            this.setOrthoProjection(scene.referenceWidth, scene.referenceHeight, true);
-
-            LegacyGlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
-
-            this.renderOrtho.clear();
-
-            for (HUDMorph morph : scene.morphs)
-            {
-                if (morph.ortho)
-                {
-                    this.renderOrtho.add(morph);
-                }
-            }
-
-            this.renderOrtho.sort(this::depthSort);
-
-            for (HUDMorph morph : this.renderOrtho)
-            {
-                LegacyOpenGlHelper.setLightmapTextureCoords(LegacyOpenGlHelper.lightmapTexUnit, 240, 240);
-
-                morph.render(scene.referenceWidth, scene.referenceHeight, partialTicks);
-            }
         }
 
         this.disableGLStates();

@@ -21,9 +21,6 @@ import javax.vecmath.Vector3f;
 public class HUDMorph implements INBTSerializable<NbtCompound>
 {
     public Morph morph = new Morph();
-    public boolean ortho;
-    public float orthoX;
-    public float orthoY;
     public int expire;
     public Vector3f translate = new Vector3f();
     public Vector3f scale = new Vector3f(1, 1, 1);
@@ -55,7 +52,7 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
     }
 
     @Environment(EnvType.CLIENT)
-    public void render(float width, float height, float partialTicks)
+    public void render(float partialTicks)
     {
         if (this.morph.isEmpty())
         {
@@ -71,12 +68,6 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
         float rx = this.rotate.x;
         float ry = this.rotate.y;
         float rz = this.rotate.z;
-
-        if (this.ortho)
-        {
-            tx = width * this.orthoX + tx;
-            ty = height * this.orthoY + ty;
-        }
 
         LegacyGlStateManager.pushMatrix();
         LegacyGlStateManager.translate(tx, ty, tz);
@@ -127,9 +118,6 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
             tag.put("Morph", morph);
         }
 
-        tag.putBoolean("Ortho", this.ortho);
-        tag.putFloat("OrthoX", this.orthoX);
-        tag.putFloat("OrthoY", this.orthoY);
         tag.putInt("Expire", this.expire);
 
         if (this.translate.x != 0 || this.translate.y != 0 || this.translate.z != 0)
@@ -158,9 +146,6 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
             this.morph.fromNBT(tag.getCompound("Morph"));
         }
 
-        this.ortho = tag.getBoolean("Ortho");
-        this.orthoX = tag.getFloat("OrthoX");
-        this.orthoY = tag.getFloat("OrthoY");
         this.expire = tag.getInt("Expire");
 
         NBTUtils.readFloatList(tag.getList("Translate", 5), this.translate);
@@ -171,9 +156,6 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
     private void updateFrom(HUDMorph other)
     {
         this.morph = other.morph;
-        this.ortho = other.ortho;
-        this.orthoX = other.orthoX;
-        this.orthoY = other.orthoY;
         this.expire = other.expire;
         this.translate.set(other.translate);
         this.scale.set(other.scale);
