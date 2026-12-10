@@ -716,6 +716,7 @@
     "mappet.gui.states.player":  "Состояния %s",
     "mappet.gui.states.pick":  "Выберите цель",
     "mappet.gui.states.empty":  "Нет состояний для редактирования. Добавьте одно нажатием кнопки \"+\"...",
+    "mappet.gui.huds.follow_gui_scale":  "Следовать размеру интерфейса",
     "mappet.gui.huds.expire":  "Истекает",
     "mappet.gui.huds.fov":  "Поле зрения",
     "mappet.gui.huds.hide":  "Прятать в F1",

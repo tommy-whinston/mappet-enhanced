@@ -727,6 +727,7 @@
     "mappet.gui.states.player":  "%s\u0027s states",
     "mappet.gui.states.pick":  "Pick states target",
     "mappet.gui.states.empty":  "There are no states to edit. Create one by pressing \"+\" button...",
+    "mappet.gui.huds.follow_gui_scale":  "Follow GUI scale",
     "mappet.gui.huds.expire":  "Expiration",
     "mappet.gui.huds.fov":  "Field of View",
     "mappet.gui.huds.hide":  "Hide in F1",

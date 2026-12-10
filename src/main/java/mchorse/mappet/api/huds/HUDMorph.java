@@ -22,6 +22,8 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
 {
     public Morph morph = new Morph();
     public int expire;
+    public boolean followGuiScale;
+    public int referenceGuiScale;
     public Vector3f translate = new Vector3f();
     public Vector3f scale = new Vector3f(1, 1, 1);
     public Vector3f rotate = new Vector3f();
@@ -69,12 +71,19 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
         float ry = this.rotate.y;
         float rz = this.rotate.z;
 
+        float guiScale = 1F;
+
+        if (this.followGuiScale && this.referenceGuiScale > 0)
+        {
+            guiScale = (float) MinecraftClient.getInstance().getWindow().getScaleFactor() / (float) this.referenceGuiScale;
+        }
+
         LegacyGlStateManager.pushMatrix();
         LegacyGlStateManager.translate(tx, ty, tz);
         LegacyGlStateManager.rotate(rz, 0, 0, 1);
         LegacyGlStateManager.rotate(ry, 0, 1, 0);
         LegacyGlStateManager.rotate(rx, 1, 0, 0);
-        LegacyGlStateManager.scale(sx, sy, sz);
+        LegacyGlStateManager.scale(sx * guiScale, sy * guiScale, sz * guiScale);
 
         /* Blockbuster/Metamorph 1.20 only renders morphs through an active
          * MorphRenderContext. The legacy direct render call silently does
@@ -120,6 +129,12 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
 
         tag.putInt("Expire", this.expire);
 
+        if (this.followGuiScale)
+        {
+            tag.putBoolean("FollowGuiScale", true);
+            tag.putInt("ReferenceGuiScale", this.referenceGuiScale);
+        }
+
         if (this.translate.x != 0 || this.translate.y != 0 || this.translate.z != 0)
         {
             tag.put("Translate", NBTUtils.writeFloatList(new NbtList(), this.translate));
@@ -147,6 +162,8 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
         }
 
         this.expire = tag.getInt("Expire");
+        this.followGuiScale = tag.getBoolean("FollowGuiScale");
+        this.referenceGuiScale = tag.getInt("ReferenceGuiScale");
 
         NBTUtils.readFloatList(tag.getList("Translate", 5), this.translate);
         NBTUtils.readFloatList(tag.getList("Scale", 5), this.scale);
@@ -157,6 +174,8 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
     {
         this.morph = other.morph;
         this.expire = other.expire;
+        this.followGuiScale = other.followGuiScale;
+        this.referenceGuiScale = other.referenceGuiScale;
         this.translate.set(other.translate);
         this.scale.set(other.scale);
         this.rotate.set(other.rotate);

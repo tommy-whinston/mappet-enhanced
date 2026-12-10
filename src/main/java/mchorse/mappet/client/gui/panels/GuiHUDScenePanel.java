@@ -30,6 +30,7 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
     public GuiIconElement morphs;
     public GuiElement column;
     public GuiNestedEdit morph;
+    public GuiToggleElement followGuiScale;
     public GuiTrackpadElement expire;
     public GuiHUDMorphTransformations transformations;
 
@@ -52,6 +53,15 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
 
         this.morphs = new GuiIconElement(mc, Icons.MORE, (b) -> this.openMorphs());
         this.morph = new GuiNestedEdit(mc, this::openMorphMenu);
+        this.followGuiScale = new GuiToggleElement(mc, IKey.lang("mappet.gui.huds.follow_gui_scale"), (b) ->
+        {
+            this.current.followGuiScale = b.isToggled();
+
+            if (b.isToggled())
+            {
+                this.current.referenceGuiScale = (int) this.mc.getWindow().getScaleFactor();
+            }
+        });
         this.expire = new GuiTrackpadElement(mc, (v) -> this.current.expire = v.intValue());
         this.expire.limit(0).integer();
         this.transformations = new GuiHUDMorphTransformations(mc);
@@ -66,7 +76,7 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         this.column.flex().relative(this).y(1F).w(130).anchorY(1F);
         this.transformations.flex().relative(dashboard.root).x(0.5F).y(1F, -10).wh(190, 70).anchor(0.5F, 1F);
 
-        this.column.add(this.morph, Elements.label(IKey.lang("mappet.gui.huds.expire")).marginTop(12), this.expire);
+        this.column.add(this.morph, this.followGuiScale, Elements.label(IKey.lang("mappet.gui.huds.expire")).marginTop(12), this.expire);
         this.column.add(Elements.label(IKey.lang("mappet.gui.huds.fov")).marginTop(12), this.fov, this.hide, this.global);
         this.add(this.column);
         this.editor.add(this.transformations, this.morphs);
@@ -184,7 +194,13 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
 
         if (current != null)
         {
+            if (current.followGuiScale && current.referenceGuiScale <= 0)
+            {
+                current.referenceGuiScale = (int) this.mc.getWindow().getScaleFactor();
+            }
+
             this.morph.setMorph(current.morph.get());
+            this.followGuiScale.toggled(current.followGuiScale);
             this.expire.setValue(current.expire);
             this.transformations.setMorph(current);
         }
