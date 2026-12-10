@@ -15,8 +15,7 @@ import java.util.function.Consumer;
  */
 public class GuiScriptTabs extends GuiElement
 {
-    private static final int MIN_TAB_WIDTH = 44;
-    private static final int MAX_TAB_WIDTH = 160;
+    private static final int TAB_WIDTH = 120;
 
     private final Consumer<String> callback;
     private final Consumer<String> closeCallback;
@@ -154,23 +153,37 @@ public class GuiScriptTabs extends GuiElement
 
     private int getTabWidth(String id)
     {
-        int width = this.font.getWidth(this.getLabel(id)) + 26;
-
-        return Math.max(MIN_TAB_WIDTH, Math.min(MAX_TAB_WIDTH, width));
+        return TAB_WIDTH;
     }
 
     private String getLabel(String id)
     {
-        int max = MAX_TAB_WIDTH - 26;
         String label = id;
+        int slash = label.lastIndexOf('/');
 
-        if (this.font.getWidth(label) > max)
+        if (slash >= 0)
         {
-            label = this.font.trimToWidth(label, Math.max(1, max - this.font.getWidth("...")));
-            label += "...";
+            label = label.substring(slash + 1);
         }
 
-        return label;
+        if (label.endsWith(".js"))
+        {
+            label = label.substring(0, label.length() - 3);
+        }
+
+        String extension = ".js";
+        int max = TAB_WIDTH - 26;
+
+        if (this.font.getWidth(label + extension) <= max)
+        {
+            return label + extension;
+        }
+
+        int available = max - this.font.getWidth("..." + extension);
+
+        label = this.font.trimToWidth(label, Math.max(1, available));
+
+        return label + "..." + extension;
     }
 
     @Override

@@ -11,12 +11,15 @@ import mchorse.mappet.client.gui.huds.GuiHUDMorphsOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
+import mchorse.mclib.client.gui.framework.elements.IGuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
+import mchorse.mclib.client.gui.framework.elements.input.GuiBaseTextElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.utils.Elements;
+import mchorse.mclib.client.gui.utils.GuiUtils;
 import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.utils.ColorUtils;
@@ -239,7 +242,59 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
     {
         super.mouseReleased(context);
 
-        this.endEditing();
+        if (this.editing && !this.hasFocusedField())
+        {
+            this.endEditing();
+        }
+    }
+
+    @Override
+    public boolean keyTyped(GuiContext context)
+    {
+        boolean handled = super.keyTyped(context);
+
+        if (this.editing)
+        {
+            if (context.keyCode == 28 && !GuiUtils.isAltKeyDown())
+            {
+                context.unfocus();
+                this.endEditing();
+            }
+            else if (!this.hasFocusedField())
+            {
+                this.endEditing();
+            }
+        }
+
+        return handled;
+    }
+
+    /**
+     * Whether one of the editor's trackpad fields is focused. While a field is
+     * focused the dashboard panels stay hidden, so the user can type a value
+     * and still see the whole screen, not only while dragging.
+     */
+    private boolean hasFocusedField()
+    {
+        return this.hasFocusedField(this.column) || this.hasFocusedField(this.transformations);
+    }
+
+    private boolean hasFocusedField(GuiElement element)
+    {
+        for (IGuiElement child : element.getChildren())
+        {
+            if (child instanceof GuiBaseTextElement && ((GuiBaseTextElement) child).isFocused())
+            {
+                return true;
+            }
+
+            if (child instanceof GuiElement && this.hasFocusedField((GuiElement) child))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
