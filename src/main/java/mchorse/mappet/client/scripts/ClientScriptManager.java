@@ -620,7 +620,17 @@ public final class ClientScriptManager
             this.compiler.replaceInMemoryIncremental(this.scripts.values());
         }
 
-        return this.execute(id, function, null, null, true);
+        /* Manual runs (F6 / the play button) have no trigger subject, but
+         * scripts commonly expect the local player there. */
+        NbtCompound data = new NbtCompound();
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.player != null)
+        {
+            data.putString("_subject", mc.player.getUuidAsString());
+        }
+
+        return this.execute(id, function, null, data, true);
     }
 
     public ClientScriptEvent execute(String id, String function)
