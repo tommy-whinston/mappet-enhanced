@@ -79,11 +79,17 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
         }
 
         LegacyGlStateManager.pushMatrix();
+
+        if (guiScale != 1F)
+        {
+            LegacyGlStateManager.scale(guiScale, guiScale, guiScale);
+        }
+
         LegacyGlStateManager.translate(tx, ty, tz);
         LegacyGlStateManager.rotate(rz, 0, 0, 1);
         LegacyGlStateManager.rotate(ry, 0, 1, 0);
         LegacyGlStateManager.rotate(rx, 1, 0, 0);
-        LegacyGlStateManager.scale(sx * guiScale, sy * guiScale, sz * guiScale);
+        LegacyGlStateManager.scale(sx, sy, sz);
 
         /* Blockbuster/Metamorph 1.20 only renders morphs through an active
          * MorphRenderContext. The legacy direct render call silently does
