@@ -165,10 +165,14 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
 
         if (data != null)
         {
-            /* Re-author the virtual canvas at the editor's current size so
-             * placement controls map 1:1 to the visible screen. */
-            data.referenceWidth = this.mc.getWindow().getScaledWidth();
-            data.referenceHeight = this.mc.getWindow().getScaledHeight();
+            /* Keep the virtual canvas the scene was authored on. Re-authoring
+             * it on every open moved 3D morphs when the window aspect or GUI
+             * scale changed. Only brand new (or pre-1.4) scenes capture it. */
+            if (data.referenceWidth <= 0 || data.referenceHeight <= 0)
+            {
+                data.referenceWidth = this.mc.getWindow().getScaledWidth();
+                data.referenceHeight = this.mc.getWindow().getScaledHeight();
+            }
 
             this.stage.reset();
             this.stage.scenes.put(data.getId(), data);
