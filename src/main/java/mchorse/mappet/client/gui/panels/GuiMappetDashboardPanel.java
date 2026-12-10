@@ -75,7 +75,7 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         this.toggleSide = new GuiIconElement(mc, this.sidebarLeft ? Icons.MOVE_RIGHT : Icons.MOVE_LEFT, (element) -> this.toggleSidebarSide());
         this.toggleSide.tooltip(IKey.lang("mappet.gui.scripts.sidebar.side"), Direction.LEFT);
         this.toggleSidebar = new GuiIconElement(mc, Icons.RIGHTLOAD, (element) -> this.toggleSidebar());
-        this.iconBar.add(this.toggleSide, this.toggleSidebar);
+        this.iconBar.add(this.toggleSidebar, this.toggleSide);
 
         GuiDrawable drawable = new GuiDrawable((context) -> mchorse.mclib.client.gui.framework.elements.utils.GuiDraw.drawStringWithShadow(this.font, I18n.translate(this.getTitle()), this.names.area.x, this.area.y + 10, 0xffffff));
 
