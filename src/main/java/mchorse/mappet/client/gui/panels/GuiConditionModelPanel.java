@@ -1,6 +1,5 @@
 package mchorse.mappet.client.gui.panels;
 
-import mchorse.mappet.Mappet;
 import mchorse.mappet.api.conditions.Checker;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.conditionModel.GuiConditionModelBasicSettingsElement;
@@ -25,6 +24,7 @@ import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.utils.MatrixUtils;
 import net.minecraft.client.MinecraftClient;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.util.math.BlockPos;
@@ -48,7 +48,6 @@ public class GuiConditionModelPanel extends GuiDashboardPanel<GuiMappetDashboard
     public GuiConditionModelBasicSettingsElement basicSettings;
     protected TileConditionModel tile;
     protected boolean wasOpened;
-    protected boolean sidebarLeft;
     public GuiModelBlockTransformations trans;
     public GuiConditionModelElementsListElement conditionModelList;
     public GuiConditionModelElement conditionModelElement;
@@ -56,8 +55,6 @@ public class GuiConditionModelPanel extends GuiDashboardPanel<GuiMappetDashboard
     public GuiConditionModelPanel(MinecraftClient mc, GuiMappetDashboard dashboard)
     {
         super(mc, dashboard);
-
-        this.sidebarLeft = Mappet.dashboardSidebarLeft != null && Mappet.dashboardSidebarLeft.get();
 
         this.sidebar = new GuiElement(mc);
         this.sidebar.flex().relative(this).x(1F).w(200).h(1F).anchorX(1F);
@@ -146,52 +143,20 @@ public class GuiConditionModelPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.keys().register(IKey.lang("mappet.gui.panels.keys.toggle_sidebar"), Keyboard.KEY_N, () -> this.toggleSidebar.clickItself(GuiBase.getCurrent())).category(GuiMappetDashboardPanel.KEYS_CATEGORY);
 
         this.fill(null, true);
-        this.applySidebarSide();
     }
 
     private void toggleSidebar()
     {
         this.sidebar.toggleVisible();
-        this.applySidebarSide();
-    }
-
-    /** Applies the saved file sidebar side to this panel. */
-    public void syncSidebarSide()
-    {
-        boolean left = Mappet.dashboardSidebarLeft != null && Mappet.dashboardSidebarLeft.get();
-
-        if (this.sidebarLeft == left)
-        {
-            return;
-        }
-
-        this.sidebarLeft = left;
-        this.applySidebarSide();
-    }
-
-    private void applySidebarSide()
-    {
         this.toggleSidebar.both(this.sidebar.isVisible() ? Icons.RIGHTLOAD : Icons.LEFTLOAD);
 
         if (this.sidebar.isVisible())
         {
-            if (this.sidebarLeft)
-            {
-                this.sidebar.flex().relative(this).x(0).w(200).h(1F).anchorX(0);
-                this.toggleSidebar.flex().relative(this.sidebar).x(200);
-            }
-            else
-            {
-                this.sidebar.flex().relative(this).x(1F).w(200).h(1F).anchorX(1F);
-                this.toggleSidebar.flex().relative(this.sidebar).x(-20);
-            }
-
-            this.editor.flex().relative(this).x(this.sidebarLeft ? 200 : 0).w(240).h(1F);
+            this.toggleSidebar.flex().relative(this.sidebar).x(-20);
         }
         else
         {
             this.toggleSidebar.flex().relative(this).x(1F, -20);
-            this.editor.flex().relative(this).x(0).w(240).h(1F);
         }
 
         this.resize();

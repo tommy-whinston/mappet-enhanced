@@ -104,8 +104,6 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.hud.syncSidebarSide();
         this.script.syncSidebarSide();
         this.clientScript.syncSidebarSide();
-        this.region.syncSidebarSide();
-        this.conditionModel.syncSidebarSide();
     }
 
     @Override
