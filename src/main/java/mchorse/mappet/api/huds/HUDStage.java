@@ -49,7 +49,8 @@ public class HUDStage
 
         int w = resolution.getScaledWidth();
         int h = resolution.getScaledHeight();
-        float aspect = (float) resolution.getFramebufferWidth() / (float) resolution.getFramebufferHeight();
+        int fbW = resolution.getFramebufferWidth();
+        int fbH = resolution.getFramebufferHeight();
         float lastX = LegacyOpenGlHelper.lastBrightnessX;
         float lastY = LegacyOpenGlHelper.lastBrightnessY;
 
@@ -58,24 +59,9 @@ public class HUDStage
          * pointing this out (depth buffer)! */
         LegacyGlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
 
-        float rx = (float) Math.ceil(resolution.getFramebufferWidth() / (double) w);
-        float ry = (float) Math.ceil(resolution.getFramebufferHeight() / (double) h);
-
-        int vx = 0;
-        int vy = (int) (resolution.getFramebufferHeight() - h * ry);
-        int vw = (int) (w * rx);
-        int vh = (int) (h * ry);
-
-        float lastFov = Float.MIN_VALUE;
-
-        LegacyGlStateManager.viewport(vx, vy, vw, vh);
-
-        /* Default camera transformations */
-        LegacyGlStateManager.pushMatrix();
-        LegacyGlStateManager.loadIdentity();
-        LegacyGlStateManager.translate(0, -1, -2);
-
-        /* Drawing begins */
+        /* Every scene is rendered into its own virtual canvas and then fitted
+         * into the real window. Window resizes and fullscreen then only scale
+         * the whole HUD instead of moving 2D and 3D morphs around. */
         for (HUDScene scene : this.scenes.values())
         {
             if (mc.options.hudHidden && scene.hide && !this.ignoreF1)
@@ -83,12 +69,30 @@ public class HUDStage
                 continue;
             }
 
-            if (lastFov != scene.fov)
+            if (scene.referenceHeight <= 0)
             {
-                RenderSystem.setProjectionMatrix(new Matrix4f().setPerspective((float) Math.toRadians(scene.fov), aspect, 0.05F, 1000F), VertexSorter.BY_DISTANCE);
-
-                lastFov = scene.fov;
+                scene.referenceHeight = h;
             }
+
+            if (scene.referenceWidth <= 0)
+            {
+                scene.referenceWidth = Math.max(1, Math.round(scene.referenceHeight * (w / (float) h)));
+            }
+
+            float scale = Math.min(fbW / (float) scene.referenceWidth, fbH / (float) scene.referenceHeight);
+            int vw = Math.max(1, Math.round(scene.referenceWidth * scale));
+            int vh = Math.max(1, Math.round(scene.referenceHeight * scale));
+            int vx = (fbW - vw) / 2;
+            int vy = (fbH - vh) / 2;
+
+            LegacyGlStateManager.viewport(vx, vy, vw, vh);
+
+            /* 3D morphs */
+            LegacyGlStateManager.pushMatrix();
+            LegacyGlStateManager.loadIdentity();
+            LegacyGlStateManager.translate(0, -1, -2);
+
+            RenderSystem.setProjectionMatrix(new Matrix4f().setPerspective((float) Math.toRadians(scene.fov), (float) scene.referenceWidth / (float) scene.referenceHeight, 0.05F, 1000F), VertexSorter.BY_DISTANCE);
 
             this.renderPerpsective.clear();
 
@@ -106,30 +110,14 @@ public class HUDStage
             {
                 LegacyOpenGlHelper.setLightmapTextureCoords(LegacyOpenGlHelper.lightmapTexUnit, 240, 240);
 
-                morph.render(w, h, partialTicks);
-            }
-        }
-
-        LegacyGlStateManager.popMatrix();
-
-        /* 2D HUDs use a stable virtual canvas. Window resizes and fullscreen
-         * then only scale the layout instead of moving elements around. */
-        for (HUDScene scene : this.scenes.values())
-        {
-            if (mc.options.hudHidden && scene.hide && !this.ignoreF1)
-            {
-                continue;
+                morph.render(scene.referenceWidth, scene.referenceHeight, partialTicks);
             }
 
-            if (scene.referenceHeight <= 0)
-            {
-                scene.referenceHeight = h;
-            }
+            LegacyGlStateManager.popMatrix();
 
-            float virtualHeight = scene.referenceHeight;
-            float virtualWidth = virtualHeight * aspect;
+            /* 2D morphs */
+            this.setOrthoProjection(scene.referenceWidth, scene.referenceHeight, true);
 
-            this.setupOrtho(mc, virtualWidth, virtualHeight, true);
             LegacyGlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
 
             this.renderOrtho.clear();
@@ -148,7 +136,7 @@ public class HUDStage
             {
                 LegacyOpenGlHelper.setLightmapTextureCoords(LegacyOpenGlHelper.lightmapTexUnit, 240, 240);
 
-                morph.render(virtualWidth, virtualHeight, partialTicks);
+                morph.render(scene.referenceWidth, scene.referenceHeight, partialTicks);
             }
         }
 
@@ -175,7 +163,11 @@ public class HUDStage
         /* Return back to orthographic projection */
         Window window = mc.getWindow();
         LegacyGlStateManager.viewport(0, 0, window.getFramebufferWidth(), window.getFramebufferHeight());
+        this.setOrthoProjection(w, h, flip);
+    }
 
+    private void setOrthoProjection(float w, float h, boolean flip)
+    {
         if (flip)
         {
             RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, w, 0, h, 1000, 3000000), VertexSorter.BY_Z);
@@ -184,7 +176,6 @@ public class HUDStage
         {
             RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, w, h, 0, 1000, 3000000), VertexSorter.BY_Z);
         }
-
     }
 
     private void enableGLStates()
