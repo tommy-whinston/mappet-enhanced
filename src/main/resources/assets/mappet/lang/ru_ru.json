@@ -815,8 +815,6 @@
     "mappet.gui.npcs.behavior.can_fly":  "Может летать (экспериментально)",
     "mappet.gui.npcs.movement.flight_max_height":  "Макс. высота полёта",
     "mappet.gui.npcs.movement.flight_min_height":  "Мин. высота полёта",
-    "mappet.gui.script_proposal.title":  "Отправить скрипт на одобрение оператору",
-    "mappet.gui.script_proposal.submit":  "Отправить запрос",
     "mappet.gui.shapes.box":  "Куб",
     "mappet.gui.shapes.sphere":  "Сфера",
     "mappet.gui.shapes.cylinder":  "Цилиндр",

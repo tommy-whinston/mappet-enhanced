@@ -815,8 +815,6 @@
     "mappet.translation.community":  "Discord",
     "mappet.translation.community_url":  "https://discord.gg/QhvbgSWpYn",
     "mappet.translation.sounds":  "Open sounds folder",
-    "mappet.gui.script_proposal.title":  "Submit a script for operator approval",
-    "mappet.gui.script_proposal.submit":  "Send request",
     "mappet.gui.shapes.box":  "Box",
     "mappet.gui.shapes.sphere":  "Sphere",
     "mappet.gui.shapes.cylinder":  "Cylinder",

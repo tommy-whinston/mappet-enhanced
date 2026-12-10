@@ -18,13 +18,13 @@ import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.blocks.BlockRegion;
 import mchorse.mappet.blocks.BlockTrigger;
 import mchorse.mappet.commands.CommandMappet;
-import mchorse.mappet.commands.scripts.ScriptProposalCommands;
+
 import mchorse.mappet.compat.ClientStatesHolder;
 import mchorse.mappet.network.ClientScriptSync;
 import mchorse.mappet.network.HUDSceneSync;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketClientStatesApply;
-import mchorse.mappet.utils.ScriptProposalManager;
+
 import mchorse.mappet.compat.events.EventBus;
 import mchorse.mappet.entities.EntityNpc;
 import mchorse.mappet.tile.TileConditionModel;
@@ -187,7 +187,6 @@ public final class Mappet implements ModInitializer
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             new CommandMappet().register(dispatcher);
-            ScriptProposalCommands.register(dispatcher);
         });
         ServerLifecycleEvents.SERVER_STARTED.register(Mappet::serverStarted);
         ServerLifecycleEvents.SERVER_STOPPED.register(Mappet::serverStopped);
@@ -259,7 +258,6 @@ public final class Mappet implements ModInitializer
         data = null; scripts = null; clientScripts = null; huds = null;
         MorphVisibilityManager.save(server);
         if (CommonProxy.eventHandler != null) CommonProxy.eventHandler.reset();
-        ScriptProposalManager.clear();
         FacadeSyncQueue.clear();
         ClientScriptSync.reset();
         HUDSceneSync.reset();
