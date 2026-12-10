@@ -107,6 +107,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private static final String SERVER_EVENT = "mchorse.mappet.api.scripts.user.IScriptEvent";
     private static final String CLIENT_EVENT = "mchorse.mappet.api.scripts.client.user.IScriptEvent";
+    private static final String SERVER_PLAYER = "mchorse.mappet.api.scripts.user.entities.IScriptPlayer";
+    private static final String CLIENT_PLAYER = "mchorse.mappet.api.scripts.client.user.IScriptPlayer";
     private static final String SCRIPT_FACTORY = "mchorse.mappet.api.scripts.user.factory.IScriptFactory";
     private static final String CLIENT_SCRIPT_FACTORY = "mchorse.mappet.api.scripts.client.user.IScriptFactory";
 
@@ -1976,8 +1978,17 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         return type.getSimpleName();
     }
 
-    private static String getReturnType(String type, String method)
+    private String getReturnType(String type, String method)
     {
+        /* Event subjects can be players or other entities. Player wrappers
+         * extend entity wrappers, so suggesting player methods also keeps all
+         * entity methods available. */
+        if ((type.equals(CLIENT_EVENT) || type.equals(SERVER_EVENT))
+            && (method.equals("getSubject") || method.equals("getObject")))
+        {
+            return type.equals(CLIENT_EVENT) ? CLIENT_PLAYER : SERVER_PLAYER;
+        }
+
         Map<String, String> returns = typeReturns.get(type);
 
         if (returns == null)

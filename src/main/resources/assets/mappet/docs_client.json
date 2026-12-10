@@ -1247,7 +1247,7 @@
         },
         {
           "name": "getSubject",
-          "doc": "Local entity that caused the event, if the client knows it.",
+          "doc": "Local entity that caused the event, if the client knows it. This can be\na player; player wrappers also expose all entity methods.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
             "doc": ""
@@ -1257,7 +1257,7 @@
         },
         {
           "name": "getObject",
-          "doc": "Local entity the event targets, if the client knows it.",
+          "doc": "Local entity the event targets, if the client knows it. This can be a\nplayer; player wrappers also expose all entity methods.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
             "doc": ""

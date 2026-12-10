@@ -26,10 +26,16 @@ public interface IScriptEvent
     /** Local world, or null if no world is loaded. */
     IScriptWorld getWorld();
 
-    /** Local entity that caused the event, if the client knows it. */
+    /**
+     * Local entity that caused the event, if the client knows it. This can be
+     * a player; player wrappers also expose all entity methods.
+     */
     IScriptEntity getSubject();
 
-    /** Local entity the event targets, if the client knows it. */
+    /**
+     * Local entity the event targets, if the client knows it. This can be a
+     * player; player wrappers also expose all entity methods.
+     */
     IScriptEntity getObject();
 
     /** Sends a chat message to the local player. */

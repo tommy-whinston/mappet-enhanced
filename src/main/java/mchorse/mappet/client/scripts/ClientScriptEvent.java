@@ -13,6 +13,7 @@ import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.utils.MappetText;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.nbt.AbstractNbtNumber;
 import net.minecraft.nbt.NbtCompound;
@@ -138,13 +139,28 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
     @Override
     public IScriptEntity getSubject()
     {
-        return this.subject == null ? null : new ClientScriptEntity(this.subject);
+        return this.wrap(this.subject);
     }
 
     @Override
     public IScriptEntity getObject()
     {
-        return this.object == null ? null : new ClientScriptEntity(this.object);
+        return this.wrap(this.object);
+    }
+
+    private IScriptEntity wrap(Entity entity)
+    {
+        if (entity == null)
+        {
+            return null;
+        }
+
+        if (entity instanceof ClientPlayerEntity player)
+        {
+            return new ClientScriptPlayer(player);
+        }
+
+        return new ClientScriptEntity(entity);
     }
 
     MinecraftClient getMinecraft()
