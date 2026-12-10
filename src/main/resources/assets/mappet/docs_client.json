@@ -195,42 +195,6 @@
           },
           "arguments": [],
           "annotations": []
-        },
-        {
-          "name": "getUIContext",
-          "doc": "Local UI context while a client-side UI handler is running.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIContext",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "openUI",
-          "doc": "Opens a Mappet UI locally on this client. The UI handler is taken from\nthe builder, or from the current client script when the builder has no\nfunction explicitly set.",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "builder",
-              "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "closeUI",
-          "doc": "Closes the locally opened Mappet UI, if there is one.",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
         }
       ],
       "fields": []
@@ -3183,6 +3147,42 @@
               "doc": ""
             }
           ],
+          "annotations": []
+        },
+        {
+          "name": "getUIContext",
+          "doc": "Local UI context while a client-side UI handler is running.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIContext",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "openUI",
+          "doc": "Opens a Mappet UI locally for this player. The UI handler is taken from\nthe builder, or from the current client script when the builder has no\nfunction explicitly set.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "builder",
+              "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "closeUI",
+          "doc": "Closes the locally opened Mappet UI, if there is one.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
           "annotations": []
         }
       ],

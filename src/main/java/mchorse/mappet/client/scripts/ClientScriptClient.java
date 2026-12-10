@@ -84,7 +84,6 @@ public class ClientScriptClient implements IScriptClient
         return new MappetStates(ClientScriptManager.get().getStates());
     }
 
-    @Override
     public IMappetUIContext getUIContext()
     {
         UIContext context = this.event.getUIContextInternal();
@@ -92,13 +91,11 @@ public class ClientScriptClient implements IScriptClient
         return context == null ? null : new MappetUIContext(context);
     }
 
-    @Override
     public void openUI(IMappetUIBuilder builder)
     {
         ClientUI.open(this.event.getMinecraft().player, builder, this.event.getScript(), this.event.getFunction());
     }
 
-    @Override
     public void closeUI()
     {
         ClientUI.close();

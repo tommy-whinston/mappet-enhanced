@@ -4,6 +4,8 @@ import mchorse.mappet.api.scripts.user.client.IMinecraftArmRender;
 import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
 import mchorse.mappet.api.scripts.user.client.IMinecraftHUD;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
+import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -191,4 +193,17 @@ public interface IScriptPlayer extends IScriptEntity
      * @return whether the morph was changed.
      */
     boolean setMorph(AbstractMorph morph);
+
+    /** Local UI context while a client-side UI handler is running. */
+    IMappetUIContext getUIContext();
+
+    /**
+     * Opens a Mappet UI locally for this player. The UI handler is taken from
+     * the builder, or from the current client script when the builder has no
+     * function explicitly set.
+     */
+    void openUI(IMappetUIBuilder builder);
+
+    /** Closes the locally opened Mappet UI, if there is one. */
+    void closeUI();
 }

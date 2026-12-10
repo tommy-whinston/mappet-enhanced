@@ -3,6 +3,7 @@ package mchorse.mappet.client.scripts;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIBuilder;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UI;
+import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.client.gui.GuiUserInterface;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -52,5 +53,17 @@ public final class ClientUI
         {
             client.setScreen(null);
         }
+    }
+
+    public static UIContext getUIContext()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.currentScreen instanceof GuiUserInterface screen && screen.isLocal())
+        {
+            return screen.getContext();
+        }
+
+        return null;
     }
 }

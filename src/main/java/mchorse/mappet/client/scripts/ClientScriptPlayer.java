@@ -6,8 +6,12 @@ import mchorse.mappet.api.scripts.client.user.IScriptItemStack;
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.huds.HUDScene;
+import mchorse.mappet.api.scripts.code.mappet.MappetUIContext;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
+import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
+import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.client.RenderingHandler;
 import mchorse.mappet.client.huds.ClientHUDLibrary;
 import mchorse.mappet.utils.MappetText;
@@ -394,5 +398,25 @@ public class ClientScriptPlayer extends ClientScriptEntity implements IScriptPla
         /* On a client world MorphAPI only changes the local capability and
          * doesn't send any packets to the server. */
         return morph == null ? MorphAPI.demorph(this.player) : MorphAPI.morph(this.player, morph, true);
+    }
+
+    @Override
+    public IMappetUIContext getUIContext()
+    {
+        UIContext context = ClientUI.getUIContext();
+
+        return context == null ? null : new MappetUIContext(context);
+    }
+
+    @Override
+    public void openUI(IMappetUIBuilder builder)
+    {
+        ClientUI.open(this.player, builder, null, null);
+    }
+
+    @Override
+    public void closeUI()
+    {
+        ClientUI.close();
     }
 }
