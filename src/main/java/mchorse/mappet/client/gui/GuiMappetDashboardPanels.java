@@ -1,10 +1,10 @@
 package mchorse.mappet.client.gui;
 
 import mchorse.mappet.client.gui.panels.GuiHUDScenePanel;
-import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.mclib.GuiDashboardPanels;
+import mchorse.mclib.utils.Direction;
 import net.minecraft.client.MinecraftClient;
 
 /**
@@ -19,24 +19,40 @@ public class GuiMappetDashboardPanels extends GuiDashboardPanels
     }
 
     @Override
+    protected void drawOverlay(GuiContext context)
+    {
+        if (this.view.delegate instanceof GuiHUDScenePanel && ((GuiHUDScenePanel) this.view.delegate).isEditing())
+        {
+            return;
+        }
+
+        super.drawOverlay(context);
+    }
+
+    @Override
     protected void drawBackground(GuiContext context, int x, int y, int w, int h)
     {
         if (this.view.delegate instanceof GuiHUDScenePanel)
         {
-            if (this.buttons.isVisible() && !this.buttons.elements.isEmpty())
+            if (this.buttons.isVisible())
             {
-                int x1 = Integer.MAX_VALUE;
-                int x2 = Integer.MIN_VALUE;
+                int size = 20;
 
-                for (GuiIconElement button : this.buttons.elements)
+                if (this.direction == Direction.LEFT)
                 {
-                    x1 = Math.min(x1, button.area.x);
-                    x2 = Math.max(x2, button.area.ex());
+                    GuiDraw.drawRect(this.area.x, this.area.y, this.area.x + size, this.area.ey(), 0xFF111111);
                 }
-
-                if (x1 < x2)
+                else if (this.direction == Direction.RIGHT)
                 {
-                    GuiDraw.drawRect(x1, this.area.y, x2, this.area.ey(), 0xFF111111);
+                    GuiDraw.drawRect(this.area.ex() - size, this.area.y, this.area.ex(), this.area.ey(), 0xFF111111);
+                }
+                else if (this.direction == Direction.TOP)
+                {
+                    GuiDraw.drawRect(this.area.x, this.area.y, this.area.ex(), this.area.y + size, 0xFF111111);
+                }
+                else
+                {
+                    GuiDraw.drawRect(this.area.x, this.area.ey() - size, this.area.ex(), this.area.ey(), 0xFF111111);
                 }
             }
 

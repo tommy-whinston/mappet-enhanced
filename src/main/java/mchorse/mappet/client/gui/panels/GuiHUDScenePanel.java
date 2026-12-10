@@ -205,6 +205,11 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         }
     }
 
+    public boolean isEditing()
+    {
+        return this.editing;
+    }
+
     @Override
     public boolean mouseClicked(GuiContext context)
     {
