@@ -94,7 +94,7 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
 
         this.morphs.flex().relative(this.editor);
         this.column.flex().relative(this).y(1F).w(130).anchorY(1F);
-        this.globalSection.flex().relative(this).y(10).w(130);
+        this.globalSection.flex().relative(this).y(30).w(130);
         this.transformations.flex().relative(dashboard.root).x(0.5F).y(1F, -10).wh(190, 70).anchor(0.5F, 1F);
 
         this.column.add(this.morph, this.followGuiScale, Elements.label(IKey.lang("mappet.gui.huds.expire")).marginTop(12), this.expire);
@@ -126,12 +126,12 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         if (this.isSidebarLeft())
         {
             this.column.flex().relative(this).x(1F, -140).y(1F).w(130).anchorY(1F);
-            this.globalSection.flex().relative(this).x(1F, -140).y(10).w(130);
+            this.globalSection.flex().relative(this).x(1F, -140).y(30).w(130);
         }
         else
         {
             this.column.flex().relative(this).x(10).y(1F).w(130).anchorY(1F);
-            this.globalSection.flex().relative(this).x(10).y(10).w(130);
+            this.globalSection.flex().relative(this).x(10).y(30).w(130);
         }
 
         this.column.resize();
