@@ -310,16 +310,14 @@ public class ClientScriptPlayer extends ClientScriptEntity implements IScriptPla
             return false;
         }
 
-        /* Already displayed by a client or server script. */
-        if (RenderingHandler.stage.scenes.containsKey(id))
-        {
-            return true;
-        }
-
         HUDScene scene = ClientHUDLibrary.copy(id);
 
+        /* Setting up an already displayed scene replaces it with a fresh copy,
+         * so setupHUD doubles as a refresh. */
         if (scene == null)
         {
+            RenderingHandler.stage.scenes.remove(id);
+
             return false;
         }
 

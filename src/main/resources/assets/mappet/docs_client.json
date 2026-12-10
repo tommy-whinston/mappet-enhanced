@@ -3067,10 +3067,10 @@
         },
         {
           "name": "setupHUD",
-          "doc": "Set up an HUD scene locally from the client's HUD library. The library\nis synced by the server on join and after HUD changes.\n\n@param id HUD scene's ID/filename.\n@return whether the HUD was displayed (or is already displayed).",
+          "doc": "Set up an HUD scene locally from the client's HUD library. The library\nis synced by the server on join and after HUD changes. Calling this for\nan already displayed HUD replaces it with a fresh copy, effectively\nrefreshing it.\n\n@param id HUD scene's ID/filename.\n@return whether the HUD was displayed.",
           "returns": {
             "type": "boolean",
-            "doc": "whether the HUD was displayed (or is already displayed)."
+            "doc": "whether the HUD was displayed."
           },
           "arguments": [
             {

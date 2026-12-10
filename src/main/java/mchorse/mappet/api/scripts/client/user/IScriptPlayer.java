@@ -134,10 +134,12 @@ public interface IScriptPlayer extends IScriptEntity
 
     /**
      * Set up an HUD scene locally from the client's HUD library. The library
-     * is synced by the server on join and after HUD changes.
+     * is synced by the server on join and after HUD changes. Calling this for
+     * an already displayed HUD replaces it with a fresh copy, effectively
+     * refreshing it.
      *
      * @param id HUD scene's ID/filename.
-     * @return whether the HUD was displayed (or is already displayed).
+     * @return whether the HUD was displayed.
      */
     boolean setupHUD(String id);
 
