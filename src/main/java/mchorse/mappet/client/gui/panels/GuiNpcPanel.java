@@ -32,10 +32,10 @@ public class GuiNpcPanel extends GuiMappetDashboardPanel<Npc>
         this.namesList.setFileIcon(Icons.PROCESSOR);
 
         this.states = new GuiIconElement(mc, Icons.MORE, (b) -> this.openNpcStates());
-        this.states.flex().relative(this);
+        this.states.flex().relative(this.editor).x(10).y(2).wh(20, 20);
 
         this.npcEditor = new GuiNpcEditor(mc, false);
-        this.npcEditor.flex().relative(this).y(10).wTo(this.editor.area, 1F).h(1F, -10);
+        this.npcEditor.flex().relative(this.editor).x(0).y(10).w(1F).h(1F, -10);
         this.npcEditor.setVisible(false);
 
         this.editor.add(this.npcEditor, this.states);
@@ -100,6 +100,12 @@ public class GuiNpcPanel extends GuiMappetDashboardPanel<Npc>
     }
 
     @Override
+    protected boolean drawsPanelBackground()
+    {
+        return false;
+    }
+
+    @Override
     public void draw(GuiContext context)
     {
         if (this.npcEditor.isVisible())
@@ -108,10 +114,7 @@ public class GuiNpcPanel extends GuiMappetDashboardPanel<Npc>
         }
         else
         {
-            int w = (this.editor.area.ex() - this.area.x) / 2;
-            int x = (this.area.x + this.editor.area.ex()) / 2 - w / 2;
-
-            GuiDraw.drawMultiText(this.font, EMPTY.get(), x, this.area.my(), 0xffffff, w, 12, 0.5F, 0.5F);
+            GuiDraw.drawMultiText(this.font, EMPTY.get(), this.editor.area.x + 20, this.editor.area.my(), 0xffffff, this.editor.area.w - 40, 12, 0.5F, 0.5F);
         }
 
         super.draw(context);

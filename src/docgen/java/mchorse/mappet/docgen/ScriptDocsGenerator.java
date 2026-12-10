@@ -170,11 +170,11 @@ public final class ScriptDocsGenerator
             if (source.getFileName().toString().equals("package-info.java"))
             {
                 DocPackage docPackage = packages.get(packageName);
-                docPackage.doc = unit.getPackageDeclaration()
+                docPackage.doc = selectSide(unit.getPackageDeclaration()
                     .map(Node::getComment)
                     .flatMap(value -> value)
                     .map(ScriptDocsGenerator::commentText)
-                    .orElseGet(() -> unit.getComment().map(ScriptDocsGenerator::commentText).orElse(""));
+                    .orElseGet(() -> unit.getComment().map(ScriptDocsGenerator::commentText).orElse("")), client);
                 continue;
             }
 
@@ -311,6 +311,21 @@ public final class ScriptDocsGenerator
 
         doc = doc.replaceAll("(?s)<!--\\s*" + drop + "\\s*-->.*?<!--\\s*/" + drop + "\\s*-->\\s*", "");
         doc = doc.replaceAll("(?m)^[ \\t]*<!--\\s*/?" + keep + "\\s*-->[ \\t]*\\r?\\n?", "");
+
+        if (client)
+        {
+            /* UI component documentation is shared with the server API, but
+             * locally opened client UIs are controlled through IScriptClient. */
+            doc = doc.replace("IScriptPlayer#openUI", "IScriptClient#openUI")
+                .replace("IScriptPlayer#closeUI", "IScriptClient#closeUI")
+                .replace("IScriptPlayer#getUIContext", "IScriptClient#getUIContext")
+                .replace("c.getSubject().openUI(", "c.getClient().openUI(")
+                .replace("c.getSubject().closeUI(", "c.getClient().closeUI(")
+                .replace("c.getSubject().getUIContext()", "c.getClient().getUIContext()");
+            doc = doc.replaceAll("\\b[A-Za-z_$][\\w$]*\\.openUI\\(", "c.getClient().openUI(")
+                .replaceAll("\\b[A-Za-z_$][\\w$]*\\.closeUI\\(", "c.getClient().closeUI(")
+                .replaceAll("\\b[A-Za-z_$][\\w$]*\\.getUIContext\\(", "c.getClient().getUIContext(");
+        }
 
         return doc.trim();
     }

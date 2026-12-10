@@ -2,15 +2,11 @@ package mchorse.mappet.client.gui.npc;
 
 import mchorse.mappet.api.npcs.NpcState;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
+import mchorse.mclib.client.gui.framework.elements.GuiCollapseSection;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
-import mchorse.mclib.client.gui.framework.elements.IGuiElement;
-import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.ScrollDirection;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class GuiNpcEditor extends GuiScrollElement
 {
@@ -40,35 +36,22 @@ public class GuiNpcEditor extends GuiScrollElement
         this.respawn = new GuiNpcRespawnPanel(mc);
 
         this.flex().column(5).scroll().width(180).padding(15);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.meta.title")).background().marginBottom(6));
-        this.addChildren(this.meta);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.general.title")).background().marginBottom(6).marginTop(24));
-        this.addChildren(this.general);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.health.title")).background().marginBottom(6).marginTop(24));
-        this.addChildren(this.health);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.damage.title")).background().marginBottom(6).marginTop(24));
-        this.addChildren(this.damage);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.movement.title")).background().marginBottom(6).marginTop(24));
-        this.addChildren(this.movement);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.behavior.title")).background().marginBottom(6).marginTop(24));
-        this.addChildren(this.behavior);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.respawn.title")).background().marginBottom(6).marginTop(24));
-        this.addChildren(this.respawn);
+        this.addSection(mc, "mappet.gui.npcs.meta.title", this.meta);
+        this.addSection(mc, "mappet.gui.npcs.general.title", this.general);
+        this.addSection(mc, "mappet.gui.npcs.health.title", this.health);
+        this.addSection(mc, "mappet.gui.npcs.damage.title", this.damage);
+        this.addSection(mc, "mappet.gui.npcs.movement.title", this.movement);
+        this.addSection(mc, "mappet.gui.npcs.behavior.title", this.behavior);
+        this.addSection(mc, "mappet.gui.npcs.respawn.title", this.respawn);
     }
 
-    private void addChildren(GuiElement element)
+    private void addSection(MinecraftClient mc, String title, GuiElement content)
     {
-        List<IGuiElement> elements = new ArrayList<IGuiElement>(element.getChildren());
+        GuiCollapseSection section = new GuiCollapseSection(mc, IKey.lang(title));
+        content.flex().w(1F);
+        section.addField(content);
 
-        for (IGuiElement child : elements)
-        {
-            if (child instanceof GuiElement)
-            {
-                ((GuiElement) child).removeFromParent();
-
-                this.add(child);
-            }
-        }
+        this.add(section);
     }
 
     public void set(NpcState state)

@@ -6,6 +6,7 @@ import mchorse.mappet.api.scripts.ScriptRange;
 import mchorse.mappet.api.utils.ContentType;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.scripts.GuiDocumentationOverlayPanel;
+import mchorse.mappet.client.gui.scripts.GuiScriptSearchPanel;
 import mchorse.mappet.client.gui.scripts.GuiScriptTabs;
 import mchorse.mappet.client.gui.scripts.GuiTextEditor;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
@@ -67,6 +68,8 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     public GuiIconElement format;
     public GuiScriptTabs tabs;
     public GuiTextEditor code;
+    public GuiScriptSearchPanel search;
+    public GuiIconElement searchIcon;
 
     /**
      * Remembered scroll and cursor state per script.
@@ -306,8 +309,10 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
             }
         });
         this.format.tooltip(IKey.lang("mappet.gui.scripts.context.format"), Direction.LEFT);
+        this.searchIcon = new GuiIconElement(mc, Icons.SEARCH, b -> this.search.toggleSearch());
+        this.searchIcon.tooltip(IKey.lang("mappet.gui.scripts.search.title"), Direction.LEFT);
 
-        this.iconBar.add(this.docs, this.run, this.format);
+        this.iconBar.add(this.docs, this.run, this.format, this.searchIcon);
 
         this.code = new GuiTextEditor(mc, null)
         {
@@ -333,12 +338,20 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
         this.code.keys().ignoreFocus().register(IKey.lang("mappet.gui.scripts.keys.word_wrap"), Keyboard.KEY_P, this::toggleWordWrap)
                 .category(GuiMappetDashboardPanel.KEYS_CATEGORY)
                 .held(Keyboard.KEY_LCONTROL);
+        this.search = new GuiScriptSearchPanel(mc, this.code);
+        this.search.flex().relative(this.code).xy(1F, 1F).anchor(1F, 1F).wh(320, 100);
+        this.search.setVisible(false);
+
+        this.code.keys().ignoreFocus().register(IKey.lang("mappet.gui.scripts.keys.search"), Keyboard.KEY_F, this.search::toggleSearch)
+                .category(GuiMappetDashboardPanel.KEYS_CATEGORY)
+                .held(Keyboard.KEY_LCONTROL);
 
         this.tabs.flex().relative(this.editor).x(0).y(0).w(1F).h(20);
         this.code.flex().relative(this.editor).x(0).y(20).w(1F).h(1F, -20);
 
         this.editor.add(this.tabs);
         this.editor.add(this.code);
+        this.editor.add(this.search);
 
         this.applySidebarSide();
         this.fill(null);
@@ -532,6 +545,24 @@ public class GuiScriptPanel extends GuiMappetDashboardPanel<Script>
     {
         this.run.setVisible(this.data != null && this.allowed);
         this.format.setVisible(this.data != null);
+        this.searchIcon.setVisible(this.data != null && this.allowed);
+    }
+
+    @Override
+    protected boolean drawsPanelBackground()
+    {
+        return this.data != null;
+    }
+
+    @Override
+    public void draw(GuiContext context)
+    {
+        if (this.data == null && this.sidebar.isVisible())
+        {
+            this.sidebar.area.draw(0xFF17191D);
+        }
+
+        super.draw(context);
     }
 
     @Override

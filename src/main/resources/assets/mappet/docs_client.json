@@ -258,6 +258,188 @@
             }
           ],
           "annotations": []
+        },
+        {
+          "name": "getCamera",
+          "doc": "Gets the local camera controls for rotation, shaking, and entity tracking.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.client.IMinecraftCamera",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMinecraftHUD",
+          "doc": "Gets controls for a vanilla HUD element by its name.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.client.IMinecraftHUD",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "hud",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getArmRender",
+          "doc": "Gets controls for rendering the main hand ({@code 0}) or offhand ({@code 1}).",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.client.IMinecraftArmRender",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "hand",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "resetAllMinecraftHUDs",
+          "doc": "Resets transforms applied to vanilla HUD elements.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setupHUD",
+          "doc": "Displays a fresh local copy of a scene from the synced HUD library.\nCalling this for an already displayed scene refreshes it.\n\n@param id HUD scene ID/filename.\n@return whether the scene was displayed.",
+          "returns": {
+            "type": "boolean",
+            "doc": "whether the scene was displayed."
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": "HUD scene ID/filename."
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "changeHUDMorph",
+          "doc": "Changes a morph in a displayed HUD scene or in the local library.\n\n@param id HUD scene ID/filename.\n@param index morph index in the scene.\n@param morph replacement morph.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": "HUD scene ID/filename."
+            },
+            {
+              "name": "index",
+              "type": "int",
+              "doc": "morph index in the scene."
+            },
+            {
+              "name": "morph",
+              "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+              "doc": "replacement morph."
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "changeHUDMorph",
+          "doc": "NBT overload of {@link #changeHUDMorph(String, int, AbstractMorph)}.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "morph",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "closeHUD",
+          "doc": "Closes the specified scene, or all locally displayed scenes if ID is null or empty.\n\n@return whether any scene was closed.",
+          "returns": {
+            "type": "boolean",
+            "doc": "whether any scene was closed."
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "closeAllHUD",
+          "doc": "Closes all HUD scenes displayed by client scripts.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getUIContext",
+          "doc": "Gets the active local UI context, or {@code null} if none is available.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIContext",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "openUI",
+          "doc": "Opens a Mappet UI locally on this client. The handler is taken from the\nbuilder, or from the current client script when the builder has no handler.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "builder",
+              "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "closeUI",
+          "doc": "Closes the locally open Mappet UI, if there is one.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
         }
       ],
       "fields": []
@@ -3041,152 +3223,6 @@
           "annotations": []
         },
         {
-          "name": "getCamera",
-          "doc": "Get the client camera controller.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.client.IMinecraftCamera",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "getMinecraftHUD",
-          "doc": "Get a client HUD element by name.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.client.IMinecraftHUD",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "hud",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "getArmRender",
-          "doc": "Get a client hand render controller.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.client.IMinecraftArmRender",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "hand",
-              "type": "int",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "resetAllMinecraftHUDs",
-          "doc": "Reset all HUD transforms.",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "setupHUD",
-          "doc": "Set up an HUD scene locally from the client's HUD library. The library\nis synced by the server on join and after HUD changes. Calling this for\nan already displayed HUD replaces it with a fresh copy, effectively\nrefreshing it.\n\n@param id HUD scene's ID/filename.\n@return whether the HUD was displayed.",
-          "returns": {
-            "type": "boolean",
-            "doc": "whether the HUD was displayed."
-          },
-          "arguments": [
-            {
-              "name": "id",
-              "type": "java.lang.String",
-              "doc": "HUD scene's ID/filename."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "changeHUDMorph",
-          "doc": "Change a morph in a locally displayed HUD scene, or in the local HUD\nlibrary when the scene isn't displayed yet.\n\n@param id HUD scene's ID/filename.\n@param index morph index in the HUD scene.\n@param morph new morph.",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "id",
-              "type": "java.lang.String",
-              "doc": "HUD scene's ID/filename."
-            },
-            {
-              "name": "index",
-              "type": "int",
-              "doc": "morph index in the HUD scene."
-            },
-            {
-              "name": "morph",
-              "type": "mchorse.metamorph.api.morphs.AbstractMorph",
-              "doc": "new morph."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "changeHUDMorph",
-          "doc": "Change a morph in a locally displayed HUD scene, or in the local HUD\nlibrary when the scene isn't displayed yet.\n\n@param id HUD scene's ID/filename.\n@param index morph index in the HUD scene.\n@param morph new morph NBT.",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "id",
-              "type": "java.lang.String",
-              "doc": "HUD scene's ID/filename."
-            },
-            {
-              "name": "index",
-              "type": "int",
-              "doc": "morph index in the HUD scene."
-            },
-            {
-              "name": "morph",
-              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
-              "doc": "new morph NBT."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "closeHUD",
-          "doc": "Close a locally displayed HUD scene. Passing null or an empty string\ncloses all HUD scenes displayed by client scripts.\n\n@param id HUD scene's ID/filename.\n@return whether any HUD scene was closed.",
-          "returns": {
-            "type": "boolean",
-            "doc": "whether any HUD scene was closed."
-          },
-          "arguments": [
-            {
-              "name": "id",
-              "type": "java.lang.String",
-              "doc": "HUD scene's ID/filename."
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "closeAllHUD",
-          "doc": "Close all HUD scenes displayed by client scripts.",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
           "name": "getMorph",
           "doc": "Get the local player's morph, or null if the player isn't morphed.\nThis only reads the morph that is currently rendered on this client.",
           "returns": {
@@ -3210,42 +3246,6 @@
               "doc": ""
             }
           ],
-          "annotations": []
-        },
-        {
-          "name": "getUIContext",
-          "doc": "Local UI context while a client-side UI handler is running.",
-          "returns": {
-            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIContext",
-            "doc": ""
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "openUI",
-          "doc": "Opens a Mappet UI locally for this player. The UI handler is taken from\nthe builder, or from the current client script when the builder has no\nfunction explicitly set.",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "builder",
-              "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "closeUI",
-          "doc": "Closes the locally opened Mappet UI, if there is one.",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [],
           "annotations": []
         }
       ],
@@ -6357,7 +6357,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
-      "doc": "This is user interface builder interface. You can create GUIs with this thing.\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI();\n\n       // Build a UI using ui...\n\n       c.getSubject().openUI(ui);\n   }\n}</pre>",
+      "doc": "This is user interface builder interface. You can create GUIs with this thing.\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI();\n\n       // Build a UI using ui...\n\n       c.getClient().openUI(ui);\n   }\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -6382,7 +6382,7 @@
         },
         {
           "name": "notClosable",
-          "doc": "Disable an ability for players to manually close opened screens built with an API\nby pressing escape.\n\n<p><b>BEWARE</b>: players will get stuck if you won't provide a way to close your\ncustom UI manually. ProTip: use {@link IScriptPlayer#closeUI()} to close player's\nscreen.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").notClosable().background();\n       var close = ui.icon(\"close\").id(\"exit\");\n\n       ui.text(\"[oTo close this screen, gently click on the button in the top right corner...\").rxy(0.5, 0.5).w(200).anchor(0.5);\n\n       close.rx(1, -25).y(5).wh(20, 20);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n\n       if (uiContext.getLast() === \"exit\")\n       {\n           c.getSubject().closeUI();\n       }\n   }\n}</pre>",
+          "doc": "Disable an ability for players to manually close opened screens built with an API\nby pressing escape.\n\n<p><b>BEWARE</b>: players will get stuck if you won't provide a way to close your\ncustom UI manually. ProTip: use {@link IScriptClient#closeUI()} to close player's\nscreen.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").notClosable().background();\n       var close = ui.icon(\"close\").id(\"exit\");\n\n       ui.text(\"[oTo close this screen, gently click on the button in the top right corner...\").rxy(0.5, 0.5).w(200).anchor(0.5);\n\n       close.rx(1, -25).y(5).wh(20, 20);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n\n       if (uiContext.getLast() === \"exit\")\n       {\n           c.getClient().closeUI();\n       }\n   }\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
             "doc": ""
@@ -6424,7 +6424,7 @@
         },
         {
           "name": "create",
-          "doc": "Create and insert a UI component based on its ID into UI being built by this builder.\n\n<p>This method is future proof for in case other modders will be adding their own\ncomponents, and the only way to create 3rd party UI components is using this method by\nproviding the ID of 3rd party UI component.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var label = ui.create(\"label\").label(\"Welcome, [l\" + c.getSubject().getName() + \"[r!\");\n\n       label.rxy(0.5, 0.5).wh(100, 20).anchor(0.5);\n       label.color(0x00ee22).background(0x88000000).labelAnchor(0.5);\n\n       c.getSubject().openUI(ui);\n   }\n}</pre>\n\n@param id ID of desired component to be created.",
+          "doc": "Create and insert a UI component based on its ID into UI being built by this builder.\n\n<p>This method is future proof for in case other modders will be adding their own\ncomponents, and the only way to create 3rd party UI components is using this method by\nproviding the ID of 3rd party UI component.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var label = ui.create(\"label\").label(\"Welcome, [l\" + c.getSubject().getName() + \"[r!\");\n\n       label.rxy(0.5, 0.5).wh(100, 20).anchor(0.5);\n       label.color(0x00ee22).background(0x88000000).labelAnchor(0.5);\n\n       c.getClient().openUI(ui);\n   }\n}</pre>\n\n@param id ID of desired component to be created.",
           "returns": {
             "type": "mchorse.mappet.api.ui.components.UIComponent",
             "doc": ""
@@ -6884,12 +6884,12 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetUIContext",
-      "doc": "This interface represents an UI context, which is an object that\nstores UI data when player has opened custom GUI made with\n{@link IMappetUIBuilder}.\n\n<p>It's usually available after the UI has been sent using {@link IScriptPlayer#openUI(IMappetUIBuilder)}\nin the handler function.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.button(\"Push me\").id(\"button\");\n\n       // Place a button in the middle of the screen\n       button.rxy(0.5, 0.5).wh(80, 20).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n\n       // Do something with UI context...\n   }\n}</pre>",
+      "doc": "This interface represents an UI context, which is an object that\nstores UI data when player has opened custom GUI made with\n{@link IMappetUIBuilder}.\n\n<p>It's usually available after the UI has been sent using {@link IScriptClient#openUI(IMappetUIBuilder)}\nin the handler function.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.button(\"Push me\").id(\"button\");\n\n       // Place a button in the middle of the screen\n       button.rxy(0.5, 0.5).wh(80, 20).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n\n       // Do something with UI context...\n   }\n}</pre>",
       "interfaces": [],
       "methods": [
         {
           "name": "getData",
-          "doc": "Get the NBT compound of the UI data.\n\n<p>This data is formed by the UI components that have ID. The data will\nbe populated only when the UI elements will actually change their values.\nUntil then this data will be empty.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var name = ui.textbox().id(\"name\");\n       var lastname = ui.textbox().id(\"lastname\");\n\n       // Place two text fields in the middle of the screen\n       name.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);\n       lastname.rx(0.5).ry(0.5, 25).wh(140, 20).anchor(0.5);\n\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n\n       // If the user will input first in the name text box, the data\n       // will be just {name:\"John\"}. If the user will input first\n       // the lastname, then the data will be {lastname:\"Appleseed\"}.\n       // Once both fields will be edited, you'll get:\n       // {name:\"John\",lastname:\"Appleseed\"}\n       c.send(uiContext.getData().stringify());\n   }\n}</pre>",
+          "doc": "Get the NBT compound of the UI data.\n\n<p>This data is formed by the UI components that have ID. The data will\nbe populated only when the UI elements will actually change their values.\nUntil then this data will be empty.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var name = ui.textbox().id(\"name\");\n       var lastname = ui.textbox().id(\"lastname\");\n\n       // Place two text fields in the middle of the screen\n       name.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);\n       lastname.rx(0.5).ry(0.5, 25).wh(140, 20).anchor(0.5);\n\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n\n       // If the user will input first in the name text box, the data\n       // will be just {name:\"John\"}. If the user will input first\n       // the lastname, then the data will be {lastname:\"Appleseed\"}.\n       // Once both fields will be edited, you'll get:\n       // {name:\"John\",lastname:\"Appleseed\"}\n       c.send(uiContext.getData().stringify());\n   }\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
             "doc": ""
@@ -6899,7 +6899,7 @@
         },
         {
           "name": "isClosed",
-          "doc": "Returns whether the UI was just closed.\n\n<p>The return value is <code>true</code> only when the user closed the\nscreen, and the UI context is about to get cleared from the player.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.button(\"Push me\").id(\"button\");\n\n       // Place a button in the middle of the screen\n       button.rxy(0.5, 0.5).wh(80, 20).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n\n       // Check if the user closed the screen\n       if (uiContext.isClosed())\n       {\n           // Do something with the data\n           c.getSubject().send(\"Welcome back to the world!\");\n       }\n   }\n}</pre>",
+          "doc": "Returns whether the UI was just closed.\n\n<p>The return value is <code>true</code> only when the user closed the\nscreen, and the UI context is about to get cleared from the player.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.button(\"Push me\").id(\"button\");\n\n       // Place a button in the middle of the screen\n       button.rxy(0.5, 0.5).wh(80, 20).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n\n       // Check if the user closed the screen\n       if (uiContext.isClosed())\n       {\n           // Do something with the data\n           c.getSubject().send(\"Welcome back to the world!\");\n       }\n   }\n}</pre>",
           "returns": {
             "type": "boolean",
             "doc": ""
@@ -6909,7 +6909,7 @@
         },
         {
           "name": "getLast",
-          "doc": "Get the ID of last edited UI component.\n\n<p>If there were multiple UI elements were changed (see {@link UIComponent#updateDelay(int)}),\nthen only the last one will be provided.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var title = ui.label(\"...\").id(\"title\");\n       var name = ui.textbox().id(\"name\");\n       var lastname = ui.textbox().id(\"lastname\");\n\n       // Place two text fields in the middle of the screen\n       name.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);\n       lastname.rx(0.5).ry(0.5, 25).wh(140, 20).anchor(0.5);\n       title.rx(0.5).y(20).wh(140, 20).anchorX(0.5);\n       title.labelAnchor(0.5, 0.5);\n\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n       var last = uiContext.getLast();\n\n       // Depending on the last value, update the title accordingly\n       if (last === \"name\")\n       {\n           uiContext.get(\"title\").label(\"Name: \" + uiContext.getData().getString(\"name\"));\n       }\n       else if (last === \"lastname\")\n       {\n           uiContext.get(\"title\").label(\"Last name: \" + uiContext.getData().getString(\"lastname\"));\n       }\n   }\n}</pre>",
+          "doc": "Get the ID of last edited UI component.\n\n<p>If there were multiple UI elements were changed (see {@link UIComponent#updateDelay(int)}),\nthen only the last one will be provided.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var title = ui.label(\"...\").id(\"title\");\n       var name = ui.textbox().id(\"name\");\n       var lastname = ui.textbox().id(\"lastname\");\n\n       // Place two text fields in the middle of the screen\n       name.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);\n       lastname.rx(0.5).ry(0.5, 25).wh(140, 20).anchor(0.5);\n       title.rx(0.5).y(20).wh(140, 20).anchorX(0.5);\n       title.labelAnchor(0.5, 0.5);\n\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n       var last = uiContext.getLast();\n\n       // Depending on the last value, update the title accordingly\n       if (last === \"name\")\n       {\n           uiContext.get(\"title\").label(\"Name: \" + uiContext.getData().getString(\"name\"));\n       }\n       else if (last === \"lastname\")\n       {\n           uiContext.get(\"title\").label(\"Last name: \" + uiContext.getData().getString(\"lastname\"));\n       }\n   }\n}</pre>",
           "returns": {
             "type": "java.lang.String",
             "doc": ""
@@ -6955,7 +6955,7 @@
         },
         {
           "name": "get",
-          "doc": "Returns a UI component by given ID or <code>null</code>. You can use this\nin the handler script of the UI to change certain properties.\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.button(\"Push me\").id(\"button\");\n\n       // Place a button in the middle of the screen\n       button.rxy(0.5, 0.5).wh(80, 20).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n\n       if (uiContext.getLast() === \"button\")\n       {\n           uiContext.get(\"button\").label(\"Push me harder!\");\n       }\n   }\n}</pre>",
+          "doc": "Returns a UI component by given ID or <code>null</code>. You can use this\nin the handler script of the UI to change certain properties.\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.button(\"Push me\").id(\"button\");\n\n       // Place a button in the middle of the screen\n       button.rxy(0.5, 0.5).wh(80, 20).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n\n       if (uiContext.getLast() === \"button\")\n       {\n           uiContext.get(\"button\").label(\"Push me harder!\");\n       }\n   }\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.ui.components.UIComponent",
             "doc": ""
@@ -6971,7 +6971,7 @@
         },
         {
           "name": "sendToPlayer",
-          "doc": "Sends UI changes to the player.\n\n<p>If you edited the UI context's component data using {@link IMappetUIContext#get(String)}\noutside of the UI handler script (UI context, after executing the handler script, sends the\nchanged data afterwards automatically), you need to manually send the data to the player\nusing this function.</p>\n\n<pre>{@code\n   // ui.js\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var button = ui.button(\"Push me\").id(\"button\");\n\n       // Place a button in the middle of the screen\n       button.rxy(0.5, 0.5).wh(80, 20).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   // other.js\n   function main(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n\n       // Assuming that UI context is still present (i.e. the UI is still open)\n       if (uiContext)\n       {\n           uiContext.get(\"button\").label(\"Too late!\");\n           uiContext.sendToPlayer();\n       }\n   }\n}</pre>",
+          "doc": "Sends UI changes to the player.\n\n<p>If you edited the UI context's component data using {@link IMappetUIContext#get(String)}\noutside of the UI handler script (UI context, after executing the handler script, sends the\nchanged data afterwards automatically), you need to manually send the data to the player\nusing this function.</p>\n\n<pre>{@code\n   // ui.js\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var button = ui.button(\"Push me\").id(\"button\");\n\n       // Place a button in the middle of the screen\n       button.rxy(0.5, 0.5).wh(80, 20).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   // other.js\n   function main(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n\n       // Assuming that UI context is still present (i.e. the UI is still open)\n       if (uiContext)\n       {\n           uiContext.get(\"button\").label(\"Too late!\");\n           uiContext.sendToPlayer();\n       }\n   }\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -8545,7 +8545,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIButtonComponent",
-      "doc": "Clickable button component.\n\n<p>This component displays a flat colored box with a label on top, which\nallows users to trigger the handler script. The value that gets written\nto UI context's data (if ID is present) is how many times the button\nwas pressed.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#button(String)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.button(\"Start...\").id(\"button\");\n\n       button.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n\n       if (uiContext.getLast() === \"button\")\n       {\n           var data = uiContext.getData();\n           var pressed = data.getInt(\"button\");\n\n           if (pressed >= 100)\n           {\n               c.send(\"We have a winner!\");\n           }\n\n           uiContext.get(\"button\").label(\"You pressed: \" + pressed);\n       }\n   }\n}</pre>",
+      "doc": "Clickable button component.\n\n<p>This component displays a flat colored box with a label on top, which\nallows users to trigger the handler script. The value that gets written\nto UI context's data (if ID is present) is how many times the button\nwas pressed.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#button(String)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.button(\"Start...\").id(\"button\");\n\n       button.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n\n       if (uiContext.getLast() === \"button\")\n       {\n           var data = uiContext.getData();\n           var pressed = data.getInt(\"button\");\n\n           if (pressed >= 100)\n           {\n               c.send(\"We have a winner!\");\n           }\n\n           uiContext.get(\"button\").label(\"You pressed: \" + pressed);\n       }\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UILabelBaseComponent",
       "interfaces": [],
       "methods": [
@@ -8666,7 +8666,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIClickComponent",
-      "doc": "Click area component.\n\n<p>This component doesn't display anything but rather acts as a special\nuser input field. When an ID is assigned and users clicks on the component's\nbounds, this component will be sending a NBT list containing 5 floats:</p>\n\n<ul>\n    <li>Index <code>0</code> = X coordinate relative to click area's frame.</li>\n    <li>Index <code>1</code> = Y coordinate relative to click area's frame.</li>\n    <li>Index <code>2</code> = X factor (0..1) how far into the click area's width (<code>0</code> being left edge, <code>1</code> being the right edge).</li>\n    <li>Index <code>3</code> = Y factor (0..1) how far into the click area's height (<code>0</code> being top edge, <code>1</code> being the bottom edge).</li>\n    <li>Index <code>4</code> = Mouse button (<code>0</code> is left button, <code>1</code> is right button, <code>2</code> is middle button, etc.).</li>\n</ul>\n\n<p>This component can be created using {@link IMappetUIBuilder#click()} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var click = ui.click().id(\"click\");\n       var backdrop = ui.graphics().id(\"backdrop\");\n\n       backdrop.rxy(0.5, 0.5).wh(300, 150).anchor(0.5);\n       backdrop.rect(0, 0, 300, 150, 0x88000000);\n       click.rxy(0.5, 0.5).wh(300, 150).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"click\")\n       {\n           // Math.floor just in case there are precision issues\n           var list = data.getList(\"click\");\n           var x = Math.floor(list.getFloat(0));\n           var y = Math.floor(list.getFloat(1));\n           var fx = list.getFloat(2);\n           var fy = list.getFloat(3);\n           var button = Math.floor(list.getFloat(4));\n\n           // Draw random rectangle on the back drop\n           if (button === 0)\n           {\n               var backdrop = uiContext.get(\"backdrop\");\n\n               backdrop.rect(x - 10, y - 10, 20, 20, 0xff000000 + Math.floor(Math.random() * 0xffffff));\n           }\n       }\n   }\n}</pre>",
+      "doc": "Click area component.\n\n<p>This component doesn't display anything but rather acts as a special\nuser input field. When an ID is assigned and users clicks on the component's\nbounds, this component will be sending a NBT list containing 5 floats:</p>\n\n<ul>\n    <li>Index <code>0</code> = X coordinate relative to click area's frame.</li>\n    <li>Index <code>1</code> = Y coordinate relative to click area's frame.</li>\n    <li>Index <code>2</code> = X factor (0..1) how far into the click area's width (<code>0</code> being left edge, <code>1</code> being the right edge).</li>\n    <li>Index <code>3</code> = Y factor (0..1) how far into the click area's height (<code>0</code> being top edge, <code>1</code> being the bottom edge).</li>\n    <li>Index <code>4</code> = Mouse button (<code>0</code> is left button, <code>1</code> is right button, <code>2</code> is middle button, etc.).</li>\n</ul>\n\n<p>This component can be created using {@link IMappetUIBuilder#click()} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var click = ui.click().id(\"click\");\n       var backdrop = ui.graphics().id(\"backdrop\");\n\n       backdrop.rxy(0.5, 0.5).wh(300, 150).anchor(0.5);\n       backdrop.rect(0, 0, 300, 150, 0x88000000);\n       click.rxy(0.5, 0.5).wh(300, 150).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"click\")\n       {\n           // Math.floor just in case there are precision issues\n           var list = data.getList(\"click\");\n           var x = Math.floor(list.getFloat(0));\n           var y = Math.floor(list.getFloat(1));\n           var fx = list.getFloat(2);\n           var fy = list.getFloat(3);\n           var button = Math.floor(list.getFloat(4));\n\n           // Draw random rectangle on the back drop\n           if (button === 0)\n           {\n               var backdrop = uiContext.get(\"backdrop\");\n\n               backdrop.rect(x - 10, y - 10, 20, 20, 0xff000000 + Math.floor(Math.random() * 0xffffff));\n           }\n       }\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -8984,7 +8984,7 @@
         },
         {
           "name": "keybind",
-          "doc": "Add a keybind optionally with Control, Shift, and Alt key modifiers (i.e. while holding).\n\n<pre>{@code\n   // For more reference, check this page to find the list of all key codes:\n   // https://minecraft.fandom.com/wiki/Key_codes/Keyboard1\n   //\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.icon(\"upload\").id(\"icon\");\n\n       // 203 = Arrow left\n       ui.getCurrent().keybind(203, \"left\", \"Change icon to left\");\n       // 205 = Arrow right\n       ui.getCurrent().keybind(205, \"right\", \"Change icon to right\");\n       button.rxy(0.5, 0.5).wh(20, 20).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n       var key = uiContext.getHotkey();\n\n       if (key === \"left\")\n       {\n           uiContext.get(\"icon\").icon(\"leftload\");\n       }\n       else if (key === \"right\")\n       {\n           uiContext.get(\"icon\").icon(\"rightload\");\n       }\n   }\n}</pre>",
+          "doc": "Add a keybind optionally with Control, Shift, and Alt key modifiers (i.e. while holding).\n\n<pre>{@code\n   // For more reference, check this page to find the list of all key codes:\n   // https://minecraft.fandom.com/wiki/Key_codes/Keyboard1\n   //\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.icon(\"upload\").id(\"icon\");\n\n       // 203 = Arrow left\n       ui.getCurrent().keybind(203, \"left\", \"Change icon to left\");\n       // 205 = Arrow right\n       ui.getCurrent().keybind(205, \"right\", \"Change icon to right\");\n       button.rxy(0.5, 0.5).wh(20, 20).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n       var key = uiContext.getHotkey();\n\n       if (key === \"left\")\n       {\n           uiContext.get(\"icon\").icon(\"leftload\");\n       }\n       else if (key === \"right\")\n       {\n           uiContext.get(\"icon\").icon(\"rightload\");\n       }\n   }\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.ui.components.UIComponent",
             "doc": ""
@@ -9051,7 +9051,7 @@
         },
         {
           "name": "context",
-          "doc": "Add a context menu item.\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var label = ui.label(\"Hello!\").id(\"label\").tooltip(\"Right click me...\");\n\n       label.rxy(0.5, 0.5).wh(160, 20).anchor(0.5).labelAnchor(0.5);\n       label.context(\"bubble\", \"a\", \"How are you?\");\n       label.context(\"remove\", \"b\", \"...\", 0xff0033);\n\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"textbox\")\n       {\n           c.getSubject().send(\"Your name is: \" + data.getString(\"textbox\"));\n       }\n\n       var item = uiContext.getContext();\n\n       if (item === \"a\")\n       {\n           uiContext.get(\"label\").label(\"I'm fine, and you?\");\n       }\n       else if (item === \"b\")\n       {\n           uiContext.get(\"label\").label(\"\");\n       }\n   }\n}</pre>\n\n@param icon Icon ID (see {@link UIIconButtonComponent}).\n@param action Action ID that will be used for handling with {@link IMappetUIContext#getContext()}.\n@param label Label that will be displayed in the context menu item.\n@param color Background color highlight (in RGB hex format).",
+          "doc": "Add a context menu item.\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var label = ui.label(\"Hello!\").id(\"label\").tooltip(\"Right click me...\");\n\n       label.rxy(0.5, 0.5).wh(160, 20).anchor(0.5).labelAnchor(0.5);\n       label.context(\"bubble\", \"a\", \"How are you?\");\n       label.context(\"remove\", \"b\", \"...\", 0xff0033);\n\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"textbox\")\n       {\n           c.getSubject().send(\"Your name is: \" + data.getString(\"textbox\"));\n       }\n\n       var item = uiContext.getContext();\n\n       if (item === \"a\")\n       {\n           uiContext.get(\"label\").label(\"I'm fine, and you?\");\n       }\n       else if (item === \"b\")\n       {\n           uiContext.get(\"label\").label(\"\");\n       }\n   }\n}</pre>\n\n@param icon Icon ID (see {@link UIIconButtonComponent}).\n@param action Action ID that will be used for handling with {@link IMappetUIContext#getContext()}.\n@param label Label that will be displayed in the context menu item.\n@param color Background color highlight (in RGB hex format).",
           "returns": {
             "type": "mchorse.mappet.api.ui.components.UIComponent",
             "doc": ""
@@ -9840,7 +9840,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIGraphicsComponent",
-      "doc": "Graphics UI component.\n\n<p>This component allows drawing solid colored rectangles, gradient rectangles,\nimages loaded through MinecraftClient's texture manager, text and McLib icons. Think\nof it as a very primitive canvas implementation.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#graphics()} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n\n       // Background rendering\n       var back = ui.graphics().rx(0.5, -150).ry(1, -250).wh(300, 250);\n       var icons = Java.type(\"mchorse.mclib.client.gui.utils.IconRegistry\").icons.keySet();\n\n       back.shadow(80, 80, 300 - 160, 250 - 160, 0x88ff1493, 0x00ff1493, 80);\n       back.shadow(80, 80, 300 - 160, 250 - 160, 0x880088ff, 0x000088ff, 40);\n\n       for each (var icon in icons)\n       {\n           var x = Math.random() * 280 + 10;\n           var y = Math.random() * 230 + 10;\n\n           back.icon(icon, x - 1, y - 1, 0xff000000 + Math.random() * 0xffffff);\n       }\n\n       // Draw my favorite \"me\"\n       var m = mappet.createMorph(\"{Skin:\\\"blockbuster:textures/entity/mchorse/skin.png\\\",CustomPose:{Size:[0.6f,1.8f,0.6f],Poses:{right_arm:{P:[-6.0f,-2.0f,0.0f],R:[-90.0f,-31.0f,0.0f]},left_leg:{P:[2.0f,-12.0f,0.0f]},right_armwear:{P:[0.0f,-4.0f,0.0f]},outer:{P:[0.0f,4.0f,0.0f]},left_legwear:{P:[0.0f,-6.0f,0.0f]},body:{P:[0.0f,8.0f,0.0f],R:[0.0f,-29.0f,0.0f]},bodywear:{P:[0.0f,-6.0f,0.0f]},head:{P:[0.0f,8.0f,0.0f],R:[7.0f,-51.0f,0.0f]},left_arm:{P:[6.0f,-2.0f,0.0f]},right_leg:{P:[-2.0f,-12.0f,0.0f]},right_legwear:{P:[0.0f,-6.0f,0.0f]},anchor:{P:[0.0f,16.0f,0.0f]},left_armwear:{P:[0.0f,-4.0f,0.0f]}}},BodyParts:[{Limb:\\\"head\\\",Morph:{Settings:{Hands:1b},Name:\\\"blockbuster.mchorse/head\\\"}}],Settings:{Hands:1b},Name:\\\"blockbuster.fred_3d\\\"}\");\n       var morph = ui.morph(m).id(\"icon\");\n\n       morph.rx(0.5, -150).ry(1, -250).wh(300, 250).position(-0.017, 1.367, 0).rotation(0, 0).distance(2.2).fov(40).enabled(false);\n\n       // Draw foreground\n       var graphics = ui.graphics().rx(0.5, -150).ry(1, -250).wh(300, 250);\n\n       // Draw small rectangles\n       for (var i = 0; i < 100; i++)\n       {\n           var x = Math.random() * 280 + 10;\n           var y = Math.random() * 230 + 10;\n\n           graphics.rect(x - 1, y - 1, 2, 2, 0x88000000 + Math.random() * 0xffffff);\n       }\n\n       graphics.gradient(0, 210, 300, 40, 0x00ff0000, 0xffff0000);\n       // This is Thanos' infinity gauntlet. just sayin in case it gets removed xd\n       graphics.image(\"https://i.pinimg.com/originals/6d/5a/99/6d5a99fa0f01dff1dd5de5e3b8244f8d.png\", 0, 75, 55, 100);\n       graphics.text(\"McThanos\", 120, 230, 0xffffff);\n\n       ui.label(\"Graphic Design is my passion\").color(0x00ff00).background(0x88000000).rxy(0.5, 0.25).wh(100, 20).anchor(0.5).labelAnchor(0.5);\n\n       c.getSubject().openUI(ui);\n   }\n}</pre>",
+      "doc": "Graphics UI component.\n\n<p>This component allows drawing solid colored rectangles, gradient rectangles,\nimages loaded through MinecraftClient's texture manager, text and McLib icons. Think\nof it as a very primitive canvas implementation.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#graphics()} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n\n       // Background rendering\n       var back = ui.graphics().rx(0.5, -150).ry(1, -250).wh(300, 250);\n       var icons = Java.type(\"mchorse.mclib.client.gui.utils.IconRegistry\").icons.keySet();\n\n       back.shadow(80, 80, 300 - 160, 250 - 160, 0x88ff1493, 0x00ff1493, 80);\n       back.shadow(80, 80, 300 - 160, 250 - 160, 0x880088ff, 0x000088ff, 40);\n\n       for each (var icon in icons)\n       {\n           var x = Math.random() * 280 + 10;\n           var y = Math.random() * 230 + 10;\n\n           back.icon(icon, x - 1, y - 1, 0xff000000 + Math.random() * 0xffffff);\n       }\n\n       // Draw my favorite \"me\"\n       var m = mappet.createMorph(\"{Skin:\\\"blockbuster:textures/entity/mchorse/skin.png\\\",CustomPose:{Size:[0.6f,1.8f,0.6f],Poses:{right_arm:{P:[-6.0f,-2.0f,0.0f],R:[-90.0f,-31.0f,0.0f]},left_leg:{P:[2.0f,-12.0f,0.0f]},right_armwear:{P:[0.0f,-4.0f,0.0f]},outer:{P:[0.0f,4.0f,0.0f]},left_legwear:{P:[0.0f,-6.0f,0.0f]},body:{P:[0.0f,8.0f,0.0f],R:[0.0f,-29.0f,0.0f]},bodywear:{P:[0.0f,-6.0f,0.0f]},head:{P:[0.0f,8.0f,0.0f],R:[7.0f,-51.0f,0.0f]},left_arm:{P:[6.0f,-2.0f,0.0f]},right_leg:{P:[-2.0f,-12.0f,0.0f]},right_legwear:{P:[0.0f,-6.0f,0.0f]},anchor:{P:[0.0f,16.0f,0.0f]},left_armwear:{P:[0.0f,-4.0f,0.0f]}}},BodyParts:[{Limb:\\\"head\\\",Morph:{Settings:{Hands:1b},Name:\\\"blockbuster.mchorse/head\\\"}}],Settings:{Hands:1b},Name:\\\"blockbuster.fred_3d\\\"}\");\n       var morph = ui.morph(m).id(\"icon\");\n\n       morph.rx(0.5, -150).ry(1, -250).wh(300, 250).position(-0.017, 1.367, 0).rotation(0, 0).distance(2.2).fov(40).enabled(false);\n\n       // Draw foreground\n       var graphics = ui.graphics().rx(0.5, -150).ry(1, -250).wh(300, 250);\n\n       // Draw small rectangles\n       for (var i = 0; i < 100; i++)\n       {\n           var x = Math.random() * 280 + 10;\n           var y = Math.random() * 230 + 10;\n\n           graphics.rect(x - 1, y - 1, 2, 2, 0x88000000 + Math.random() * 0xffffff);\n       }\n\n       graphics.gradient(0, 210, 300, 40, 0x00ff0000, 0xffff0000);\n       // This is Thanos' infinity gauntlet. just sayin in case it gets removed xd\n       graphics.image(\"https://i.pinimg.com/originals/6d/5a/99/6d5a99fa0f01dff1dd5de5e3b8244f8d.png\", 0, 75, 55, 100);\n       graphics.text(\"McThanos\", 120, 230, 0xffffff);\n\n       ui.label(\"Graphic Design is my passion\").color(0x00ff00).background(0x88000000).rxy(0.5, 0.25).wh(100, 20).anchor(0.5).labelAnchor(0.5);\n\n       c.getClient().openUI(ui);\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -10571,13 +10571,13 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIIconButtonComponent",
-      "doc": "Clickable icon button component.\n\n<p>This component displays an icon, which allows users to trigger the handler\nscript. The value that gets written to UI context's data (if ID is present)\nis how many times the icon button was pressed.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#icon(String)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.icon(\"more\").id(\"icon\");\n\n       button.rxy(0.5, 0.5).wh(20, 20).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n\n       if (uiContext.getLast() === \"icon\")\n       {\n           // Get a set of all icons\n           var icons = Java.type(\"mchorse.mclib.client.gui.utils.IconRegistry\").icons.keySet();\n\n           // Set a random icon\n           var index = Math.floor(Math.random() * icons.size());\n           var i = 0;\n\n           for each (var icon in icons)\n           {\n               if (i == index)\n               {\n                   uiContext.get(\"icon\").icon(icon);\n\n                   break;\n               }\n\n               i += 1;\n           }\n       }\n   }\n}</pre>",
+      "doc": "Clickable icon button component.\n\n<p>This component displays an icon, which allows users to trigger the handler\nscript. The value that gets written to UI context's data (if ID is present)\nis how many times the icon button was pressed.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#icon(String)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.icon(\"more\").id(\"icon\");\n\n       button.rxy(0.5, 0.5).wh(20, 20).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n\n       if (uiContext.getLast() === \"icon\")\n       {\n           // Get a set of all icons\n           var icons = Java.type(\"mchorse.mclib.client.gui.utils.IconRegistry\").icons.keySet();\n\n           // Set a random icon\n           var index = Math.floor(Math.random() * icons.size());\n           var i = 0;\n\n           for each (var icon in icons)\n           {\n               if (i == index)\n               {\n                   uiContext.get(\"icon\").icon(icon);\n\n                   break;\n               }\n\n               i += 1;\n           }\n       }\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
         {
           "name": "icon",
-          "doc": "Change icon component's icon.\n\n<p>All available icons can be listed from a script, for example:</p>\n\n<pre>{@code\n   var icons = Java.type(\"mchorse.mclib.client.gui.utils.IconRegistry\").icons.keySet();\n   c.send(icons);\n}</pre>\n\n<p>Using that piece of code, you can create a GUI that shows every icon\nwith a tooltip:</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var icons = Java.type(\"mchorse.mclib.client.gui.utils.IconRegistry\").icons.keySet();\n\n       var grid = ui.grid(5);\n\n       grid.getCurrent().width(20).rxy(0.5, 0.5).w(245).anchor(0.5);\n\n       for each (var icon in icons)\n       {\n           grid.icon(icon).wh(20, 20).tooltip(\"Icon's ID: \" + icon);\n       }\n\n       c.getSubject().openUI(ui);\n   }\n}</pre>\n\n<p>A basic example:</p>\n\n<pre>{@code\n   // Assuming that uiContext is a IMappetUIContext\n   uiContext.get(\"icon\").icon(\"gear\");\n}</pre>\n\n@param icon The icon's ID.",
+          "doc": "Change icon component's icon.\n\n<p>All available icons can be listed from a script, for example:</p>\n\n<pre>{@code\n   var icons = Java.type(\"mchorse.mclib.client.gui.utils.IconRegistry\").icons.keySet();\n   c.send(icons);\n}</pre>\n\n<p>Using that piece of code, you can create a GUI that shows every icon\nwith a tooltip:</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var icons = Java.type(\"mchorse.mclib.client.gui.utils.IconRegistry\").icons.keySet();\n\n       var grid = ui.grid(5);\n\n       grid.getCurrent().width(20).rxy(0.5, 0.5).w(245).anchor(0.5);\n\n       for each (var icon in icons)\n       {\n           grid.icon(icon).wh(20, 20).tooltip(\"Icon's ID: \" + icon);\n       }\n\n       c.getClient().openUI(ui);\n   }\n}</pre>\n\n<p>A basic example:</p>\n\n<pre>{@code\n   // Assuming that uiContext is a IMappetUIContext\n   uiContext.get(\"icon\").icon(\"gear\");\n}</pre>\n\n@param icon The icon's ID.",
           "returns": {
             "type": "mchorse.mappet.api.ui.components.UIIconButtonComponent",
             "doc": ""
@@ -10814,7 +10814,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UILabelComponent",
-      "doc": "Label UI component.\n\n<p>This component allows you to input one line of text. You can use MinecraftClient's\nformatting using \"[\" symbol instead of section field.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#label(String)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var label = ui.label(\"Welcome, [l\" + c.getSubject().getName() + \"[r!\");\n\n       label.rxy(0.5, 0.5).wh(100, 20).anchor(0.5);\n       label.color(0x00ee22).background(0x88000000).labelAnchor(0.5);\n\n       c.getSubject().openUI(ui);\n   }\n}</pre>",
+      "doc": "Label UI component.\n\n<p>This component allows you to input one line of text. You can use MinecraftClient's\nformatting using \"[\" symbol instead of section field.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#label(String)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var label = ui.label(\"Welcome, [l\" + c.getSubject().getName() + \"[r!\");\n\n       label.rxy(0.5, 0.5).wh(100, 20).anchor(0.5);\n       label.color(0x00ee22).background(0x88000000).labelAnchor(0.5);\n\n       c.getClient().openUI(ui);\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UILabelBaseComponent",
       "interfaces": [],
       "methods": [
@@ -10955,13 +10955,13 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UILayoutComponent",
-      "doc": "Layout UI component.\n\n<p>This UI component does nothing, beside managing placement of other\ncomponents. Layout UI component have three different modes upon which\nchild components can be placed: column, row, and grid.</p>\n\n<p>Additionally, column mode supports scrolling when there are too many\ncomponents within its frame.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#layout()},\n{@link IMappetUIBuilder#column(int)}, {@link IMappetUIBuilder#row(int)}, and\n{@link IMappetUIBuilder#grid(int)} methods.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var column = ui.column(4, 10);\n\n       column.getCurrent().scroll().rxy(0.5, 0.5).w(240).rh(0.8).anchor(0.5);\n\n       var row = column.row(5);\n       var name = row.column(4);\n\n       name.label(\"Name\").h(8);\n       name.textbox().id(\"name\").h(20);\n\n       var lastname = row.column(4);\n\n       lastname.label(\"Last name\").h(8);\n       lastname.textbox().id(\"lastname\").h(20);\n\n       column.toggle(\"I agree to ToS\").id(\"toggle\").h(14);\n       column.text(\"The terms of service are following: you agree that your data will be used by an AI to generate funny cat and dog videos based entirely on your name and lastname.\\n\\nYou also agree to give us your time to view those videos, because we said so.\").color(0xaaaaaa, false).marginTop(8);\n       column.button(\"Oh... a button?\").h(20).marginTop(12);\n\n       c.getSubject().openUI(ui);\n   }\n}</pre>",
+      "doc": "Layout UI component.\n\n<p>This UI component does nothing, beside managing placement of other\ncomponents. Layout UI component have three different modes upon which\nchild components can be placed: column, row, and grid.</p>\n\n<p>Additionally, column mode supports scrolling when there are too many\ncomponents within its frame.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#layout()},\n{@link IMappetUIBuilder#column(int)}, {@link IMappetUIBuilder#row(int)}, and\n{@link IMappetUIBuilder#grid(int)} methods.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var column = ui.column(4, 10);\n\n       column.getCurrent().scroll().rxy(0.5, 0.5).w(240).rh(0.8).anchor(0.5);\n\n       var row = column.row(5);\n       var name = row.column(4);\n\n       name.label(\"Name\").h(8);\n       name.textbox().id(\"name\").h(20);\n\n       var lastname = row.column(4);\n\n       lastname.label(\"Last name\").h(8);\n       lastname.textbox().id(\"lastname\").h(20);\n\n       column.toggle(\"I agree to ToS\").id(\"toggle\").h(14);\n       column.text(\"The terms of service are following: you agree that your data will be used by an AI to generate funny cat and dog videos based entirely on your name and lastname.\\n\\nYou also agree to give us your time to view those videos, because we said so.\").color(0xaaaaaa, false).marginTop(8);\n       column.button(\"Oh... a button?\").h(20).marginTop(12);\n\n       c.getClient().openUI(ui);\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIParentComponent",
       "interfaces": [],
       "methods": [
         {
           "name": "scroll",
-          "doc": "Enables scrolling. This option works only with {@link IMappetUIBuilder#column(int)}\nlayout component.\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var column = ui.column(4, 10);\n\n       column.getCurrent().scroll().rxy(0.5, 0.5).wh(200, 200).anchor(0.5);\n\n       column.label(\"Name\").h(8);\n       column.textbox().id(\"name\").h(20);\n       column.label(\"Last name\").h(8);\n       column.textbox().id(\"lastname\").h(20);\n\n       column.toggle(\"I agree to ToS\").id(\"toggle\").h(14);\n       column.text(\"The terms of service are following: you agree that your data will be used by an AI to generate funny cat and dog videos based entirely on your name and lastname.\\n\\nYou also agree to give us your time to view those videos, because we said so.\").color(0xaaaaaa, false).marginTop(8);\n\n       for (var i = 0; i < 10; i++)\n       {\n           column.button(\"Button \" + (i + 1)).h(20);\n       }\n\n       column.text(\"These 10 buttons above demonstrate the ability of this layout element to scroll down.\").marginTop(12);\n\n       c.getSubject().openUI(ui);\n   }\n}</pre>",
+          "doc": "Enables scrolling. This option works only with {@link IMappetUIBuilder#column(int)}\nlayout component.\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var column = ui.column(4, 10);\n\n       column.getCurrent().scroll().rxy(0.5, 0.5).wh(200, 200).anchor(0.5);\n\n       column.label(\"Name\").h(8);\n       column.textbox().id(\"name\").h(20);\n       column.label(\"Last name\").h(8);\n       column.textbox().id(\"lastname\").h(20);\n\n       column.toggle(\"I agree to ToS\").id(\"toggle\").h(14);\n       column.text(\"The terms of service are following: you agree that your data will be used by an AI to generate funny cat and dog videos based entirely on your name and lastname.\\n\\nYou also agree to give us your time to view those videos, because we said so.\").color(0xaaaaaa, false).marginTop(8);\n\n       for (var i = 0; i < 10; i++)\n       {\n           column.button(\"Button \" + (i + 1)).h(20);\n       }\n\n       column.text(\"These 10 buttons above demonstrate the ability of this layout element to scroll down.\").marginTop(12);\n\n       c.getClient().openUI(ui);\n   }\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.ui.components.UILayoutComponent",
             "doc": ""
@@ -10971,7 +10971,7 @@
         },
         {
           "name": "scrollSize",
-          "doc": "Set manually scroll size of the layout element. This works only with\nbasic {@link IMappetUIBuilder#layout()} component.\n\n<p>If {@link UILayoutComponent#horizontal()} was enabled earlier,\nthen this value will change the max scrollable to width, rather than\nheight.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var size = 400;\n\n       var ui = mappet.createUI().background();\n\n       // Demonstration of manual vertical scroll area\n       var vertical = ui.layout();\n\n       vertical.getCurrent().scroll().scrollSize(size).rxy(0.25, 0.5).wh(150, 200).anchor(0.5);\n       vertical.button(\"Top left\").xy(10, 10).wh(100, 20);\n       vertical.button(\"Middle\").rx(0.5, -50).y(size / 2 - 10).wh(100, 20);\n       vertical.button(\"Bottom right\").rx(1, -110).y(size - 30).wh(100, 20);\n\n       ui.label(\"Vertical scroll\").background(0x88000000).rx(0.25).ry(0.5, -120).wh(100, 20).anchorX(0.5).labelAnchor(0.5, 0);\n\n       // Demonstration of manual horizontal scroll area\n       var horizontal = ui.layout();\n\n       horizontal.getCurrent().scroll().horizontal().scrollSize(size).rxy(0.75, 0.5).wh(150, 200).anchor(0.5);\n       horizontal.button(\"Top left\").xy(10, 10).wh(100, 20);\n       horizontal.button(\"Middle\").x(size / 2 - 50).ry(0.5, -10).wh(100, 20);\n       horizontal.button(\"Bottom right\").x(size - 110).ry(1, -30).wh(100, 20);\n\n       ui.label(\"Horizontal scroll\").background(0x88000000).rx(0.75).ry(0.5, -120).wh(100, 20).anchorX(0.5).labelAnchor(0.5, 0);\n\n       c.getSubject().openUI(ui);\n   }\n}</pre>",
+          "doc": "Set manually scroll size of the layout element. This works only with\nbasic {@link IMappetUIBuilder#layout()} component.\n\n<p>If {@link UILayoutComponent#horizontal()} was enabled earlier,\nthen this value will change the max scrollable to width, rather than\nheight.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var size = 400;\n\n       var ui = mappet.createUI().background();\n\n       // Demonstration of manual vertical scroll area\n       var vertical = ui.layout();\n\n       vertical.getCurrent().scroll().scrollSize(size).rxy(0.25, 0.5).wh(150, 200).anchor(0.5);\n       vertical.button(\"Top left\").xy(10, 10).wh(100, 20);\n       vertical.button(\"Middle\").rx(0.5, -50).y(size / 2 - 10).wh(100, 20);\n       vertical.button(\"Bottom right\").rx(1, -110).y(size - 30).wh(100, 20);\n\n       ui.label(\"Vertical scroll\").background(0x88000000).rx(0.25).ry(0.5, -120).wh(100, 20).anchorX(0.5).labelAnchor(0.5, 0);\n\n       // Demonstration of manual horizontal scroll area\n       var horizontal = ui.layout();\n\n       horizontal.getCurrent().scroll().horizontal().scrollSize(size).rxy(0.75, 0.5).wh(150, 200).anchor(0.5);\n       horizontal.button(\"Top left\").xy(10, 10).wh(100, 20);\n       horizontal.button(\"Middle\").x(size / 2 - 50).ry(0.5, -10).wh(100, 20);\n       horizontal.button(\"Bottom right\").x(size - 110).ry(1, -30).wh(100, 20);\n\n       ui.label(\"Horizontal scroll\").background(0x88000000).rx(0.75).ry(0.5, -120).wh(100, 20).anchorX(0.5).labelAnchor(0.5, 0);\n\n       c.getClient().openUI(ui);\n   }\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.ui.components.UILayoutComponent",
             "doc": ""
@@ -11136,7 +11136,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIMorphComponent",
-      "doc": "Morph UI component.\n\n<p>This component allows to display a morph. Users can inspect it, but it can also be\nedited, if configured. If you want disable users to turn around the morph by disabling\nuser input using {@link UIComponent#enabled(boolean)}.</p>\n\n<p>If this component is editable, then the value that gets written to UI context's data\n(if ID is present) is an NBT compound tag that represents a morph.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#morph(AbstractMorph)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var layout = ui.layout();\n\n       layout.getCurrent().rx(0.5).ry(1).wh(300, 100).anchor(0.5, 1);\n\n       var steve = mappet.createMorph(\"{CustomPose:{Size:[0.6f,1.8f,0.6f],Poses:{right_arm:{P:[-6.0f,-2.0f,0.0f],R:[-83.0f,41.0f,0.0f]},left_leg:{P:[2.0f,-12.0f,0.0f]},right_armwear:{P:[0.0f,-4.0f,0.0f]},outer:{P:[0.0f,4.0f,0.0f]},left_legwear:{P:[0.0f,-6.0f,0.0f]},body:{P:[0.0f,8.0f,0.0f]},bodywear:{P:[0.0f,-6.0f,0.0f]},head:{P:[0.0f,8.0f,0.0f],R:[18.0f,0.0f,9.0f]},left_arm:{P:[6.0f,-2.0f,0.0f]},right_leg:{P:[-2.0f,-12.0f,0.0f]},right_legwear:{P:[0.0f,-6.0f,0.0f]},anchor:{P:[0.0f,16.0f,0.0f]},left_armwear:{P:[0.0f,-4.0f,0.0f]}}},Settings:{Hands:1b},Name:\\\"blockbuster.fred\\\"}\");\n       var morph = layout.morph(steve);\n\n       morph.position(-0.019, 1.5, 0).rotation(-11, 24).distance(1.6).fov(40);\n       morph.enabled(false).wh(100, 100);\n\n       var label = layout.label(\"Steve\").background(0xaa000000);\n\n       label.xy(0, 80).wh(100, 20).labelAnchor(0.5, 0.5);\n\n       var graphics = layout.graphics();\n       var h = 54;\n       var y = 30;\n\n       // Draw the background bubble\n       graphics.xy(100, y).wh(200, 100);\n       graphics.rect(4, 5, 192, h - 12, 0xff000000);\n       graphics.rect(5, 4, 190, h - 10, 0xff000000);\n       graphics.rect(5, 5, 190, h - 12, 0xffffffff);\n       graphics.rect(4, 11, 1, 4, 0xffffffff);\n       graphics.rect(3, 10, 1, 5, 0xff000000);\n       graphics.rect(3, 11, 1, 3, 0xffffffff);\n       graphics.rect(2, 10, 1, 4, 0xff000000);\n       graphics.rect(2, 11, 1, 2, 0xffffffff);\n       graphics.rect(1, 10, 1, 3, 0xff000000);\n       graphics.rect(1, 11, 1, 1, 0xffffffff);\n       graphics.rect(0, 10, 1, 2, 0xff000000);\n       graphics.rect(-1, 10, 1, 1, 0xff000000);\n\n       var text = layout.text(\"Well, hello there! I expected you...\\n\\nMy name is Steve, and yours?\");\n\n       text.color(0x000000, false).xy(110, y + 10).wh(180, 80);\n\n       c.getSubject().openUI(ui);\n   }\n}</pre>",
+      "doc": "Morph UI component.\n\n<p>This component allows to display a morph. Users can inspect it, but it can also be\nedited, if configured. If you want disable users to turn around the morph by disabling\nuser input using {@link UIComponent#enabled(boolean)}.</p>\n\n<p>If this component is editable, then the value that gets written to UI context's data\n(if ID is present) is an NBT compound tag that represents a morph.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#morph(AbstractMorph)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var layout = ui.layout();\n\n       layout.getCurrent().rx(0.5).ry(1).wh(300, 100).anchor(0.5, 1);\n\n       var steve = mappet.createMorph(\"{CustomPose:{Size:[0.6f,1.8f,0.6f],Poses:{right_arm:{P:[-6.0f,-2.0f,0.0f],R:[-83.0f,41.0f,0.0f]},left_leg:{P:[2.0f,-12.0f,0.0f]},right_armwear:{P:[0.0f,-4.0f,0.0f]},outer:{P:[0.0f,4.0f,0.0f]},left_legwear:{P:[0.0f,-6.0f,0.0f]},body:{P:[0.0f,8.0f,0.0f]},bodywear:{P:[0.0f,-6.0f,0.0f]},head:{P:[0.0f,8.0f,0.0f],R:[18.0f,0.0f,9.0f]},left_arm:{P:[6.0f,-2.0f,0.0f]},right_leg:{P:[-2.0f,-12.0f,0.0f]},right_legwear:{P:[0.0f,-6.0f,0.0f]},anchor:{P:[0.0f,16.0f,0.0f]},left_armwear:{P:[0.0f,-4.0f,0.0f]}}},Settings:{Hands:1b},Name:\\\"blockbuster.fred\\\"}\");\n       var morph = layout.morph(steve);\n\n       morph.position(-0.019, 1.5, 0).rotation(-11, 24).distance(1.6).fov(40);\n       morph.enabled(false).wh(100, 100);\n\n       var label = layout.label(\"Steve\").background(0xaa000000);\n\n       label.xy(0, 80).wh(100, 20).labelAnchor(0.5, 0.5);\n\n       var graphics = layout.graphics();\n       var h = 54;\n       var y = 30;\n\n       // Draw the background bubble\n       graphics.xy(100, y).wh(200, 100);\n       graphics.rect(4, 5, 192, h - 12, 0xff000000);\n       graphics.rect(5, 4, 190, h - 10, 0xff000000);\n       graphics.rect(5, 5, 190, h - 12, 0xffffffff);\n       graphics.rect(4, 11, 1, 4, 0xffffffff);\n       graphics.rect(3, 10, 1, 5, 0xff000000);\n       graphics.rect(3, 11, 1, 3, 0xffffffff);\n       graphics.rect(2, 10, 1, 4, 0xff000000);\n       graphics.rect(2, 11, 1, 2, 0xffffffff);\n       graphics.rect(1, 10, 1, 3, 0xff000000);\n       graphics.rect(1, 11, 1, 1, 0xffffffff);\n       graphics.rect(0, 10, 1, 2, 0xff000000);\n       graphics.rect(-1, 10, 1, 1, 0xff000000);\n\n       var text = layout.text(\"Well, hello there! I expected you...\\n\\nMy name is Steve, and yours?\");\n\n       text.color(0x000000, false).xy(110, y + 10).wh(180, 80);\n\n       c.getClient().openUI(ui);\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -11445,13 +11445,13 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIStackComponent",
-      "doc": "Item stack (slot) UI component.\n\n<p>This component allows users to input an item stack. The value that gets written\nto UI context's data (if ID is present) is an NBT compound tag.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#item()} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var stack = ui.item().id(\"stack\").tooltip(\"To dupe an item, please pick that item.\");\n\n       stack.rxy(0.5, 0.5).wh(24, 24).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"stack\")\n       {\n           var item = mappet.createItem(data.getCompound(\"stack\"));\n           var pos = c.getSubject().getPosition();\n\n           c.getWorld().dropItemStack(item, pos.x, pos.y + 2, pos.z);\n\n           // Item stack UI component also includes the slot from which\n           // item was picked from player's inventory. -1 means it was\n           // picked from elsewhere (from search or pasted into the\n           // field)\n           var slot = data.getInt(\"stack.slot\");\n\n           if (slot >= 0)\n           {\n               // When slot isn't -1, you can access it from player's inventory\n               var corresponding = c.getSubject().getInventory().getStack(slot);\n\n               c.send(\"Item \" + corresponding.getMinecraftItemStack() + \" was taken from slot \" + slot);\n           }\n       }\n   }\n}</pre>",
+      "doc": "Item stack (slot) UI component.\n\n<p>This component allows users to input an item stack. The value that gets written\nto UI context's data (if ID is present) is an NBT compound tag.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#item()} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var stack = ui.item().id(\"stack\").tooltip(\"To dupe an item, please pick that item.\");\n\n       stack.rxy(0.5, 0.5).wh(24, 24).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"stack\")\n       {\n           var item = mappet.createItem(data.getCompound(\"stack\"));\n           var pos = c.getSubject().getPosition();\n\n           c.getWorld().dropItemStack(item, pos.x, pos.y + 2, pos.z);\n\n           // Item stack UI component also includes the slot from which\n           // item was picked from player's inventory. -1 means it was\n           // picked from elsewhere (from search or pasted into the\n           // field)\n           var slot = data.getInt(\"stack.slot\");\n\n           if (slot >= 0)\n           {\n               // When slot isn't -1, you can access it from player's inventory\n               var corresponding = c.getSubject().getInventory().getStack(slot);\n\n               c.send(\"Item \" + corresponding.getMinecraftItemStack() + \" was taken from slot \" + slot);\n           }\n       }\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
         {
           "name": "stack",
-          "doc": "Set item stack component's item from scripts.\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var stack = ui.item().id(\"stack\").tooltip(\"An exhibit D.\", 1);\n\n       stack.rxy(0.5, 0.5).wh(24, 24).anchor(0.5);\n       stack.stack(mappet.createItem(\"minecraft:diamond_sword\"));\n       c.getSubject().openUI(ui);\n   }\n}</pre>",
+          "doc": "Set item stack component's item from scripts.\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var stack = ui.item().id(\"stack\").tooltip(\"An exhibit D.\", 1);\n\n       stack.rxy(0.5, 0.5).wh(24, 24).anchor(0.5);\n       stack.stack(mappet.createItem(\"minecraft:diamond_sword\"));\n       c.getClient().openUI(ui);\n   }\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.ui.components.UIStackComponent",
             "doc": ""
@@ -11574,7 +11574,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIStringListComponent",
-      "doc": "String list UI component.\n\n<p>This component allows users to pick a string out of a list of strings\nthat you provided.</p>\n\n<p>The value that gets written to UI context's data (if ID is present) is\nthe selected string that picked in the list.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#stringList(List)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var s = c.getSubject();\n       var ui = mappet.createUI(c, \"handler\").background();\n       var strings = ui.stringList([\"Apple\", \"Orange\", \"Pineapple\", \"Avocado\"]).id(\"strings\").tooltip(\"Pick a fruit...\");\n       var label = ui.label(\"...\").id(\"fruit\").visible(false);\n\n       strings.background(0x88000000).rxy(0.5, 0.5).wh(100, 240).anchor(0.5);\n       label.rx(0.5).ry(0.5, -160).anchor(0.5, 0.5);\n       label.background(0x88000000).labelAnchor(0.5, 0.5);\n       s.openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"strings\")\n       {\n           uiContext.get(\"fruit\").label(data.getString(\"strings\")).visible(true);\n       }\n   }\n}</pre>",
+      "doc": "String list UI component.\n\n<p>This component allows users to pick a string out of a list of strings\nthat you provided.</p>\n\n<p>The value that gets written to UI context's data (if ID is present) is\nthe selected string that picked in the list.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#stringList(List)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var s = c.getSubject();\n       var ui = mappet.createUI(c, \"handler\").background();\n       var strings = ui.stringList([\"Apple\", \"Orange\", \"Pineapple\", \"Avocado\"]).id(\"strings\").tooltip(\"Pick a fruit...\");\n       var label = ui.label(\"...\").id(\"fruit\").visible(false);\n\n       strings.background(0x88000000).rxy(0.5, 0.5).wh(100, 240).anchor(0.5);\n       label.rx(0.5).ry(0.5, -160).anchor(0.5, 0.5);\n       label.background(0x88000000).labelAnchor(0.5, 0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"strings\")\n       {\n           uiContext.get(\"fruit\").label(data.getString(\"strings\")).visible(true);\n       }\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -11781,7 +11781,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UITextComponent",
-      "doc": "Text UI component.\n\n<p>This component allows you to input lots of text. This text can have multiple lines\nand MinecraftClient's formatting using \"[\" symbol instead of section field. Beside that\nthis text component is resizable inside of column and row elements so it should\nwork perfectly with layouts.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#text(String)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var scroll = ui.column(5, 10);\n\n       scroll.getCurrent().scroll().rxy(0.5, 0.5).w(200).rh(0.8).anchor(0.5);\n\n       var text = scroll.text(\"Lorem ipsum dolor sit amet,\\n\\n\" +\n           \"consectetur adipiscing elit. Nullam sit amet luctus tellus. Sed posuere, orci quis vehicula mattis, orci nulla malesuada nunc, in mattis mi urna a quam. Mauris malesuada tempus molestie. Pellentesque in est quam. Sed iaculis dictum bibendum. Cras eleifend varius ligula, id luctus arcu ultricies a. Nam tincidunt mauris eu ligula sodales faucibus sed ut eros. Phasellus consectetur nec magna quis fermentum. Donec quis mauris tristique neque suscipit placerat. Etiam id laoreet ante. Maecenas finibus nec augue vitae convallis.\\n\\n\" +\n           \"Donec at tortor nibh. Nunc quis nulla justo. Vestibulum lacinia quis sapien at euismod. Curabitur sed maximus sapien. Fusce sed dui at lectus venenatis volutpat ac ac sapien. Cras at tortor pellentesque, finibus nulla vitae, tristique ligula. Etiam porta elementum justo. Cras facilisis rutrum mauris ac consectetur. Aliquam ipsum dolor, accumsan et lacus malesuada, volutpat pretium odio. Donec sed purus vulputate, auctor nulla in, sagittis ipsum. Nam dolor tortor, consequat sit amet eleifend at, imperdiet at ligula. Aenean blandit sem sit amet ex vehicula consequat. Etiam feugiat condimentum sem, eget imperdiet augue mattis quis.\");\n\n       c.getSubject().openUI(ui);\n   }\n}</pre>",
+      "doc": "Text UI component.\n\n<p>This component allows you to input lots of text. This text can have multiple lines\nand MinecraftClient's formatting using \"[\" symbol instead of section field. Beside that\nthis text component is resizable inside of column and row elements so it should\nwork perfectly with layouts.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#text(String)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI().background();\n       var scroll = ui.column(5, 10);\n\n       scroll.getCurrent().scroll().rxy(0.5, 0.5).w(200).rh(0.8).anchor(0.5);\n\n       var text = scroll.text(\"Lorem ipsum dolor sit amet,\\n\\n\" +\n           \"consectetur adipiscing elit. Nullam sit amet luctus tellus. Sed posuere, orci quis vehicula mattis, orci nulla malesuada nunc, in mattis mi urna a quam. Mauris malesuada tempus molestie. Pellentesque in est quam. Sed iaculis dictum bibendum. Cras eleifend varius ligula, id luctus arcu ultricies a. Nam tincidunt mauris eu ligula sodales faucibus sed ut eros. Phasellus consectetur nec magna quis fermentum. Donec quis mauris tristique neque suscipit placerat. Etiam id laoreet ante. Maecenas finibus nec augue vitae convallis.\\n\\n\" +\n           \"Donec at tortor nibh. Nunc quis nulla justo. Vestibulum lacinia quis sapien at euismod. Curabitur sed maximus sapien. Fusce sed dui at lectus venenatis volutpat ac ac sapien. Cras at tortor pellentesque, finibus nulla vitae, tristique ligula. Etiam porta elementum justo. Cras facilisis rutrum mauris ac consectetur. Aliquam ipsum dolor, accumsan et lacus malesuada, volutpat pretium odio. Donec sed purus vulputate, auctor nulla in, sagittis ipsum. Nam dolor tortor, consequat sit amet eleifend at, imperdiet at ligula. Aenean blandit sem sit amet ex vehicula consequat. Etiam feugiat condimentum sem, eget imperdiet augue mattis quis.\");\n\n       c.getClient().openUI(ui);\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UILabelBaseComponent",
       "interfaces": [],
       "methods": [
@@ -11873,7 +11873,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UITextareaComponent",
-      "doc": "Text area UI component.\n\n<p>This component allows users to input multiple lines of text (for single-line\ninput use {@link UITextboxComponent} component). This could be used to let players\ninput a multi-line description about themselves.</p>\n\n<p>The value that gets written to UI context's data (if ID is present) is\nthe multi-line string that user typed into the component.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#textarea(String)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var s = c.getSubject();\n       var story = s.getStates().getString(\"story\");\n       var ui = mappet.createUI(c, \"handler\").background();\n       var textarea = ui.textarea(story).id(\"textarea\").tooltip(\"Tell us your story...\");\n\n       // Don't send updates too often, only half a second after the player\n       // stopped typing into a text area\n       textarea.updateDelay(500);\n       textarea.rxy(0.5, 0.5).wh(300, 200).anchor(0.5);\n       s.openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"textarea\")\n       {\n           // Write down the input\n           c.getSubject().getStates().putString(\"story\", data.getString(\"textarea\"));\n       }\n   }\n}</pre>",
+      "doc": "Text area UI component.\n\n<p>This component allows users to input multiple lines of text (for single-line\ninput use {@link UITextboxComponent} component). This could be used to let players\ninput a multi-line description about themselves.</p>\n\n<p>The value that gets written to UI context's data (if ID is present) is\nthe multi-line string that user typed into the component.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#textarea(String)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var s = c.getSubject();\n       var story = s.getStates().getString(\"story\");\n       var ui = mappet.createUI(c, \"handler\").background();\n       var textarea = ui.textarea(story).id(\"textarea\").tooltip(\"Tell us your story...\");\n\n       // Don't send updates too often, only half a second after the player\n       // stopped typing into a text area\n       textarea.updateDelay(500);\n       textarea.rxy(0.5, 0.5).wh(300, 200).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"textarea\")\n       {\n           // Write down the input\n           c.getSubject().getStates().putString(\"story\", data.getString(\"textarea\"));\n       }\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UILabelBaseComponent",
       "interfaces": [],
       "methods": [
@@ -11936,7 +11936,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UITextboxComponent",
-      "doc": "Textbox UI component.\n\n<p>This component allows users to input a text line (for multi-line input\nuse {@link UITextareaComponent} component). This could be used to request\nthe player to input names.</p>\n\n<p>The value that gets written to UI context's data (if ID is present) is\nthe string that user typed into the component.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#textbox()} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var textbox = ui.textbox().id(\"textbox\").tooltip(\"Enter your name:\");\n\n       textbox.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"textbox\")\n       {\n           c.getSubject().send(\"Your name is: \" + data.getString(\"textbox\"));\n       }\n   }\n}</pre>",
+      "doc": "Textbox UI component.\n\n<p>This component allows users to input a text line (for multi-line input\nuse {@link UITextareaComponent} component). This could be used to request\nthe player to input names.</p>\n\n<p>The value that gets written to UI context's data (if ID is present) is\nthe string that user typed into the component.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#textbox()} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var textbox = ui.textbox().id(\"textbox\").tooltip(\"Enter your name:\");\n\n       textbox.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"textbox\")\n       {\n           c.getSubject().send(\"Your name is: \" + data.getString(\"textbox\"));\n       }\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UILabelBaseComponent",
       "interfaces": [],
       "methods": [
@@ -12059,7 +12059,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIToggleComponent",
-      "doc": "Toggle UI component.\n\n<p>This component allows users to input boolean value (yes/no, true/false,\n<code>1</code>/<code>0</code>). The value that gets written to UI context's data\n(if ID is present) is boolean.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#toggle(String)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var trackpad = ui.toggle(\"Show\", false).id(\"toggle\");\n       var label = ui.label(\"You can see this label\").id(\"label\");\n\n       trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n       label.rx(0.5).ry(0.5, 25).wh(160, 20).anchor(0.5).labelAnchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"toggle\")\n       {\n           uiContext.get(\"label\").visible(uiContext.getData().getBoolean(\"toggle\"));\n       }\n   }\n}</pre>",
+      "doc": "Toggle UI component.\n\n<p>This component allows users to input boolean value (yes/no, true/false,\n<code>1</code>/<code>0</code>). The value that gets written to UI context's data\n(if ID is present) is boolean.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#toggle(String)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var trackpad = ui.toggle(\"Show\", false).id(\"toggle\");\n       var label = ui.label(\"You can see this label\").id(\"label\");\n\n       trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n       label.rx(0.5).ry(0.5, 25).wh(160, 20).anchor(0.5).labelAnchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"toggle\")\n       {\n           uiContext.get(\"label\").visible(uiContext.getData().getBoolean(\"toggle\"));\n       }\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UILabelBaseComponent",
       "interfaces": [],
       "methods": [
@@ -12172,7 +12172,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UITrackpadComponent",
-      "doc": "Trackpad UI component.\n\n<p>This component allows users to input numerical values (integer and double),\nwith optionally a limit range between min and max. Users can also use\narrow buttons on the side to increment and decrement the value, and\ntype in value manually.</p>\n\n<p>The value that gets written to UI context's data (if ID is present) is\nthe number displayed in the field, if integer option is enabled, then an\ninteger will be written, or double if it's disabled.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#trackpad()} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var trackpad = ui.trackpad(5).id(\"number\").limit(0, 25, true);\n\n       trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"number\")\n       {\n           // If integer wasn't enabled, you would use:\n           // data.getDouble(\"number\")\n           if (data.getInt(\"number\") === 19)\n           {\n               c.getSubject().send(\"21\");\n           }\n       }\n   }\n}</pre>",
+      "doc": "Trackpad UI component.\n\n<p>This component allows users to input numerical values (integer and double),\nwith optionally a limit range between min and max. Users can also use\narrow buttons on the side to increment and decrement the value, and\ntype in value manually.</p>\n\n<p>The value that gets written to UI context's data (if ID is present) is\nthe number displayed in the field, if integer option is enabled, then an\ninteger will be written, or double if it's disabled.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#trackpad()} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var trackpad = ui.trackpad(5).id(\"number\").limit(0, 25, true);\n\n       trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"number\")\n       {\n           // If integer wasn't enabled, you would use:\n           // data.getDouble(\"number\")\n           if (data.getInt(\"number\") === 19)\n           {\n               c.getSubject().send(\"21\");\n           }\n       }\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -12517,7 +12517,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components",
-      "doc": "UI API is an Application Programming Inteface (API) which allows you\nto create custom graphical User Intefaces (UI). It could be used for\nplethora of things:\n\n<p>Custom dialogue system, disabling user input, diaries (discovering\nnotes, logs, lore fragments, etc.), mini-games, unlocking doors,\npoint-and-click games, player creation screen, custom administration\ntools, custom offers, and so on.</p>\n\n<p><b>All</b> UI components are based off {@link mchorse.mappet.api.ui.components.UIComponent},\ntherefore they all have UIComponent's methods.</p>\n\n<p>Here is a really basic example that drops an item upon pressing\na button:</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.button(\"Give me a diamond!\").id(\"button\");\n\n       button.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var s = c.getSubject();\n       var uiContext = s.getUIContext();\n\n       if (uiContext.getLast() === \"button\")\n       {\n           var pos = s.getPosition();\n\n           c.getWorld().dropItemStack(mappet.createItem(\"minecraft:diamond\"), pos.x, pos.y + 2, pos.z);\n       }\n   }\n}</pre>"
+      "doc": "UI API is an Application Programming Inteface (API) which allows you\nto create custom graphical User Intefaces (UI). It could be used for\nplethora of things:\n\n<p>Custom dialogue system, disabling user input, diaries (discovering\nnotes, logs, lore fragments, etc.), mini-games, unlocking doors,\npoint-and-click games, player creation screen, custom administration\ntools, custom offers, and so on.</p>\n\n<p><b>All</b> UI components are based off {@link mchorse.mappet.api.ui.components.UIComponent},\ntherefore they all have UIComponent's methods.</p>\n\n<p>Here is a really basic example that drops an item upon pressing\na button:</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.button(\"Give me a diamond!\").id(\"button\");\n\n       button.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var s = c.getSubject();\n       var uiContext = c.getClient().getUIContext();\n\n       if (uiContext.getLast() === \"button\")\n       {\n           var pos = s.getPosition();\n\n           c.getWorld().dropItemStack(mappet.createItem(\"minecraft:diamond\"), pos.x, pos.y + 2, pos.z);\n       }\n   }\n}</pre>"
     }
   ]
 }

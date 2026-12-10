@@ -7,7 +7,17 @@ import mchorse.mappet.api.scripts.code.mappet.MappetUIContext;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
+import mchorse.mappet.api.scripts.user.client.IMinecraftArmRender;
+import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
+import mchorse.mappet.api.scripts.user.client.IMinecraftHUD;
+import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.ui.UIContext;
+import mchorse.mappet.api.huds.HUDScene;
+import mchorse.mappet.client.RenderingHandler;
+import mchorse.mappet.client.huds.ClientHUDLibrary;
+import mchorse.metamorph.api.MorphManager;
+import mchorse.metamorph.api.MorphUtils;
+import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.network.ServerInfo;
@@ -84,18 +94,136 @@ public class ClientScriptClient implements IScriptClient
         return new MappetStates(ClientScriptManager.get().getStates());
     }
 
+    @Override
+    public IMinecraftCamera getCamera()
+    {
+        return new ClientCamera();
+    }
+
+    @Override
+    public IMinecraftHUD getMinecraftHUD(String hud)
+    {
+        return new ClientHud(hud);
+    }
+
+    @Override
+    public IMinecraftArmRender getArmRender(int hand)
+    {
+        return new ClientArmRender(hand);
+    }
+
+    @Override
+    public void resetAllMinecraftHUDs()
+    {
+        String[] huds = {
+            "HELMET", "PORTAL", "CROSSHAIRS", "BOSSHEALTH", "BOSSINFO",
+            "ARMOR", "HEALTH", "FOOD", "AIR", "HOTBAR", "EXPERIENCE",
+            "TEXT", "HEALTHMOUNT", "JUMPBAR", "CHAT", "PLAYER_LIST",
+            "DEBUG", "POTION_ICONS", "SUBTITLES", "FPS_GRAPH", "VIGNETTE"
+        };
+
+        for (String hud : huds)
+        {
+            this.getMinecraftHUD(hud).reset();
+        }
+    }
+
+    @Override
+    public boolean setupHUD(String id)
+    {
+        if (id == null || id.isEmpty())
+        {
+            return false;
+        }
+
+        HUDScene scene = ClientHUDLibrary.copy(id);
+
+        if (scene == null)
+        {
+            RenderingHandler.stage.scenes.remove(id);
+
+            return false;
+        }
+
+        RenderingHandler.stage.scenes.put(id, scene);
+
+        return true;
+    }
+
+    @Override
+    public void changeHUDMorph(String id, int index, AbstractMorph morph)
+    {
+        if (id == null || morph == null)
+        {
+            return;
+        }
+
+        HUDScene scene = RenderingHandler.stage.scenes.get(id);
+
+        if (scene != null)
+        {
+            if (index < 0 || index >= scene.morphs.size())
+            {
+                return;
+            }
+
+            scene.morphs.get(index).morph.setDirect(MorphUtils.copy(morph));
+        }
+
+        ClientHUDLibrary.changeMorph(id, index, morph);
+    }
+
+    @Override
+    public void changeHUDMorph(String id, int index, INBTCompound morph)
+    {
+        if (morph == null)
+        {
+            return;
+        }
+
+        AbstractMorph created = MorphManager.INSTANCE.morphFromNBT(morph.getNbtCompound());
+
+        if (created != null)
+        {
+            this.changeHUDMorph(id, index, created);
+        }
+    }
+
+    @Override
+    public boolean closeHUD(String id)
+    {
+        if (id == null || id.isEmpty())
+        {
+            boolean hadScenes = !RenderingHandler.stage.scenes.isEmpty();
+
+            RenderingHandler.stage.scenes.clear();
+
+            return hadScenes;
+        }
+
+        return RenderingHandler.stage.scenes.remove(id) != null;
+    }
+
+    @Override
     public IMappetUIContext getUIContext()
     {
-        UIContext context = this.event.getUIContextInternal();
+        UIContext context = ClientUI.getUIContext();
+
+        if (context == null)
+        {
+            context = this.event.getUIContextInternal();
+        }
 
         return context == null ? null : new MappetUIContext(context);
     }
 
+    @Override
     public void openUI(IMappetUIBuilder builder)
     {
         ClientUI.open(this.event.getMinecraft().player, builder, this.event.getScript(), this.event.getFunction());
     }
 
+    @Override
     public void closeUI()
     {
         ClientUI.close();

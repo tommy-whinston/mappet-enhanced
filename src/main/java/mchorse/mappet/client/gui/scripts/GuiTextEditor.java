@@ -102,6 +102,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private boolean pendingWrapInput;
     private char pendingWrapChar;
     private long pendingWrapUntil;
+    private boolean searching;
+    private Pattern searchPattern;
+    private int activeSearchStart = -1;
     private List<String> codeLines;
     private boolean codeLinesDirty = true;
 
@@ -432,6 +435,138 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.vertical.clamp();
     }
 
+    public void setSearching(boolean searching)
+    {
+        this.searching = searching;
+
+        if (!searching)
+        {
+            this.deselect();
+        }
+    }
+
+    public boolean isSearching()
+    {
+        return this.searching;
+    }
+
+    public Pattern getSearchPattern()
+    {
+        return this.searchPattern;
+    }
+
+    public void setSearchPattern(Pattern pattern)
+    {
+        this.searchPattern = pattern;
+        this.activeSearchStart = -1;
+        this.deselect();
+    }
+
+    public int countSearchMatches()
+    {
+        return this.findSearchMatches().size();
+    }
+
+    public int getSearchMatchIndex()
+    {
+        List<SearchMatch> matches = this.findSearchMatches();
+
+        for (int i = 0; i < matches.size(); i++)
+        {
+            if (matches.get(i).start == this.activeSearchStart)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    public boolean navigateSearch(boolean forward)
+    {
+        List<SearchMatch> matches = this.findSearchMatches();
+
+        if (matches.isEmpty())
+        {
+            this.activeSearchStart = -1;
+
+            return false;
+        }
+
+        int current = this.getSearchMatchIndex();
+        int index = current < 0
+            ? (forward ? 0 : matches.size() - 1)
+            : (current + (forward ? 1 : matches.size() - 1)) % matches.size();
+        SearchMatch match = matches.get(index);
+        int[] lineStarts = new int[this.text.size()];
+        int offset = 0;
+
+        for (int i = 0; i < this.text.size(); i++)
+        {
+            lineStarts[i] = offset;
+            offset += this.text.get(i).text.length() + 1;
+        }
+
+        int startLine = this.findLine(lineStarts, match.start);
+        int endLine = this.findLine(lineStarts, match.end);
+        int startColumn = match.start - lineStarts[startLine];
+        int endColumn = match.end - lineStarts[endLine];
+
+        startColumn = Math.min(startColumn, this.text.get(startLine).text.length());
+        endColumn = Math.min(endColumn, this.text.get(endLine).text.length());
+
+        boolean unfolded = this.foldRanges.entrySet().removeIf(entry ->
+            endLine >= entry.getValue().hideFrom && startLine <= entry.getValue().hideTo);
+
+        if (unfolded)
+        {
+            this.foldArrowY.clear();
+            this.recalculateSizes();
+            this.vertical.clamp();
+        }
+
+        this.activeSearchStart = match.start;
+        this.selection.set(startLine, startColumn);
+        this.cursor.set(endLine, endColumn);
+        this.moveViewportToCursor();
+
+        return true;
+    }
+
+    private List<SearchMatch> findSearchMatches()
+    {
+        List<SearchMatch> matches = new ArrayList<SearchMatch>();
+
+        if (this.searchPattern == null)
+        {
+            return matches;
+        }
+
+        Matcher matcher = this.searchPattern.matcher(this.getText());
+
+        while (matcher.find())
+        {
+            if (matcher.start() != matcher.end())
+            {
+                matches.add(new SearchMatch(matcher.start(), matcher.end()));
+            }
+        }
+
+        return matches;
+    }
+
+    private static class SearchMatch
+    {
+        private final int start;
+        private final int end;
+
+        private SearchMatch(int start, int end)
+        {
+            this.start = start;
+            this.end = end;
+        }
+    }
+
     private void wrapSelection(String open, String close)
     {
         Cursor min = new Cursor(this.getMin().line, this.getMin().offset);
@@ -751,7 +886,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 continue;
             }
 
-            Fold fold = new Fold(display, hideFrom, hideTo, prefix, endColumn);
+            Fold fold = new Fold(display, hideFrom, hideTo, prefix, endColumn, this.text.get(display));
             Fold current = ranges.get(display);
 
             if (current == null || hideTo > current.hideTo)
@@ -2493,13 +2628,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     @Override
     protected void changedLine(int i)
     {
-        if (this.foldRanges != null)
-        {
-            this.foldRanges.remove(i);
-        }
-
         this.clearError();
-        this.invalidateBracketPairs();
+        this.rebindFoldRanges();
         this.unusedDirty = true;
         this.codeLinesDirty = true;
         this.validationDirty = true;
@@ -2520,14 +2650,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     @Override
     protected void changedLineAfter(int i)
     {
-        if (this.foldRanges != null)
-        {
-            this.foldRanges.clear();
-            this.foldArrowY.clear();
-        }
-
         this.clearError();
-        this.invalidateBracketPairs();
+        this.rebindFoldRanges();
         this.unusedDirty = true;
         this.codeLinesDirty = true;
         this.validationDirty = true;
@@ -3209,14 +3333,16 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         private final int hideTo;
         private final int prefixLength;
         private final int endColumn;
+        private final HighlightedTextLine anchor;
 
-        private Fold(int displayLine, int hideFrom, int hideTo, int prefixLength, int endColumn)
+        private Fold(int displayLine, int hideFrom, int hideTo, int prefixLength, int endColumn, HighlightedTextLine anchor)
         {
             this.displayLine = displayLine;
             this.hideFrom = hideFrom;
             this.hideTo = hideTo;
             this.prefixLength = prefixLength;
             this.endColumn = endColumn;
+            this.anchor = anchor;
         }
     }
 
@@ -3256,6 +3382,61 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         this.bracketPairs = null;
         this.foldableRanges = null;
+    }
+
+    private void rebindFoldRanges()
+    {
+        List<HighlightedTextLine> anchors = new ArrayList<HighlightedTextLine>();
+
+        if (this.foldRanges != null)
+        {
+            for (Fold fold : this.foldRanges.values())
+            {
+                anchors.add(fold.anchor);
+            }
+        }
+
+        this.invalidateBracketPairs();
+
+        if (this.foldRanges == null || anchors.isEmpty())
+        {
+            if (this.foldRanges != null)
+            {
+                this.foldRanges.clear();
+                this.foldArrowY.clear();
+            }
+
+            return;
+        }
+
+        Map<Integer, Fold> available = this.getFoldableRanges();
+        Map<Integer, Fold> rebound = new HashMap<Integer, Fold>();
+
+        for (HighlightedTextLine anchor : anchors)
+        {
+            int line = -1;
+
+            for (int i = 0; i < this.text.size(); i++)
+            {
+                if (this.text.get(i) == anchor)
+                {
+                    line = i;
+
+                    break;
+                }
+            }
+
+            Fold fold = line < 0 ? null : available.get(line);
+
+            if (fold != null)
+            {
+                rebound.put(line, fold);
+            }
+        }
+
+        this.foldRanges.clear();
+        this.foldRanges.putAll(rebound);
+        this.foldArrowY.clear();
     }
 
     private void ensureBracketPairs()
@@ -3664,6 +3845,125 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
     }
 
+    private void drawSearchMatches()
+    {
+        if (!this.searching || this.searchPattern == null || this.text.isEmpty())
+        {
+            return;
+        }
+
+        String source = this.getText();
+        Matcher matcher = this.searchPattern.matcher(source);
+        int[] lineStarts = new int[this.text.size()];
+        int offset = 0;
+
+        for (int i = 0; i < this.text.size(); i++)
+        {
+            lineStarts[i] = offset;
+            offset += this.text.get(i).text.length() + 1;
+        }
+
+        int[] lineYs = new int[this.text.size()];
+        int y = this.area.y + this.padding - this.vertical.scroll;
+
+        for (int i = 0; i < this.text.size(); i++)
+        {
+            lineYs[i] = y;
+
+            if (!this.isLineHidden(i))
+            {
+                y += this.text.get(i).getLines() * this.lineHeight;
+            }
+        }
+
+        while (matcher.find())
+        {
+            if (matcher.start() == matcher.end())
+            {
+                continue;
+            }
+
+            int startLine = this.findLine(lineStarts, matcher.start());
+            int endLine = this.findLine(lineStarts, matcher.end() - 1);
+
+            for (int line = startLine; line <= endLine; line++)
+            {
+                if (this.isLineHidden(line))
+                {
+                    continue;
+                }
+
+                String lineText = this.text.get(line).text;
+                int start = line == startLine ? matcher.start() - lineStarts[line] : 0;
+                int end = line == endLine ? matcher.end() - lineStarts[line] : lineText.length();
+
+                start = Math.max(0, Math.min(start, lineText.length()));
+                end = Math.max(start, Math.min(end, lineText.length()));
+
+                this.drawSearchMatchLine(line, start, end, lineYs[line], matcher.start() == this.activeSearchStart);
+            }
+        }
+    }
+
+    private int findLine(int[] lineStarts, int offset)
+    {
+        int line = 0;
+
+        while (line + 1 < lineStarts.length && lineStarts[line + 1] <= offset)
+        {
+            line += 1;
+        }
+
+        return line;
+    }
+
+    private void drawSearchMatchLine(int line, int start, int end, int y, boolean active)
+    {
+        if (start >= end)
+        {
+            return;
+        }
+
+        HighlightedTextLine textLine = this.text.get(line);
+        List<String> wrapped = textLine.wrappedLines;
+        int x = this.area.x + this.padding - this.horizontal.scroll + this.getShiftX();
+
+        if (wrapped == null)
+        {
+            this.drawSearchMatchSegment(textLine.text, start, end, x, y, active);
+
+            return;
+        }
+
+        int offset = 0;
+
+        for (int i = 0; i < wrapped.size(); i++)
+        {
+            String segment = wrapped.get(i);
+            int segmentEnd = offset + segment.length();
+            int matchStart = Math.max(start, offset);
+            int matchEnd = Math.min(end, segmentEnd);
+
+            if (matchStart < matchEnd)
+            {
+                this.drawSearchMatchSegment(segment, matchStart - offset, matchEnd - offset, x, y + i * this.lineHeight, active);
+            }
+
+            offset = segmentEnd;
+        }
+    }
+
+    private void drawSearchMatchSegment(String text, int start, int end, int x, int y, boolean active)
+    {
+        int left = x + this.font.getWidth(text.substring(0, start));
+        int right = x + this.font.getWidth(text.substring(0, end));
+
+        if (right > left)
+        {
+            GuiDraw.drawRect(left, y - 1, right, y + this.font.fontHeight + 1, active ? 0xAAFFB300 : 0x55FFD54F);
+        }
+    }
+
     @Override
     protected void drawForeground(GuiContext context)
     {
@@ -3742,6 +4042,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             }
         }
 
+        this.drawSearchMatches();
         this.drawSignatureHelp(context);
         this.drawAutocomplete(context);
     }

@@ -1,12 +1,6 @@
 package mchorse.mappet.api.scripts.client.user;
 
-import mchorse.mappet.api.scripts.user.client.IMinecraftArmRender;
-import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
-import mchorse.mappet.api.scripts.user.client.IMinecraftHUD;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
-import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
-import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
-import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.client.network.ClientPlayerEntity;
 
@@ -122,64 +116,6 @@ public interface IScriptPlayer extends IScriptEntity
     /** Get the client resolution through a callback. */
     void getResolution(Consumer<Object> callback);
 
-    /** Get the client camera controller. */
-    IMinecraftCamera getCamera();
-
-    /** Get a client HUD element by name. */
-    IMinecraftHUD getMinecraftHUD(String hud);
-
-    /** Get a client hand render controller. */
-    IMinecraftArmRender getArmRender(int hand);
-
-    /** Reset all HUD transforms. */
-    void resetAllMinecraftHUDs();
-
-    /**
-     * Set up an HUD scene locally from the client's HUD library. The library
-     * is synced by the server on join and after HUD changes. Calling this for
-     * an already displayed HUD replaces it with a fresh copy, effectively
-     * refreshing it.
-     *
-     * @param id HUD scene's ID/filename.
-     * @return whether the HUD was displayed.
-     */
-    boolean setupHUD(String id);
-
-    /**
-     * Change a morph in a locally displayed HUD scene, or in the local HUD
-     * library when the scene isn't displayed yet.
-     *
-     * @param id HUD scene's ID/filename.
-     * @param index morph index in the HUD scene.
-     * @param morph new morph.
-     */
-    void changeHUDMorph(String id, int index, AbstractMorph morph);
-
-    /**
-     * Change a morph in a locally displayed HUD scene, or in the local HUD
-     * library when the scene isn't displayed yet.
-     *
-     * @param id HUD scene's ID/filename.
-     * @param index morph index in the HUD scene.
-     * @param morph new morph NBT.
-     */
-    void changeHUDMorph(String id, int index, INBTCompound morph);
-
-    /**
-     * Close a locally displayed HUD scene. Passing null or an empty string
-     * closes all HUD scenes displayed by client scripts.
-     *
-     * @param id HUD scene's ID/filename.
-     * @return whether any HUD scene was closed.
-     */
-    boolean closeHUD(String id);
-
-    /** Close all HUD scenes displayed by client scripts. */
-    default void closeAllHUD()
-    {
-        this.closeHUD(null);
-    }
-
     /**
      * Get the local player's morph, or null if the player isn't morphed.
      * This only reads the morph that is currently rendered on this client.
@@ -193,17 +129,4 @@ public interface IScriptPlayer extends IScriptEntity
      * @return whether the morph was changed.
      */
     boolean setMorph(AbstractMorph morph);
-
-    /** Local UI context while a client-side UI handler is running. */
-    IMappetUIContext getUIContext();
-
-    /**
-     * Opens a Mappet UI locally for this player. The UI handler is taken from
-     * the builder, or from the current client script when the builder has no
-     * function explicitly set.
-     */
-    void openUI(IMappetUIBuilder builder);
-
-    /** Closes the locally opened Mappet UI, if there is one. */
-    void closeUI();
 }

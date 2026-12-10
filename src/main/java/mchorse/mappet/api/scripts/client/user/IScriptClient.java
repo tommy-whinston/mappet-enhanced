@@ -1,6 +1,13 @@
 package mchorse.mappet.api.scripts.client.user;
 
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
+import mchorse.mappet.api.scripts.user.client.IMinecraftArmRender;
+import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
+import mchorse.mappet.api.scripts.user.client.IMinecraftHUD;
+import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
+import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
+import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
+import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.client.MinecraftClient;
 
 /**
@@ -69,4 +76,62 @@ public interface IScriptClient
      * @param args arguments passed to the function.
      */
     void executeScript(String scriptName, String function, Object... args);
+
+    /** Gets the local camera controls for rotation, shaking, and entity tracking. */
+    IMinecraftCamera getCamera();
+
+    /** Gets controls for a vanilla HUD element by its name. */
+    IMinecraftHUD getMinecraftHUD(String hud);
+
+    /** Gets controls for rendering the main hand ({@code 0}) or offhand ({@code 1}). */
+    IMinecraftArmRender getArmRender(int hand);
+
+    /** Resets transforms applied to vanilla HUD elements. */
+    void resetAllMinecraftHUDs();
+
+    /**
+     * Displays a fresh local copy of a scene from the synced HUD library.
+     * Calling this for an already displayed scene refreshes it.
+     *
+     * @param id HUD scene ID/filename.
+     * @return whether the scene was displayed.
+     */
+    boolean setupHUD(String id);
+
+    /**
+     * Changes a morph in a displayed HUD scene or in the local library.
+     *
+     * @param id HUD scene ID/filename.
+     * @param index morph index in the scene.
+     * @param morph replacement morph.
+     */
+    void changeHUDMorph(String id, int index, AbstractMorph morph);
+
+    /** NBT overload of {@link #changeHUDMorph(String, int, AbstractMorph)}. */
+    void changeHUDMorph(String id, int index, INBTCompound morph);
+
+    /**
+     * Closes the specified scene, or all locally displayed scenes if ID is null or empty.
+     *
+     * @return whether any scene was closed.
+     */
+    boolean closeHUD(String id);
+
+    /** Closes all HUD scenes displayed by client scripts. */
+    default void closeAllHUD()
+    {
+        this.closeHUD(null);
+    }
+
+    /** Gets the active local UI context, or {@code null} if none is available. */
+    IMappetUIContext getUIContext();
+
+    /**
+     * Opens a Mappet UI locally on this client. The handler is taken from the
+     * builder, or from the current client script when the builder has no handler.
+     */
+    void openUI(IMappetUIBuilder builder);
+
+    /** Closes the locally open Mappet UI, if there is one. */
+    void closeUI();
 }
