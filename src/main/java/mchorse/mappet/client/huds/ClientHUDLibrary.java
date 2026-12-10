@@ -4,7 +4,6 @@ import mchorse.mappet.Mappet;
 import mchorse.mappet.api.huds.HUDScene;
 import mchorse.mappet.api.utils.ContentFactory;
 import mchorse.mappet.api.utils.ContentType;
-import mchorse.mappet.client.RenderingHandler;
 import mchorse.mappet.client.scripts.ClientTriggerManager;
 import mchorse.mappet.compat.Constants;
 import mchorse.mappet.network.common.huds.PacketHUDLibrary;
@@ -26,10 +25,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -59,7 +56,6 @@ public final class ClientHUDLibrary
     });
 
     private static final Map<String, HUDScene> scenes = new LinkedHashMap<String, HUDScene>();
-    private static final Set<String> displayed = new LinkedHashSet<String>();
     private static final Map<Long, Transfer> transfers = new LinkedHashMap<Long, Transfer>();
     private static final List<PacketHUDLibraryDelta> pending = new ArrayList<PacketHUDLibraryDelta>();
 
@@ -167,21 +163,6 @@ public final class ClientHUDLibrary
         return (HUDScene) ContentFactory.create(ContentType.HUDS, id, scene.serializeNBT());
     }
 
-    public static synchronized void markDisplayed(String id)
-    {
-        displayed.add(id);
-    }
-
-    public static synchronized void unmarkDisplayed(String id)
-    {
-        displayed.remove(id);
-    }
-
-    public static synchronized void clearDisplayed()
-    {
-        displayed.clear();
-    }
-
     public static synchronized boolean changeMorph(String id, int index, AbstractMorph morph)
     {
         HUDScene scene = scenes.get(id);
@@ -200,7 +181,6 @@ public final class ClientHUDLibrary
     {
         generation += 1;
         scenes.clear();
-        displayed.clear();
         transfers.clear();
         pending.clear();
         loaded = false;
@@ -338,7 +318,6 @@ public final class ClientHUDLibrary
 
         Mappet.LOGGER.info("HUD library: loaded {} scene(s), version {}", parsed.size(), snapshotVersion);
 
-        refreshAllDisplayed();
         processPending();
 
         ClientTriggerManager.get().tryJoin();
@@ -387,36 +366,6 @@ public final class ClientHUDLibrary
         version = delta.version;
 
         Mappet.LOGGER.info("HUD library: {} -> version {}", delta.remove ? "removed " + delta.id : "updated " + delta.id, delta.version);
-
-        refreshDisplayed(delta.id);
-    }
-
-    private static void refreshAllDisplayed()
-    {
-        for (String id : new ArrayList<String>(displayed))
-        {
-            refreshDisplayed(id);
-        }
-    }
-
-    private static void refreshDisplayed(String id)
-    {
-        if (!displayed.contains(id))
-        {
-            return;
-        }
-
-        HUDScene scene = copy(id);
-
-        if (scene == null)
-        {
-            RenderingHandler.stage.scenes.remove(id);
-            displayed.remove(id);
-        }
-        else
-        {
-            RenderingHandler.stage.scenes.put(id, scene);
-        }
     }
 
     private static byte[] assemble(byte[][] chunks)
