@@ -10,6 +10,7 @@ import mchorse.mappet.client.gui.huds.GuiHUDMorphTransformations;
 import mchorse.mappet.client.gui.huds.GuiHUDMorphsOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mclib.client.gui.framework.GuiBase;
+import mchorse.mclib.client.gui.framework.elements.GuiCollapseSection;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.IGuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
@@ -32,6 +33,7 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
 {
     public GuiIconElement morphs;
     public GuiElement column;
+    public GuiCollapseSection globalSection;
     public GuiNestedEdit morph;
     public GuiToggleElement followGuiScale;
     public GuiTrackpadElement expire;
@@ -40,12 +42,15 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
     public GuiTrackpadElement fov;
     public GuiToggleElement hide;
     public GuiToggleElement global;
+    public GuiTrackpadElement globalScale;
+    public GuiTrackpadElement globalOffsetX;
+    public GuiTrackpadElement globalOffsetY;
+    public GuiTrackpadElement globalOffsetZ;
 
     private HUDStage stage = new HUDStage(true);
     private HUDMorph current;
 
     private boolean editing;
-    private boolean editingColumn;
     private boolean editingSidebarWasVisible;
 
     public GuiHUDScenePanel(MinecraftClient mc, GuiMappetDashboard dashboard)
@@ -69,19 +74,34 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         this.expire.limit(0).integer();
         this.transformations = new GuiHUDMorphTransformations(mc);
         this.column = Elements.column(mc, 5, 10);
+        this.globalSection = new GuiCollapseSection(mc, IKey.lang("mappet.gui.huds.global_section"));
 
         this.fov = new GuiTrackpadElement(mc, (v) -> this.data.fov = v.floatValue());
         this.fov.limit(0, 180);
         this.hide = new GuiToggleElement(mc, IKey.lang("mappet.gui.huds.hide"), (b) -> this.data.hide = b.isToggled());
         this.global = new GuiToggleElement(mc, IKey.lang("mappet.gui.huds.global"), (b) -> this.data.global = b.isToggled());
+        this.globalScale = new GuiTrackpadElement(mc, (v) -> this.data.globalScale = v.floatValue());
+        this.globalScale.limit(0.1, 10);
+        this.globalOffsetX = new GuiTrackpadElement(mc, (v) -> this.data.globalOffset.x = v.floatValue());
+        this.globalOffsetX.limit(-10, 10);
+        this.globalOffsetY = new GuiTrackpadElement(mc, (v) -> this.data.globalOffset.y = v.floatValue());
+        this.globalOffsetY.limit(-10, 10);
+        this.globalOffsetZ = new GuiTrackpadElement(mc, (v) -> this.data.globalOffset.z = v.floatValue());
+        this.globalOffsetZ.limit(-10, 10);
+        this.globalOffsetX.tooltip(IKey.str("X"));
+        this.globalOffsetY.tooltip(IKey.str("Y"));
+        this.globalOffsetZ.tooltip(IKey.str("Z"));
 
         this.morphs.flex().relative(this.editor);
         this.column.flex().relative(this).y(1F).w(130).anchorY(1F);
+        this.globalSection.flex().relative(this).y(10).w(130);
         this.transformations.flex().relative(dashboard.root).x(0.5F).y(1F, -10).wh(190, 70).anchor(0.5F, 1F);
 
         this.column.add(this.morph, this.followGuiScale, Elements.label(IKey.lang("mappet.gui.huds.expire")).marginTop(12), this.expire);
-        this.column.add(Elements.label(IKey.lang("mappet.gui.huds.fov")).marginTop(12), this.fov, this.hide, this.global);
-        this.add(this.column);
+        this.globalSection.addFields(Elements.label(IKey.lang("mappet.gui.huds.fov")).marginTop(8), this.fov, this.hide, this.global);
+        this.globalSection.addFields(Elements.label(IKey.lang("mappet.gui.huds.global_scale")).marginTop(12), this.globalScale);
+        this.globalSection.addFields(Elements.label(IKey.lang("mappet.gui.huds.global_offset")).marginTop(12), Elements.row(mc, 3, this.globalOffsetX, this.globalOffsetY, this.globalOffsetZ));
+        this.add(this.column, this.globalSection);
         this.editor.add(this.transformations, this.morphs);
 
         this.fill(null);
@@ -106,13 +126,16 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         if (this.isSidebarLeft())
         {
             this.column.flex().relative(this).x(1F, -140).y(1F).w(130).anchorY(1F);
+            this.globalSection.flex().relative(this).x(1F, -140).y(10).w(130);
         }
         else
         {
             this.column.flex().relative(this).x(10).y(1F).w(130).anchorY(1F);
+            this.globalSection.flex().relative(this).x(10).y(10).w(130);
         }
 
         this.column.resize();
+        this.globalSection.resize();
     }
 
     private void openMorphs()
@@ -165,6 +188,8 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         super.fill(data, allowed);
 
         this.editor.setVisible(data != null);
+        this.column.setVisible(data != null);
+        this.globalSection.setVisible(data != null);
 
         if (data != null)
         {
@@ -183,6 +208,10 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
             this.fov.setValue(data.fov);
             this.hide.toggled(data.hide);
             this.global.toggled(data.global);
+            this.globalScale.setValue(data.globalScale);
+            this.globalOffsetX.setValue(data.globalOffset.x);
+            this.globalOffsetY.setValue(data.globalOffset.y);
+            this.globalOffsetZ.setValue(data.globalOffset.z);
 
             this.pickMorph(this.data.morphs.isEmpty() ? null : this.data.morphs.get(0));
         }
@@ -198,6 +227,11 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
 
         this.column.setVisible(current != null);
         this.transformations.setVisible(current != null);
+
+        if (this.column.isVisible())
+        {
+            this.column.resize();
+        }
 
         if (current != null)
         {
@@ -226,11 +260,12 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         if (!this.editing && context.mouseButton == 0)
         {
             boolean column = this.column.isVisible() && this.column.area.isInside(context);
+            boolean global = this.globalSection.isVisible() && this.globalSection.area.isInside(context);
             boolean transformations = this.transformations.isVisible() && this.transformations.area.isInside(context);
 
-            if (column || transformations)
+            if (column || global || transformations)
             {
-                this.beginEditing(column);
+                this.beginEditing(column, global);
             }
         }
 
@@ -276,7 +311,7 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
      */
     private boolean hasFocusedField()
     {
-        return this.hasFocusedField(this.column) || this.hasFocusedField(this.transformations);
+        return this.hasFocusedField(this.column) || this.hasFocusedField(this.globalSection) || this.hasFocusedField(this.transformations);
     }
 
     private boolean hasFocusedField(GuiElement element)
@@ -298,11 +333,11 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
     }
 
     /**
-     * While a control is being dragged, hide the dashboard panels so the whole
-     * screen (and all of its corners) is visible. The active control group
-     * stays on screen until the mouse is released.
+     * While a control is being dragged or typed into, hide the dashboard
+     * panels so the whole screen (and all of its corners) is visible. The
+     * active control group stays on screen until editing ends.
      */
-    private void beginEditing(boolean keepColumn)
+    private void beginEditing(boolean keepColumn, boolean keepGlobal)
     {
         if (this.editing)
         {
@@ -310,7 +345,6 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         }
 
         this.editing = true;
-        this.editingColumn = keepColumn;
         this.editingSidebarWasVisible = this.sidebar.isVisible();
 
         this.sidebar.setVisible(false);
@@ -318,7 +352,8 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         this.dashboard.panels.buttons.setVisible(false);
         this.morphs.setVisible(false);
         this.column.setVisible(keepColumn);
-        this.transformations.setVisible(!keepColumn && this.current != null);
+        this.globalSection.setVisible(keepGlobal);
+        this.transformations.setVisible(!keepColumn && !keepGlobal && this.current != null);
 
         this.applySidebarSide();
     }
@@ -336,7 +371,18 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         this.dashboard.panels.buttons.setVisible(true);
         this.morphs.setVisible(true);
         this.column.setVisible(this.current != null);
+        this.globalSection.setVisible(this.data != null);
         this.transformations.setVisible(this.current != null);
+
+        if (this.column.isVisible())
+        {
+            this.column.resize();
+        }
+
+        if (this.globalSection.isVisible())
+        {
+            this.globalSection.resize();
+        }
 
         this.applySidebarSide();
     }

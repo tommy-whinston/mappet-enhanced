@@ -62,14 +62,16 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
     }
 
     @Environment(EnvType.CLIENT)
-    public void render(float partialTicks, float fov, float aspect)
+    public void render(float partialTicks, float fov, float aspect, float globalScale, Vector3f globalOffset)
     {
         if (this.morph.isEmpty())
         {
             return;
         }
 
-        float tz = this.translate.z;
+        float baseX = this.translate.x + globalOffset.x;
+        float baseY = this.translate.y + globalOffset.y;
+        float baseZ = this.translate.z + globalOffset.z;
         float sx = this.scale.x;
         float sy = this.scale.y;
         float sz = this.scale.z;
@@ -84,19 +86,21 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
             guiScale = (float) MinecraftClient.getInstance().getWindow().getScaleFactor() / (float) this.referenceGuiScale;
         }
 
-        /* When the GUI scale changes, keep the morph anchored to the screen
-         * edge or corner it was authored at, so it grows inward instead of
-         * moving off-screen. */
-        float[] translation = this.anchorToAuthoredCorner(this.translate.x, this.translate.y, tz, sx, sy, sz, rx, ry, rz, fov, aspect, guiScale);
+        float scaleMultiplier = globalScale * guiScale;
+
+        /* When the scale changes, keep the morph anchored to the screen edge
+         * or corner it was authored at, so it grows inward instead of moving
+         * off-screen. */
+        float[] translation = this.anchorToAuthoredCorner(baseX, baseY, baseZ, sx, sy, sz, rx, ry, rz, fov, aspect, scaleMultiplier);
         float tx = translation[0];
         float ty = translation[1];
 
         LegacyGlStateManager.pushMatrix();
-        LegacyGlStateManager.translate(tx, ty, tz);
+        LegacyGlStateManager.translate(tx, ty, baseZ);
         LegacyGlStateManager.rotate(rz, 0, 0, 1);
         LegacyGlStateManager.rotate(ry, 0, 1, 0);
         LegacyGlStateManager.rotate(rx, 1, 0, 0);
-        LegacyGlStateManager.scale(sx * guiScale, sy * guiScale, sz * guiScale);
+        LegacyGlStateManager.scale(sx * scaleMultiplier, sy * scaleMultiplier, sz * scaleMultiplier);
 
         /* Blockbuster/Metamorph 1.20 only renders morphs through an active
          * MorphRenderContext. The legacy direct render call silently does
@@ -206,9 +210,9 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
     }
 
     @Environment(EnvType.CLIENT)
-    private float[] anchorToAuthoredCorner(float tx, float ty, float tz, float sx, float sy, float sz, float rx, float ry, float rz, float fov, float aspect, float guiScale)
+    private float[] anchorToAuthoredCorner(float tx, float ty, float tz, float sx, float sy, float sz, float rx, float ry, float rz, float fov, float aspect, float scaleMultiplier)
     {
-        if (guiScale == 1F)
+        if (scaleMultiplier == 1F)
         {
             return new float[] {tx, ty};
         }
@@ -231,7 +235,7 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
         }
 
         float[] authored = this.projectBounds(bounds, tx, ty, tz, sx, sy, sz, rx, ry, rz, projection);
-        float[] scaled = this.projectBounds(bounds, tx, ty, tz, sx * guiScale, sy * guiScale, sz * guiScale, rx, ry, rz, projection);
+        float[] scaled = this.projectBounds(bounds, tx, ty, tz, sx * scaleMultiplier, sy * scaleMultiplier, sz * scaleMultiplier, rx, ry, rz, projection);
 
         if (authored == null || scaled == null)
         {

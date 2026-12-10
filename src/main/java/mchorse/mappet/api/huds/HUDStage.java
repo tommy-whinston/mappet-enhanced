@@ -102,7 +102,7 @@ public class HUDStage
             {
                 LegacyOpenGlHelper.setLightmapTextureCoords(LegacyOpenGlHelper.lightmapTexUnit, 240, 240);
 
-                morph.render(partialTicks, scene.fov, aspect);
+                morph.render(partialTicks, scene.fov, aspect, scene.globalScale, scene.globalOffset);
             }
 
             LegacyGlStateManager.popMatrix();

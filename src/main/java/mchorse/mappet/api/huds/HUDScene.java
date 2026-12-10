@@ -1,12 +1,14 @@
 package mchorse.mappet.api.huds;
 
 import mchorse.mappet.api.utils.AbstractData;
+import mchorse.mclib.utils.NBTUtils;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import mchorse.mappet.compat.Constants;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
+import javax.vecmath.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,6 +18,8 @@ public class HUDScene extends AbstractData
     public float fov = 70F;
     public boolean hide;
     public boolean global;
+    public float globalScale = 1F;
+    public Vector3f globalOffset = new Vector3f();
     /** GUI-scaled size the HUD was authored at; 0 means capture on first render. */
     public int referenceWidth;
     public int referenceHeight;
@@ -43,6 +47,16 @@ public class HUDScene extends AbstractData
         tag.putFloat("Fov", this.fov);
         tag.putBoolean("Hide", this.hide);
         tag.putBoolean("Global", this.global);
+
+        if (this.globalScale != 1F)
+        {
+            tag.putFloat("GlobalScale", this.globalScale);
+        }
+
+        if (this.globalOffset.x != 0 || this.globalOffset.y != 0 || this.globalOffset.z != 0)
+        {
+            tag.put("GlobalOffset", NBTUtils.writeFloatList(new NbtList(), this.globalOffset));
+        }
 
         if (this.referenceWidth > 0 && this.referenceHeight > 0)
         {
@@ -82,6 +96,13 @@ public class HUDScene extends AbstractData
         {
             this.global = tag.getBoolean("Global");
         }
+
+        if (tag.contains("GlobalScale"))
+        {
+            this.globalScale = tag.getFloat("GlobalScale");
+        }
+
+        NBTUtils.readFloatList(tag.getList("GlobalOffset", 5), this.globalOffset);
 
         if (tag.contains("ReferenceWidth"))
         {
