@@ -30,7 +30,6 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
     public GuiIconElement morphs;
     public GuiElement column;
     public GuiNestedEdit morph;
-    public GuiToggleElement ortho;
     public GuiTrackpadElement orthoX;
     public GuiTrackpadElement orthoY;
     public GuiTrackpadElement expire;
@@ -55,7 +54,6 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
 
         this.morphs = new GuiIconElement(mc, Icons.MORE, (b) -> this.openMorphs());
         this.morph = new GuiNestedEdit(mc, this::openMorphMenu);
-        this.ortho = new GuiToggleElement(mc, IKey.lang("mappet.gui.huds.ortho"), (b) -> this.current.ortho = b.isToggled());
         this.orthoX = new GuiTrackpadElement(mc, (v) -> this.current.orthoX = v.floatValue());
         this.orthoX.limit(0, 1).metric().strong = 0.25D;
         this.orthoY = new GuiTrackpadElement(mc, (v) -> this.current.orthoY = v.floatValue());
@@ -74,7 +72,7 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         this.column.flex().relative(this).y(1F).w(130).anchorY(1F);
         this.transformations.flex().relative(dashboard.root).x(0.5F).y(1F, -10).wh(190, 70).anchor(0.5F, 1F);
 
-        this.column.add(this.morph, this.ortho, this.orthoX, this.orthoY, Elements.label(IKey.lang("mappet.gui.huds.expire")).marginTop(12), this.expire);
+        this.column.add(this.morph, this.orthoX, this.orthoY, Elements.label(IKey.lang("mappet.gui.huds.expire")).marginTop(12), this.expire);
         this.column.add(Elements.label(IKey.lang("mappet.gui.huds.fov")).marginTop(12), this.fov, this.hide, this.global);
         this.add(this.column);
         this.editor.add(this.transformations, this.morphs);
@@ -127,7 +125,9 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         morph = MorphUtils.copy(morph);
 
         this.current.morph.setDirect(morph);
+        this.current.ortho = morph != null && "label".equals(morph.name);
         this.morph.setMorph(morph);
+        this.updateMorphMode();
     }
 
     @Override
@@ -193,12 +193,21 @@ public class GuiHUDScenePanel extends GuiMappetDashboardPanel<HUDScene>
         if (current != null)
         {
             this.morph.setMorph(current.morph.get());
-            this.ortho.toggled(current.ortho);
             this.orthoX.setValue(current.orthoX);
             this.orthoY.setValue(current.orthoY);
             this.expire.setValue(current.expire);
             this.transformations.setMorph(current);
         }
+
+        this.updateMorphMode();
+    }
+
+    private void updateMorphMode()
+    {
+        boolean screen = this.current != null && this.current.ortho;
+
+        this.orthoX.setVisible(screen);
+        this.orthoY.setVisible(screen);
     }
 
     public boolean isEditing()
