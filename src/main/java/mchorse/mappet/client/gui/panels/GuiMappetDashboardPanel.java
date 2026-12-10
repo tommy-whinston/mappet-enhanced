@@ -791,8 +791,15 @@ public abstract class GuiMappetDashboardPanel <T extends AbstractData> extends G
         if (this.drawsPanelBackground())
         {
             this.area.draw(0xFF0E1013);
-            this.iconBar.area.draw(0xFF101216);
+        }
 
+        if (this.iconBar.isVisible())
+        {
+            this.iconBar.area.draw(0xFF101216);
+        }
+
+        if (this.drawsPanelBackground())
+        {
             if (this.sidebarLeft)
             {
                 GuiDraw.drawHorizontalGradientRect(this.iconBar.area.ex(), this.iconBar.area.y, this.iconBar.area.ex() + 6, this.iconBar.area.ey(), 0x29000000, 0);
