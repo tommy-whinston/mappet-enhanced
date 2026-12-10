@@ -96,11 +96,13 @@ public class HUDStage
 
             this.renderPerpsective.sort(this::depthSort);
 
+            float aspect = (float) scene.referenceWidth / (float) scene.referenceHeight;
+
             for (HUDMorph morph : this.renderPerpsective)
             {
                 LegacyOpenGlHelper.setLightmapTextureCoords(LegacyOpenGlHelper.lightmapTexUnit, 240, 240);
 
-                morph.render(partialTicks);
+                morph.render(partialTicks, scene.fov, aspect);
             }
 
             LegacyGlStateManager.popMatrix();

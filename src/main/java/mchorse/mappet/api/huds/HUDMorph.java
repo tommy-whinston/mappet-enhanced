@@ -2,11 +2,17 @@ package mchorse.mappet.api.huds;
 
 import mchorse.mclib.utils.DummyEntity;
 import mchorse.mclib.utils.NBTUtils;
+import mchorse.mclib.utils.TextUtils;
 import mchorse.metamorph.api.Morph;
+import mchorse.metamorph.api.morphs.AbstractMorph;
 import mchorse.metamorph.client.render.MorphRenderPipeline;
+import mchorse.vanilla_pack.morphs.LabelMorph;
+import mchorse.vanilla_pack.render.LabelMorphRenderer;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.text.Text;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.mappet.compat.client.LegacyGlStateManager;
 import net.minecraft.nbt.NbtCompound;
@@ -15,6 +21,8 @@ import net.minecraft.entity.EntityType;
 import mchorse.mappet.compat.INBTSerializable;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
 import javax.vecmath.Vector3f;
 
@@ -54,15 +62,13 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
     }
 
     @Environment(EnvType.CLIENT)
-    public void render(float partialTicks)
+    public void render(float partialTicks, float fov, float aspect)
     {
         if (this.morph.isEmpty())
         {
             return;
         }
 
-        float tx = this.translate.x;
-        float ty = this.translate.y;
         float tz = this.translate.z;
         float sx = this.scale.x;
         float sy = this.scale.y;
@@ -77,6 +83,13 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
         {
             guiScale = (float) MinecraftClient.getInstance().getWindow().getScaleFactor() / (float) this.referenceGuiScale;
         }
+
+        /* When the GUI scale changes, keep the morph anchored to the screen
+         * edge or corner it was authored at, so it grows inward instead of
+         * moving off-screen. */
+        float[] translation = this.anchorToAuthoredCorner(this.translate.x, this.translate.y, tz, sx, sy, sz, rx, ry, rz, fov, aspect, guiScale);
+        float tx = translation[0];
+        float ty = translation[1];
 
         LegacyGlStateManager.pushMatrix();
         LegacyGlStateManager.translate(tx, ty, tz);
@@ -93,6 +106,180 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
         consumers.draw();
 
         LegacyGlStateManager.popMatrix();
+    }
+
+    /**
+     * Returns the morph's visual bounds in model space: minX, minY, minZ,
+     * maxX, maxY, maxZ. Null means the bounds are unknown.
+     */
+    @Environment(EnvType.CLIENT)
+    private float[] getBounds()
+    {
+        AbstractMorph morph = this.morph.get();
+
+        if (morph instanceof LabelMorph)
+        {
+            LabelMorph label = (LabelMorph) morph;
+            String text = TextUtils.processColoredText(label.label == null ? "" : label.label);
+
+            if (text.isEmpty())
+            {
+                return null;
+            }
+
+            MinecraftClient mc = MinecraftClient.getInstance();
+            TextRenderer font = mc.textRenderer;
+            int width;
+            int height;
+
+            if (label.max > 0)
+            {
+                width = LabelMorphRenderer.wrapWidth(font, text, label.max);
+                height = LabelMorphRenderer.blockHeight(font.wrapLines(Text.literal(text), label.max).size(), 9);
+            }
+            else
+            {
+                width = font.getWidth(text);
+                height = 9;
+            }
+
+            float w = width / 48F;
+            float h = height / 48F;
+
+            return new float[] {
+                -w * label.anchorX, -h * (1F - label.anchorY), 0F,
+                w * (1F - label.anchorX), h * label.anchorY, 0F
+            };
+        }
+
+        float w = morph.getWidth(this.getEntity());
+        float h = morph.getHeight(this.getEntity());
+
+        if (w <= 0 || h <= 0)
+        {
+            return null;
+        }
+
+        return new float[] {-w / 2F, 0F, -w / 2F, w / 2F, h, w / 2F};
+    }
+
+    @Environment(EnvType.CLIENT)
+    private float[] projectBounds(float[] bounds, float tx, float ty, float tz, float sx, float sy, float sz, float rx, float ry, float rz, Matrix4f projection)
+    {
+        Matrix4f model = new Matrix4f()
+            .translate(tx, ty, tz)
+            .rotateZ((float) Math.toRadians(rz))
+            .rotateY((float) Math.toRadians(ry))
+            .rotateX((float) Math.toRadians(rx))
+            .scale(sx, sy, sz);
+        Matrix4f view = new Matrix4f().translate(0F, -1F, -2F).mul(model);
+        Matrix4f mvp = new Matrix4f(projection).mul(view);
+        float minX = Float.POSITIVE_INFINITY;
+        float maxX = Float.NEGATIVE_INFINITY;
+        float minY = Float.POSITIVE_INFINITY;
+        float maxY = Float.NEGATIVE_INFINITY;
+
+        for (int corner = 0; corner < 8; corner++)
+        {
+            Vector4f point = new Vector4f(
+                (corner & 1) == 0 ? bounds[0] : bounds[3],
+                (corner & 2) == 0 ? bounds[1] : bounds[4],
+                (corner & 4) == 0 ? bounds[2] : bounds[5],
+                1F
+            ).mul(mvp);
+
+            if (point.w <= 0.0001F)
+            {
+                return null;
+            }
+
+            float x = point.x / point.w;
+            float y = point.y / point.w;
+
+            minX = Math.min(minX, x);
+            maxX = Math.max(maxX, x);
+            minY = Math.min(minY, y);
+            maxY = Math.max(maxY, y);
+        }
+
+        return new float[] {minX, maxX, minY, maxY};
+    }
+
+    @Environment(EnvType.CLIENT)
+    private float[] anchorToAuthoredCorner(float tx, float ty, float tz, float sx, float sy, float sz, float rx, float ry, float rz, float fov, float aspect, float guiScale)
+    {
+        if (guiScale == 1F)
+        {
+            return new float[] {tx, ty};
+        }
+
+        float[] bounds = this.getBounds();
+
+        if (bounds == null)
+        {
+            return new float[] {tx, ty};
+        }
+
+        Matrix4f projection = new Matrix4f().setPerspective((float) Math.toRadians(fov), aspect, 0.05F, 1000F);
+        float p00 = projection.m00();
+        float p11 = projection.m11();
+        float distance = 2F - tz;
+
+        if (p00 == 0F || p11 == 0F || distance <= 0.05F)
+        {
+            return new float[] {tx, ty};
+        }
+
+        float[] authored = this.projectBounds(bounds, tx, ty, tz, sx, sy, sz, rx, ry, rz, projection);
+        float[] scaled = this.projectBounds(bounds, tx, ty, tz, sx * guiScale, sy * guiScale, sz * guiScale, rx, ry, rz, projection);
+
+        if (authored == null || scaled == null)
+        {
+            return new float[] {tx, ty};
+        }
+
+        float anchorX;
+        float currentX;
+
+        if (authored[0] < 0F && authored[1] > 0F)
+        {
+            anchorX = (authored[0] + authored[1]) / 2F;
+            currentX = (scaled[0] + scaled[1]) / 2F;
+        }
+        else if (authored[1] <= 0F)
+        {
+            anchorX = authored[0];
+            currentX = scaled[0];
+        }
+        else
+        {
+            anchorX = authored[1];
+            currentX = scaled[1];
+        }
+
+        float anchorY;
+        float currentY;
+
+        if (authored[2] < 0F && authored[3] > 0F)
+        {
+            anchorY = (authored[2] + authored[3]) / 2F;
+            currentY = (scaled[2] + scaled[3]) / 2F;
+        }
+        else if (authored[3] <= 0F)
+        {
+            anchorY = authored[2];
+            currentY = scaled[2];
+        }
+        else
+        {
+            anchorY = authored[3];
+            currentY = scaled[3];
+        }
+
+        tx += (anchorX - currentX) * distance / p00;
+        ty += (anchorY - currentY) * distance / p11;
+
+        return new float[] {tx, ty};
     }
 
     @Environment(EnvType.CLIENT)
