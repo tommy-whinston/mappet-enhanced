@@ -79,13 +79,7 @@ public class HUDStage
                 scene.referenceWidth = Math.max(1, Math.round(scene.referenceHeight * (w / (float) h)));
             }
 
-            float scale = Math.min(fbW / (float) scene.referenceWidth, fbH / (float) scene.referenceHeight);
-            int vw = Math.max(1, Math.round(scene.referenceWidth * scale));
-            int vh = Math.max(1, Math.round(scene.referenceHeight * scale));
-            int vx = (fbW - vw) / 2;
-            int vy = (fbH - vh) / 2;
-
-            LegacyGlStateManager.viewport(vx, vy, vw, vh);
+            LegacyGlStateManager.viewport(0, 0, fbW, fbH);
 
             /* 3D morphs */
             LegacyGlStateManager.pushMatrix();
