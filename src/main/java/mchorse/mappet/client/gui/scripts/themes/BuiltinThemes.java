@@ -17,7 +17,96 @@ import java.nio.file.Files;
 public final class BuiltinThemes
 {
     private static final String MARKER = ".builtin";
-    private static final int MARKER_VERSION = 2;
+    private static final int MARKER_VERSION = 3;
+
+    private static final ThemeSpec[] EXTRA_THEMES = {
+        new ThemeSpec("3024.json", "3024", "090300", "807d7c", true,
+            "db2d20", "01a0e4", "fded02", "e8bbd0", "01a252", "5c5855", "a16a94", "a5a2a2"),
+        new ThemeSpec("ashes.json", "Ashes", "1C2023", "ADB3BA", true,
+            "C7AE95", "AE95C7", "AEC795", "C7C795", "95C7AE", "747C84", "C795AE", "C7CCD1"),
+        new ThemeSpec("ayu-dark.json", "Ayu Dark", "0F1419", "BFBDB6", true,
+            "F07178", "59C2FF", "FFB454", "FF8F40", "B8CC52", "515d6a", "D2A6FF", "E6E1CF"),
+        new ThemeSpec("bespin.json", "Bespin", "28211c", "797977", true,
+            "cf6a4c", "5ea6ea", "f9ee98", "cf7d34", "54be0d", "666666", "9b859d", "8a8986"),
+        new ThemeSpec("circus.json", "Circus", "191919", "595959", true,
+            "dc657d", "639ee4", "c3ba63", "4bb1a7", "84b97c", "5f5a60", "b888e2", "a7a7a7"),
+        new ThemeSpec("classic-dark.json", "Classic Dark", "151515", "B0B0B0", true,
+            "AC4142", "6A9FB5", "F4BF75", "D28445", "90A959", "595959", "AA759F", "D0D0D0"),
+        new ThemeSpec("codeschool.json", "Codeschool", "232c31", "84898c", true,
+            "5576a7", "6d7194", "b3624b", "43820d", "2e808c", "656d69", "c59820", "9ea7a6"),
+        new ThemeSpec("darcula.json", "Darcula", "2b2b2b", "a4a3a3", true,
+            "4eade5", "9876aa", "bbb529", "689757", "6a8759", "686b6e", "cc7832", "a9b7c6"),
+        new ThemeSpec("darkmoss.json", "Darkmoss", "171e1f", "818f80", true,
+            "ff4658", "498091", "fdb11f", "e6db74", "499180", "555e5f", "9bc0c8", "c7c7a5"),
+        new ThemeSpec("darktooth.json", "Darktooth", "1D2021", "928374", true,
+            "FB543F", "257586", "FAC03B", "FE8625", "95C085", "665C54", "9a5881", "A89984"),
+        new ThemeSpec("decaf.json", "Decaf", "2d2d2d", "b4b7b4", true,
+            "ff7f7b", "90bee1", "ffd67c", "ffbf70", "beda78", "777777", "efb3f7", "cccccc"),
+        new ThemeSpec("default-dark.json", "Default Dark", "181818", "b8b8b8", true,
+            "ab4642", "7cafc2", "f7ca88", "dc9656", "a1b56c", "606060", "ba8baf", "d8d8d8"),
+        new ThemeSpec("edge-dark.json", "Edge Dark", "262729", "73b3e7", true,
+            "e77171", "73b3e7", "dbb774", "e77171", "a1bf78", "65686d", "d390e7", "b7bec9"),
+        new ThemeSpec("eighties.json", "Eighties", "2d2d2d", "a09f93", true,
+            "f2777a", "6699cc", "ffcc66", "f99157", "99cc99", "747369", "cc99cc", "d3d0c8"),
+        new ThemeSpec("embers.json", "Embers", "16130F", "8A8075", true,
+            "826D57", "745f88", "6D8257", "828257", "57826D", "625950", "82576D", "A39A90"),
+        new ThemeSpec("equilibrium-dark.json", "Equilibrium Dark", "0c1118", "949088", true,
+            "f04339", "008dd1", "bb8801", "df5923", "7f8b00", "7b776e", "6a7fd2", "afaba2"),
+        new ThemeSpec("espresso.json", "Espresso", "2d2d2d", "b4b7b4", true,
+            "d25252", "6c99bb", "ffc66d", "f9a959", "a5c261", "777777", "d197d9", "cccccc"),
+        new ThemeSpec("eva-dim.json", "Eva Dim", "2a3b4d", "7e90a3", true,
+            "c4676c", "1ae1dc", "cfd05d", "ff9966", "5de561", "55799c", "9c6cd3", "a4a7aa"),
+        new ThemeSpec("gotham.json", "Gotham", "0c1014", "2f5c69", true,
+            "c23127", "3c6e7d", "edb443", "d26937", "33859E", "3b5f6d", "888ca6", "599cab"),
+        new ThemeSpec("hopscotch.json", "Hopscotch", "322931", "989498", true,
+            "dd464c", "1290bf", "fdcc59", "fd8b19", "8fc13e", "797379", "c85e7c", "b9b5b8"),
+        new ThemeSpec("irblack.json", "IR Black", "000000", "918f88", true,
+            "ff6c60", "96cbfe", "ffffb6", "e9c062", "a8ff60", "6c6c66", "ff73fd", "b5b3aa"),
+        new ThemeSpec("material-darker.json", "Material Darker", "212121", "B2CCD6", true,
+            "F07178", "82AAFF", "FFCB6B", "F78C6C", "C3E88D", "656565", "C792EA", "EEFFFF"),
+        new ThemeSpec("oxocarbon-dark.json", "Oxocarbon Dark", "161616", "dde1e6", true,
+            "3ddbd9", "42be65", "ee5396", "78a9ff", "33b1ff", "5b5b5b", "be95ff", "f2f4f8"),
+        new ThemeSpec("rebecca.json", "Rebecca", "292a44", "a0a0c5", true,
+            "a0a0c5", "2de0a7", "ae81ff", "efe4a1", "6dfedf", "666699", "7aa5ff", "f1eff8"),
+        new ThemeSpec("shades-of-purple.json", "Shades of Purple", "1e1e3f", "6871ff", true,
+            "d90429", "704cff", "ffe700", "f92a1c", "3ad900", "808080", "ff2c70", "c7c7c7"),
+        new ThemeSpec("snazzy.json", "Snazzy", "282a36", "a5a5a9", true,
+            "ff5c57", "57c7ff", "f3f99d", "ff9f43", "5af78e", "78787e", "ff6ac1", "e2e4e5"),
+        new ThemeSpec("spaceduck.json", "Spaceduck", "16172d", "818596", true,
+            "e33400", "7a5ccc", "f2ce00", "e39400", "5ccc96", "686f9a", "b3a1e6", "ecf0c1"),
+        new ThemeSpec("zenburn.json", "Zenburn", "383838", "808080", true,
+            "dca3a3", "7cb8bb", "e0cf9f", "dfaf8f", "6f8c6f", "767676", "dc8cc3", "dcdccc"),
+        new ThemeSpec("ayu-light.json", "Ayu Light", "FAFAFA", "828C99", false,
+            "e46b72", "3193c3", "b68237", "d47835", "729800", "9a9ea4", "A37ACC", "5C6773"),
+        new ThemeSpec("brushtrees.json", "Brush Trees", "E3EFEF", "8299A1", false,
+            "a17979", "7f85aa", "808664", "978371", "6c8f6b", "81959a", "a179a0", "576872"),
+        new ThemeSpec("classic-light.json", "Classic Light", "F5F5F5", "505050", false,
+            "AC4142", "5f8fa3", "ab8652", "bd773e", "7a904c", "969696", "AA759F", "303030"),
+        new ThemeSpec("cupcake.json", "Cupcake", "fbf1f2", "9d95a6", false,
+            "c07178", "6c8fb0", "a58551", "a48065", "828f52", "99949e", "9f8299", "6f677a"),
+        new ThemeSpec("cupertino.json", "Cupertino", "ffffff", "808080", false,
+            "c41a15", "0000ff", "826b28", "d47800", "007400", "808080", "a90d91", "404040"),
+        new ThemeSpec("danqing-light.json", "Danqing Light", "fcfefd", "95a09b", false,
+            "d47a5e", "968bc1", "a88828", "B38A61", "759852", "98a29e", "a383b6", "5a605d"),
+        new ThemeSpec("default-light.json", "Default Light", "f8f8f8", "585858", false,
+            "ab4642", "6995a5", "a18358", "bb8049", "819156", "9c9c9c", "a77d9e", "383838"),
+        new ThemeSpec("dirtysea.json", "Dirtysea", "e0e0e0", "202020", false,
+            "840000", "007300", "755B00", "006565", "730073", "707070", "000090", "000000"),
+        new ThemeSpec("edge-light.json", "Edge Light", "fafafa", "6587bf", false,
+            "db7070", "6587bf", "b6811d", "db7070", "769747", "5e646f", "b870ce", "5e646f"),
+        new ThemeSpec("equilibrium-light.json", "Equilibrium Light", "f5f0e7", "5a5f66", false,
+            "d02023", "0073b5", "9d6f00", "bf3e05", "637200", "73777f", "4e66b6", "43474e"),
+        new ThemeSpec("fruit-soda.json", "Fruit Soda", "f1ecf1", "979598", false,
+            "fe3e31", "2931df", "948802", "d85d07", "2b942e", "919092", "611fce", "515151"),
+        new ThemeSpec("google-light.json", "Google Light", "ffffff", "969896", false,
+            "CC342B", "3971ED", "c9871b", "ed6535", "198844", "999c99", "A36AC7", "373b41"),
+        new ThemeSpec("sakura.json", "Sakura", "feedf3", "665055", false,
+            "df2d52", "006e93", "a57e52", "dd5c1b", "2e916d", "755f64", "5e2180", "564448"),
+        new ThemeSpec("selenized-light.json", "Selenized Light", "fbf3db", "909995", false,
+            "cc1729", "006dce", "a78300", "bc5819", "428b00", "909995", "825dc0", "53676d"),
+        new ThemeSpec("unikitty-light.json", "Unikitty Light", "ffffff", "89878b", false,
+            "d8137f", "775dff", "d1830d", "d65407", "16a490", "9f9da0", "aa17e6", "6c696e"),
+    };
 
     private BuiltinThemes() {}
 
@@ -57,6 +146,11 @@ public final class BuiltinThemes
         install(folder, "horizon.json", horizon());
         install(folder, "rose_pine_dawn.json", rosePineDawn());
         install(folder, "kanagawa_lotus.json", kanagawaLotus());
+
+        for (ThemeSpec spec : EXTRA_THEMES)
+        {
+            install(folder, spec.file, spec.style);
+        }
 
         try
         {
@@ -521,5 +615,33 @@ public final class BuiltinThemes
         style.other = 0x545464;
 
         return style;
+    }
+
+    private static final class ThemeSpec
+    {
+        private final String file;
+        private final SyntaxStyle style;
+
+        private ThemeSpec(String file, String title, String background, String lineNumbers, boolean shadow,
+            String primary, String secondary, String identifier, String special, String strings,
+            String comments, String numbers, String other)
+        {
+            this.file = file;
+            this.style = base(title, parse(background), parse(lineNumbers), shadow);
+
+            this.style.primary = parse(primary);
+            this.style.secondary = parse(secondary);
+            this.style.identifier = parse(identifier);
+            this.style.special = parse(special);
+            this.style.strings = parse(strings);
+            this.style.comments = parse(comments);
+            this.style.numbers = parse(numbers);
+            this.style.other = parse(other);
+        }
+
+        private static int parse(String color)
+        {
+            return Integer.parseInt(color, 16);
+        }
     }
 }

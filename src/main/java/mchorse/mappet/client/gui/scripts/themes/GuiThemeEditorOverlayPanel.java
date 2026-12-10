@@ -3,6 +3,7 @@ package mchorse.mappet.client.gui.scripts.themes;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.client.gui.scripts.GuiTextEditor;
 import mchorse.mappet.client.gui.scripts.utils.SyntaxStyle;
+import mchorse.mappet.client.gui.utils.GuiTextLabeledElement;
 import mchorse.mappet.client.gui.utils.overlays.GuiEditorOverlayPanel;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
@@ -35,6 +36,7 @@ public class GuiThemeEditorOverlayPanel extends GuiEditorOverlayPanel<GuiThemeEd
 
     public GuiIconElement open;
 
+    public GuiTextLabeledElement search;
     public GuiTextElement title;
     public GuiToggleElement shadow;
     public GuiColorElement primary;
@@ -55,6 +57,12 @@ public class GuiThemeEditorOverlayPanel extends GuiEditorOverlayPanel<GuiThemeEd
 
         this.open = new GuiIconElement(mc, Icons.FOLDER, (b) -> Themes.open());
         this.open.tooltip(IKey.lang("mappet.gui.syntax_theme.folder")).flex().wh(16, 16);
+
+        this.search = new GuiTextLabeledElement(mc, (s) -> this.list.filter(s));
+        this.search.label(IKey.lang("mappet.gui.search"));
+        this.search.flex().relative(this.content).x(0).y(0).w(120).h(20);
+        this.list.flex().relative(this.content).x(0).y(22).w(120).h(1F, -22);
+        this.content.add(this.search);
 
         this.title = new GuiTextElement(mc, 100, (s) -> this.item.style.title = s);
         this.shadow = new GuiToggleElement(mc, IKey.lang("mappet.gui.syntax_theme.shadow"), (b) -> this.item.style.shadow = b.isToggled());
@@ -215,7 +223,14 @@ public class GuiThemeEditorOverlayPanel extends GuiEditorOverlayPanel<GuiThemeEd
     @Override
     protected void removeItem()
     {
-        this.list.getCurrentFirst().file.delete();
+        SyntaxStyleEntry item = this.list.getCurrentFirst();
+
+        if (item == null)
+        {
+            return;
+        }
+
+        item.file.delete();
 
         super.removeItem();
     }
@@ -223,6 +238,13 @@ public class GuiThemeEditorOverlayPanel extends GuiEditorOverlayPanel<GuiThemeEd
     @Override
     protected void pickItem(SyntaxStyleEntry item, boolean select)
     {
+        if (item == null)
+        {
+            super.pickItem(null, select);
+
+            return;
+        }
+
         item.save();
         Mappet.scriptEditorSyntaxStyle.set(item.file.getName(), item.style);
 
@@ -256,8 +278,11 @@ public class GuiThemeEditorOverlayPanel extends GuiEditorOverlayPanel<GuiThemeEd
     {
         SyntaxStyleEntry item = this.list.getCurrentFirst();
 
-        item.save();
-        Mappet.scriptEditorSyntaxStyle.set(item.file.getName(), item.style);
+        if (item != null)
+        {
+            item.save();
+            Mappet.scriptEditorSyntaxStyle.set(item.file.getName(), item.style);
+        }
 
         super.onClose();
     }
