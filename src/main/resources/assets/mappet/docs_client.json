@@ -195,6 +195,69 @@
           },
           "arguments": [],
           "annotations": []
+        },
+        {
+          "name": "executeScript",
+          "doc": "Executes the {@code main} function of another client script locally.\n\n@param scriptName client script's ID/filename.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "scriptName",
+              "type": "java.lang.String",
+              "doc": "client script's ID/filename."
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "executeScript",
+          "doc": "Executes a function of another client script locally.\n\n@param scriptName client script's ID/filename.\n@param function function name; {@code main} when empty.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "scriptName",
+              "type": "java.lang.String",
+              "doc": "client script's ID/filename."
+            },
+            {
+              "name": "function",
+              "type": "java.lang.String",
+              "doc": "function name; {@code main} when empty."
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "executeScript",
+          "doc": "Executes a function of another client script locally with event NBT data.\n\n@param scriptName client script's ID/filename.\n@param function function name; {@code main} when empty.\n@param data event data.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "scriptName",
+              "type": "java.lang.String",
+              "doc": "client script's ID/filename."
+            },
+            {
+              "name": "function",
+              "type": "java.lang.String",
+              "doc": "function name; {@code main} when empty."
+            },
+            {
+              "name": "data",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": "event data."
+            }
+          ],
+          "annotations": []
         }
       ],
       "fields": []

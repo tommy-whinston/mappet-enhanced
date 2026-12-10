@@ -1,6 +1,7 @@
 package mchorse.mappet.api.scripts.client.user;
 
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
+import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import net.minecraft.client.MinecraftClient;
 
 /**
@@ -29,4 +30,28 @@ public interface IScriptClient
      * current server or singleplayer world.
      */
     IMappetStates getStates();
+
+    /**
+     * Executes the {@code main} function of another client script locally.
+     *
+     * @param scriptName client script's ID/filename.
+     */
+    void executeScript(String scriptName);
+
+    /**
+     * Executes a function of another client script locally.
+     *
+     * @param scriptName client script's ID/filename.
+     * @param function function name; {@code main} when empty.
+     */
+    void executeScript(String scriptName, String function);
+
+    /**
+     * Executes a function of another client script locally with event NBT data.
+     *
+     * @param scriptName client script's ID/filename.
+     * @param function function name; {@code main} when empty.
+     * @param data event data.
+     */
+    void executeScript(String scriptName, String function, INBTCompound data);
 }
