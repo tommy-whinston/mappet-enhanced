@@ -21,7 +21,7 @@ import javax.vecmath.Vector3f;
 public class HUDMorph implements INBTSerializable<NbtCompound>
 {
     public Morph morph = new Morph();
-    public boolean ortho;
+    public boolean ortho = true;
     public float orthoX;
     public float orthoY;
     public int expire;
@@ -162,6 +162,13 @@ public class HUDMorph implements INBTSerializable<NbtCompound>
         this.orthoX = tag.getFloat("OrthoX");
         this.orthoY = tag.getFloat("OrthoY");
         this.expire = tag.getInt("Expire");
+
+        /* Labels are screen text; keep old HUD labels in 2D mode so window
+         * resizes and fullscreen do not move them into perspective space. */
+        if (!this.ortho && this.morph.get() != null && "label".equals(this.morph.get().name))
+        {
+            this.ortho = true;
+        }
 
         NBTUtils.readFloatList(tag.getList("Translate", 5), this.translate);
         NBTUtils.readFloatList(tag.getList("Scale", 5), this.scale);
