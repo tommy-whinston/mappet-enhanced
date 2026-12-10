@@ -19,6 +19,7 @@ import mchorse.mappet.client.gui.utils.text.undo.TextEditUndo;
 import mchorse.mappet.client.gui.utils.text.utils.Cursor;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
+import mchorse.mclib.client.gui.utils.GuiUtils;
 import mchorse.mclib.client.gui.utils.IconRegistry;
 import mchorse.mclib.utils.ColorUtils;
 import net.minecraft.client.MinecraftClient;
@@ -107,6 +108,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private static final String SERVER_EVENT = "mchorse.mappet.api.scripts.user.IScriptEvent";
     private static final String CLIENT_EVENT = "mchorse.mappet.api.scripts.client.user.IScriptEvent";
     private static final String SCRIPT_FACTORY = "mchorse.mappet.api.scripts.user.factory.IScriptFactory";
+    private static final String CLIENT_SCRIPT_FACTORY = "mchorse.mappet.api.scripts.client.user.IScriptFactory";
 
     private static final Pattern WORD_PATTERN = Pattern.compile("[A-Za-z_$][A-Za-z0-9_$]*");
     private static final Pattern ERROR_LOCATION_PATTERN = Pattern.compile("<eval>:(\\d+):(\\d+)");
@@ -874,6 +876,13 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             return super.keyTyped(context);
         }
 
+        if (context.keyCode == Keyboard.KEY_SPACE && GuiUtils.isCtrlKeyDown())
+        {
+            this.updateAutocomplete();
+
+            return true;
+        }
+
         if (this.isSelected())
         {
             if (context.typedChar != 0)
@@ -1403,7 +1412,14 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             return true;
         }
 
-        return super.mouseClicked(context);
+        boolean handled = super.mouseClicked(context);
+
+        if (handled && this.isFocused())
+        {
+            this.updateAutocomplete();
+        }
+
+        return handled;
     }
 
     @Override
@@ -1746,7 +1762,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 }
                 else if (name.equals("mappet"))
                 {
-                    type = SCRIPT_FACTORY;
+                    type = this.autocompleteClient ? CLIENT_SCRIPT_FACTORY : SCRIPT_FACTORY;
                 }
                 else
                 {

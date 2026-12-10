@@ -43,6 +43,7 @@ public final class Keyboard
     public static final int KEY_RETURN = 28;
     public static final int KEY_RIGHT = 205;
     public static final int KEY_SLASH = 53;
+    public static final int KEY_SPACE = 57;
     public static final int KEY_TAB = 15;
     public static final int KEY_U = 22;
     public static final int KEY_UP = 200;
