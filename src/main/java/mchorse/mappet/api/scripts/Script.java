@@ -272,6 +272,11 @@ public class Script extends AbstractData
      */
     public Object executeWithEvent(String function, Object event) throws ScriptException, NoSuchMethodException
     {
+        return this.executeWithEventArgs(function, event);
+    }
+
+    public Object executeWithEventArgs(String function, Object event, Object... args) throws ScriptException, NoSuchMethodException
+    {
         if (function.isEmpty())
         {
             function = "main";
@@ -285,7 +290,14 @@ public class Script extends AbstractData
         this.prepareEvent(event);
         this.engine.put("c", event);
 
-        return this.invoke(function, event);
+        if (args == null || args.length == 0)
+        {
+            return this.invoke(function, event);
+        }
+
+        this.prepareEvents(args);
+
+        return this.invoke(function, args);
     }
 
     private void prepareEvents(Object... events)

@@ -1,7 +1,6 @@
 package mchorse.mappet.api.scripts.client.user;
 
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
-import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import net.minecraft.client.MinecraftClient;
 
 /**
@@ -47,11 +46,27 @@ public interface IScriptClient
     void executeScript(String scriptName, String function);
 
     /**
-     * Executes a function of another client script locally with event NBT data.
+     * Executes a function of another client script locally with arguments.
+     *
+     * <pre>{@code
+     * c.getClient().executeScript("example_script.js", "func_with_context", c, 1, 2, 3);
+     * c.getClient().executeScript("example_script.js", "func_without_context", 1, 2, 3);
+     *
+     * // example_script.js
+     * function func_with_context(c, arg1, arg2, arg3)
+     * {
+     *     c.send("arg1: " + arg1 + ", arg2: " + arg2 + ", arg3: " + arg3);
+     * }
+     *
+     * function func_without_context(arg1, arg2, arg3)
+     * {
+     *     print("arg1: " + arg1 + ", arg2: " + arg2 + ", arg3: " + arg3);
+     * }
+     * }</pre>
      *
      * @param scriptName client script's ID/filename.
      * @param function function name; {@code main} when empty.
-     * @param data event data.
+     * @param args arguments passed to the function.
      */
-    void executeScript(String scriptName, String function, INBTCompound data);
+    void executeScript(String scriptName, String function, Object... args);
 }

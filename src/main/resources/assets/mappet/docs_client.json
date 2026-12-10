@@ -235,7 +235,7 @@
         },
         {
           "name": "executeScript",
-          "doc": "Executes a function of another client script locally with event NBT data.\n\n@param scriptName client script's ID/filename.\n@param function function name; {@code main} when empty.\n@param data event data.",
+          "doc": "Executes a function of another client script locally with arguments.\n\n<pre>{@code\nc.getClient().executeScript(\"example_script.js\", \"func_with_context\", c, 1, 2, 3);\nc.getClient().executeScript(\"example_script.js\", \"func_without_context\", 1, 2, 3);\n\n// example_script.js\nfunction func_with_context(c, arg1, arg2, arg3)\n{\n    c.send(\"arg1: \" + arg1 + \", arg2: \" + arg2 + \", arg3: \" + arg3);\n}\n\nfunction func_without_context(arg1, arg2, arg3)\n{\n    print(\"arg1: \" + arg1 + \", arg2: \" + arg2 + \", arg3: \" + arg3);\n}\n}</pre>\n\n@param scriptName client script's ID/filename.\n@param function function name; {@code main} when empty.\n@param args arguments passed to the function.",
           "returns": {
             "type": "void",
             "doc": ""
@@ -252,9 +252,9 @@
               "doc": "function name; {@code main} when empty."
             },
             {
-              "name": "data",
-              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
-              "doc": "event data."
+              "name": "args",
+              "type": "java.lang.Object...",
+              "doc": "arguments passed to the function."
             }
           ],
           "annotations": []

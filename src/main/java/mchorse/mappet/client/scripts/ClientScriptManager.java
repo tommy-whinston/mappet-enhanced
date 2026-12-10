@@ -630,30 +630,43 @@ public final class ClientScriptManager
             data.putString("_subject", mc.player.getUuidAsString());
         }
 
-        return this.execute(id, function, null, data, true);
+        return this.executeInternal(id, function, null, data, true);
     }
 
     public ClientScriptEvent execute(String id, String function)
     {
-        return this.execute(id, function, (UIContext) null, (NbtCompound) null);
+        return this.executeInternal(id, function, (UIContext) null, (NbtCompound) null, false);
     }
 
     public ClientScriptEvent execute(String id, String function, UIContext uiContext)
     {
-        return this.execute(id, function, uiContext, null);
+        return this.executeInternal(id, function, uiContext, null, false);
     }
 
     public ClientScriptEvent execute(String id, String function, NbtCompound data)
     {
-        return this.execute(id, function, null, data);
+        return this.executeInternal(id, function, null, data, false);
     }
 
     public ClientScriptEvent execute(String id, String function, UIContext uiContext, NbtCompound data)
     {
-        return this.execute(id, function, uiContext, data, false);
+        return this.executeInternal(id, function, uiContext, data, false);
     }
 
-    private ClientScriptEvent execute(String id, String function, UIContext uiContext, NbtCompound data, boolean reportErrors)
+    public ClientScriptEvent execute(String id, String function, Object... args)
+    {
+        NbtCompound data = new NbtCompound();
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.player != null)
+        {
+            data.putString("_subject", mc.player.getUuidAsString());
+        }
+
+        return this.executeInternal(id, function, null, data, false, args);
+    }
+
+    private ClientScriptEvent executeInternal(String id, String function, UIContext uiContext, NbtCompound data, boolean reportErrors, Object... args)
     {
         id = normalizeId(id);
 
@@ -681,7 +694,7 @@ public final class ClientScriptManager
         {
             ClientScriptEvent event = new ClientScriptEvent(MinecraftClient.getInstance(), id, function, uiContext, data);
 
-            script.executeWithEvent(function, event);
+            script.executeWithEventArgs(function, event, args);
 
             return event;
         }
@@ -765,7 +778,7 @@ public final class ClientScriptManager
 
     public void executeCommand(String id, String function, NbtCompound data)
     {
-        this.execute(id, function, null, data, true);
+        this.executeInternal(id, function, null, data, true);
     }
 
     public ClientScriptEvent executeInline(String code, NbtCompound data)

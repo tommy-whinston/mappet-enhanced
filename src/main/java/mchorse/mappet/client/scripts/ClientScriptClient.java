@@ -7,12 +7,10 @@ import mchorse.mappet.api.scripts.code.mappet.MappetUIContext;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
-import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.ui.UIContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.network.ServerInfo;
-import net.minecraft.nbt.NbtCompound;
 
 public class ClientScriptClient implements IScriptClient
 {
@@ -112,11 +110,11 @@ public class ClientScriptClient implements IScriptClient
     @Override
     public void executeScript(String scriptName, String function)
     {
-        this.executeScript(scriptName, function, null);
+        this.executeScript(scriptName, function, new Object[0]);
     }
 
     @Override
-    public void executeScript(String scriptName, String function, INBTCompound data)
+    public void executeScript(String scriptName, String function, Object... args)
     {
         if (scriptName == null || scriptName.isEmpty())
         {
@@ -124,14 +122,8 @@ public class ClientScriptClient implements IScriptClient
         }
 
         String targetFunction = function == null || function.isEmpty() ? "main" : function;
-        NbtCompound eventData = data == null ? new NbtCompound() : data.getNbtCompound().copy();
         MinecraftClient client = MinecraftClient.getInstance();
 
-        if (client.player != null && !eventData.contains("_subject"))
-        {
-            eventData.putString("_subject", client.player.getUuidAsString());
-        }
-
-        client.execute(() -> ClientScriptManager.get().execute(scriptName, targetFunction, eventData));
+        client.execute(() -> ClientScriptManager.get().execute(scriptName, targetFunction, args));
     }
 }
