@@ -3082,6 +3082,58 @@
           "annotations": []
         },
         {
+          "name": "changeHUDMorph",
+          "doc": "Change a morph in a locally displayed HUD scene, or in the local HUD\nlibrary when the scene isn't displayed yet.\n\n@param id HUD scene's ID/filename.\n@param index morph index in the HUD scene.\n@param morph new morph.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": "HUD scene's ID/filename."
+            },
+            {
+              "name": "index",
+              "type": "int",
+              "doc": "morph index in the HUD scene."
+            },
+            {
+              "name": "morph",
+              "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+              "doc": "new morph."
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "changeHUDMorph",
+          "doc": "Change a morph in a locally displayed HUD scene, or in the local HUD\nlibrary when the scene isn't displayed yet.\n\n@param id HUD scene's ID/filename.\n@param index morph index in the HUD scene.\n@param morph new morph NBT.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": "HUD scene's ID/filename."
+            },
+            {
+              "name": "index",
+              "type": "int",
+              "doc": "morph index in the HUD scene."
+            },
+            {
+              "name": "morph",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": "new morph NBT."
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "closeHUD",
           "doc": "Close a locally displayed HUD scene. Passing null or an empty string\ncloses all HUD scenes displayed by client scripts.\n\n@param id HUD scene's ID/filename.\n@return whether any HUD scene was closed.",
           "returns": {

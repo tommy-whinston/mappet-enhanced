@@ -8,6 +8,8 @@ import mchorse.mappet.client.scripts.ClientTriggerManager;
 import mchorse.mappet.compat.Constants;
 import mchorse.mappet.network.common.huds.PacketHUDLibrary;
 import mchorse.mappet.network.common.huds.PacketHUDLibraryDelta;
+import mchorse.metamorph.api.MorphUtils;
+import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
@@ -159,6 +161,20 @@ public final class ClientHUDLibrary
         }
 
         return (HUDScene) ContentFactory.create(ContentType.HUDS, id, scene.serializeNBT());
+    }
+
+    public static synchronized boolean changeMorph(String id, int index, AbstractMorph morph)
+    {
+        HUDScene scene = scenes.get(id);
+
+        if (scene == null || morph == null || index < 0 || index >= scene.morphs.size())
+        {
+            return false;
+        }
+
+        scene.morphs.get(index).morph.setDirect(MorphUtils.copy(morph));
+
+        return true;
     }
 
     public static synchronized void reset()

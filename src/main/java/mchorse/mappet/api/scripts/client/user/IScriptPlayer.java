@@ -4,6 +4,7 @@ import mchorse.mappet.api.scripts.user.client.IMinecraftArmRender;
 import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
 import mchorse.mappet.api.scripts.user.client.IMinecraftHUD;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.client.network.ClientPlayerEntity;
 
@@ -139,6 +140,26 @@ public interface IScriptPlayer extends IScriptEntity
      * @return whether the HUD was displayed (or is already displayed).
      */
     boolean setupHUD(String id);
+
+    /**
+     * Change a morph in a locally displayed HUD scene, or in the local HUD
+     * library when the scene isn't displayed yet.
+     *
+     * @param id HUD scene's ID/filename.
+     * @param index morph index in the HUD scene.
+     * @param morph new morph.
+     */
+    void changeHUDMorph(String id, int index, AbstractMorph morph);
+
+    /**
+     * Change a morph in a locally displayed HUD scene, or in the local HUD
+     * library when the scene isn't displayed yet.
+     *
+     * @param id HUD scene's ID/filename.
+     * @param index morph index in the HUD scene.
+     * @param morph new morph NBT.
+     */
+    void changeHUDMorph(String id, int index, INBTCompound morph);
 
     /**
      * Close a locally displayed HUD scene. Passing null or an empty string

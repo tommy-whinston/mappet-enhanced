@@ -7,10 +7,13 @@ import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.huds.HUDScene;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.client.RenderingHandler;
 import mchorse.mappet.client.huds.ClientHUDLibrary;
 import mchorse.mappet.utils.MappetText;
 import mchorse.metamorph.api.MorphAPI;
+import mchorse.metamorph.api.MorphManager;
+import mchorse.metamorph.api.MorphUtils;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import mchorse.metamorph.capabilities.morphing.IMorphing;
 import mchorse.metamorph.capabilities.morphing.Morphing;
@@ -323,6 +326,45 @@ public class ClientScriptPlayer extends ClientScriptEntity implements IScriptPla
         RenderingHandler.stage.scenes.put(id, scene);
 
         return true;
+    }
+
+    @Override
+    public void changeHUDMorph(String id, int index, AbstractMorph morph)
+    {
+        if (id == null || morph == null)
+        {
+            return;
+        }
+
+        HUDScene scene = RenderingHandler.stage.scenes.get(id);
+
+        if (scene != null)
+        {
+            if (index < 0 || index >= scene.morphs.size())
+            {
+                return;
+            }
+
+            scene.morphs.get(index).morph.setDirect(MorphUtils.copy(morph));
+        }
+
+        ClientHUDLibrary.changeMorph(id, index, morph);
+    }
+
+    @Override
+    public void changeHUDMorph(String id, int index, INBTCompound morph)
+    {
+        if (morph == null)
+        {
+            return;
+        }
+
+        AbstractMorph created = MorphManager.INSTANCE.morphFromNBT(morph.getNbtCompound());
+
+        if (created != null)
+        {
+            this.changeHUDMorph(id, index, created);
+        }
     }
 
     @Override
