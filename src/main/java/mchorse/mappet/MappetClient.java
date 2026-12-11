@@ -33,6 +33,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientLoginNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.nbt.NbtCompound;
 import mchorse.mappet.client.renders.tile.TileConditionModelRenderer;
 import mchorse.mappet.client.renders.tile.TileRegionRenderer;
@@ -66,6 +67,19 @@ public class MappetClient implements ClientModInitializer
     @Override
     public void onInitializeClient()
     {
+        /*
+         * Indium is a soft dependency in the mod metadata so dedicated servers
+         * don't have to ship a client-only jar, but the client cannot render
+         * textured blocks without it. Failing here beats loading the world with
+         * purple placeholder facades.
+         */
+        if (!FabricLoader.getInstance().isModLoaded("indium"))
+        {
+            throw new RuntimeException("Mappet Enhanced requires Indium on the client. "
+                + "Install Indium and Sodium for Minecraft 1.20.1. "
+                + "Mappet Enhanced требует Indium на клиенте: установите Indium и Sodium для Minecraft 1.20.1.");
+        }
+
         File configFolder = CommonProxy.configFolder != null ? CommonProxy.configFolder : new File("config", Mappet.MOD_ID);
 
         if (Mappet.expressions == null)

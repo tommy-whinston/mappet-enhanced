@@ -75,14 +75,14 @@
 | Fabric Loader | 0.16.14+ |
 | Fabric API | для 1.20.1 |
 | Blockbuster | 2.7.3+ |
-| Sodium | 0.5.11+ (нужен для Indium) |
-| Indium | 1.0.36+ для 1.20.1 |
+| Sodium | 0.5.11+ (нужен для Indium, только клиент) |
+| Indium | 1.0.36+ для 1.20.1 (только клиент) |
 | Java | 17+ |
 
 ## Установка
 
 1. Установите Fabric Loader для Minecraft 1.20.1.
-2. Добавьте в `mods` Fabric API, Blockbuster, Sodium и Indium (Indium обязателен на клиенте, на выделенный сервер его jar тоже нужно положить в `mods`).
+2. Добавьте в `mods` Fabric API и Blockbuster. На клиенте дополнительно нужны Sodium и Indium — без Indium мод не запустится. На выделенный сервер Indium и Sodium класть не нужно.
 3. Положите `mappet-*.jar` в папку `mods`.
 4. Используйте одну и ту же версию Mappet Enhanced на клиенте и сервере.
 
