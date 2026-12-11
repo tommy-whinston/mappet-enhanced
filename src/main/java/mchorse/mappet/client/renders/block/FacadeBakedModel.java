@@ -1,6 +1,5 @@
 package mchorse.mappet.client.renders.block;
 
-import mchorse.mappet.Mappet;
 import mchorse.mappet.mixins.SpriteContentsAccessor;
 import mchorse.mappet.tile.TileFacade;
 import net.fabricmc.fabric.api.blockview.v2.FabricBlockView;
@@ -30,7 +29,6 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.BlockRenderView;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -40,10 +38,8 @@ import java.util.function.Supplier;
  * Chunk-baked facade model.
  *
  * <p>Indium (and Fabric's own renderer) call {@link #emitBlockQuads}, so the
- * facade is baked straight into chunk meshes. Sodium without Indium ignores
- * that hook and only reads {@link #getQuads}; in that case the mod switches
- * to {@code FacadeFallbackRenderer} and this model emits no block quads at
- * all, so the plain purple facade skin doesn't cover the real materials.</p>
+ * facade is baked straight into chunk meshes. Indium is a required client
+ * dependency, so that hook is always available where facades are rendered.</p>
  *
  * <p>Faces are routed to solid, cutout or translucent materials depending on
  * the pixels of the applied texture. That keeps transparent facades working
@@ -56,8 +52,6 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
     private static final Map<FaceLayer, RenderMaterial> MATERIAL_CACHE = new ConcurrentHashMap<>();
     private static final Object MATERIAL_LOCK = new Object();
 
-    private static boolean fallbackRendererActive;
-
     public enum FaceLayer
     {
         OPAQUE, CUTOUT, TRANSLUCENT
@@ -68,17 +62,6 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
     private record SpriteKey(BlockState state, Direction sourceFace) {}
 
     private final BakedModel fallback;
-
-    /** Enabled on Sodium clients without Indium, which can't use FabricBakedModel. */
-    public static void setFallbackRendererActive(boolean active)
-    {
-        fallbackRendererActive = active;
-    }
-
-    public static boolean isFallbackRendererActive()
-    {
-        return fallbackRendererActive;
-    }
 
     public FacadeBakedModel(BakedModel fallback)
     {
@@ -438,16 +421,6 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
     @Override
     public List<BakedQuad> getQuads(BlockState state, Direction face, Random random)
     {
-        /*
-         * Only suppress the block model. The item model is still rendered
-         * through getQuads by a few third-party item renderers, and the
-         * fallback renderer only replaces facade blocks in the world.
-         */
-        if (fallbackRendererActive && state != null && state.getBlock() == Mappet.facadeBlock)
-        {
-            return Collections.emptyList();
-        }
-
         return this.fallback.getQuads(state, face, random);
     }
 
