@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(GuiAbstractDashboard.class)
 public class GuiAbstractDashboardMixin
 {
-    @Redirect(method = "method_25394", at = @At(value = "INVOKE", target = "Lmchorse/mclib/client/gui/framework/elements/utils/GuiDraw;drawVerticalGradientRect(IIIIII)V"))
+    @Redirect(method = "render(Lnet/minecraft/client/gui/DrawContext;IIF)V", at = @At(value = "INVOKE", target = "Lmchorse/mclib/client/gui/framework/elements/utils/GuiDraw;drawVerticalGradientRect(IIIIII)V"))
     private void mappet$skipHudGradient(int x1, int y1, int x2, int y2, int color1, int color2)
     {
         GuiAbstractDashboard dashboard = (GuiAbstractDashboard) (Object) this;

@@ -2,6 +2,14 @@ package mchorse.mappet.client.gui.scripts;
 
 import mchorse.mappet.api.scripts.ScriptImportResolver;
 import mchorse.mappet.client.gui.scripts.highlights.Highlighters;
+import mchorse.mappet.client.gui.scripts.utils.BracketMatcher;
+import mchorse.mappet.client.gui.scripts.utils.BracketMatcher.BracketPair;
+import mchorse.mappet.client.gui.scripts.utils.CodeMasker;
+import mchorse.mappet.client.gui.scripts.utils.CompletionEngine;
+import mchorse.mappet.client.gui.scripts.utils.CompletionEngine.Completion;
+import mchorse.mappet.client.gui.scripts.utils.Diagnostics;
+import mchorse.mappet.client.gui.scripts.utils.Folding;
+import mchorse.mappet.client.gui.scripts.utils.Folding.Fold;
 import mchorse.mappet.client.gui.scripts.utils.HighlightedTextLine;
 import mchorse.mappet.client.gui.scripts.utils.ScriptDiagnostic;
 import mchorse.mappet.client.gui.scripts.utils.ScriptDiagnostics;
@@ -9,11 +17,10 @@ import mchorse.mappet.client.gui.scripts.utils.ScriptFormatter;
 import mchorse.mappet.client.gui.scripts.utils.SyntaxHighlighter;
 import mchorse.mappet.client.gui.scripts.utils.SyntaxStyle;
 import mchorse.mappet.client.gui.scripts.utils.TextLineNumber;
+import mchorse.mappet.client.gui.scripts.utils.TextSearch;
+import mchorse.mappet.client.gui.scripts.utils.TextSearch.SearchMatch;
 import mchorse.mappet.client.gui.scripts.utils.TextSegment;
-import mchorse.mappet.client.gui.scripts.utils.documentation.DocClass;
-import mchorse.mappet.client.gui.scripts.utils.documentation.DocMethod;
-import mchorse.mappet.client.gui.scripts.utils.documentation.DocParameter;
-import mchorse.mappet.client.gui.scripts.utils.documentation.Docs;
+import mchorse.mappet.client.gui.scripts.utils.UnusedVariables;
 import mchorse.mappet.client.gui.utils.text.GuiMultiTextElement;
 import mchorse.mappet.client.gui.utils.text.undo.TextEditUndo;
 import mchorse.mappet.client.gui.utils.text.utils.Cursor;
@@ -41,6 +48,11 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import static mchorse.mappet.client.gui.scripts.utils.CompletionEngine.JS_GLOBAL_OWNER;
+import static mchorse.mappet.client.gui.scripts.utils.CompletionEngine.KIND_KEYWORD;
+import static mchorse.mappet.client.gui.scripts.utils.CompletionEngine.KIND_METHOD;
+import static mchorse.mappet.client.gui.scripts.utils.CompletionEngine.KIND_VALUE;
+import static mchorse.mappet.client.gui.scripts.utils.CompletionEngine.KIND_WORD;
 
 public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 {
@@ -54,14 +66,13 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private String importErrorScript;
     private int importErrorLine = -1;
 
-    private final Map<Integer, List<ScriptDiagnostic>> diagnostics = new HashMap<Integer, List<ScriptDiagnostic>>();
+    private final Diagnostics diagnostics = new Diagnostics();
     private final Map<Integer, Integer> diagnosticTops = new HashMap<Integer, Integer>();
     private final Map<Integer, Integer> diagnosticBottoms = new HashMap<Integer, Integer>();
     private final Map<Integer, int[]> diagnosticWaves = new HashMap<Integer, int[]>();
 
 
-    private final Map<Integer, Fold> foldRanges = new HashMap<Integer, Fold>();
-    private Map<Integer, Fold> foldableRanges;
+    private final Folding folding = new Folding();
     private final Map<Integer, Integer> foldArrowY = new HashMap<Integer, Integer>();
     private final Map<Integer, Integer> lineYs = new HashMap<Integer, Integer>();
 
@@ -78,12 +89,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private static final int AUTOCOMPLETE_ROW_HEIGHT = 20;
     private static final int AUTOCOMPLETE_MIN_WIDTH = 154;
 
-    private static final int KIND_METHOD = 0;
-    private static final int KIND_KEYWORD = 1;
-    private static final int KIND_VALUE = 2;
-    private static final int KIND_WORD = 3;
-    private static final String JS_GLOBAL_OWNER = "JavaScript global";
-
     private List<Completion> autocomplete = new ArrayList<Completion>();
     private String autocompletePrefix = "";
     private int autocompleteIndex;
@@ -96,30 +101,16 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private boolean autocompleteClient;
     private Function<String, String> importResolver;
 
-    private Set<Integer> unusedLines = new HashSet<Integer>();
-    private boolean unusedDirty = true;
+    private final UnusedVariables unused = new UnusedVariables();
 
     private boolean pendingWrapInput;
     private char pendingWrapChar;
     private long pendingWrapUntil;
-    private boolean searching;
-    private Pattern searchPattern;
-    private int activeSearchStart = -1;
-    private List<String> codeLines;
-    private boolean codeLinesDirty = true;
-
-    private static final String SERVER_EVENT = "mchorse.mappet.api.scripts.user.IScriptEvent";
-    private static final String CLIENT_EVENT = "mchorse.mappet.api.scripts.client.user.IScriptEvent";
-    private static final String SERVER_PLAYER = "mchorse.mappet.api.scripts.user.entities.IScriptPlayer";
-    private static final String CLIENT_PLAYER = "mchorse.mappet.api.scripts.client.user.IScriptPlayer";
-    private static final String SCRIPT_FACTORY = "mchorse.mappet.api.scripts.user.factory.IScriptFactory";
-    private static final String CLIENT_SCRIPT_FACTORY = "mchorse.mappet.api.scripts.client.user.IScriptFactory";
+    private final TextSearch search = new TextSearch();
+    private final CodeMasker codeMask = new CodeMasker();
 
     private static final Pattern WORD_PATTERN = Pattern.compile("[A-Za-z_$][A-Za-z0-9_$]*");
-    private static final Pattern ERROR_LOCATION_PATTERN = Pattern.compile("<eval>:(\\d+):(\\d+)");
-    private static final Pattern DECL_PATTERN = Pattern.compile("\\b(?:var|let|const)\\s+([^;]+)");
     private static final Pattern CHAIN_PATTERN = Pattern.compile("([A-Za-z_$][A-Za-z0-9_$]*(?:\\.[A-Za-z_$][A-Za-z0-9_$]*(?:\\([^()]*\\))?)*)$");
-    private static final Pattern SEGMENT_PATTERN = Pattern.compile("([A-Za-z_$][A-Za-z0-9_$]*)(?:\\([^()]*\\))?");
     private static final Set<String> JS_KEYWORDS = new HashSet<String>(Arrays.asList(
             "var", "let", "const", "function", "return", "if", "else", "for", "each", "while",
             "do", "switch", "case", "break", "continue", "new", "delete", "typeof", "instanceof",
@@ -179,12 +170,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             "NEGATIVE_INFINITY", "POSITIVE_INFINITY"
     ));
 
-    private static final Map<String, Map<String, String>> typeReturns = new HashMap<String, Map<String, String>>();
-    private static final Map<String, List<Completion>> typeCompletions = new HashMap<String, List<Completion>>();
-    private static final Map<String, Map<String, List<Method>>> methodGroups = new HashMap<String, Map<String, List<Method>>>();
-    private static final Map<Boolean, Docs> completionDocs = new HashMap<Boolean, Docs>();
-    private static final Map<String, DocMethod> completionDocMethods = new HashMap<String, DocMethod>();
-
     public GuiTextEditor(MinecraftClient mc, Consumer<String> callback)
     {
         super(mc, callback);
@@ -209,83 +194,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
      */
     public void setDiagnostics(List<ScriptDiagnostic> diagnostics)
     {
-        this.diagnostics.clear();
+        this.diagnostics.setDiagnostics(diagnostics, this.text);
 
-        if (diagnostics == null)
+        if (this.folding != null && !this.diagnostics.isEmpty())
         {
-            return;
-        }
-
-        for (ScriptDiagnostic diagnostic : diagnostics)
-        {
-            if (diagnostic == null || diagnostic.line <= 0)
-            {
-                continue;
-            }
-
-            int line = this.refineErrorLine(diagnostic.line - 1);
-            int column = diagnostic.column;
-            String raw = diagnostic.message == null ? "" : diagnostic.message;
-
-            if (column < 0)
-            {
-                Matcher matcher = ERROR_LOCATION_PATTERN.matcher(raw);
-
-                if (matcher.find())
-                {
-                    column = Integer.parseInt(matcher.group(2));
-                }
-            }
-
-            String message = ScriptDiagnostics.cleanMessage(raw);
-
-            if (message.isEmpty())
-            {
-                continue;
-            }
-
-            List<ScriptDiagnostic> lineDiagnostics = this.diagnostics.get(line);
-
-            if (lineDiagnostics == null)
-            {
-                lineDiagnostics = new ArrayList<ScriptDiagnostic>();
-                this.diagnostics.put(line, lineDiagnostics);
-            }
-
-            boolean duplicate = false;
-
-            for (ScriptDiagnostic existing : lineDiagnostics)
-            {
-                if (existing.column == column && existing.message.equals(message))
-                {
-                    duplicate = true;
-
-                    break;
-                }
-            }
-
-            if (!duplicate)
-            {
-                lineDiagnostics.add(new ScriptDiagnostic(line + 1, column, message));
-            }
-        }
-
-        if (this.foldRanges != null && !this.diagnostics.isEmpty())
-        {
-            boolean changed = this.foldRanges.entrySet().removeIf(entry ->
-            {
-                Fold fold = entry.getValue();
-
-                for (Integer line : this.diagnostics.keySet())
-                {
-                    if (line >= fold.hideFrom && line <= fold.hideTo)
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
-            });
+            boolean changed = this.folding.removeOverlapping(this.diagnostics.getLines());
 
             if (changed)
             {
@@ -294,65 +207,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 this.vertical.clamp();
             }
         }
-    }
-
-    /**
-     * Nashorn points at the token where parsing failed, which is often the
-     * closing brace after a dangling member access like a lone dot. Move the
-     * highlight back to the incomplete line in that case.
-     */
-    private int refineErrorLine(int error)
-    {
-        if (this.text.isEmpty())
-        {
-            return error;
-        }
-
-        error = Math.max(0, Math.min(error, this.text.size() - 1));
-
-        for (int i = error, checked = 0; i >= 0 && checked < 8; i--, checked++)
-        {
-            String text = this.text.get(i).text.trim();
-
-            if (text.isEmpty() || text.startsWith("//"))
-            {
-                continue;
-            }
-
-            boolean danglingDot = text.equals(".")
-                    || text.endsWith(".") && text.length() > 1 && !Character.isDigit(text.charAt(text.length() - 2));
-
-            if (danglingDot && !this.hasMemberContinuation(i))
-            {
-                return i;
-            }
-
-            if (i != error)
-            {
-                break;
-            }
-        }
-
-        return error;
-    }
-
-    private boolean hasMemberContinuation(int line)
-    {
-        for (int i = line + 1; i < this.text.size() && i <= line + 8; i++)
-        {
-            String text = this.text.get(i).text.trim();
-
-            if (text.isEmpty() || text.startsWith("//"))
-            {
-                continue;
-            }
-
-            char first = text.charAt(0);
-
-            return isWordChar(first) || first == '[';
-        }
-
-        return false;
     }
 
     public void clearError()
@@ -437,7 +291,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     public void setSearching(boolean searching)
     {
-        this.searching = searching;
+        this.search.setSearching(searching);
 
         if (!searching)
         {
@@ -447,18 +301,17 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     public boolean isSearching()
     {
-        return this.searching;
+        return this.search.isSearching();
     }
 
     public Pattern getSearchPattern()
     {
-        return this.searchPattern;
+        return this.search.getPattern();
     }
 
     public void setSearchPattern(Pattern pattern)
     {
-        this.searchPattern = pattern;
-        this.activeSearchStart = -1;
+        this.search.setPattern(pattern);
         this.deselect();
     }
 
@@ -469,35 +322,18 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     public int getSearchMatchIndex()
     {
-        List<SearchMatch> matches = this.findSearchMatches();
-
-        for (int i = 0; i < matches.size(); i++)
-        {
-            if (matches.get(i).start == this.activeSearchStart)
-            {
-                return i;
-            }
-        }
-
-        return -1;
+        return this.search.getIndex(this.findSearchMatches());
     }
 
     public boolean navigateSearch(boolean forward)
     {
-        List<SearchMatch> matches = this.findSearchMatches();
+        SearchMatch match = this.search.navigate(this.findSearchMatches(), forward);
 
-        if (matches.isEmpty())
+        if (match == null)
         {
-            this.activeSearchStart = -1;
-
             return false;
         }
 
-        int current = this.getSearchMatchIndex();
-        int index = current < 0
-            ? (forward ? 0 : matches.size() - 1)
-            : (current + (forward ? 1 : matches.size() - 1)) % matches.size();
-        SearchMatch match = matches.get(index);
         int[] lineStarts = new int[this.text.size()];
         int offset = 0;
 
@@ -507,16 +343,15 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             offset += this.text.get(i).text.length() + 1;
         }
 
-        int startLine = this.findLine(lineStarts, match.start);
-        int endLine = this.findLine(lineStarts, match.end);
+        int startLine = TextSearch.findLine(lineStarts, match.start);
+        int endLine = TextSearch.findLine(lineStarts, match.end);
         int startColumn = match.start - lineStarts[startLine];
         int endColumn = match.end - lineStarts[endLine];
 
         startColumn = Math.min(startColumn, this.text.get(startLine).text.length());
         endColumn = Math.min(endColumn, this.text.get(endLine).text.length());
 
-        boolean unfolded = this.foldRanges.entrySet().removeIf(entry ->
-            endLine >= entry.getValue().hideFrom && startLine <= entry.getValue().hideTo);
+        boolean unfolded = this.folding.removeOverlapping(startLine, endLine);
 
         if (unfolded)
         {
@@ -525,7 +360,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             this.vertical.clamp();
         }
 
-        this.activeSearchStart = match.start;
         this.selection.set(startLine, startColumn);
         this.cursor.set(endLine, endColumn);
         this.moveViewportToCursor();
@@ -535,36 +369,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private List<SearchMatch> findSearchMatches()
     {
-        List<SearchMatch> matches = new ArrayList<SearchMatch>();
-
-        if (this.searchPattern == null)
-        {
-            return matches;
-        }
-
-        Matcher matcher = this.searchPattern.matcher(this.getText());
-
-        while (matcher.find())
-        {
-            if (matcher.start() != matcher.end())
-            {
-                matches.add(new SearchMatch(matcher.start(), matcher.end()));
-            }
-        }
-
-        return matches;
-    }
-
-    private static class SearchMatch
-    {
-        private final int start;
-        private final int end;
-
-        private SearchMatch(int start, int end)
-        {
-            this.start = start;
-            this.end = end;
-        }
+        return this.search.getMatches(this.getText());
     }
 
     private void wrapSelection(String open, String close)
@@ -732,20 +537,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     @Override
     protected boolean isLineHidden(int line)
     {
-        if (this.foldRanges == null)
-        {
-            return false;
-        }
-
-        for (Fold fold : this.foldRanges.values())
-        {
-            if (line >= fold.hideFrom && line <= fold.hideTo)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return this.folding != null && this.folding.isHidden(line);
     }
 
     private boolean handleFoldClick(GuiContext context)
@@ -770,18 +562,20 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private void toggleFold(int line)
     {
-        Fold existing = this.foldRanges.remove(line);
+        Fold existing = this.folding.get(line);
 
-        if (existing == null)
+        if (existing != null)
         {
-            Fold fold = this.getFoldableRanges().get(line);
+            this.folding.unfold(line);
+        }
+        else
+        {
+            Fold fold = this.folding.fold(line, this.text, this.brackets);
 
             if (fold == null)
             {
                 return;
             }
-
-            this.foldRanges.put(line, fold);
 
             if (this.cursor.line >= fold.hideFrom && this.cursor.line <= fold.hideTo)
             {
@@ -801,103 +595,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private Map<Integer, Fold> getFoldableRanges()
     {
-        if (this.foldableRanges != null)
-        {
-            return this.foldableRanges;
-        }
-
-        this.ensureBracketPairs();
-
-        Map<Integer, Fold> ranges = new HashMap<Integer, Fold>();
-
-        for (BracketPair pair : this.bracketPairs)
-        {
-            if (pair.closeLine <= pair.openLine + 1)
-            {
-                continue;
-            }
-
-            String line = this.text.get(pair.openLine).text;
-            String displayLine = line;
-
-            if (pair.openColumn >= line.length() || line.charAt(pair.openColumn) != '{')
-            {
-                continue;
-            }
-
-            int display = pair.openLine;
-            int hideFrom = pair.openLine + 1;
-            int hideTo = pair.closeLine - 1;
-            int prefix = 0;
-            int endColumn = pair.openColumn;
-
-            if (line.trim().equals("{"))
-            {
-                int previous = pair.openLine - 1;
-
-                while (previous >= 0 && this.text.get(previous).text.trim().isEmpty())
-                {
-                    previous -= 1;
-                }
-
-                if (previous >= 0)
-                {
-                    String previousText = this.text.get(previous).text.trim();
-
-                    if (!previousText.startsWith("//") && !previousText.startsWith("/*") && !previousText.startsWith("*"))
-                    {
-                        display = previous;
-                        hideFrom = pair.openLine;
-                        displayLine = this.text.get(previous).text;
-                        endColumn = displayLine.length();
-                    }
-                }
-            }
-            else
-            {
-                String trimmed = line.trim();
-
-                if (trimmed.startsWith("}"))
-                {
-                    int close = line.indexOf('}');
-                    String after = line.substring(close + 1).trim();
-
-                    if (isChainedKeyword(after))
-                    {
-                        prefix = close + 1;
-
-                        while (prefix < line.length() && Character.isWhitespace(line.charAt(prefix)))
-                        {
-                            prefix += 1;
-                        }
-                    }
-                }
-            }
-
-            endColumn = Math.min(endColumn, displayLine.length());
-
-            while (endColumn > prefix && Character.isWhitespace(displayLine.charAt(endColumn - 1)))
-            {
-                endColumn -= 1;
-            }
-
-            if (hideTo < hideFrom)
-            {
-                continue;
-            }
-
-            Fold fold = new Fold(display, hideFrom, hideTo, prefix, endColumn, this.text.get(display));
-            Fold current = ranges.get(display);
-
-            if (current == null || hideTo > current.hideTo)
-            {
-                ranges.put(display, fold);
-            }
-        }
-
-        this.foldableRanges = ranges;
-
-        return ranges;
+        return this.folding.getFoldableRanges(this.text, this.brackets);
     }
 
     private void drawFoldArrow(int x, int y, boolean folded, int color)
@@ -938,14 +636,14 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 }
 
                 Integer y = entry.getValue();
-                boolean folded = this.foldRanges.containsKey(entry.getKey());
+                boolean folded = this.folding.getFolds().containsKey(entry.getKey());
                 int color = folded ? 0xFFD4D4D4 : 0xFF8A8A8A;
 
                 this.drawFoldArrow(this.area.x + 3, y + 3, folded, color);
                 this.foldArrowY.put(entry.getKey(), y + 3);
             }
 
-            for (Integer start : this.foldRanges.keySet())
+            for (Integer start : this.folding.getFolds().keySet())
             {
                 if (this.foldArrowY.containsKey(start))
                 {
@@ -963,7 +661,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
         else
         {
-            for (Integer start : this.foldRanges.keySet())
+            for (Integer start : this.folding.getFolds().keySet())
             {
                 Integer y = this.lineYs.get(start);
 
@@ -989,11 +687,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         this.lineYs.clear();
         this.foldArrowY.clear();
 
-        if (this.unusedDirty)
-        {
-            this.unusedDirty = false;
-            this.updateUnusedVariables();
-        }
+        this.unused.update(this.getCodeLines());
 
         if (this.validator != null && this.validationDirty)
         {
@@ -1319,19 +1013,19 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 GuiDraw.drawRect(x + 1, rowY, x + listWidth - 1, rowY + AUTOCOMPLETE_ROW_HEIGHT, 0x16FFFFFF);
             }
 
-            int badgeColor = getKindColor(completion.kind);
+            int badgeColor = CompletionEngine.getKindColor(completion.kind);
             int badgeY = rowY + (AUTOCOMPLETE_ROW_HEIGHT - 12) / 2;
 
             GuiDraw.drawRect(x + 7, badgeY, x + 19, badgeY + 12, 0xFF101318);
             GuiDraw.drawRect(x + 8, badgeY + 1, x + 18, badgeY + 11, badgeColor);
 
-            String badge = getKindLetter(completion.kind);
+            String badge = CompletionEngine.getKindLetter(completion.kind);
 
             GuiDraw.drawString(this.font, badge, x + 13 - this.font.getWidth(badge) / 2, badgeY + 2, 0xFF101318, false);
 
             int textX = x + 25;
             int textRight = x + listWidth - 9;
-            int nameColor = selected ? 0xFFFFFFFF : (completion.kind == KIND_METHOD ? 0xFFDCE6F2 : getKindColor(completion.kind));
+            int nameColor = selected ? 0xFFFFFFFF : (completion.kind == KIND_METHOD ? 0xFFDCE6F2 : CompletionEngine.getKindColor(completion.kind));
             int argumentColor = selected ? 0xFFD7E2F0 : 0xFF8E99A8;
             String arguments = completion.getArguments();
             String overloads = completion.overloads > 1 ? " +" + completion.overloads : "";
@@ -1429,82 +1123,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         return width;
-    }
-
-    private static DocMethod findDocMethod(boolean client, String owner, String name)
-    {
-        String key = (client ? "client:" : "server:") + owner + "#" + name;
-
-        if (completionDocMethods.containsKey(key))
-        {
-            return completionDocMethods.get(key);
-        }
-
-        DocMethod method = null;
-
-        try
-        {
-            Docs docs = completionDocs.get(client);
-
-            if (docs == null)
-            {
-                docs = GuiDocumentationOverlayPanel.getDocs(client);
-                completionDocs.put(client, docs);
-            }
-
-            DocClass docClass = docs.getClass(owner);
-
-            if (docClass != null)
-            {
-                method = docClass.getMethod(name);
-            }
-        }
-        catch (Throwable ignored)
-        {}
-
-        completionDocMethods.put(key, method);
-
-        return method;
-    }
-
-    private static int getKindColor(int kind)
-    {
-        if (kind == KIND_METHOD)
-        {
-            return 0xFF5B9BF8;
-        }
-
-        if (kind == KIND_KEYWORD)
-        {
-            return 0xFFB07CE8;
-        }
-
-        if (kind == KIND_VALUE)
-        {
-            return 0xFFE5A33D;
-        }
-
-        return 0xFF5EAED6;
-    }
-
-    private static String getKindLetter(int kind)
-    {
-        if (kind == KIND_METHOD)
-        {
-            return "M";
-        }
-
-        if (kind == KIND_KEYWORD)
-        {
-            return "K";
-        }
-
-        if (kind == KIND_VALUE)
-        {
-            return "V";
-        }
-
-        return "W";
     }
 
     private boolean isInsideAutocomplete(int mouseX, int mouseY)
@@ -1634,7 +1252,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         if (type != null)
         {
-            for (Completion completion : getCompletionsForType(type, this.autocompleteClient))
+            for (Completion completion : CompletionEngine.getCompletionsForType(type, this.autocompleteClient))
             {
                 words.putIfAbsent(completion.name, completion);
             }
@@ -1685,7 +1303,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                     }
                 }
 
-                for (String variable : this.collectDeclaredVariables().keySet())
+                for (String variable : this.unused.collectDeclared(this.getCodeLines()).keySet())
                 {
                     words.putIfAbsent(variable, new Completion(variable, "", null, "Local variable", KIND_VALUE, 1));
                 }
@@ -1757,8 +1375,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                     return caseA ? -1 : 1;
                 }
 
-                int kindA = getCompletionPriority(a);
-                int kindB = getCompletionPriority(b);
+                int kindA = CompletionEngine.getCompletionPriority(a);
+                int kindB = CompletionEngine.getCompletionPriority(b);
 
                 if (kindA != kindB)
                 {
@@ -1770,21 +1388,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         });
 
         return suggestions.size() > 100 ? new ArrayList<Completion>(suggestions.subList(0, 100)) : suggestions;
-    }
-
-    private static int getCompletionPriority(Completion completion)
-    {
-        if (completion.owner.equals(JS_GLOBAL_OWNER))
-        {
-            return 10;
-        }
-
-        if (completion.owner.equals("Mappet") || completion.owner.equals("Script event"))
-        {
-            return 0;
-        }
-
-        return getKindPriority(completion.kind) + 1;
     }
 
     private List<Completion> collectImportCompletions()
@@ -1833,26 +1436,6 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
     }
 
-    private static int getKindPriority(int kind)
-    {
-        if (kind == KIND_KEYWORD)
-        {
-            return 0;
-        }
-
-        if (kind == KIND_METHOD)
-        {
-            return 1;
-        }
-
-        if (kind == KIND_VALUE)
-        {
-            return 2;
-        }
-
-        return 3;
-    }
-
     private String getAutocompleteType()
     {
         String prefix = this.getAutocompletePrefix();
@@ -1878,280 +1461,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             chain = chainMatcher.group(1);
         }
 
-        return chain == null ? null : this.resolveChainType(chain, new HashSet<String>());
-    }
-
-    private String resolveChainType(String chain, Set<String> visited)
-    {
-        Matcher segmentMatcher = SEGMENT_PATTERN.matcher(chain);
-        String type = null;
-        int index = 0;
-
-        while (segmentMatcher.find())
-        {
-            String name = segmentMatcher.group(1);
-
-            if (index == 0)
-            {
-                if (name.equals("c"))
-                {
-                    type = this.autocompleteClient ? CLIENT_EVENT : SERVER_EVENT;
-                }
-                else if (name.equals("mappet"))
-                {
-                    type = this.autocompleteClient ? CLIENT_SCRIPT_FACTORY : SCRIPT_FACTORY;
-                }
-                else
-                {
-                    if (!visited.add(name))
-                    {
-                        return null;
-                    }
-
-                    String initializer = this.findVariableInitializer(name);
-
-                    if (initializer == null)
-                    {
-                        return null;
-                    }
-
-                    type = this.resolveChainType(initializer, visited);
-                }
-            }
-            else
-            {
-                type = getReturnType(type, name);
-            }
-
-            if (type == null)
-            {
-                return null;
-            }
-
-            index += 1;
-        }
-
-        return index > 0 ? type : null;
-    }
-
-    private String findVariableInitializer(String name)
-    {
-        Pattern pattern = Pattern.compile("\\b(?:var|let|const)\\s+" + Pattern.quote(name) + "\\s*=\\s*([^;]+)");
-
-        for (int i = Math.min(this.cursor.line, this.text.size() - 1); i >= 0; i--)
-        {
-            Matcher matcher = pattern.matcher(this.text.get(i).text);
-
-            if (matcher.find())
-            {
-                return matcher.group(1).trim();
-            }
-        }
-
-        return null;
-    }
-
-    private static List<Completion> getCompletionsForType(String type, boolean client)
-    {
-        String key = (client ? "client:" : "server:") + type;
-        List<Completion> completions = typeCompletions.get(key);
-
-        if (completions != null)
-        {
-            return completions;
-        }
-
-        Map<String, List<Method>> groups = collectMethods(new String[] {type});
-
-        completions = new ArrayList<Completion>();
-
-        for (Map.Entry<String, List<Method>> entry : groups.entrySet())
-        {
-            Method representative = getRepresentative(entry.getValue());
-
-            completions.add(buildMethodCompletion(entry.getKey(), representative, countOverloads(entry.getValue()), client));
-        }
-
-        typeCompletions.put(key, completions);
-
-        return completions;
-    }
-
-    private static Map<String, List<Method>> collectMethods(String[] classes)
-    {
-        Map<String, List<Method>> groups = new LinkedHashMap<String, List<Method>>();
-
-        for (String name : classes)
-        {
-            try
-            {
-                for (Method method : Class.forName(name).getMethods())
-                {
-                    if (method.getDeclaringClass() == Object.class || method.isSynthetic() || method.isBridge())
-                    {
-                        continue;
-                    }
-
-                    List<Method> methods = groups.get(method.getName());
-
-                    if (methods == null)
-                    {
-                        methods = new ArrayList<Method>();
-                        groups.put(method.getName(), methods);
-                    }
-
-                    methods.add(method);
-                }
-            }
-            catch (Throwable ignored)
-            {}
-        }
-
-        return groups;
-    }
-
-    private static Method getRepresentative(List<Method> methods)
-    {
-        Method representative = methods.get(0);
-
-        for (Method method : methods)
-        {
-            if (method.getParameterCount() < representative.getParameterCount())
-            {
-                representative = method;
-            }
-        }
-
-        return representative;
-    }
-
-    private static int countOverloads(List<Method> methods)
-    {
-        Set<String> signatures = new HashSet<String>();
-
-        for (Method method : methods)
-        {
-            StringBuilder signature = new StringBuilder(method.getName());
-
-            for (Class<?> type : method.getParameterTypes())
-            {
-                signature.append(',').append(type.getName());
-            }
-
-            signatures.add(signature.toString());
-        }
-
-        return signatures.size();
-    }
-
-    private static Completion buildMethodCompletion(String name, Method method, int overloads, boolean client)
-    {
-        String owner = method.getDeclaringClass().getSimpleName();
-        String arguments = buildArguments(method, owner, client);
-
-        return new Completion(name, arguments, getReturnName(method.getReturnType()), owner, KIND_METHOD, overloads);
-    }
-
-    private static String buildArguments(Method method, String owner, boolean client)
-    {
-        DocMethod doc = findDocMethod(client, owner, method.getName());
-
-        if (doc != null && doc.arguments.size() == method.getParameterCount())
-        {
-            StringBuilder builder = new StringBuilder();
-
-            for (DocParameter parameter : doc.arguments)
-            {
-                if (builder.length() > 0)
-                {
-                    builder.append(", ");
-                }
-
-                String type = parameter.getType();
-
-                if (!type.isEmpty())
-                {
-                    builder.append(type).append(' ');
-                }
-
-                builder.append(parameter.name);
-            }
-
-            return builder.toString();
-        }
-
-        Class<?>[] types = method.getParameterTypes();
-        StringBuilder builder = new StringBuilder();
-
-        for (Class<?> type : types)
-        {
-            if (builder.length() > 0)
-            {
-                builder.append(", ");
-            }
-
-            builder.append(getReturnName(type));
-        }
-
-        return builder.toString();
-    }
-
-    private static String getReturnName(Class<?> type)
-    {
-        if (type == void.class)
-        {
-            return null;
-        }
-
-        if (type.isArray())
-        {
-            String component = getReturnName(type.getComponentType());
-
-            return component == null ? null : component + "[]";
-        }
-
-        return type.getSimpleName();
-    }
-
-    private String getReturnType(String type, String method)
-    {
-        /* Event subjects can be players or other entities. Player wrappers
-         * extend entity wrappers, so suggesting player methods also keeps all
-         * entity methods available. */
-        if ((type.equals(CLIENT_EVENT) || type.equals(SERVER_EVENT))
-            && (method.equals("getSubject") || method.equals("getObject")))
-        {
-            return type.equals(CLIENT_EVENT) ? CLIENT_PLAYER : SERVER_PLAYER;
-        }
-
-        Map<String, String> returns = typeReturns.get(type);
-
-        if (returns == null)
-        {
-            returns = new HashMap<String, String>();
-
-            try
-            {
-                for (Method candidate : Class.forName(type).getMethods())
-                {
-                    Class<?> returnType = candidate.getReturnType();
-
-                    if (candidate.getDeclaringClass() == Object.class || returnType == void.class || returnType == Object.class
-                            || returnType.isPrimitive() || returnType.isArray())
-                    {
-                        continue;
-                    }
-
-                    returns.put(candidate.getName(), returnType.getName());
-                }
-            }
-            catch (Throwable ignored)
-            {}
-
-            typeReturns.put(type, returns);
-        }
-
-        return returns.get(method);
+        return chain == null ? null : CompletionEngine.resolveChainType(chain, this.autocompleteClient, this.text, this.cursor.line);
     }
 
     private SignatureHelp getSignatureHelp()
@@ -2170,7 +1480,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         String line = codeLines.get(this.cursor.line);
         int offset = Math.max(0, Math.min(this.cursor.offset, line.length()));
-        int[] open = findOpenParenthesis(codeLines, this.cursor.line, offset);
+        int[] open = CompletionEngine.findOpenParenthesis(codeLines, this.cursor.line, offset);
 
         if (open == null)
         {
@@ -2211,7 +1521,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             return null;
         }
 
-        String receiver = getReceiverExpression(codeLines, open[0], dot);
+        String receiver = CompletionEngine.getReceiverExpression(codeLines, open[0], dot);
 
         if (receiver.isEmpty())
         {
@@ -2231,22 +1541,22 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             return null;
         }
 
-        String owner = this.resolveChainType(chain, new HashSet<String>());
+        String owner = CompletionEngine.resolveChainType(chain, this.autocompleteClient, this.text, this.cursor.line);
 
         if (owner == null)
         {
             return null;
         }
 
-        List<Method> methods = getMethodsForName(owner, name);
+        List<Method> methods = CompletionEngine.getMethodsForName(owner, name);
 
         if (methods.isEmpty())
         {
             return null;
         }
 
-        int argument = countArguments(codeLines, open[0], openOffset, this.cursor.line, offset);
-        Method method = chooseMethod(methods);
+        int argument = CompletionEngine.countArguments(codeLines, open[0], openOffset, this.cursor.line, offset);
+        Method method = CompletionEngine.chooseMethod(methods);
 
         if (method == null || method.getParameterCount() == 0)
         {
@@ -2254,205 +1564,10 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         String declaringOwner = method.getDeclaringClass().getSimpleName();
-        List<String> parameters = getParameterLabels(method, declaringOwner, this.autocompleteClient);
+        List<String> parameters = CompletionEngine.getParameterLabels(method, declaringOwner, this.autocompleteClient);
         int current = argument < parameters.size() ? argument : -1;
 
-        return new SignatureHelp(name, declaringOwner, parameters, current, countOverloads(methods), getReturnName(method.getReturnType()));
-    }
-
-    private static int[] findOpenParenthesis(List<String> lines, int lineIndex, int offset)
-    {
-        int depth = 0;
-
-        for (int line = lineIndex; line >= 0; line--)
-        {
-            String text = lines.get(line);
-            int index = line == lineIndex ? Math.min(offset, text.length()) - 1 : text.length() - 1;
-
-            for (; index >= 0; index--)
-            {
-                char character = text.charAt(index);
-
-                if (character == ')')
-                {
-                    depth += 1;
-                }
-                else if (character == '(')
-                {
-                    if (depth == 0)
-                    {
-                        return new int[] {line, index};
-                    }
-
-                    depth -= 1;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    private static String getReceiverExpression(List<String> lines, int line, int dot)
-    {
-        String receiver = lines.get(line).substring(0, dot).trim();
-
-        if (!receiver.isEmpty())
-        {
-            return receiver;
-        }
-
-        for (int i = line - 1; i >= 0; i--)
-        {
-            String text = lines.get(i).trim();
-
-            if (text.isEmpty())
-            {
-                continue;
-            }
-
-            return text.startsWith(".") ? "" : text;
-        }
-
-        return "";
-    }
-
-    private static int countArguments(List<String> lines, int openLine, int openOffset, int cursorLine, int cursorOffset)
-    {
-        int parentheses = 0;
-        int braces = 0;
-        int brackets = 0;
-        int arguments = 0;
-
-        for (int line = openLine; line <= cursorLine; line++)
-        {
-            String text = lines.get(line);
-            int start = line == openLine ? openOffset + 1 : 0;
-            int end = line == cursorLine ? Math.min(cursorOffset, text.length()) : text.length();
-
-            for (int i = start; i < end; i++)
-            {
-                char character = text.charAt(i);
-
-                if (character == '(')
-                {
-                    parentheses += 1;
-                }
-                else if (character == ')' && parentheses > 0)
-                {
-                    parentheses -= 1;
-                }
-                else if (character == '{')
-                {
-                    braces += 1;
-                }
-                else if (character == '}' && braces > 0)
-                {
-                    braces -= 1;
-                }
-                else if (character == '[')
-                {
-                    brackets += 1;
-                }
-                else if (character == ']' && brackets > 0)
-                {
-                    brackets -= 1;
-                }
-                else if (character == ',' && parentheses == 0 && braces == 0 && brackets == 0)
-                {
-                    arguments += 1;
-                }
-            }
-        }
-
-        return arguments;
-    }
-
-    private static List<Method> getMethodsForName(String type, String name)
-    {
-        Map<String, List<Method>> groups = methodGroups.get(type);
-
-        if (groups == null)
-        {
-            groups = collectMethods(new String[] {type});
-            methodGroups.put(type, groups);
-        }
-
-        List<Method> methods = groups.get(name);
-
-        return methods == null ? new ArrayList<Method>() : methods;
-    }
-
-    private static Method chooseMethod(List<Method> methods)
-    {
-        Method best = methods.get(0);
-
-        for (Method method : methods)
-        {
-            if (method.getParameterCount() > best.getParameterCount())
-            {
-                best = method;
-            }
-        }
-
-        return best;
-    }
-
-    private static List<String> getParameterLabels(Method method, String owner, boolean client)
-    {
-        List<String> labels = new ArrayList<String>();
-        DocMethod doc = findDocMethodForCount(client, owner, method.getName(), method.getParameterCount());
-
-        if (doc != null)
-        {
-            for (DocParameter parameter : doc.arguments)
-            {
-                String type = parameter.getType();
-
-                labels.add(type.isEmpty() ? parameter.name : type + " " + parameter.name);
-            }
-
-            return labels;
-        }
-
-        for (Class<?> type : method.getParameterTypes())
-        {
-            String name = getReturnName(type);
-
-            labels.add(name == null ? "?" : name);
-        }
-
-        return labels;
-    }
-
-    private static DocMethod findDocMethodForCount(boolean client, String owner, String name, int count)
-    {
-        try
-        {
-            Docs docs = completionDocs.get(client);
-
-            if (docs == null)
-            {
-                docs = GuiDocumentationOverlayPanel.getDocs(client);
-                completionDocs.put(client, docs);
-            }
-
-            DocClass docClass = docs.getClass(owner);
-
-            if (docClass != null)
-            {
-                for (DocMethod method : docClass.methods)
-                {
-                    if (method.name.equals(name) && method.arguments.size() == count)
-                    {
-                        return method;
-                    }
-                }
-            }
-        }
-        catch (Throwable ignored)
-        {}
-
-        return null;
+        return new SignatureHelp(name, declaringOwner, parameters, current, CompletionEngine.countOverloads(methods), CompletionEngine.getReturnName(method.getReturnType()));
     }
 
     private void drawSignatureHelp(GuiContext context)
@@ -2598,16 +1713,16 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         super.setText(text);
         this.invalidateBracketPairs();
 
-        if (this.foldRanges != null)
+        if (this.folding != null)
         {
-            this.foldRanges.clear();
+            this.folding.clear();
             this.foldArrowY.clear();
         }
 
         this.clearError();
         this.hideAutocomplete();
-        this.unusedDirty = true;
-        this.codeLinesDirty = true;
+        this.invalidateUnusedVariables();
+        this.invalidateCodeLines();
         this.validationDirty = true;
 
         /* It will be null before when it will get called from parent's constructor */
@@ -2630,8 +1745,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         this.clearError();
         this.rebindFoldRanges();
-        this.unusedDirty = true;
-        this.codeLinesDirty = true;
+        this.invalidateUnusedVariables();
+        this.invalidateCodeLines();
         this.validationDirty = true;
 
         String line = this.text.get(i).text;
@@ -2652,8 +1767,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     {
         this.clearError();
         this.rebindFoldRanges();
-        this.unusedDirty = true;
-        this.codeLinesDirty = true;
+        this.invalidateUnusedVariables();
+        this.invalidateCodeLines();
         this.validationDirty = true;
         super.changedLineAfter(i);
 
@@ -2895,199 +2010,25 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     /* Unused variable detection */
 
-    private Map<String, Integer> collectDeclaredVariables()
+    private void invalidateUnusedVariables()
     {
-        Map<String, Integer> variables = new LinkedHashMap<String, Integer>();
-        List<String> codeLines = this.getCodeLines();
-
-        for (int i = 0; i < codeLines.size(); i++)
+        if (this.unused != null)
         {
-            for (String name : getDeclaredNames(codeLines.get(i)))
-            {
-                variables.putIfAbsent(name, i);
-            }
-        }
-
-        return variables;
-    }
-
-    private void updateUnusedVariables()
-    {
-        Map<String, Integer> occurrences = new HashMap<String, Integer>();
-        List<String> codeLines = this.getCodeLines();
-
-        for (String line : codeLines)
-        {
-            Matcher matcher = WORD_PATTERN.matcher(line);
-
-            while (matcher.find())
-            {
-                String word = matcher.group();
-
-                occurrences.put(word, occurrences.containsKey(word) ? occurrences.get(word) + 1 : 1);
-            }
-        }
-
-        this.unusedLines.clear();
-
-        for (int i = 0; i < codeLines.size(); i++)
-        {
-            for (String name : getDeclaredNames(codeLines.get(i)))
-            {
-                if (occurrences.containsKey(name) && occurrences.get(name) <= 1)
-                {
-                    this.unusedLines.add(i);
-                }
-            }
+            this.unused.invalidate();
         }
     }
 
-    /**
-     * Return the script text with comments and string literals blanked out,
-     * so declarations and usages inside them don't count as real code.
-     */
+    private void invalidateCodeLines()
+    {
+        if (this.codeMask != null)
+        {
+            this.codeMask.invalidate();
+        }
+    }
+
     private List<String> getCodeLines()
     {
-        if (!this.codeLinesDirty && this.codeLines != null)
-        {
-            return this.codeLines;
-        }
-
-        List<String> lines = new ArrayList<String>();
-        boolean blockComment = false;
-        char string = '\0';
-        boolean escape = false;
-
-        for (HighlightedTextLine textLine : this.text)
-        {
-            String line = textLine.text;
-            StringBuilder builder = new StringBuilder(line.length());
-
-            for (int i = 0; i < line.length(); i++)
-            {
-                char character = line.charAt(i);
-                char next = i + 1 < line.length() ? line.charAt(i + 1) : '\0';
-
-                if (blockComment)
-                {
-                    if (character == '*' && next == '/')
-                    {
-                        blockComment = false;
-                        builder.append("  ");
-                        i += 1;
-                    }
-                    else
-                    {
-                        builder.append(' ');
-                    }
-
-                    continue;
-                }
-
-                if (string != '\0')
-                {
-                    if (escape)
-                    {
-                        escape = false;
-                    }
-                    else if (character == '\\')
-                    {
-                        escape = true;
-                    }
-                    else if (character == string)
-                    {
-                        string = '\0';
-                    }
-
-                    builder.append(' ');
-
-                    continue;
-                }
-
-                if (character == '/' && next == '/')
-                {
-                    while (builder.length() < line.length())
-                    {
-                        builder.append(' ');
-                    }
-
-                    break;
-                }
-
-                if (character == '/' && next == '*')
-                {
-                    blockComment = true;
-                    builder.append("  ");
-                    i += 1;
-
-                    continue;
-                }
-
-                if (character == '\'' || character == '"' || character == '`')
-                {
-                    string = character;
-                    builder.append(' ');
-
-                    continue;
-                }
-
-                builder.append(character);
-            }
-
-            if (string != '`')
-            {
-                string = '\0';
-            }
-
-            escape = false;
-            lines.add(builder.toString());
-        }
-
-        this.codeLines = lines;
-        this.codeLinesDirty = false;
-
-        return lines;
-    }
-
-    private static List<String> getDeclaredNames(String line)
-    {
-        List<String> names = new ArrayList<String>();
-        Matcher matcher = DECL_PATTERN.matcher(line);
-
-        while (matcher.find())
-        {
-            String declarations = matcher.group(1);
-            int depth = 0;
-            int start = 0;
-
-            for (int i = 0; i <= declarations.length(); i++)
-            {
-                char character = i < declarations.length() ? declarations.charAt(i) : ';';
-
-                if (character == '(' || character == '[' || character == '{')
-                {
-                    depth += 1;
-                }
-                else if (character == ')' || character == ']' || character == '}')
-                {
-                    depth = Math.max(0, depth - 1);
-                }
-                else if ((character == ',' || character == ';') && depth == 0)
-                {
-                    String part = declarations.substring(start, i).trim();
-                    Matcher nameMatcher = WORD_PATTERN.matcher(part);
-
-                    if (nameMatcher.find())
-                    {
-                        names.add(nameMatcher.group());
-                    }
-
-                    start = i + 1;
-                }
-            }
-        }
-
-        return names;
+        return this.codeMask.getLines(this.text);
     }
 
     /* Replacing rendering */
@@ -3112,7 +2053,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             this.currentLineBottom = ny + height;
         }
 
-        if (this.diagnostics.containsKey(i))
+        if (this.diagnostics.has(i))
         {
             GuiDraw.drawRect(this.area.x + this.getShiftX(), ny - 1, this.area.ex(), ny + height - 1, 0x1AFF5555);
 
@@ -3184,16 +2125,16 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             return;
         }
 
-        List<ScriptDiagnostic> diagnostics = this.diagnostics.get(hovered);
+        List<ScriptDiagnostic> lineDiagnostics = this.diagnostics.get(hovered);
 
-        if (diagnostics == null || diagnostics.isEmpty())
+        if (lineDiagnostics == null || lineDiagnostics.isEmpty())
         {
             return;
         }
 
         StringBuilder builder = new StringBuilder();
 
-        for (ScriptDiagnostic diagnostic : diagnostics)
+        for (ScriptDiagnostic diagnostic : lineDiagnostics)
         {
             if (builder.length() > 0)
             {
@@ -3210,7 +2151,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             return;
         }
 
-        ScriptDiagnostic primary = diagnostics.get(0);
+        ScriptDiagnostic primary = lineDiagnostics.get(0);
         String header = I18n.translate("mappet.gui.scripts.error.tooltip");
         String location = primary.column >= 0
                 ? I18n.translate("mappet.gui.scripts.error.line_column", primary.line, primary.column)
@@ -3290,260 +2231,27 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
     }
 
-    private static class Completion
-    {
-        private final String name;
-        private final String arguments;
-        private final String returns;
-        private final String owner;
-        private final int kind;
-        private final int overloads;
-
-        private Completion(String name, String arguments, String returns, String owner, int kind, int overloads)
-        {
-            this.name = name;
-            this.arguments = arguments;
-            this.returns = returns;
-            this.owner = owner;
-            this.kind = kind;
-            this.overloads = overloads;
-        }
-
-        private boolean isMethod()
-        {
-            return this.kind == KIND_METHOD;
-        }
-
-        private String getArguments()
-        {
-            return this.isMethod() ? "(" + this.arguments + ")" : "";
-        }
-    }
-
-    private static boolean isChainedKeyword(String after)
-    {
-        return after.startsWith("else") || after.startsWith("catch") || after.startsWith("finally")
-                || after.startsWith("while") || after.startsWith("case") || after.startsWith("default");
-    }
-
-    private static class Fold
-    {
-        private final int displayLine;
-        private final int hideFrom;
-        private final int hideTo;
-        private final int prefixLength;
-        private final int endColumn;
-        private final HighlightedTextLine anchor;
-
-        private Fold(int displayLine, int hideFrom, int hideTo, int prefixLength, int endColumn, HighlightedTextLine anchor)
-        {
-            this.displayLine = displayLine;
-            this.hideFrom = hideFrom;
-            this.hideTo = hideTo;
-            this.prefixLength = prefixLength;
-            this.endColumn = endColumn;
-            this.anchor = anchor;
-        }
-    }
-
-    private static class BracketPair
-    {
-        private final int openLine;
-        private final int openColumn;
-        private final int closeLine;
-        private final int closeColumn;
-
-        private BracketPair(int openLine, int openColumn, int closeLine, int closeColumn)
-        {
-            this.openLine = openLine;
-            this.openColumn = openColumn;
-            this.closeLine = closeLine;
-            this.closeColumn = closeColumn;
-        }
-    }
-
-    private static class Bracket
-    {
-        private final int line;
-        private final int column;
-        private final char character;
-
-        private Bracket(int line, int column, char character)
-        {
-            this.line = line;
-            this.column = column;
-            this.character = character;
-        }
-    }
-
-    private List<BracketPair> bracketPairs;
+    private final BracketMatcher brackets = new BracketMatcher();
 
     private void invalidateBracketPairs()
     {
-        this.bracketPairs = null;
-        this.foldableRanges = null;
+        /* setText() runs from the parent constructor, before this field is
+         * initialized. */
+        if (this.brackets != null)
+        {
+            this.brackets.invalidate();
+        }
+
+        if (this.folding != null)
+        {
+            this.folding.invalidate();
+        }
     }
 
     private void rebindFoldRanges()
     {
-        List<HighlightedTextLine> anchors = new ArrayList<HighlightedTextLine>();
-
-        if (this.foldRanges != null)
-        {
-            for (Fold fold : this.foldRanges.values())
-            {
-                anchors.add(fold.anchor);
-            }
-        }
-
-        this.invalidateBracketPairs();
-
-        if (this.foldRanges == null || anchors.isEmpty())
-        {
-            if (this.foldRanges != null)
-            {
-                this.foldRanges.clear();
-                this.foldArrowY.clear();
-            }
-
-            return;
-        }
-
-        Map<Integer, Fold> available = this.getFoldableRanges();
-        Map<Integer, Fold> rebound = new HashMap<Integer, Fold>();
-
-        for (HighlightedTextLine anchor : anchors)
-        {
-            int line = -1;
-
-            for (int i = 0; i < this.text.size(); i++)
-            {
-                if (this.text.get(i) == anchor)
-                {
-                    line = i;
-
-                    break;
-                }
-            }
-
-            Fold fold = line < 0 ? null : available.get(line);
-
-            if (fold != null)
-            {
-                rebound.put(line, fold);
-            }
-        }
-
-        this.foldRanges.clear();
-        this.foldRanges.putAll(rebound);
+        this.folding.rebind(this.text, this.brackets);
         this.foldArrowY.clear();
-    }
-
-    private void ensureBracketPairs()
-    {
-        if (this.bracketPairs != null)
-        {
-            return;
-        }
-
-        this.bracketPairs = new ArrayList<BracketPair>();
-
-        List<Bracket> stack = new ArrayList<Bracket>();
-        boolean blockComment = false;
-        char string = '\0';
-        boolean escape = false;
-
-        for (int i = 0; i < this.text.size(); i++)
-        {
-            String line = this.text.get(i).text;
-
-            for (int c = 0; c < line.length(); c++)
-            {
-                char character = line.charAt(c);
-                char next = c + 1 < line.length() ? line.charAt(c + 1) : '\0';
-
-                if (blockComment)
-                {
-                    if (character == '*' && next == '/')
-                    {
-                        blockComment = false;
-                        c += 1;
-                    }
-
-                    continue;
-                }
-
-                if (string != '\0')
-                {
-                    if (escape)
-                    {
-                        escape = false;
-                    }
-                    else if (character == '\\')
-                    {
-                        escape = true;
-                    }
-                    else if (character == string)
-                    {
-                        string = '\0';
-                    }
-
-                    continue;
-                }
-
-                if (character == '/' && next == '/')
-                {
-                    break;
-                }
-
-                if (character == '/' && next == '*')
-                {
-                    blockComment = true;
-                    c += 1;
-
-                    continue;
-                }
-
-                if (character == '\'' || character == '"' || character == '`')
-                {
-                    string = character;
-
-                    continue;
-                }
-
-                if (character == '{' || character == '[' || character == '(')
-                {
-                    stack.add(new Bracket(i, c, character));
-                }
-                else if (character == '}' || character == ']' || character == ')')
-                {
-                    if (stack.isEmpty())
-                    {
-                        continue;
-                    }
-
-                    Bracket bracket = stack.get(stack.size() - 1);
-                    boolean matches = bracket.character == '{' && character == '}'
-                        || bracket.character == '[' && character == ']'
-                        || bracket.character == '(' && character == ')';
-
-                    if (!matches)
-                    {
-                        continue;
-                    }
-
-                    stack.remove(stack.size() - 1);
-                    this.bracketPairs.add(new BracketPair(bracket.line, bracket.column, i, c));
-                }
-            }
-
-            if (string != '`')
-            {
-                string = '\0';
-            }
-
-            escape = false;
-        }
     }
 
     @Override
@@ -3590,7 +2298,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         if (segments != null)
         {
-            Fold fold = this.foldRanges.get(i);
+            Fold fold = this.folding.get(i);
             int prefix = fold == null ? 0 : Math.min(fold.prefixLength, line.length());
             int end = fold == null ? line.length() : Math.min(fold.endColumn, line.length());
             int indent = fold != null && prefix > 0 ? leadingWhitespace(line) : 0;
@@ -3622,7 +2330,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 GuiDraw.drawString(this.font, " ...", drawX, ny, 0xFF9AA0A6, false);
             }
 
-            if (this.unusedLines.contains(i))
+            if (this.unused.contains(i))
             {
                 GuiDraw.drawRect(this.area.x + this.getShiftX(), ny - 1, this.area.ex(), ny + this.lineHeight - 1, 0x66000000);
             }
@@ -3643,9 +2351,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private void drawBracketGuides()
     {
-        this.ensureBracketPairs();
+        List<BracketPair> bracketPairs = this.brackets.getPairs(this.text);
 
-        if (this.bracketPairs.isEmpty() || this.text.isEmpty())
+        if (bracketPairs.isEmpty() || this.text.isEmpty())
         {
             return;
         }
@@ -3668,7 +2376,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         List<Guide> guides = new ArrayList<Guide>();
         Map<Integer, List<BracketPair>> byOpenLine = new LinkedHashMap<Integer, List<BracketPair>>();
 
-        for (BracketPair pair : this.bracketPairs)
+        for (BracketPair pair : bracketPairs)
         {
             if (pair.openLine == pair.closeLine || pair.openLine >= this.text.size() || pair.closeLine >= this.text.size()
                     || this.isLineHidden(pair.openLine) || this.isLineHidden(pair.closeLine))
@@ -3794,25 +2502,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private BracketPair findBracketPairAtCursor()
     {
-        this.ensureBracketPairs();
-
-        int line = this.cursor.line;
-        int offset = this.cursor.offset;
-
-        for (BracketPair pair : this.bracketPairs)
-        {
-            if (pair.openLine == line && (offset == pair.openColumn || offset == pair.openColumn + 1))
-            {
-                return pair;
-            }
-
-            if (pair.closeLine == line && (offset == pair.closeColumn || offset == pair.closeColumn + 1))
-            {
-                return pair;
-            }
-        }
-
-        return null;
+        return this.brackets.findAtCursor(this.text, this.cursor.line, this.cursor.offset);
     }
 
     private static int leadingWhitespace(String line)
@@ -3847,13 +2537,13 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
     private void drawSearchMatches()
     {
-        if (!this.searching || this.searchPattern == null || this.text.isEmpty())
+        if (!this.search.isSearching() || this.search.getPattern() == null || this.text.isEmpty())
         {
             return;
         }
 
         String source = this.getText();
-        Matcher matcher = this.searchPattern.matcher(source);
+        Matcher matcher = this.search.getPattern().matcher(source);
         int[] lineStarts = new int[this.text.size()];
         int offset = 0;
 
@@ -3883,8 +2573,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 continue;
             }
 
-            int startLine = this.findLine(lineStarts, matcher.start());
-            int endLine = this.findLine(lineStarts, matcher.end() - 1);
+            int startLine = TextSearch.findLine(lineStarts, matcher.start());
+            int endLine = TextSearch.findLine(lineStarts, matcher.end() - 1);
 
             for (int line = startLine; line <= endLine; line++)
             {
@@ -3900,21 +2590,9 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
                 start = Math.max(0, Math.min(start, lineText.length()));
                 end = Math.max(start, Math.min(end, lineText.length()));
 
-                this.drawSearchMatchLine(line, start, end, lineYs[line], matcher.start() == this.activeSearchStart);
+                this.drawSearchMatchLine(line, start, end, lineYs[line], matcher.start() == this.search.getActiveStart());
             }
         }
-    }
-
-    private int findLine(int[] lineStarts, int offset)
-    {
-        int line = 0;
-
-        while (line + 1 < lineStarts.length && lineStarts[line + 1] <= offset)
-        {
-            line += 1;
-        }
-
-        return line;
     }
 
     private void drawSearchMatchLine(int line, int start, int end, int y, boolean active)
@@ -3988,7 +2666,7 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
                 int color = style.lineNumbers;
 
-                if (this.diagnostics.containsKey(number.index))
+                if (this.diagnostics.has(number.index))
                 {
                     color = 0xFFFF6B6B;
                 }
