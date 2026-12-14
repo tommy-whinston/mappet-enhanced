@@ -1,8 +1,10 @@
 package mchorse.mappet.mixins;
 
-import mchorse.mappet.Mappet;
+import mchorse.mappet.blocks.BlockFacade;
+import mchorse.mappet.blocks.IFacadeBlock;
 import mchorse.mappet.client.renders.block.FacadeBakedModel;
 import mchorse.mappet.tile.TileFacade;
+import mchorse.mappet.utils.FacadeForm;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.math.BlockPos;
@@ -18,10 +20,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Makes the culling face of a facade opaque only when the applied texture on
+ * Makes the culling face of a facade opaque only when the texture painted on
  * that side is fully opaque. Empty, cutout and translucent faces return an
  * empty culling face, so the neighbouring block keeps its own geometry behind
  * the facade instead of disappearing and leaving a hole.
+ *
+ * <p>Slabs and stairs already have partial culling shapes from their vanilla
+ * parent classes; for them the mixin only removes the culling face when the
+ * applied texture is see-through and lets vanilla answer otherwise.</p>
  */
 @Mixin(AbstractBlock.AbstractBlockState.class)
 public abstract class FacadeCullingMixin
@@ -33,7 +39,7 @@ public abstract class FacadeCullingMixin
     {
         BlockState state = this.asBlockState();
 
-        if (!state.isOf(Mappet.facadeBlock))
+        if (!(state.getBlock() instanceof IFacadeBlock))
         {
             return;
         }
@@ -63,11 +69,23 @@ public abstract class FacadeCullingMixin
             return;
         }
 
+        /*
+         * Slabs and stairs never cull their neighbours. Their partial shapes
+         * and corner models make exact face culling fragile, and a wrong
+         * decision leaves visible holes at joints. Overdrawing one hidden
+         * face is cheaper than a hole.
+         */
+        if (FacadeForm.of(state) != FacadeForm.FULL)
+        {
+            cir.setReturnValue(VoxelShapes.empty());
+            return;
+        }
+
         boolean opaque;
 
         try
         {
-            opaque = FacadeBakedModel.isFaceOpaque(tile.getMaterial(side), tile.getSourceFace(side));
+            opaque = FacadeBakedModel.isFaceOpaque(tile, side);
         }
         catch (Exception ignored)
         {
@@ -75,6 +93,12 @@ public abstract class FacadeCullingMixin
             opaque = false;
         }
 
-        cir.setReturnValue(opaque ? VoxelShapes.fullCube() : VoxelShapes.empty());
+        if (!opaque)
+        {
+            cir.setReturnValue(VoxelShapes.empty());
+            return;
+        }
+
+        cir.setReturnValue(VoxelShapes.fullCube());
     }
 }

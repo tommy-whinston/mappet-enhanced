@@ -1,24 +1,31 @@
 package mchorse.mappet.client.gui;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.blocks.BlockFacade;
+import mchorse.mappet.blocks.IFacadeBlock;
 import mchorse.mappet.client.gui.elements.GuiFacadeNetElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeTextureElement;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
 import mchorse.mappet.tile.TileFacade;
+import mchorse.mappet.utils.FacadeForm;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
+import mchorse.mclib.client.gui.framework.elements.buttons.GuiCirculateElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiSlotElement;
+import mchorse.mclib.client.gui.framework.elements.input.GuiTexturePicker;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiInventoryElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
 import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.utils.ColorUtils;
+import mchorse.mclib.utils.resources.RLUtils;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.enums.BlockHalf;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.item.BlockItem;
@@ -26,6 +33,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtHelper;
 import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Direction;
 
 /**
@@ -37,11 +45,23 @@ import net.minecraft.util.math.Direction;
  */
 public class GuiFacadeScreen extends GuiBase
 {
+    private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+    private static final FacadeForm[] SELECTABLE = {
+        FacadeForm.FULL, FacadeForm.SLAB, FacadeForm.STAIRS
+    };
+
     private final PacketEditFacade message;
     private Direction targetSide = Direction.NORTH;
     private Direction sourceFace = Direction.NORTH;
     private BlockState selectedState = Blocks.STONE.getDefaultState();
+    private Identifier selectedTexture;
+    private FacadeForm selectedForm = FacadeForm.FULL;
+    private Direction selectedFacing = Direction.NORTH;
+    private BlockHalf selectedHalf = BlockHalf.BOTTOM;
     private final GuiSlotElement blockSlot;
+    private final GuiCirculateElement formButton;
+    private GuiTexturePicker texturePicker;
+    private final GuiButtonElement textureButton;
     private final GuiInventoryElement inventory;
     private final GuiFacadeNetElement faces;
     private final GuiFacadeTextureElement materialPreview;
@@ -72,8 +92,18 @@ public class GuiFacadeScreen extends GuiBase
         this.inventory.flex().wh(220, 150);
 
         this.faces = new GuiFacadeNetElement(mc, this::getTargetFaceData, this::selectTargetFace);
-        this.materialPreview = new GuiFacadeTextureElement(mc, () -> this.selectedState, () -> this.sourceFace);
+        this.materialPreview = new GuiFacadeTextureElement(mc, () -> this.selectedState, () -> this.selectedTexture, () -> this.sourceFace);
         this.blockSlot.tooltip(IKey.lang("mappet.gui.facade.block_tooltip"));
+        this.textureButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.texture"), button -> this.openTexturePicker());
+        this.textureButton.tooltip(IKey.lang("mappet.gui.facade.texture_tooltip"));
+
+        this.formButton = new GuiCirculateElement(mc, button -> this.setForm(SELECTABLE[button.getValue()]));
+        this.formButton.tooltip(IKey.lang("mappet.gui.facade.form_tooltip"));
+
+        for (FacadeForm form : SELECTABLE)
+        {
+            this.formButton.addLabel(IKey.lang("mappet.gui.facade.form." + form.asString()));
+        }
 
         this.selectedLabel = Elements.label(IKey.str("")).color(0xffffff);
         this.materialLabel = Elements.label(IKey.str("")).color(0xaaaaaa);
@@ -84,17 +114,18 @@ public class GuiFacadeScreen extends GuiBase
 
         GuiElement materialRow = new GuiElement(mc);
 
-        materialRow.flex().h(64);
-        this.blockSlot.flex().relative(materialRow).xy(0, 8).wh(48, 48);
-        this.materialPreview.flex().relative(materialRow).xy(56, 0).wh(64, 64);
-        this.materialLabel.flex().relative(materialRow).xy(128, 22).w(1F, -128).h(20);
-        materialRow.add(this.blockSlot, this.materialPreview, this.materialLabel);
+        materialRow.flex().h(56);
+        this.blockSlot.flex().relative(materialRow).xy(0, 4).wh(48, 48);
+        this.materialPreview.flex().relative(materialRow).xy(56, 0).wh(56, 56);
+        this.materialLabel.flex().relative(materialRow).xy(120, 2).w(1F, -120).h(14);
+        this.textureButton.flex().relative(materialRow).xy(120, 18).w(1F, -120).h(18);
+        materialRow.add(this.blockSlot, this.materialPreview, this.materialLabel, this.textureButton);
 
         GuiElement sourceTop = new GuiElement(mc);
         GuiElement sourceBottom = new GuiElement(mc);
 
-        sourceTop.flex().h(24);
-        sourceBottom.flex().h(24);
+        sourceTop.flex().h(22);
+        sourceBottom.flex().h(22);
         this.createSourceButton(sourceTop, Direction.UP, 0);
         this.createSourceButton(sourceTop, Direction.DOWN, 1);
         this.createSourceButton(sourceTop, Direction.NORTH, 2);
@@ -128,22 +159,24 @@ public class GuiFacadeScreen extends GuiBase
         this.faces.flex().relative(left).xy(0, 12).w(1F).h(1F, -12);
         left.add(facesLabel, this.faces);
 
-        this.selectedLabel.flex().relative(right).xy(0, 0).w(1F).h(20);
-        materialRow.flex().relative(right).xy(0, 28).w(1F).h(64);
-        sourceLabel.flex().relative(right).xy(0, 100).w(1F).h(12);
-        sourceTop.flex().relative(right).xy(0, 116).w(1F).h(24);
-        sourceBottom.flex().relative(right).xy(0, 144).w(1F).h(24);
-        apply.flex().relative(right).xy(0, 176).w(1F).h(26);
-        secondary.flex().relative(right).xy(0, 206).w(1F).h(20);
-        right.add(this.selectedLabel, materialRow, sourceLabel, sourceTop, sourceBottom, apply, secondary);
+        this.selectedLabel.flex().relative(right).xy(0, 0).w(0.38F).h(20);
+        this.formButton.flex().relative(right).x(0.38F).w(0.62F).h(20);
+        materialRow.flex().relative(right).xy(0, 24).w(1F).h(56);
+        sourceLabel.flex().relative(right).xy(0, 84).w(1F).h(12);
+        sourceTop.flex().relative(right).xy(0, 98).w(1F).h(22);
+        sourceBottom.flex().relative(right).xy(0, 122).w(1F).h(22);
+        apply.flex().relative(right).xy(0, 148).w(1F).h(24);
+        secondary.flex().relative(right).xy(0, 176).w(1F).h(20);
+        right.add(this.selectedLabel, this.formButton, materialRow, sourceLabel, sourceTop, sourceBottom, apply, secondary);
 
         left.flex().relative(frame).xy(0, 0).w(0.5F).h(1F);
-        right.flex().relative(frame).x(0.5F, 16).y(0.5F).w(0.46F, -16).h(240).anchorY(0.5F);
+        right.flex().relative(frame).x(0.5F, 16).y(0.5F).w(0.46F, -16).h(200).anchorY(0.5F);
 
         frame.flex().relative(this.viewport).xy(0.5F, 0.5F).w(0.88F).h(0.82F).anchor(0.5F, 0.5F);
         frame.add(left, right);
         this.root.add(frame);
 
+        this.loadShape();
         this.loadTargetFace();
         this.status = I18n.translate("mappet.gui.facade.hint");
     }
@@ -153,11 +186,67 @@ public class GuiFacadeScreen extends GuiBase
         GuiButtonElement button = new GuiButtonElement(MinecraftClient.getInstance(),
             IKey.lang("mappet.direction." + side.getName()), clicked -> this.selectSourceFace(side));
 
-        button.flex().relative(row).x(index / 3F).y(0).w(1F / 3F, -4).h(24);
+        button.flex().relative(row).x(index / 3F).y(0).w(1F / 3F, -4).h(22);
         this.sourceButtons[side.getId()] = button;
         row.add(button);
 
         return button;
+    }
+
+    private void loadShape()
+    {
+        this.selectedForm = this.message.form == null ? FacadeForm.FULL : this.message.form;
+        this.selectedFacing = this.message.facing == null ? Direction.NORTH : this.message.facing;
+        this.selectedHalf = this.message.half == null ? BlockHalf.BOTTOM : this.message.half;
+        this.formButton.setValue(selectableIndex(this.selectedForm));
+    }
+
+    /** Top and double slabs are not offered in the editor; existing ones display as a slab. */
+    private static int selectableIndex(FacadeForm form)
+    {
+        FacadeForm selectable = form == FacadeForm.SLAB_TOP || form == FacadeForm.SLAB_DOUBLE
+            ? FacadeForm.SLAB : form;
+
+        for (int i = 0; i < SELECTABLE.length; i++)
+        {
+            if (SELECTABLE[i] == selectable)
+            {
+                return i;
+            }
+        }
+
+        return 0;
+    }
+
+    private void setForm(FacadeForm form)
+    {
+        boolean wasStairs = this.selectedForm.isStairs();
+
+        this.selectedForm = form;
+        this.formButton.setValue(selectableIndex(form));
+
+        if (form.isStairs() && !wasStairs)
+        {
+            MinecraftClient mc = MinecraftClient.getInstance();
+
+            if (mc.player != null)
+            {
+                this.selectedFacing = mc.player.getHorizontalFacing();
+                this.selectedHalf = BlockHalf.BOTTOM;
+            }
+        }
+
+        this.updateShape();
+        this.status = I18n.translate("mappet.gui.facade.form_changed",
+            I18n.translate("mappet.gui.facade.form." + form.asString()));
+    }
+
+    private void updateShape()
+    {
+        this.message.form = this.selectedForm;
+        this.message.facing = this.selectedFacing;
+        this.message.half = this.selectedHalf;
+        this.syncPreview();
     }
 
     private void updateSourceButtons()
@@ -173,7 +262,7 @@ public class GuiFacadeScreen extends GuiBase
 
             boolean selected = side == this.sourceFace;
 
-            button.setEnabled(!this.selectedState.isAir());
+            button.setEnabled(this.selectedTexture != null || !this.selectedState.isAir());
             button.color(selected ? 0xffa744d1 : 0xff2b2b2b);
             button.textColor(selected ? 0xffffff : 0xbfbfbf, true);
         }
@@ -183,6 +272,7 @@ public class GuiFacadeScreen extends GuiBase
     {
         NbtCompound face = this.message.tag.getCompound(side.getName());
         BlockState state = NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(), face.getCompound("State"));
+        Identifier texture = face.contains("Texture") ? Identifier.tryParse(face.getString("Texture")) : null;
 
         if (state == null || state.isAir())
         {
@@ -191,7 +281,7 @@ public class GuiFacadeScreen extends GuiBase
 
         Direction sourceFace = Direction.byId(face.getInt("SourceFace"));
 
-        return new TileFacade.FaceRenderData(state, sourceFace == null ? side : sourceFace);
+        return new TileFacade.FaceRenderData(state, texture, sourceFace == null ? side : sourceFace);
     }
 
     private void selectTargetFace(Direction side)
@@ -230,13 +320,14 @@ public class GuiFacadeScreen extends GuiBase
 
         Block block = blockItem.getBlock();
 
-        if (block == Blocks.AIR || block == Mappet.facadeBlock)
+        if (block == Blocks.AIR || block instanceof IFacadeBlock)
         {
             this.resetBlockSlot();
             return;
         }
 
         this.selectedState = block.getDefaultState();
+        this.selectedTexture = null;
         this.refreshMaterial();
         this.status = I18n.translate("mappet.gui.facade.block_selected", this.blockName());
     }
@@ -244,8 +335,49 @@ public class GuiFacadeScreen extends GuiBase
     private void resetBlockSlot()
     {
         this.loading = true;
-        this.blockSlot.setStack(this.selectedState.isAir() ? ItemStack.EMPTY : new ItemStack(this.selectedState.getBlock().asItem()));
+        this.blockSlot.setStack(this.selectedState.isAir() || this.selectedTexture != null
+            ? ItemStack.EMPTY : new ItemStack(this.selectedState.getBlock().asItem()));
         this.loading = false;
+    }
+
+    private void openTexturePicker()
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (this.texturePicker == null)
+        {
+            this.texturePicker = new GuiTexturePicker(mc, this::selectTexture);
+            this.texturePicker.flex().relative(this.viewport).xy(0.5F, 0.5F).wh(0.62F, 0.78F).anchor(0.5F, 0.5F);
+        }
+
+        if (!this.texturePicker.hasParent())
+        {
+            this.root.add(this.texturePicker);
+            this.root.resize();
+        }
+
+        this.texturePicker.fill(this.selectedTexture == null ? null : RLUtils.create(this.selectedTexture.toString()));
+        this.texturePicker.resize();
+    }
+
+    private void selectTexture(mchorse.mclib.utils.resources.ResourceLocation location)
+    {
+        if (location == null)
+        {
+            return;
+        }
+
+        Identifier texture = location.toIdentifier();
+
+        if (texture == null)
+        {
+            return;
+        }
+
+        this.selectedTexture = texture;
+        this.selectedState = Blocks.AIR.getDefaultState();
+        this.refreshMaterial();
+        this.status = I18n.translate("mappet.gui.facade.texture_selected", this.textureName());
     }
 
     private void loadTargetFace()
@@ -257,9 +389,10 @@ public class GuiFacadeScreen extends GuiBase
          * user later switches to an empty face, keep the material that is
          * already selected so the same texture can be applied quickly.
          */
-        if (!this.initialized || !data.state().isAir())
+        if (!this.initialized || !data.state().isAir() || data.texture() != null)
         {
             this.selectedState = data.state();
+            this.selectedTexture = data.texture();
 
             if (data.sourceFace() != null)
             {
@@ -276,12 +409,15 @@ public class GuiFacadeScreen extends GuiBase
     private void refreshMaterial()
     {
         this.loading = true;
-        this.blockSlot.setStack(this.selectedState.isAir() ? ItemStack.EMPTY : new ItemStack(this.selectedState.getBlock().asItem()));
+        this.blockSlot.setStack(this.selectedState.isAir() || this.selectedTexture != null
+            ? ItemStack.EMPTY : new ItemStack(this.selectedState.getBlock().asItem()));
         this.loading = false;
-        this.materialLabel.label = IKey.str(I18n.translate("mappet.gui.facade.block_label", this.blockName()));
+        this.materialLabel.label = IKey.str(this.selectedTexture != null
+            ? I18n.translate("mappet.gui.facade.texture_label", this.textureName())
+            : I18n.translate("mappet.gui.facade.block_label", this.blockName()));
         this.materialPreview.invalidate();
-        this.applyButton.setEnabled(!this.selectedState.isAir());
-        this.applyAllButton.setEnabled(!this.selectedState.isAir());
+        this.applyButton.setEnabled(this.selectedTexture != null || !this.selectedState.isAir());
+        this.applyAllButton.setEnabled(this.selectedTexture != null || !this.selectedState.isAir());
         this.updateSourceButtons();
         this.updateSelectedLabel();
     }
@@ -301,7 +437,15 @@ public class GuiFacadeScreen extends GuiBase
     {
         NbtCompound face = new NbtCompound();
 
-        face.put("State", NbtHelper.fromBlockState(this.selectedState));
+        if (this.selectedTexture != null)
+        {
+            face.putString("Texture", this.selectedTexture.toString());
+        }
+        else
+        {
+            face.put("State", NbtHelper.fromBlockState(this.selectedState));
+        }
+
         face.putInt("SourceFace", this.sourceFace.getId());
         this.message.tag.put(this.targetSide.getName(), face);
         this.faces.invalidate();
@@ -310,13 +454,37 @@ public class GuiFacadeScreen extends GuiBase
 
     private void syncPreview()
     {
-        Dispatcher.sendToServer(new PacketEditFacade(this.message.pos, this.message.tag, false));
+        Dispatcher.sendToServer(new PacketEditFacade(this.message.pos, this.message.tag,
+            this.message.form, this.message.facing, this.message.half, false));
 
         MinecraftClient mc = MinecraftClient.getInstance();
 
-        if (mc.world != null && mc.world.getBlockEntity(this.message.pos) instanceof TileFacade tile)
+        if (mc.world != null)
         {
-            tile.apply(this.message.tag);
+            BlockState target = BlockFacade.buildState(this.message.form, this.message.facing, this.message.half);
+
+            if (target.getBlock() == Mappet.facadeStairsBlock)
+            {
+                target = mchorse.mappet.blocks.BlockFacadeStairs.withShape(target, mc.world, this.message.pos);
+            }
+
+            if (!target.equals(mc.world.getBlockState(this.message.pos)))
+            {
+                mc.world.setBlockState(this.message.pos, target,
+                    Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
+                mc.world.updateNeighbors(this.message.pos, target.getBlock());
+
+                if (target.getBlock() == Mappet.facadeStairsBlock)
+                {
+                    mchorse.mappet.blocks.BlockFacadeStairs.updateNeighborhood(mc.world, this.message.pos);
+                }
+            }
+
+            if (mc.world.getBlockEntity(this.message.pos) instanceof TileFacade tile)
+            {
+                tile.apply(this.message.tag);
+            }
+
             mc.worldRenderer.scheduleBlockRender(this.message.pos.getX(), this.message.pos.getY(), this.message.pos.getZ());
         }
     }
@@ -324,6 +492,7 @@ public class GuiFacadeScreen extends GuiBase
     private void clearCurrentFace()
     {
         this.selectedState = Blocks.AIR.getDefaultState();
+        this.selectedTexture = null;
         this.refreshMaterial();
         this.writeCurrentFace();
         this.status = I18n.translate("mappet.gui.facade.cleared");
@@ -335,7 +504,15 @@ public class GuiFacadeScreen extends GuiBase
         {
             NbtCompound face = new NbtCompound();
 
-            face.put("State", NbtHelper.fromBlockState(this.selectedState));
+            if (this.selectedTexture != null)
+            {
+                face.putString("Texture", this.selectedTexture.toString());
+            }
+            else
+            {
+                face.put("State", NbtHelper.fromBlockState(this.selectedState));
+            }
+
             face.putInt("SourceFace", this.sourceFace.getId());
             this.message.tag.put(side.getName(), face);
         }
@@ -352,6 +529,11 @@ public class GuiFacadeScreen extends GuiBase
 
     private String blockName()
     {
+        if (this.selectedTexture != null)
+        {
+            return this.textureName();
+        }
+
         if (this.selectedState.isAir())
         {
             return I18n.translate("mappet.gui.facade.empty");
@@ -365,6 +547,19 @@ public class GuiFacadeScreen extends GuiBase
         }
 
         return name;
+    }
+
+    private String textureName()
+    {
+        if (this.selectedTexture == null)
+        {
+            return I18n.translate("mappet.gui.facade.empty");
+        }
+
+        String path = this.selectedTexture.getPath();
+        int slash = path.lastIndexOf('/');
+
+        return slash >= 0 ? path.substring(slash + 1) : path;
     }
 
     private String capitalize(String text)
@@ -386,7 +581,8 @@ public class GuiFacadeScreen extends GuiBase
     @Override
     protected void closeScreen()
     {
-        Dispatcher.sendToServer(new PacketEditFacade(this.message.pos, this.message.tag, false));
+        Dispatcher.sendToServer(new PacketEditFacade(this.message.pos, this.message.tag,
+            this.message.form, this.message.facing, this.message.half, false));
         super.closeScreen();
     }
 

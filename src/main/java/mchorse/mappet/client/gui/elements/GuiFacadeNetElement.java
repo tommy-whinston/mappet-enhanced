@@ -1,6 +1,7 @@
 package mchorse.mappet.client.gui.elements;
 
 import mchorse.mappet.client.renders.block.FacadeBakedModel;
+import mchorse.mappet.client.renders.block.FacadeTextures;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
@@ -8,6 +9,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.client.texture.Sprite;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
@@ -41,7 +43,7 @@ public class GuiFacadeNetElement extends GuiElement
     private static final int PADDING = 8;
     private static final int GAP = 4;
 
-    private record FacePreview(Sprite sprite, int tint) {}
+    private record FacePreview(Sprite sprite, Identifier texture, int tint) {}
 
     private final Function<Direction, TileFacade.FaceRenderData> faces;
     private final Consumer<Direction> callback;
@@ -155,6 +157,14 @@ public class GuiFacadeNetElement extends GuiElement
                 context.drawContext.drawSprite(x + 4, y + 4, 0, cell - 8, cell - 15, preview.sprite());
                 context.drawContext.setShaderColor(1F, 1F, 1F, 1F);
             }
+            else if (preview.texture() != null)
+            {
+                FacadeTextures.Dimensions dimensions = FacadeTextures.dimensions(preview.texture());
+
+                FacadeTextures.get(preview.texture());
+                context.drawContext.drawTexture(preview.texture(), x + 4, y + 4, 0F, 0F, cell - 8, cell - 15,
+                    dimensions.width(), dimensions.height());
+            }
             else
             {
                 String empty = "—";
@@ -203,10 +213,11 @@ public class GuiFacadeNetElement extends GuiElement
         {
             TileFacade.FaceRenderData data = this.faces.apply(side);
             BlockState state = data == null ? null : data.state();
+            Identifier texture = data == null ? null : data.texture();
             Sprite sprite = null;
             int tint = 0xffffff;
 
-            if (state != null && !state.isAir())
+            if (texture == null && state != null && !state.isAir())
             {
                 Direction sourceFace = data.sourceFace() == null ? side : data.sourceFace();
 
@@ -223,7 +234,7 @@ public class GuiFacadeNetElement extends GuiElement
                 }
             }
 
-            this.previews[side.getId()] = new FacePreview(sprite, tint);
+            this.previews[side.getId()] = new FacePreview(sprite, texture, tint);
         }
 
         this.dirty = false;

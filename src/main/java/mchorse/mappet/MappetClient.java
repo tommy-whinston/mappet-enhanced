@@ -35,9 +35,13 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.nbt.NbtCompound;
+import mchorse.mappet.client.renders.block.FacadeBakedModel;
+import mchorse.mappet.client.renders.tile.FacadeCustomTextureRenderer;
 import mchorse.mappet.client.renders.tile.TileConditionModelRenderer;
 import mchorse.mappet.client.renders.tile.TileRegionRenderer;
 import mchorse.mappet.client.renders.tile.TileTriggerRenderer;
+import net.minecraft.client.util.ModelIdentifier;
+import net.minecraft.util.Identifier;
 import mchorse.mclib.config.gui.ConfigGuiProviders;
 import mchorse.mappet.utils.ValueButtons;
 import mchorse.mappet.utils.ValueSyntaxStyle;
@@ -95,20 +99,15 @@ public class MappetClient implements ClientModInitializer
         ClientDispatcherHooks.registerClientReceivers(Dispatcher.DISPATCHER);
         ModelLoadingPlugin.register(context ->
         {
-            mchorse.mappet.client.renders.block.FacadeBakedModel.clearSpriteCache();
+            FacadeBakedModel.clearSpriteCache();
             context.modifyModelAfterBake().register((model, modelContext) ->
-                (modelContext.id().equals(new net.minecraft.util.Identifier(Mappet.MOD_ID, "block/facade"))
-                    || modelContext.id().equals(new net.minecraft.util.Identifier(Mappet.MOD_ID, "item/facade"))
-                    || (modelContext.id() instanceof net.minecraft.client.util.ModelIdentifier modelId
-                        && modelId.getNamespace().equals(Mappet.MOD_ID) && modelId.getPath().equals("facade")
-                        && modelId.getVariant().equals("inventory")))
-                    ? new mchorse.mappet.client.renders.block.FacadeBakedModel(model)
-                    : model);
+                isFacadeModel(modelContext.id()) ? new FacadeBakedModel(model) : model);
         });
         EntityRendererRegistry.register(Mappet.npcEntity, RenderNpc::new);
         BlockEntityRendererRegistry.register(Mappet.conditionModelTile, context -> new TileConditionModelRenderer());
         BlockEntityRendererRegistry.register(Mappet.regionTile, context -> new TileRegionRenderer());
         BlockEntityRendererRegistry.register(Mappet.triggerTile, context -> new TileTriggerRenderer());
+        BlockEntityRendererRegistry.register(Mappet.facadeTile, context -> new FacadeCustomTextureRenderer());
         mchorse.mclib.config.Config mappetConfig = McLib.proxy.configs.modules.get(Mappet.MOD_ID);
         if (mappetConfig != null)
         {
@@ -270,6 +269,29 @@ public class MappetClient implements ClientModInitializer
         Highlighters.initiate();
         MPIcons.register();
         MPEIcons.register();
+    }
+
+    /** Whether a model id belongs to a texture block variant. */
+    private static boolean isFacadeModel(Object id)
+    {
+        if (id instanceof ModelIdentifier modelId)
+        {
+            if (!modelId.getNamespace().equals(Mappet.MOD_ID))
+            {
+                return false;
+            }
+
+            String path = modelId.getPath();
+
+            return path.equals("facade") || path.equals("facade_slab") || path.equals("facade_stairs");
+        }
+
+        return id instanceof Identifier location
+            && location.getNamespace().equals(Mappet.MOD_ID)
+            && (location.getPath().equals("block/facade")
+                || location.getPath().equals("item/facade")
+                || location.getPath().equals("block/facade_slab")
+                || location.getPath().equals("block/facade_stairs"));
     }
 
     private static void resetServerBoundClientState()

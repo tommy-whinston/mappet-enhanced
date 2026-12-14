@@ -10,15 +10,18 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
 public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 {
-    public record FaceRenderData(BlockState state, Direction sourceFace) {}
+    /** A face shows either a block material (face of its model) or a direct texture. */
+    public record FaceRenderData(BlockState state, Identifier texture, Direction sourceFace) {}
     public record FacadeRenderData(FaceRenderData[] faces) {}
 
     private final BlockState[] materials = new BlockState[6];
+    private final Identifier[] textures = new Identifier[6];
     private final Direction[] sourceFaces = new Direction[6];
     private BlockState dominantMaterial = Blocks.AIR.getDefaultState();
 
@@ -36,6 +39,11 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     public BlockState getMaterial(Direction side)
     {
         return this.materials[side.getId()];
+    }
+
+    public Identifier getTexture(Direction side)
+    {
+        return this.textures[side.getId()];
     }
 
     public Direction getSourceFace(Direction side)
@@ -97,13 +105,23 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
     private static BlockState sanitizeStatic(BlockState state)
     {
-        return state == null || state.getBlock() == Mappet.facadeBlock ? Blocks.AIR.getDefaultState() : state;
+        return state == null || state.getBlock() instanceof mchorse.mappet.blocks.IFacadeBlock
+            ? Blocks.AIR.getDefaultState() : state;
     }
 
     public void setFace(Direction side, BlockState material, Direction sourceFace)
     {
         this.materials[side.getId()] = sanitize(material);
+        this.textures[side.getId()] = null;
         this.sourceFaces[side.getId()] = sourceFace == null ? side : sourceFace;
+        this.recalculateDominantMaterial();
+        this.markDirtyAndUpdate();
+    }
+
+    public void setFaceTexture(Direction side, Identifier texture)
+    {
+        this.materials[side.getId()] = Blocks.AIR.getDefaultState();
+        this.textures[side.getId()] = sanitizeTexture(texture);
         this.recalculateDominantMaterial();
         this.markDirtyAndUpdate();
     }
@@ -117,7 +135,13 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
     private BlockState sanitize(BlockState state)
     {
-        return state == null || state.getBlock() == Mappet.facadeBlock ? Blocks.AIR.getDefaultState() : state;
+        return state == null || state.getBlock() instanceof mchorse.mappet.blocks.IFacadeBlock
+            ? Blocks.AIR.getDefaultState() : state;
+    }
+
+    private Identifier sanitizeTexture(Identifier texture)
+    {
+        return texture == null || texture.getPath().isEmpty() ? null : texture;
     }
 
     private void markDirtyAndUpdate()
@@ -144,7 +168,17 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         for (Direction side : Direction.values())
         {
             NbtCompound face = new NbtCompound();
-            face.put("State", net.minecraft.nbt.NbtHelper.fromBlockState(this.getMaterial(side)));
+            Identifier texture = this.getTexture(side);
+
+            if (texture != null)
+            {
+                face.putString("Texture", texture.toString());
+            }
+            else
+            {
+                face.put("State", net.minecraft.nbt.NbtHelper.fromBlockState(this.getMaterial(side)));
+            }
+
             face.putInt("SourceFace", this.getSourceFace(side).getId());
             tag.put(side.getName(), face);
         }
@@ -162,8 +196,12 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
             }
 
             NbtCompound face = tag.getCompound(side.getName());
-            this.materials[side.getId()] = sanitize(net.minecraft.nbt.NbtHelper.toBlockState(
-                net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(), face.getCompound("State")));
+            Identifier texture = face.contains("Texture") ? Identifier.tryParse(face.getString("Texture")) : null;
+
+            this.textures[side.getId()] = this.sanitizeTexture(texture);
+            this.materials[side.getId()] = texture != null ? Blocks.AIR.getDefaultState() : this.sanitize(
+                net.minecraft.nbt.NbtHelper.toBlockState(
+                    net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(), face.getCompound("State")));
             this.sourceFaces[side.getId()] = Direction.byId(face.getInt("SourceFace"));
         }
 
@@ -220,7 +258,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
         for (Direction side : Direction.values())
         {
-            faces[side.getId()] = new FaceRenderData(this.getMaterial(side), this.getSourceFace(side));
+            faces[side.getId()] = new FaceRenderData(this.getMaterial(side), this.getTexture(side), this.getSourceFace(side));
         }
 
         return new FacadeRenderData(faces);

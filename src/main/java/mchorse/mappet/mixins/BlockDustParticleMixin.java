@@ -36,8 +36,29 @@ public abstract class BlockDustParticleMixin
     private void mappet$facadeTopFaceParticles(ClientWorld world, double x, double y, double z,
         double velocityX, double velocityY, double velocityZ, BlockState state, BlockPos pos, CallbackInfo ci)
     {
-        if (!state.isOf(Mappet.facadeBlock))
+        if (!(state.getBlock() instanceof mchorse.mappet.blocks.IFacadeBlock))
         {
+            if (!state.isAir())
+            {
+                return;
+            }
+
+            /*
+             * A particle above a top slab is created in the air block above
+             * the slab, so the facade itself is one block down.
+             */
+            if (!(world.getBlockEntity(pos.down()) instanceof TileFacade below))
+            {
+                return;
+            }
+
+            Sprite airSprite = FacadeBakedModel.getFacadeParticleSprite(below, Direction.UP);
+
+            if (airSprite != null)
+            {
+                ((SpriteBillboardParticleAccessor) (Object) this).setSprite(airSprite);
+            }
+
             return;
         }
 

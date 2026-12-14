@@ -15,6 +15,8 @@ import mchorse.mappet.api.utils.logs.MappetLogger;
 import mchorse.mappet.blocks.BlockConditionModel;
 import mchorse.mappet.blocks.BlockEmitter;
 import mchorse.mappet.blocks.BlockFacade;
+import mchorse.mappet.blocks.BlockFacadeSlab;
+import mchorse.mappet.blocks.BlockFacadeStairs;
 import mchorse.mappet.blocks.BlockRegion;
 import mchorse.mappet.blocks.BlockTrigger;
 import mchorse.mappet.commands.CommandMappet;
@@ -87,6 +89,8 @@ public final class Mappet implements ModInitializer
     public static Item facadeTool;
     public static BlockEmitter emitterBlock;
     public static BlockFacade facadeBlock;
+    public static BlockFacadeSlab facadeSlabBlock;
+    public static BlockFacadeStairs facadeStairsBlock;
     public static BlockTrigger triggerBlock;
     public static BlockRegion regionBlock;
     public static BlockConditionModel conditionModelBlock;

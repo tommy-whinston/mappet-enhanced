@@ -1,0 +1,139 @@
+package mchorse.mappet.client.renders.tile;
+
+import mchorse.mappet.blocks.BlockFacade;
+import mchorse.mappet.client.renders.block.FacadeBakedModel;
+import mchorse.mappet.client.renders.block.FacadeTextures;
+import mchorse.mappet.utils.FacadeForm;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.model.BakedModel;
+import net.minecraft.client.render.model.BakedQuad;
+import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Direction;
+import org.joml.Matrix4f;
+
+import java.util.List;
+
+/**
+ * Draws custom-texture facade faces of item stacks. The normal item mesh only
+ * has the block atlas available, so direct textures (Blockbuster, Chameleon,
+ * resource packs) are rendered here with their own render layers.
+ */
+public final class FacadeItemRenderer
+{
+    private FacadeItemRenderer() {}
+
+    public static void render(ItemStack stack, ModelTransformationMode mode, boolean leftHanded,
+        MatrixStack matrices, VertexConsumerProvider consumers, int light, int overlay, BakedModel model)
+    {
+        NbtCompound tag = BlockItem.getBlockEntityNbt(stack);
+
+        if (tag == null)
+        {
+            return;
+        }
+
+        FacadeForm form = BlockFacade.formOf(stack);
+        BlockState template = form == FacadeForm.FULL
+            ? Blocks.STONE.getDefaultState() : FacadeBakedModel.itemTemplate(form);
+        List<BakedQuad> quads = FacadeCustomTextureRenderer.templateQuads(template);
+        boolean custom = false;
+
+        for (BakedQuad quad : quads)
+        {
+            Direction face = FacadeBakedModel.quadDirection(quad);
+
+            if (face != null && tag.getCompound(face.getName()).contains("Texture"))
+            {
+                custom = true;
+                break;
+            }
+        }
+
+        if (!custom)
+        {
+            return;
+        }
+
+        matrices.push();
+
+        if (mode != null)
+        {
+            model.getTransformation().getTransformation(mode).apply(leftHanded, matrices);
+        }
+
+        MatrixStack.Entry entry = matrices.peek();
+        Matrix4f matrix = entry.getPositionMatrix();
+
+        for (BakedQuad quad : quads)
+        {
+            Direction face = FacadeBakedModel.quadDirection(quad);
+
+            if (face == null)
+            {
+                continue;
+            }
+
+            NbtCompound faceTag = tag.getCompound(face.getName());
+
+            if (!faceTag.contains("Texture"))
+            {
+                continue;
+            }
+
+            Identifier texture = Identifier.tryParse(faceTag.getString("Texture"));
+
+            if (texture == null)
+            {
+                continue;
+            }
+
+            RenderLayer layer = FacadeTextures.layerFor(texture, false);
+            VertexConsumer buffer = consumers.getBuffer(layer);
+            float shade = FacadeBakedModel.faceShade(face);
+            float[] uv = FacadeCustomTextureRenderer.uv(quad, form, face);
+            float nx = face.getOffsetX();
+            float ny = face.getOffsetY();
+            float nz = face.getOffsetZ();
+
+            if (form.isStairs())
+            {
+                float rx = 1F - nz;
+                nz = nx;
+                nx = rx;
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                float x = FacadeBakedModel.quadX(quad, i);
+                float y = FacadeBakedModel.quadY(quad, i);
+                float z = FacadeBakedModel.quadZ(quad, i);
+
+                if (form.isStairs())
+                {
+                    float rx = 1F - z;
+                    z = x;
+                    x = rx;
+                }
+
+                buffer.vertex(matrix, x, y, z)
+                    .color(shade, shade, shade, 1F)
+                    .texture(uv[i * 2], uv[i * 2 + 1])
+                    .overlay(overlay)
+                    .light(light)
+                    .normal(entry.getNormalMatrix(), nx, ny, nz)
+                    .next();
+            }
+        }
+
+        matrices.pop();
+    }
+}

@@ -1,7 +1,10 @@
 package mchorse.mappet.client.renders.block;
 
+import mchorse.mappet.blocks.BlockFacade;
+import mchorse.mappet.client.renders.tile.FacadeCustomTextureRenderer;
 import mchorse.mappet.mixins.SpriteContentsAccessor;
 import mchorse.mappet.tile.TileFacade;
+import mchorse.mappet.utils.FacadeForm;
 import net.fabricmc.fabric.api.blockview.v2.FabricBlockView;
 import net.fabricmc.fabric.api.renderer.v1.Renderer;
 import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
@@ -24,11 +27,13 @@ import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.texture.SpriteContents;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.BlockRenderView;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -44,6 +49,12 @@ import java.util.function.Supplier;
  * <p>Faces are routed to solid, cutout or translucent materials depending on
  * the pixels of the applied texture. That keeps transparent facades working
  * instead of turning their alpha into opaque purple or black pixels.</p>
+ *
+ * <p>Slabs and stairs copy the geometry of the matching vanilla model, so
+ * corners, overhangs and UVs are the same as vanilla. Faces that use a direct
+ * texture (instead of a block material) are skipped here and drawn by
+ * {@link FacadeCustomTextureRenderer}, because those images are not in the
+ * block atlas.</p>
  */
 public class FacadeBakedModel implements BakedModel, FabricBakedModel
 {
@@ -100,7 +111,20 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         }
 
         QuadEmitter emitter = context.getEmitter();
+        FacadeForm form = FacadeForm.of(state);
 
+        if (form == FacadeForm.FULL)
+        {
+            this.emitFullBlock(facadeData, emitter, randomSupplier, context);
+        }
+        else
+        {
+            this.emitTemplateQuads(BlockFacade.template(state), facadeData, emitter, randomSupplier);
+        }
+    }
+
+    private void emitFullBlock(TileFacade.FacadeRenderData facadeData, QuadEmitter emitter, Supplier<Random> randomSupplier, RenderContext context)
+    {
         for (Direction targetFace : Direction.values())
         {
             if (context.isFaceCulled(targetFace))
@@ -109,6 +133,13 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             }
 
             TileFacade.FaceRenderData faceData = facadeData.faces()[targetFace.getId()];
+
+            if (faceData.texture() != null)
+            {
+                /* Drawn by the block entity renderer, not part of the chunk mesh. */
+                continue;
+            }
+
             BlockState material = faceData.state();
 
             if (material == null || material.isAir())
@@ -135,6 +166,77 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
                 .color(-1, -1, -1, -1)
                 .colorIndex(-1)
                 .emit();
+        }
+    }
+
+    /**
+     * Emits the quads of a vanilla geometry template (stone slab/stairs) with
+     * the facade's per-face sprites substituted. Vanilla UVs are kept, so
+     * stairs look identical to their vanilla counterparts.
+     */
+    private void emitTemplateQuads(BlockState templateState, TileFacade.FacadeRenderData facadeData, QuadEmitter emitter, Supplier<Random> randomSupplier)
+    {
+        BakedModel model = MinecraftClient.getInstance().getBlockRenderManager().getModel(templateState);
+        Random random = randomSupplier.get();
+        BlockState fallbackMaterial = dominantMaterial(facadeData);
+
+        for (Direction direction : Direction.values())
+        {
+            this.emitTemplateList(model.getQuads(templateState, direction, random), facadeData, emitter, randomSupplier, fallbackMaterial);
+        }
+
+        this.emitTemplateList(model.getQuads(templateState, null, random), facadeData, emitter, randomSupplier, fallbackMaterial);
+    }
+
+    private void emitTemplateList(List<BakedQuad> quads, TileFacade.FacadeRenderData facadeData, QuadEmitter emitter,
+        Supplier<Random> randomSupplier, BlockState fallbackMaterial)
+    {
+        for (BakedQuad quad : quads)
+        {
+            Direction face = quad.getFace() != null ? quad.getFace() : quadDirection(quad);
+
+            if (face == null)
+            {
+                continue;
+            }
+
+            TileFacade.FaceRenderData faceData = facadeData.faces()[face.getId()];
+
+            if (faceData.texture() != null)
+            {
+                continue;
+            }
+
+            BlockState material = faceData.state();
+
+            if (material == null || material.isAir())
+            {
+                material = fallbackMaterial;
+            }
+
+            if (material == null || material.isAir())
+            {
+                continue;
+            }
+
+            FaceTexture texture = resolveFaceTexture(material, faceData.sourceFace(), randomSupplier.get());
+
+            if (texture == null)
+            {
+                continue;
+            }
+
+            RenderMaterial renderMaterial = materialFor(texture.layer());
+
+            emitter.fromVanilla(quad, renderMaterial, quad.getFace());
+
+            for (int i = 0; i < 4; i++)
+            {
+                emitter.uv(i, quadRelU(quad, i), quadRelV(quad, i));
+            }
+
+            emitter.spriteBake(texture.sprite(), MutableQuadView.BAKE_NORMALIZED);
+            emitter.emit();
         }
     }
 
@@ -197,12 +299,27 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         return texture != null && texture.layer() == FaceLayer.OPAQUE;
     }
 
+    /** Opacity of a whole facade face, including direct custom textures. */
+    public static boolean isFaceOpaque(TileFacade tile, Direction side)
+    {
+        Identifier texture = tile.getTexture(side);
+
+        if (texture != null)
+        {
+            return FacadeTextures.isOpaque(texture);
+        }
+
+        return isFaceOpaque(tile.getMaterial(side), tile.getSourceFace(side));
+    }
+
     /** Called when block models are reloaded, so cached sprites never outlive their atlas. */
     public static void clearSpriteCache()
     {
         FACE_CACHE.clear();
         SPRITE_LAYER_CACHE.clear();
         MATERIAL_CACHE.clear();
+        FacadeTextures.clearCache();
+        FacadeCustomTextureRenderer.clearCache();
     }
 
     /** Sprite used by step/break particles on a facade: the texture of requested side's material. */
@@ -359,6 +476,169 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         return null;
     }
 
+    private static BlockState dominantMaterial(TileFacade.FacadeRenderData facadeData)
+    {
+        BlockState dominant = null;
+        int maximum = 0;
+
+        for (TileFacade.FaceRenderData face : facadeData.faces())
+        {
+            BlockState state = face.state();
+
+            if (state == null || state.isAir())
+            {
+                continue;
+            }
+
+            int count = 0;
+
+            for (TileFacade.FaceRenderData other : facadeData.faces())
+            {
+                if (state.equals(other.state()))
+                {
+                    count++;
+                }
+            }
+
+            if (count > maximum)
+            {
+                dominant = state;
+                maximum = count;
+            }
+        }
+
+        return dominant;
+    }
+
+    /** Nominal direction of a baked quad, mirroring Indigo's lighting face. */
+    public static Direction quadDirection(BakedQuad quad)
+    {
+        if (quad.getFace() != null)
+        {
+            return quad.getFace();
+        }
+
+        int[] data = quad.getVertexData();
+
+        if (data.length < 32)
+        {
+            return null;
+        }
+
+        float x0 = Float.intBitsToFloat(data[0]);
+        float y0 = Float.intBitsToFloat(data[1]);
+        float z0 = Float.intBitsToFloat(data[2]);
+        float x1 = Float.intBitsToFloat(data[8]);
+        float y1 = Float.intBitsToFloat(data[9]);
+        float z1 = Float.intBitsToFloat(data[10]);
+        float x2 = Float.intBitsToFloat(data[16]);
+        float y2 = Float.intBitsToFloat(data[17]);
+        float z2 = Float.intBitsToFloat(data[18]);
+        float x3 = Float.intBitsToFloat(data[24]);
+        float y3 = Float.intBitsToFloat(data[25]);
+        float z3 = Float.intBitsToFloat(data[26]);
+
+        float dx0 = x2 - x0;
+        float dy0 = y2 - y0;
+        float dz0 = z2 - z0;
+        float dx1 = x3 - x1;
+        float dy1 = y3 - y1;
+        float dz1 = z3 - z1;
+
+        float nx = dy0 * dz1 - dz0 * dy1;
+        float ny = dz0 * dx1 - dx0 * dz1;
+        float nz = dx0 * dy1 - dy0 * dx1;
+        float ax = Math.abs(nx);
+        float ay = Math.abs(ny);
+        float az = Math.abs(nz);
+
+        if (ax == 0 && ay == 0 && az == 0)
+        {
+            return null;
+        }
+
+        if (ax >= ay && ax >= az)
+        {
+            return nx > 0 ? Direction.EAST : Direction.WEST;
+        }
+
+        if (ay >= az)
+        {
+            return ny > 0 ? Direction.UP : Direction.DOWN;
+        }
+
+        return nz > 0 ? Direction.SOUTH : Direction.NORTH;
+    }
+
+    public static float quadX(BakedQuad quad, int vertex)
+    {
+        return Float.intBitsToFloat(quad.getVertexData()[vertex * 8]);
+    }
+
+    public static float quadY(BakedQuad quad, int vertex)
+    {
+        return Float.intBitsToFloat(quad.getVertexData()[vertex * 8 + 1]);
+    }
+
+    public static float quadZ(BakedQuad quad, int vertex)
+    {
+        return Float.intBitsToFloat(quad.getVertexData()[vertex * 8 + 2]);
+    }
+
+    /** Raw atlas U of a baked quad vertex. */
+    public static float quadU(BakedQuad quad, int vertex)
+    {
+        return Float.intBitsToFloat(quad.getVertexData()[vertex * 8 + 4]);
+    }
+
+    /** Raw atlas V of a baked quad vertex. */
+    public static float quadV(BakedQuad quad, int vertex)
+    {
+        return Float.intBitsToFloat(quad.getVertexData()[vertex * 8 + 5]);
+    }
+
+    /** Sprite-relative U (0..1) of a baked quad vertex. */
+    public static float quadRelU(BakedQuad quad, int vertex)
+    {
+        Sprite sprite = quad.getSprite();
+
+        if (sprite == null)
+        {
+            return quadU(quad, vertex);
+        }
+
+        float span = sprite.getMaxU() - sprite.getMinU();
+
+        return span == 0 ? 0F : (quadU(quad, vertex) - sprite.getMinU()) / span;
+    }
+
+    /** Sprite-relative V (0..1) of a baked quad vertex. */
+    public static float quadRelV(BakedQuad quad, int vertex)
+    {
+        Sprite sprite = quad.getSprite();
+
+        if (sprite == null)
+        {
+            return quadV(quad, vertex);
+        }
+
+        float span = sprite.getMaxV() - sprite.getMinV();
+
+        return span == 0 ? 0F : (quadV(quad, vertex) - sprite.getMinV()) / span;
+    }
+
+    /** Vanilla directional shading, so custom-texture faces match block faces. */
+    public static float faceShade(Direction side)
+    {
+        return switch (side)
+        {
+            case UP -> 1F;
+            case DOWN -> 0.5F;
+            case NORTH, SOUTH -> 0.8F;
+            case EAST, WEST -> 0.6F;
+        };
+    }
+
     @Override
     public void emitItemQuads(ItemStack stack, Supplier<Random> randomSupplier, RenderContext context)
     {
@@ -371,13 +651,45 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         }
 
         QuadEmitter emitter = context.getEmitter();
+        FacadeForm form = BlockFacade.formOf(stack);
+
+        if (form == FacadeForm.FULL)
+        {
+            this.emitItemFull(tag, emitter, randomSupplier, context);
+        }
+        else
+        {
+            this.emitItemTemplate(itemTemplate(form), tag, emitter, randomSupplier, context);
+        }
+    }
+
+    public static BlockState itemTemplate(FacadeForm form)
+    {
+        return switch (form)
+        {
+            case SLAB, SLAB_TOP, SLAB_DOUBLE -> net.minecraft.block.Blocks.STONE_SLAB.getDefaultState();
+            case STAIRS -> net.minecraft.block.Blocks.STONE_STAIRS.getDefaultState();
+            default -> net.minecraft.block.Blocks.STONE.getDefaultState();
+        };
+    }
+
+    private void emitItemFull(net.minecraft.nbt.NbtCompound tag, QuadEmitter emitter, Supplier<Random> randomSupplier, RenderContext context)
+    {
         int emitted = 0;
+        int custom = 0;
 
         for (Direction targetFace : Direction.values())
         {
             net.minecraft.nbt.NbtCompound face = tag.getCompound(targetFace.getName());
             BlockState material = net.minecraft.nbt.NbtHelper.toBlockState(
                 net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(), face.getCompound("State"));
+
+            if (face.contains("Texture"))
+            {
+                /* Drawn by the custom item renderer, not the item atlas mesh. */
+                custom++;
+                continue;
+            }
 
             if (material.isAir())
             {
@@ -392,7 +704,10 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
                 continue;
             }
 
-            RenderMaterial renderMaterial = materialFor(texture.layer());
+            Sprite sprite = texture.sprite();
+            FaceLayer layer = texture.layer();
+
+            RenderMaterial renderMaterial = materialFor(layer);
 
             if (renderMaterial != null)
             {
@@ -400,7 +715,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             }
 
             emitter.square(targetFace, 0, 0, 1, 1, 0)
-                .spriteBake(texture.sprite(), MutableQuadView.BAKE_LOCK_UV)
+                .spriteBake(sprite, MutableQuadView.BAKE_LOCK_UV)
                 .color(-1, -1, -1, -1)
                 .colorIndex(-1)
                 .emit();
@@ -412,9 +727,115 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
          * so nothing above produced any geometry. Render such stacks with
          * the plain facade skin instead of turning the item invisible.
          */
-        if (emitted == 0)
+        if (emitted == 0 && custom == 0)
         {
             context.fallbackConsumer().accept(this.fallback);
+        }
+    }
+
+    private void emitItemTemplate(BlockState templateState, net.minecraft.nbt.NbtCompound tag, QuadEmitter emitter, Supplier<Random> randomSupplier, RenderContext context)
+    {
+        BakedModel model = MinecraftClient.getInstance().getBlockRenderManager().getModel(templateState);
+        Random random = randomSupplier.get();
+        List<BakedQuad> all = new ArrayList<>();
+        BlockState fallbackMaterial = itemDominantMaterial(tag);
+
+        for (Direction direction : Direction.values())
+        {
+            all.addAll(model.getQuads(templateState, direction, random));
+        }
+
+        all.addAll(model.getQuads(templateState, null, random));
+
+        int emitted = 0;
+        int custom = 0;
+
+        for (BakedQuad quad : all)
+        {
+            Direction face = quad.getFace() != null ? quad.getFace() : quadDirection(quad);
+
+            if (face == null)
+            {
+                continue;
+            }
+
+            net.minecraft.nbt.NbtCompound faceTag = tag.getCompound(face.getName());
+            BlockState material = net.minecraft.nbt.NbtHelper.toBlockState(
+                net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(), faceTag.getCompound("State"));
+
+            if (material.isAir())
+            {
+                material = fallbackMaterial;
+            }
+
+            if (faceTag.contains("Texture"))
+            {
+                /* Drawn by the custom item renderer. */
+                custom++;
+                continue;
+            }
+
+            if (material == null || material.isAir())
+            {
+                continue;
+            }
+
+            Direction sourceFace = Direction.byId(faceTag.getInt("SourceFace"));
+            FaceTexture texture = resolveFaceTexture(material, sourceFace, randomSupplier.get());
+
+            if (texture == null)
+            {
+                continue;
+            }
+
+            Sprite sprite = texture.sprite();
+            FaceLayer layer = texture.layer();
+
+            RenderMaterial renderMaterial = materialFor(layer);
+
+            emitter.fromVanilla(quad, renderMaterial, quad.getFace());
+
+            for (int i = 0; i < 4; i++)
+            {
+                emitter.uv(i, quadRelU(quad, i), quadRelV(quad, i));
+            }
+
+            if (templateState.isOf(net.minecraft.block.Blocks.STONE_STAIRS))
+            {
+                rotateItemStairs(emitter);
+            }
+
+            emitter.spriteBake(sprite, MutableQuadView.BAKE_NORMALIZED);
+            emitter.emit();
+            emitted++;
+        }
+
+        if (emitted == 0 && custom == 0)
+        {
+            context.fallbackConsumer().accept(this.fallback);
+        }
+    }
+
+    private static BlockState itemDominantMaterial(net.minecraft.nbt.NbtCompound tag)
+    {
+        return TileFacade.getDominantMaterial(tag);
+    }
+
+    /**
+     * Vanilla stairs override the GUI display rotation by 90 degrees compared
+     * to block/cube. The facade item uses the cube model's transform, so the
+     * stairs geometry is pre-rotated to keep the inventory icon facing the
+     * same way as a vanilla stairs item.
+     */
+    public static void rotateItemStairs(QuadEmitter emitter)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            float x = emitter.x(i);
+            float y = emitter.y(i);
+            float z = emitter.z(i);
+
+            emitter.pos(i, 1F - z, y, x);
         }
     }
 

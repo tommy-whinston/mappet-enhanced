@@ -1,11 +1,13 @@
 package mchorse.mappet.client.gui.elements;
 
 import mchorse.mappet.client.renders.block.FacadeBakedModel;
+import mchorse.mappet.client.renders.block.FacadeTextures;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.texture.Sprite;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
@@ -16,17 +18,20 @@ import java.util.function.Supplier;
 public class GuiFacadeTextureElement extends GuiElement
 {
     private final Supplier<BlockState> state;
+    private final Supplier<Identifier> texture;
     private final Supplier<Direction> side;
 
     private Sprite sprite;
+    private Identifier textureId;
     private int tint = 0xffffff;
     private boolean dirty = true;
 
-    public GuiFacadeTextureElement(MinecraftClient mc, Supplier<BlockState> state, Supplier<Direction> side)
+    public GuiFacadeTextureElement(MinecraftClient mc, Supplier<BlockState> state, Supplier<Identifier> texture, Supplier<Direction> side)
     {
         super(mc);
 
         this.state = state;
+        this.texture = texture;
         this.side = side;
     }
 
@@ -51,12 +56,23 @@ public class GuiFacadeTextureElement extends GuiElement
         context.drawContext.fill(x, y, x + w, y + h, 0xff101010);
         context.drawContext.drawBorder(x, y, w, h, 0xff555555);
 
-        if (this.sprite == null)
+        if (this.sprite == null && this.textureId == null)
         {
             String empty = "—";
             int textWidth = this.font.getWidth(empty);
 
             context.drawContext.drawTextWithShadow(this.font, empty, x + (w - textWidth) / 2, y + h / 2 - 4, 0xff777777);
+
+            return;
+        }
+
+        if (this.textureId != null)
+        {
+            FacadeTextures.Dimensions dimensions = FacadeTextures.dimensions(this.textureId);
+
+            FacadeTextures.get(this.textureId);
+            context.drawContext.drawTexture(this.textureId, x + 3, y + 3, 0F, 0F, w - 6, h - 6,
+                dimensions.width(), dimensions.height());
 
             return;
         }
@@ -77,9 +93,10 @@ public class GuiFacadeTextureElement extends GuiElement
         MinecraftClient mc = MinecraftClient.getInstance();
 
         this.sprite = null;
+        this.textureId = this.texture.get();
         this.tint = 0xffffff;
 
-        if (state != null && !state.isAir())
+        if (this.textureId == null && state != null && !state.isAir())
         {
             this.sprite = FacadeBakedModel.resolveFaceSprite(state, side == null ? Direction.NORTH : side, Random.create(42L));
 
