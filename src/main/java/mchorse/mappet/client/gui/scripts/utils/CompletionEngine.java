@@ -1,6 +1,7 @@
 package mchorse.mappet.client.gui.scripts.utils;
 
 import mchorse.mappet.client.gui.scripts.GuiDocumentationOverlayPanel;
+import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.mappet.client.gui.scripts.utils.documentation.DocClass;
 import mchorse.mappet.client.gui.scripts.utils.documentation.DocMethod;
 import mchorse.mappet.client.gui.scripts.utils.documentation.DocParameter;
@@ -45,7 +46,6 @@ public final class CompletionEngine
     private static final Map<String, Map<String, String>> typeReturns = new HashMap<String, Map<String, String>>();
     private static final Map<String, List<Completion>> typeCompletions = new HashMap<String, List<Completion>>();
     private static final Map<String, Map<String, List<Method>>> methodGroups = new HashMap<String, Map<String, List<Method>>>();
-    private static final Map<Boolean, Docs> completionDocs = new HashMap<Boolean, Docs>();
     private static final Map<String, DocMethod> completionDocMethods = new HashMap<String, DocMethod>();
 
     private CompletionEngine()
@@ -156,9 +156,14 @@ public final class CompletionEngine
         return "W";
     }
 
+    private static String visibilityKey()
+    {
+        return (VoicechatCompat.isClientApiVisible() ? "1" : "0") + (VoicechatCompat.isServerApiVisible() ? "1" : "0");
+    }
+
     public static DocMethod findDocMethod(boolean client, String owner, String name)
     {
-        String key = (client ? "client:" : "server:") + owner + "#" + name;
+        String key = (client ? "client:" : "server:") + visibilityKey() + ":" + owner + "#" + name;
 
         if (completionDocMethods.containsKey(key))
         {
@@ -169,14 +174,7 @@ public final class CompletionEngine
 
         try
         {
-            Docs docs = completionDocs.get(client);
-
-            if (docs == null)
-            {
-                docs = GuiDocumentationOverlayPanel.getDocs(client);
-                completionDocs.put(client, docs);
-            }
-
+            Docs docs = GuiDocumentationOverlayPanel.getDocs(client);
             DocClass docClass = docs.getClass(owner);
 
             if (docClass != null)
@@ -196,14 +194,7 @@ public final class CompletionEngine
     {
         try
         {
-            Docs docs = completionDocs.get(client);
-
-            if (docs == null)
-            {
-                docs = GuiDocumentationOverlayPanel.getDocs(client);
-                completionDocs.put(client, docs);
-            }
-
+            Docs docs = GuiDocumentationOverlayPanel.getDocs(client);
             DocClass docClass = docs.getClass(owner);
 
             if (docClass != null)
@@ -300,6 +291,11 @@ public final class CompletionEngine
 
     public static String getReturnType(String type, String method)
     {
+        if (!VoicechatCompat.isApiVisibleForType(type, method))
+        {
+            return null;
+        }
+
         /* Event subjects can be players or other entities. Player wrappers
          * extend entity wrappers, so suggesting player methods also keeps all
          * entity methods available. */
@@ -336,12 +332,24 @@ public final class CompletionEngine
             typeReturns.put(type, returns);
         }
 
-        return returns.get(method);
+        String result = returns.get(method);
+
+        if (result != null && !VoicechatCompat.isApiVisibleForType(result, null))
+        {
+            return null;
+        }
+
+        return result;
     }
 
     public static List<Completion> getCompletionsForType(String type, boolean client)
     {
-        String key = (client ? "client:" : "server:") + type;
+        if (!VoicechatCompat.isApiVisibleForType(type, null))
+        {
+            return new ArrayList<Completion>();
+        }
+
+        String key = (client ? "client:" : "server:") + visibilityKey() + ":" + type;
         List<Completion> completions = typeCompletions.get(key);
 
         if (completions != null)
@@ -355,6 +363,11 @@ public final class CompletionEngine
 
         for (Map.Entry<String, List<Method>> entry : groups.entrySet())
         {
+            if (!VoicechatCompat.isApiVisibleForType(type, entry.getKey()))
+            {
+                continue;
+            }
+
             Method representative = getRepresentative(entry.getValue());
 
             completions.add(buildMethodCompletion(entry.getKey(), representative, countOverloads(entry.getValue()), client));
@@ -503,6 +516,11 @@ public final class CompletionEngine
 
     public static List<Method> getMethodsForName(String type, String name)
     {
+        if (!VoicechatCompat.isApiVisibleForType(type, name))
+        {
+            return new ArrayList<Method>();
+        }
+
         Map<String, List<Method>> groups = methodGroups.get(type);
 
         if (groups == null)

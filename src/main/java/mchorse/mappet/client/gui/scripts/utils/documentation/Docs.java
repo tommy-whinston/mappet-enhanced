@@ -40,6 +40,16 @@ public class Docs
         this.classes.removeIf(clazz -> clazz.name.endsWith(name));
     }
 
+    public void removeMethod(String className, String methodName)
+    {
+        DocClass docClass = this.getClass(className);
+
+        if (docClass != null)
+        {
+            docClass.methods.removeIf(method -> method.name.equals(methodName));
+        }
+    }
+
     public void copyMethods(String from, String... to)
     {
         DocClass source = this.getClass(from);

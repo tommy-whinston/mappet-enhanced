@@ -15,6 +15,13 @@ public final class VoicechatCompat
 {
     public static final String MOD_ID = "voicechat";
 
+    private static final String SERVER_SERVER_TYPE = "mchorse.mappet.api.scripts.user.IScriptServer";
+    private static final String SERVER_PLAYER_TYPE = "mchorse.mappet.api.scripts.user.entities.IScriptPlayer";
+    private static final String CLIENT_CLIENT_TYPE = "mchorse.mappet.api.scripts.client.user.IScriptClient";
+    private static final String CLIENT_PLAYER_TYPE = "mchorse.mappet.api.scripts.client.user.IScriptPlayer";
+    private static final String SERVER_VOICECHAT_PACKAGE = "mchorse.mappet.api.scripts.user.voicechat.";
+    private static final String CLIENT_VOICECHAT_PACKAGE = "mchorse.mappet.api.scripts.client.user.voicechat.";
+
     private static volatile boolean serverHasVoicechat;
 
     private VoicechatCompat()
@@ -33,6 +40,52 @@ public final class VoicechatCompat
     public static void setServerHasVoicechat(boolean value)
     {
         serverHasVoicechat = value;
+    }
+
+    /** Whether client-side voice chat API docs and completions are visible. */
+    public static boolean isClientApiVisible()
+    {
+        return isModLoaded();
+    }
+
+    /** Whether server-side voice chat API docs and completions are visible. */
+    public static boolean isServerApiVisible()
+    {
+        return serverHasVoicechat;
+    }
+
+    /** Whether an API type or method should be hidden from docs and completion. */
+    public static boolean isApiVisibleForType(String type, String method)
+    {
+        if (type == null)
+        {
+            return true;
+        }
+
+        if (type.startsWith(SERVER_VOICECHAT_PACKAGE))
+        {
+            return isServerApiVisible();
+        }
+
+        if (type.startsWith(CLIENT_VOICECHAT_PACKAGE))
+        {
+            return isClientApiVisible();
+        }
+
+        if ("getVoiceChat".equals(method))
+        {
+            if (type.equals(SERVER_SERVER_TYPE) || type.equals(SERVER_PLAYER_TYPE))
+            {
+                return isServerApiVisible();
+            }
+
+            if (type.equals(CLIENT_CLIENT_TYPE) || type.equals(CLIENT_PLAYER_TYPE))
+            {
+                return isClientApiVisible();
+            }
+        }
+
+        return true;
     }
 
     /* Server */

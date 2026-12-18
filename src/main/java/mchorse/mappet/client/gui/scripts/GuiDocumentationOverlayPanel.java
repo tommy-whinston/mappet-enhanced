@@ -1,6 +1,7 @@
 package mchorse.mappet.client.gui.scripts;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.mappet.client.gui.scripts.utils.documentation.DocClass;
 import mchorse.mappet.client.gui.scripts.utils.documentation.DocDelegate;
 import mchorse.mappet.client.gui.scripts.utils.documentation.DocEntry;
@@ -37,6 +38,7 @@ public class GuiDocumentationOverlayPanel extends GuiOverlayPanel
     private static final Map<Boolean, DocEntry> TOPS = new HashMap<>();
     private static final Map<Boolean, String> LAST_PAGE = new HashMap<>();
     private static final Map<Boolean, Integer> LAST_SCROLL = new HashMap<>();
+    private static final Map<Boolean, Boolean> LAST_VOICECHAT_VISIBILITY = new HashMap<>();
 
     private final boolean client;
     private DocEntry entry;
@@ -83,9 +85,12 @@ public class GuiDocumentationOverlayPanel extends GuiOverlayPanel
         /* Update the docs data only if it's in dev environment */
         final boolean dev = FabricLoader.getInstance().isDevelopmentEnvironment();
         Docs docs = DOCS.get(client);
+        boolean voicechatVisible = client ? VoicechatCompat.isClientApiVisible() : VoicechatCompat.isServerApiVisible();
+        Boolean lastVisibility = LAST_VOICECHAT_VISIBILITY.get(client);
 
-        if (dev || docs == null)
+        if (dev || docs == null || lastVisibility == null || lastVisibility != voicechatVisible)
         {
+            LAST_VOICECHAT_VISIBILITY.put(client, voicechatVisible);
             docs = DocMerger.getMergedDocs(client ? "/assets/mappet/docs_client.json" : "/assets/mappet/docs_server.json");
 
             if (client)
@@ -98,6 +103,7 @@ public class GuiDocumentationOverlayPanel extends GuiOverlayPanel
                 /* Schematics stay server-only; states are client-local. */
                 docs.remove("IMappetSchematic");
                 stripInternalDocumentation(docs);
+                stripVoicechatDocumentation(docs, true);
 
                 DocList top = new DocList();
                 DocList scripting = new DocList();
@@ -156,6 +162,7 @@ public class GuiDocumentationOverlayPanel extends GuiOverlayPanel
             }
 
             stripInternalDocumentation(docs);
+            stripVoicechatDocumentation(docs, false);
             Map<String, DocList> docLists = new HashMap<>();
             DocList topPackage = new DocList();
             DocList scripting = new DocList();
@@ -303,6 +310,37 @@ public class GuiDocumentationOverlayPanel extends GuiOverlayPanel
         docs.copyMethods("UILabelBaseComponent", "UIButtonComponent", "UILabelComponent", "UITextComponent", "UITextareaComponent", "UITextboxComponent", "UIToggleComponent");
         docs.remove("UIParentComponent");
         docs.remove("UILabelBaseComponent");
+    }
+
+    private static void stripVoicechatDocumentation(Docs docs, boolean client)
+    {
+        if (client)
+        {
+            if (VoicechatCompat.isClientApiVisible())
+            {
+                return;
+            }
+
+            docs.remove("IScriptClientVoiceChat");
+            docs.remove("IScriptClientVoiceChatGroup");
+            docs.removeMethod("IScriptClient", "getVoiceChat");
+            docs.removeMethod("IScriptPlayer", "getVoiceChat");
+            docs.packages.removeIf(docPackage -> docPackage.name.equals("mchorse.mappet.api.scripts.client.user.voicechat"));
+
+            return;
+        }
+
+        if (VoicechatCompat.isServerApiVisible())
+        {
+            return;
+        }
+
+        docs.remove("IScriptVoiceChat");
+        docs.remove("IScriptVoiceChatPlayer");
+        docs.remove("IScriptVoiceChatGroup");
+        docs.removeMethod("IScriptServer", "getVoiceChat");
+        docs.removeMethod("IScriptPlayer", "getVoiceChat");
+        docs.packages.removeIf(docPackage -> docPackage.name.equals("mchorse.mappet.api.scripts.user.voicechat"));
     }
 
     public static void mixinsHook()
