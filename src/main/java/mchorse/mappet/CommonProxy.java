@@ -44,6 +44,7 @@ import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.HUDSceneSync;
 import mchorse.mappet.network.common.PacketHandshake;
 import mchorse.mappet.compat.events.FabricEventBridge;
+import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.mappet.utils.Colors;
 import mchorse.mappet.utils.ScriptUtils;
 import net.fabricmc.fabric.api.networking.v1.ServerLoginConnectionEvents;
@@ -131,7 +132,7 @@ public class CommonProxy
         {
             try
             {
-                Dispatcher.sendTo(new PacketHandshake(Dispatcher.PROTOCOL_VERSION, Mappet.VERSION), handler.player);
+                Dispatcher.sendTo(new PacketHandshake(Dispatcher.PROTOCOL_VERSION, Mappet.VERSION, -1L, VoicechatCompat.isModLoaded()), handler.player);
             }
             catch (Exception e)
             {

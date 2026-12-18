@@ -24,6 +24,7 @@ import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.context.GuiSimpleContextMenu;
 import mchorse.mappet.client.gui.utils.GuiCategoryLabelListElement;
 import mchorse.mappet.client.gui.utils.GuiHoverLabelListElement;
+import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.mclib.client.gui.framework.elements.modals.GuiModal;
 import mchorse.mclib.client.gui.framework.elements.modals.GuiPromptModal;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
@@ -409,6 +410,11 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
         for (String key : this.settings.registered.keySet())
         {
+            if (!this.isTriggerVisible(key))
+            {
+                continue;
+            }
+
             groups.computeIfAbsent(this.getTriggerCategory(key), (k) -> new ArrayList<String>()).add(key);
         }
 
@@ -443,7 +449,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
         for (Map.Entry<String, Trigger> entry : this.settings.registered.entrySet())
         {
-            if (entry.getValue() != null && this.getTriggerCategory(entry.getKey()).equals(category))
+            if (entry.getValue() != null && this.isTriggerVisible(entry.getKey()) && this.getTriggerCategory(entry.getKey()).equals(category))
             {
                 blocks += entry.getValue().blocks.size();
             }
@@ -482,9 +488,34 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.applySettings(settings);
     }
 
+    private boolean isTriggerVisible(String key)
+    {
+        return key != null && (!"voicechat".equals(this.getTriggerCategory(key)) || VoicechatCompat.hasServerVoicechat());
+    }
+
+    public void refreshVoicechatVisibility()
+    {
+        if (this.settings == null || this.editingTrigger || this.editingForgeTrigger)
+        {
+            return;
+        }
+
+        if (!this.isTriggerVisible(this.lastTrigger))
+        {
+            this.lastTrigger = "player_chat";
+        }
+
+        this.applySettings(this.settings);
+    }
+
     private void applySettings(ServerSettings settings)
     {
         this.settings = settings;
+
+        if (!this.isTriggerVisible(this.lastTrigger))
+        {
+            this.lastTrigger = "player_chat";
+        }
 
         this.rebuildTriggers();
 
@@ -511,7 +542,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private void refreshEditor()
     {
-        if (this.lastTrigger == null || this.lastTrigger.isEmpty())
+        if (this.lastTrigger == null || this.lastTrigger.isEmpty() || !this.isTriggerVisible(this.lastTrigger))
         {
             return;
         }
@@ -629,7 +660,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private void fillTrigger(Label<String> trigger, boolean select)
     {
-        if (this.triggers.isCategory(trigger.value) || this.triggers.isNote(trigger.value))
+        if (this.triggers.isCategory(trigger.value) || this.triggers.isNote(trigger.value) || !this.isTriggerVisible(trigger.value))
         {
             return;
         }

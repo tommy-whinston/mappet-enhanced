@@ -9,6 +9,7 @@ import mchorse.mappet.client.scripts.ClientScriptPreloader;
 import mchorse.mappet.client.scripts.ClientScriptSources;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import mchorse.mappet.client.scripts.ClientTriggerManager;
+import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.mappet.client.gui.scripts.themes.Themes;
 import mchorse.mappet.client.renders.entity.RenderNpc;
 import mchorse.mappet.client.RenderingHandler;
@@ -298,6 +299,7 @@ public class MappetClient implements ClientModInitializer
     {
         ClientProxy.resetRequests();
         mchorse.mappet.client.gui.GuiMappetDashboard.dashboard = null;
+        VoicechatCompat.setServerHasVoicechat(false);
         KeyboardHandler.resetServerHotkeys();
         RenderingHandler.reset();
     }

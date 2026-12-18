@@ -19,20 +19,28 @@ public class PacketHandshake implements IMessage
     public String version = "";
     /** Client-side version of the client scripts preloaded during login. */
     public long scriptVersion = -1L;
+    /** Sent by the server: whether Simple Voice Chat is installed on it. */
+    public boolean voicechat;
 
     public PacketHandshake()
     {}
 
     public PacketHandshake(int protocol, String version)
     {
-        this(protocol, version, -1L);
+        this(protocol, version, -1L, false);
     }
 
     public PacketHandshake(int protocol, String version, long scriptVersion)
     {
+        this(protocol, version, scriptVersion, false);
+    }
+
+    public PacketHandshake(int protocol, String version, long scriptVersion, boolean voicechat)
+    {
         this.protocol = protocol;
         this.version = version == null ? "" : version;
         this.scriptVersion = scriptVersion;
+        this.voicechat = voicechat;
     }
 
     @Override
@@ -52,6 +60,7 @@ public class PacketHandshake implements IMessage
         buf.readBytes(bytes);
         this.version = new String(bytes, StandardCharsets.UTF_8);
         this.scriptVersion = buf.readLong();
+        this.voicechat = buf.readBoolean();
     }
 
     @Override
@@ -63,5 +72,6 @@ public class PacketHandshake implements IMessage
         buf.writeInt(bytes.length);
         buf.writeBytes(bytes);
         buf.writeLong(this.scriptVersion);
+        buf.writeBoolean(this.voicechat);
     }
 }

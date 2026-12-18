@@ -15,89 +15,101 @@ public final class VoicechatCompat
 {
     public static final String MOD_ID = "voicechat";
 
+    private static volatile boolean serverHasVoicechat;
+
     private VoicechatCompat()
     {}
 
-    private static boolean isLoaded()
+    public static boolean isModLoaded()
     {
         return FabricLoader.getInstance().isModLoaded(MOD_ID);
+    }
+
+    public static boolean hasServerVoicechat()
+    {
+        return serverHasVoicechat;
+    }
+
+    public static void setServerHasVoicechat(boolean value)
+    {
+        serverHasVoicechat = value;
     }
 
     /* Server */
 
     public static boolean isServerAvailable()
     {
-        return isLoaded() && VoicechatServerBridge.isAvailable();
+        return isModLoaded() && VoicechatServerBridge.isAvailable();
     }
 
     public static boolean isServerConnected(UUID uuid)
     {
-        return uuid != null && isLoaded() && VoicechatServerBridge.isConnected(uuid);
+        return uuid != null && isModLoaded() && VoicechatServerBridge.isConnected(uuid);
     }
 
     public static boolean isServerInstalled(UUID uuid)
     {
-        return uuid != null && isLoaded() && VoicechatServerBridge.isInstalled(uuid);
+        return uuid != null && isModLoaded() && VoicechatServerBridge.isInstalled(uuid);
     }
 
     public static boolean isServerDisabled(UUID uuid)
     {
-        return uuid != null && isLoaded() && VoicechatServerBridge.isDisabled(uuid);
+        return uuid != null && isModLoaded() && VoicechatServerBridge.isDisabled(uuid);
     }
 
     public static boolean isServerInGroup(UUID uuid)
     {
-        return uuid != null && isLoaded() && VoicechatServerBridge.isInGroup(uuid);
+        return uuid != null && isModLoaded() && VoicechatServerBridge.isInGroup(uuid);
     }
 
     public static VoicechatGroupData getServerPlayerGroup(UUID uuid)
     {
-        return uuid == null || !isLoaded() ? null : VoicechatServerBridge.getPlayerGroup(uuid);
+        return uuid == null || !isModLoaded() ? null : VoicechatServerBridge.getPlayerGroup(uuid);
     }
 
     public static List<VoicechatGroupData> getServerGroups()
     {
-        return isLoaded() ? VoicechatServerBridge.getGroups() : Collections.emptyList();
+        return isModLoaded() ? VoicechatServerBridge.getGroups() : Collections.emptyList();
     }
 
     public static VoicechatGroupData getServerGroup(UUID groupId)
     {
-        return groupId == null || !isLoaded() ? null : VoicechatServerBridge.getGroup(groupId);
+        return groupId == null || !isModLoaded() ? null : VoicechatServerBridge.getGroup(groupId);
     }
 
     public static List<UUID> getServerGroupMembers(UUID groupId)
     {
-        return groupId == null || !isLoaded() ? Collections.emptyList() : VoicechatServerBridge.getGroupMembers(groupId);
+        return groupId == null || !isModLoaded() ? Collections.emptyList() : VoicechatServerBridge.getGroupMembers(groupId);
     }
 
     public static VoicechatGroupData createServerGroup(String name, String password, boolean persistent, boolean hidden, String type, UUID id)
     {
-        return !isLoaded() ? null : VoicechatServerBridge.createGroup(name, password, persistent, hidden, type, id);
+        return !isModLoaded() ? null : VoicechatServerBridge.createGroup(name, password, persistent, hidden, type, id);
     }
 
     public static boolean removeServerGroup(UUID groupId)
     {
-        return groupId != null && isLoaded() && VoicechatServerBridge.removeGroup(groupId);
+        return groupId != null && isModLoaded() && VoicechatServerBridge.removeGroup(groupId);
     }
 
     public static boolean joinServerGroup(UUID playerUuid, UUID groupId)
     {
-        return playerUuid != null && groupId != null && isLoaded() && VoicechatServerBridge.joinGroup(playerUuid, groupId);
+        return playerUuid != null && groupId != null && isModLoaded() && VoicechatServerBridge.joinGroup(playerUuid, groupId);
     }
 
     public static boolean leaveServerGroup(UUID playerUuid)
     {
-        return playerUuid != null && isLoaded() && VoicechatServerBridge.leaveGroup(playerUuid);
+        return playerUuid != null && isModLoaded() && VoicechatServerBridge.leaveGroup(playerUuid);
     }
 
     public static boolean isServerMuted(UUID uuid)
     {
-        return uuid != null && isLoaded() && VoicechatServerBridge.isMuted(uuid);
+        return uuid != null && isModLoaded() && VoicechatServerBridge.isMuted(uuid);
     }
 
     public static void setServerMuted(UUID uuid, boolean muted)
     {
-        if (isLoaded())
+        if (isModLoaded())
         {
             VoicechatServerBridge.setMuted(uuid, muted);
         }
@@ -105,12 +117,12 @@ public final class VoicechatCompat
 
     public static double getServerVoiceDistance(UUID uuid)
     {
-        return uuid == null || !isLoaded() ? 0 : VoicechatServerBridge.getVoiceDistance(uuid);
+        return uuid == null || !isModLoaded() ? 0 : VoicechatServerBridge.getVoiceDistance(uuid);
     }
 
     public static void setServerVoiceDistance(UUID uuid, double distance)
     {
-        if (isLoaded())
+        if (isModLoaded())
         {
             VoicechatServerBridge.setVoiceDistance(uuid, distance);
         }
@@ -118,7 +130,7 @@ public final class VoicechatCompat
 
     public static void resetServerVoiceDistance(UUID uuid)
     {
-        if (isLoaded())
+        if (isModLoaded())
         {
             VoicechatServerBridge.resetVoiceDistance(uuid);
         }
@@ -128,62 +140,62 @@ public final class VoicechatCompat
 
     public static boolean isClientAvailable()
     {
-        return isLoaded() && VoicechatClientBridge.isAvailable();
+        return isModLoaded() && VoicechatClientBridge.isAvailable();
     }
 
     public static boolean isClientConnected()
     {
-        return isLoaded() && VoicechatClientBridge.isConnected();
+        return isModLoaded() && VoicechatClientBridge.isConnected();
     }
 
     public static boolean isClientDisabled()
     {
-        return isLoaded() && VoicechatClientBridge.isDisabled();
+        return isModLoaded() && VoicechatClientBridge.isDisabled();
     }
 
     public static boolean isClientMuted()
     {
-        return isLoaded() && VoicechatClientBridge.isMuted();
+        return isModLoaded() && VoicechatClientBridge.isMuted();
     }
 
     public static boolean isClientTalking()
     {
-        return isLoaded() && VoicechatClientBridge.isTalking();
+        return isModLoaded() && VoicechatClientBridge.isTalking();
     }
 
     public static boolean isClientWhispering()
     {
-        return isLoaded() && VoicechatClientBridge.isWhispering();
+        return isModLoaded() && VoicechatClientBridge.isWhispering();
     }
 
     public static boolean isClientPushToTalkKeyPressed()
     {
-        return isLoaded() && VoicechatClientBridge.isPushToTalkKeyPressed();
+        return isModLoaded() && VoicechatClientBridge.isPushToTalkKeyPressed();
     }
 
     public static boolean isClientWhisperKeyPressed()
     {
-        return isLoaded() && VoicechatClientBridge.isWhisperKeyPressed();
+        return isModLoaded() && VoicechatClientBridge.isWhisperKeyPressed();
     }
 
     public static VoicechatGroupData getClientGroup()
     {
-        return isLoaded() ? VoicechatClientBridge.getGroup() : null;
+        return isModLoaded() ? VoicechatClientBridge.getGroup() : null;
     }
 
     public static boolean isClientTalking(UUID uuid)
     {
-        return uuid != null && isLoaded() && VoicechatClientBridge.isTalking(uuid);
+        return uuid != null && isModLoaded() && VoicechatClientBridge.isTalking(uuid);
     }
 
     public static boolean isClientWhispering(UUID uuid)
     {
-        return uuid != null && isLoaded() && VoicechatClientBridge.isWhispering(uuid);
+        return uuid != null && isModLoaded() && VoicechatClientBridge.isWhispering(uuid);
     }
 
     public static boolean isClientDisabled(UUID uuid)
     {
-        return uuid != null && isLoaded() && VoicechatClientBridge.isDisabled(uuid);
+        return uuid != null && isModLoaded() && VoicechatClientBridge.isDisabled(uuid);
     }
 
     public static boolean isClientDisconnected(UUID uuid)
@@ -193,6 +205,6 @@ public final class VoicechatCompat
             return true;
         }
 
-        return !isLoaded() || VoicechatClientBridge.isDisconnected(uuid);
+        return !isModLoaded() || VoicechatClientBridge.isDisconnected(uuid);
     }
 }

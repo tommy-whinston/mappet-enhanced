@@ -8,6 +8,7 @@ import mchorse.mappet.client.gui.events.GuiTriggerHotkeysOverlayPanel;
 import mchorse.mappet.client.gui.states.GuiStatesEditor;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
 import mchorse.mappet.client.gui.utils.GuiCategoryLabelListElement;
+import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
 import mchorse.mappet.client.gui.utils.text.GuiText;
@@ -350,6 +351,11 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
         for (String key : this.settings.triggers.keySet())
         {
+            if (!this.isTriggerVisible(key))
+            {
+                continue;
+            }
+
             groups.computeIfAbsent(this.getTriggerCategory(key), (k) -> new ArrayList<String>()).add(key);
         }
 
@@ -458,6 +464,11 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.applySettings(tag);
     }
 
+    private boolean isTriggerVisible(String key)
+    {
+        return key != null && (!"voicechat".equals(this.getTriggerCategory(key)) || VoicechatCompat.isModLoaded());
+    }
+
     private void applySettings(NbtCompound tag)
     {
         ClientSettings remote = new ClientSettings(null);
@@ -469,6 +480,11 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.settings.triggers.putAll(remote.triggers);
         this.settings.hotkeys.hotkeys.clear();
         this.settings.hotkeys.hotkeys.addAll(remote.hotkeys.hotkeys);
+
+        if (!this.isTriggerVisible(this.lastTrigger))
+        {
+            this.lastTrigger = "client_tick";
+        }
 
         this.rebuildTriggers();
 
@@ -484,7 +500,7 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private void fillTrigger(Label<String> trigger, boolean select)
     {
-        if (!this.loaded || this.triggers.isCategory(trigger.value) || this.triggers.isNote(trigger.value))
+        if (!this.loaded || this.triggers.isCategory(trigger.value) || this.triggers.isNote(trigger.value) || !this.isTriggerVisible(trigger.value))
         {
             return;
         }
