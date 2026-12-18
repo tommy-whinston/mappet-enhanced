@@ -6,9 +6,10 @@ import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
  * Voice chat controls and state of a player.
  *
  * <p>Obtained through {@code player.getVoiceChat()} or
- * {@code c.getServer().getVoiceChat().getPlayer(player)}. The object is never
- * {@code null}; when Simple Voice Chat is unavailable, state getters return
- * {@code false} and actions do nothing.</p>
+ * {@code c.getServer().getVoiceChat().getPlayer(player)}. Those methods return
+ * {@code null} when Simple Voice Chat is not installed on the server. When
+ * Simple Voice Chat is installed but its voice server is not running, state
+ * getters return {@code false} and actions do nothing.</p>
  *
  * <pre>{@code
  * function main(c)

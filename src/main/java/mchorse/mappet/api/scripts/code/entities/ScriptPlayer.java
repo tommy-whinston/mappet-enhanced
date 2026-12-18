@@ -27,6 +27,7 @@ import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 import mchorse.mappet.api.scripts.user.nbt.INBT;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatPlayer;
+import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.mappet.api.ui.UI;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.capabilities.character.Character;
@@ -887,6 +888,6 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public IScriptVoiceChatPlayer getVoiceChat()
     {
-        return new ScriptVoiceChatPlayer(this.entity.getUuid());
+        return VoicechatCompat.isModLoaded() ? new ScriptVoiceChatPlayer(this.entity.getUuid()) : null;
     }
 }

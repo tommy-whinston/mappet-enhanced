@@ -236,11 +236,11 @@ public interface IScriptServer
     void executeScript(String scriptName, String function, Object... args);
 
     /**
-     * Simple Voice Chat manager for the server.
+     * Simple Voice Chat manager for the server, or {@code null} if Simple
+     * Voice Chat is not installed on the server.
      *
-     * <p>The returned object is never {@code null}; check
-     * {@code isAvailable()} to see whether Simple Voice Chat is installed and
-     * running.</p>
+     * <p>When installed, check {@code isAvailable()} to see whether its voice
+     * server is currently running.</p>
      *
      * <pre>{@code
      * var vc = c.getServer().getVoiceChat();

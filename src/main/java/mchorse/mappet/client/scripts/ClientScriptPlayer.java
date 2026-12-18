@@ -8,6 +8,7 @@ import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChat;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.client.scripts.voicechat.ClientScriptVoiceChat;
+import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.mappet.utils.MappetText;
 import mchorse.metamorph.api.MorphAPI;
 import mchorse.metamorph.api.morphs.AbstractMorph;
@@ -37,7 +38,7 @@ public class ClientScriptPlayer extends ClientScriptEntity implements IScriptPla
     @Override
     public IScriptClientVoiceChat getVoiceChat()
     {
-        return new ClientScriptVoiceChat();
+        return VoicechatCompat.isModLoaded() ? new ClientScriptVoiceChat() : null;
     }
 
     @Override

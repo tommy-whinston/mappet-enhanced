@@ -132,11 +132,11 @@ public interface IScriptPlayer extends IScriptEntity
     boolean setMorph(AbstractMorph morph);
 
     /**
-     * Read-only Simple Voice Chat state of the local player.
+     * Read-only Simple Voice Chat state of the local player, or {@code null}
+     * if Simple Voice Chat is not installed on the client.
      *
      * <p>This is the same client voice chat view as
-     * {@code c.getClient().getVoiceChat()}. The returned object is never
-     * {@code null}; check {@code isAvailable()} before relying on it.</p>
+     * {@code c.getClient().getVoiceChat()}.</p>
      *
      * <pre>{@code
      * var vc = c.getPlayer().getVoiceChat();

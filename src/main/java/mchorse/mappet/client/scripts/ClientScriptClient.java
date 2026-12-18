@@ -17,6 +17,7 @@ import mchorse.mappet.api.huds.HUDScene;
 import mchorse.mappet.client.RenderingHandler;
 import mchorse.mappet.client.huds.ClientHUDLibrary;
 import mchorse.mappet.client.scripts.voicechat.ClientScriptVoiceChat;
+import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.metamorph.api.MorphManager;
 import mchorse.metamorph.api.MorphUtils;
 import mchorse.metamorph.api.morphs.AbstractMorph;
@@ -99,7 +100,7 @@ public class ClientScriptClient implements IScriptClient
     @Override
     public IScriptClientVoiceChat getVoiceChat()
     {
-        return new ClientScriptVoiceChat();
+        return VoicechatCompat.isModLoaded() ? new ClientScriptVoiceChat() : null;
     }
 
     @Override

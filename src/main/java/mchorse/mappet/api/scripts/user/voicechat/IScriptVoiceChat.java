@@ -7,9 +7,10 @@ import java.util.List;
 /**
  * Server-side Simple Voice Chat manager.
  *
- * <p>Available through {@code c.getServer().getVoiceChat()} and is never
- * {@code null}. Check {@link #isAvailable()} when the script should behave
- * differently without Simple Voice Chat installed or running.</p>
+ * <p>Available through {@code c.getServer().getVoiceChat()}, which returns
+ * {@code null} when Simple Voice Chat is not installed on the server. Check
+ * {@link #isAvailable()} to see whether its voice server is currently
+ * running.</p>
  *
  * <pre>{@code
  * var vc = c.getServer().getVoiceChat();

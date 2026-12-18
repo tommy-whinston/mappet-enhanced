@@ -6,9 +6,9 @@ import mchorse.mappet.api.scripts.client.user.IScriptEntity;
  * Read-only view of Simple Voice Chat state on the client.
  *
  * <p>Available through {@code c.getClient().getVoiceChat()} and
- * {@code c.getPlayer().getVoiceChat()}. The object is never {@code null}.
- * Check {@link #isAvailable()} when the script should behave differently
- * without Simple Voice Chat, or before the SVC client has initialized.</p>
+ * {@code c.getPlayer().getVoiceChat()}, which return {@code null} when Simple
+ * Voice Chat is not installed on the client. Check {@link #isAvailable()}
+ * before the SVC client has initialized.</p>
  *
  * <pre>{@code
  * var vc = c.getPlayer().getVoiceChat();

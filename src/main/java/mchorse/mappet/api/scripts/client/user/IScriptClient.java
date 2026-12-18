@@ -137,11 +137,11 @@ public interface IScriptClient
     void closeUI();
 
     /**
-     * Read-only Simple Voice Chat state of the local client.
+     * Read-only Simple Voice Chat state of the local client, or {@code null}
+     * if Simple Voice Chat is not installed on the client.
      *
-     * <p>The returned object is never {@code null}; check
-     * {@code isAvailable()} to see whether Simple Voice Chat is installed and
-     * its client API has initialized.</p>
+     * <p>When installed, check {@code isAvailable()} to see whether Simple
+     * Voice Chat's client API has initialized.</p>
      *
      * <pre>{@code
      * var vc = c.getClient().getVoiceChat();

@@ -9,6 +9,7 @@ import mchorse.mappet.api.scripts.code.voicechat.ScriptVoiceChat;
 import mchorse.mappet.api.scripts.user.IScriptServer;
 import mchorse.mappet.api.scripts.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChat;
+import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
@@ -214,7 +215,7 @@ public class ScriptServer implements IScriptServer
     @Override
     public IScriptVoiceChat getVoiceChat()
     {
-        return new ScriptVoiceChat();
+        return VoicechatCompat.isModLoaded() ? new ScriptVoiceChat() : null;
     }
 
     private Entity findEntity(UUID uuid)

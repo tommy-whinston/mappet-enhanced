@@ -992,11 +992,8 @@ public interface IScriptPlayer extends IScriptEntity
     public void stopScene();
 
     /**
-     * Voice chat state and controls for this player (Simple Voice Chat).
-     *
-     * <p>The returned object is never {@code null}; check
-     * {@code isAvailable()} if the script needs to know whether Simple Voice
-     * Chat is installed and running.</p>
+     * Voice chat state and controls for this player (Simple Voice Chat), or
+     * {@code null} if Simple Voice Chat is not installed on the server.
      *
      * <pre>{@code
      * var vc = c.getSubject().getVoiceChat();

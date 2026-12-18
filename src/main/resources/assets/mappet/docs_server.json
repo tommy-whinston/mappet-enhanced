@@ -739,7 +739,7 @@
         },
         {
           "name": "getVoiceChat",
-          "doc": "Simple Voice Chat manager for the server.\n\n<p>The returned object is never {@code null}; check\n{@code isAvailable()} to see whether Simple Voice Chat is installed and\nrunning.</p>\n\n<pre>{@code\nvar vc = c.getServer().getVoiceChat();\n\nif (vc.isAvailable()) {\n    var group = vc.createGroup(\"Отряд\");\n    c.getSubject().getVoiceChat().joinGroup(group);\n}\n}</pre>",
+          "doc": "Simple Voice Chat manager for the server, or {@code null} if Simple\nVoice Chat is not installed on the server.\n\n<p>When installed, check {@code isAvailable()} to see whether its voice\nserver is currently running.</p>\n\n<pre>{@code\nvar vc = c.getServer().getVoiceChat();\n\nif (vc.isAvailable()) {\n    var group = vc.createGroup(\"Отряд\");\n    c.getSubject().getVoiceChat().joinGroup(group);\n}\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChat",
             "doc": ""
@@ -11174,7 +11174,7 @@
         },
         {
           "name": "getVoiceChat",
-          "doc": "Voice chat state and controls for this player (Simple Voice Chat).\n\n<p>The returned object is never {@code null}; check\n{@code isAvailable()} if the script needs to know whether Simple Voice\nChat is installed and running.</p>\n\n<pre>{@code\nvar vc = c.getSubject().getVoiceChat();\n\nvc.setMute(true);\nc.send(\"Замучен: \" + vc.isMuted());\n}</pre>",
+          "doc": "Voice chat state and controls for this player (Simple Voice Chat), or\n{@code null} if Simple Voice Chat is not installed on the server.\n\n<pre>{@code\nvar vc = c.getSubject().getVoiceChat();\n\nvc.setMute(true);\nc.send(\"Замучен: \" + vc.isMuted());\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatPlayer",
             "doc": ""
@@ -16370,7 +16370,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChat",
-      "doc": "Server-side Simple Voice Chat manager.\n\n<p>Available through {@code c.getServer().getVoiceChat()} and is never\n{@code null}. Check {@link #isAvailable()} when the script should behave\ndifferently without Simple Voice Chat installed or running.</p>\n\n<pre>{@code\nvar vc = c.getServer().getVoiceChat();\n\nif (vc.isAvailable()) {\n    var group = vc.createGroup(\"Отряд\", { type: \"isolated\", hidden: true });\n    c.getSubject().getVoiceChat().joinGroup(group);\n}\n}</pre>",
+      "doc": "Server-side Simple Voice Chat manager.\n\n<p>Available through {@code c.getServer().getVoiceChat()}, which returns\n{@code null} when Simple Voice Chat is not installed on the server. Check\n{@link #isAvailable()} to see whether its voice server is currently\nrunning.</p>\n\n<pre>{@code\nvar vc = c.getServer().getVoiceChat();\n\nif (vc.isAvailable()) {\n    var group = vc.createGroup(\"Отряд\", { type: \"isolated\", hidden: true });\n    c.getSubject().getVoiceChat().joinGroup(group);\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -16613,7 +16613,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatPlayer",
-      "doc": "Voice chat controls and state of a player.\n\n<p>Obtained through {@code player.getVoiceChat()} or\n{@code c.getServer().getVoiceChat().getPlayer(player)}. The object is never\n{@code null}; when Simple Voice Chat is unavailable, state getters return\n{@code false} and actions do nothing.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var player = c.getSubject();\n    var vc = player.getVoiceChat();\n\n    vc.setMute(true);        // server-side mute: nobody hears the player\n    vc.setVoiceDistance(4);  // override hearing distance\n}\n}</pre>",
+      "doc": "Voice chat controls and state of a player.\n\n<p>Obtained through {@code player.getVoiceChat()} or\n{@code c.getServer().getVoiceChat().getPlayer(player)}. Those methods return\n{@code null} when Simple Voice Chat is not installed on the server. When\nSimple Voice Chat is installed but its voice server is not running, state\ngetters return {@code false} and actions do nothing.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var player = c.getSubject();\n    var vc = player.getVoiceChat();\n\n    vc.setMute(true);        // server-side mute: nobody hears the player\n    vc.setVoiceDistance(4);  // override hearing distance\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {

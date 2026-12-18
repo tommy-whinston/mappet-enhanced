@@ -443,7 +443,7 @@
         },
         {
           "name": "getVoiceChat",
-          "doc": "Read-only Simple Voice Chat state of the local client.\n\n<p>The returned object is never {@code null}; check\n{@code isAvailable()} to see whether Simple Voice Chat is installed and\nits client API has initialized.</p>\n\n<pre>{@code\nvar vc = c.getClient().getVoiceChat();\n\nif (vc.isAvailable() && vc.isMuted()) {\n    c.send(\"Микрофон выключен\");\n}\n}</pre>",
+          "doc": "Read-only Simple Voice Chat state of the local client, or {@code null}\nif Simple Voice Chat is not installed on the client.\n\n<p>When installed, check {@code isAvailable()} to see whether Simple\nVoice Chat's client API has initialized.</p>\n\n<pre>{@code\nvar vc = c.getClient().getVoiceChat();\n\nif (vc.isAvailable() && vc.isMuted()) {\n    c.send(\"Микрофон выключен\");\n}\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChat",
             "doc": ""
@@ -3260,7 +3260,7 @@
         },
         {
           "name": "getVoiceChat",
-          "doc": "Read-only Simple Voice Chat state of the local player.\n\n<p>This is the same client voice chat view as\n{@code c.getClient().getVoiceChat()}. The returned object is never\n{@code null}; check {@code isAvailable()} before relying on it.</p>\n\n<pre>{@code\nvar vc = c.getPlayer().getVoiceChat();\n\nc.send(\"Микрофон выключен: \" + vc.isMuted());\n}</pre>",
+          "doc": "Read-only Simple Voice Chat state of the local player, or {@code null}\nif Simple Voice Chat is not installed on the client.\n\n<p>This is the same client voice chat view as\n{@code c.getClient().getVoiceChat()}.</p>\n\n<pre>{@code\nvar vc = c.getPlayer().getVoiceChat();\n\nc.send(\"Микрофон выключен: \" + vc.isMuted());\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChat",
             "doc": ""
@@ -4010,7 +4010,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChat",
-      "doc": "Read-only view of Simple Voice Chat state on the client.\n\n<p>Available through {@code c.getClient().getVoiceChat()} and\n{@code c.getPlayer().getVoiceChat()}. The object is never {@code null}.\nCheck {@link #isAvailable()} when the script should behave differently\nwithout Simple Voice Chat, or before the SVC client has initialized.</p>\n\n<pre>{@code\nvar vc = c.getPlayer().getVoiceChat();\n\nif (vc.isAvailable() && vc.isMuted()) {\n    c.send(\"Микрофон выключен\");\n}\n}</pre>",
+      "doc": "Read-only view of Simple Voice Chat state on the client.\n\n<p>Available through {@code c.getClient().getVoiceChat()} and\n{@code c.getPlayer().getVoiceChat()}, which return {@code null} when Simple\nVoice Chat is not installed on the client. Check {@link #isAvailable()}\nbefore the SVC client has initialized.</p>\n\n<pre>{@code\nvar vc = c.getPlayer().getVoiceChat();\n\nif (vc.isAvailable() && vc.isMuted()) {\n    c.send(\"Микрофон выключен\");\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
