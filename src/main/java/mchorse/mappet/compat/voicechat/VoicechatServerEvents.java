@@ -15,14 +15,17 @@ import de.maxhenkel.voicechat.api.events.RemoveGroupEvent;
 import de.maxhenkel.voicechat.api.events.VoiceDistanceEvent;
 import de.maxhenkel.voicechat.api.events.VoicechatServerStartedEvent;
 import de.maxhenkel.voicechat.api.events.VoicechatServerStoppedEvent;
+import de.maxhenkel.voicechat.api.packets.MicrophonePacket;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.misc.ServerSettings;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.api.utils.DataContext;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -33,8 +36,12 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class VoicechatServerEvents
 {
+    private static final long TALK_TIMEOUT_MS = 500L;
     private static final Map<UUID, Boolean> disabledStates = new ConcurrentHashMap<UUID, Boolean>();
     private static final Set<UUID> connectedPlayers = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> talkingPlayers = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, Long> lastTalkTimes = new ConcurrentHashMap<UUID, Long>();
+    private static final Map<UUID, Boolean> whisperingPlayers = new ConcurrentHashMap<UUID, Boolean>();
 
     private VoicechatServerEvents()
     {}
@@ -53,6 +60,7 @@ public final class VoicechatServerEvents
         registration.registerEvent(MicrophonePacketEvent.class, VoicechatServerEvents::onMicrophonePacket);
         registration.registerEvent(VoiceDistanceEvent.class, VoicechatServerEvents::onVoiceDistance);
 
+        ServerTickEvents.END_SERVER_TICK.register(VoicechatServerEvents::onServerTick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
         {
             if (handler.player != null)
@@ -66,6 +74,7 @@ public final class VoicechatServerEvents
     {
         disabledStates.clear();
         connectedPlayers.clear();
+        clearTalkState();
         VoicechatServerBridge.onServerStarted();
     }
 
@@ -73,7 +82,15 @@ public final class VoicechatServerEvents
     {
         disabledStates.clear();
         connectedPlayers.clear();
+        clearTalkState();
         VoicechatServerBridge.onServerStopped();
+    }
+
+    private static void clearTalkState()
+    {
+        talkingPlayers.clear();
+        lastTalkTimes.clear();
+        whisperingPlayers.clear();
     }
 
     private static void onPlayerConnected(PlayerConnectedEvent event)
@@ -124,6 +141,7 @@ public final class VoicechatServerEvents
         boolean wasConnected = connectedPlayers.remove(uuid);
 
         disabledStates.remove(uuid);
+        stopTalking(uuid);
 
         MinecraftServer server = Mappet.server;
 
@@ -331,9 +349,145 @@ public final class VoicechatServerEvents
     {
         VoicechatConnection sender = event.getSenderConnection();
 
-        if (sender != null && sender.getPlayer() != null && VoicechatServerBridge.isMutedRaw(sender.getPlayer().getUuid()))
+        if (sender == null || sender.getPlayer() == null)
+        {
+            return;
+        }
+
+        UUID uuid = sender.getPlayer().getUuid();
+
+        if (VoicechatServerBridge.isMutedRaw(uuid))
         {
             event.cancel();
+            stopTalking(uuid);
+            return;
+        }
+
+        MicrophonePacket packet = event.getPacket();
+        byte[] data = packet == null ? null : packet.getOpusEncodedData();
+
+        if (data != null && data.length > 0)
+        {
+            onAudioPacket(uuid, packet.isWhispering());
+        }
+        else
+        {
+            stopTalking(uuid);
+        }
+    }
+
+    private static void onAudioPacket(UUID uuid, boolean whispering)
+    {
+        lastTalkTimes.put(uuid, System.currentTimeMillis());
+        whisperingPlayers.put(uuid, whispering);
+
+        if (talkingPlayers.add(uuid))
+        {
+            queueTalkTrigger(TalkTrigger.START, uuid, whispering);
+        }
+    }
+
+    private static void stopTalking(UUID uuid)
+    {
+        Boolean whispering = whisperingPlayers.remove(uuid);
+
+        lastTalkTimes.remove(uuid);
+
+        if (talkingPlayers.remove(uuid))
+        {
+            queueTalkTrigger(TalkTrigger.STOP, uuid, Boolean.TRUE.equals(whispering));
+        }
+    }
+
+    private static void onServerTick(MinecraftServer server)
+    {
+        if (talkingPlayers.isEmpty() || Mappet.server != server || Mappet.settings == null)
+        {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        Trigger talkTrigger = Mappet.settings.voicechatTalk;
+
+        for (UUID uuid : new ArrayList<UUID>(talkingPlayers))
+        {
+            Long last = lastTalkTimes.get(uuid);
+
+            if (last == null || now - last > TALK_TIMEOUT_MS)
+            {
+                Boolean whispering = whisperingPlayers.remove(uuid);
+
+                lastTalkTimes.remove(uuid);
+
+                if (talkingPlayers.remove(uuid))
+                {
+                    fireTalkTrigger(server, TalkTrigger.STOP, uuid, Boolean.TRUE.equals(whispering));
+                }
+
+                continue;
+            }
+
+            if (talkTrigger != null && !talkTrigger.isEmpty())
+            {
+                fireTalkTrigger(server, TalkTrigger.TALK, uuid, Boolean.TRUE.equals(whisperingPlayers.get(uuid)));
+            }
+        }
+    }
+
+    private static void queueTalkTrigger(TalkTrigger type, UUID uuid, boolean whispering)
+    {
+        MinecraftServer server = Mappet.server;
+
+        if (server == null)
+        {
+            return;
+        }
+
+        server.execute(() ->
+        {
+            if (Mappet.server == server)
+            {
+                fireTalkTrigger(server, type, uuid, whispering);
+            }
+        });
+    }
+
+    private static void fireTalkTrigger(MinecraftServer server, TalkTrigger type, UUID uuid, boolean whispering)
+    {
+        ServerSettings settings = Mappet.settings;
+
+        if (settings == null)
+        {
+            return;
+        }
+
+        Trigger trigger = getTalkTrigger(settings, type);
+
+        if (trigger == null || trigger.isEmpty())
+        {
+            return;
+        }
+
+        ServerPlayerEntity player = server.getPlayerManager().getPlayer(uuid);
+
+        if (player != null)
+        {
+            trigger.trigger(new DataContext(player).set("whispering", whispering ? 1 : 0));
+        }
+    }
+
+    private static Trigger getTalkTrigger(ServerSettings settings, TalkTrigger type)
+    {
+        switch (type)
+        {
+            case START:
+                return settings.voicechatTalkStart;
+            case STOP:
+                return settings.voicechatTalkStop;
+            case TALK:
+                return settings.voicechatTalk;
+            default:
+                return null;
         }
     }
 
@@ -389,6 +543,11 @@ public final class VoicechatServerEvents
     private enum GroupTrigger
     {
         CREATE, JOIN, LEAVE, REMOVE
+    }
+
+    private enum TalkTrigger
+    {
+        START, STOP, TALK
     }
 
     private record GroupSnapshot(String id, String name, String type, boolean hasPassword, boolean persistent, boolean hidden)

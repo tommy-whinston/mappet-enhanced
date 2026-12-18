@@ -444,6 +444,9 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             case "client_voicechat_connection":
             case "client_voicechat_disable":
             case "client_voicechat_mute":
+            case "client_voicechat_talk_start":
+            case "client_voicechat_talk_stop":
+            case "client_voicechat_talk":
                 return "voicechat";
 
             default:

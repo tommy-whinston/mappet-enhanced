@@ -185,6 +185,12 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
 
     public final Trigger voicechatDisable;
 
+    public final Trigger voicechatTalkStart;
+
+    public final Trigger voicechatTalkStop;
+
+    public final Trigger voicechatTalk;
+
     public final Trigger voicechatGroupCreate;
 
     public final Trigger voicechatGroupJoin;
@@ -298,6 +304,9 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
         this.voicechatConnect = this.register("voicechat_connect", new Trigger());
         this.voicechatDisconnect = this.register("voicechat_disconnect", new Trigger());
         this.voicechatDisable = this.register("voicechat_disable", new Trigger());
+        this.voicechatTalkStart = this.register("voicechat_talk_start", new Trigger());
+        this.voicechatTalkStop = this.register("voicechat_talk_stop", new Trigger());
+        this.voicechatTalk = this.register("voicechat_talk", new Trigger());
         this.voicechatGroupCreate = this.register("voicechat_group_create", new Trigger());
         this.voicechatGroupJoin = this.register("voicechat_group_join", new Trigger());
         this.voicechatGroupLeave = this.register("voicechat_group_leave", new Trigger());

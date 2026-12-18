@@ -29,7 +29,8 @@ public class ClientSettings implements INBTSerializable<NbtCompound>
             "client_entity_attack", "client_entity_interact", "client_dimension",
             "client_container_open", "client_container_close",
             "client_gui_open", "client_gui_close",
-            "client_voicechat_connection", "client_voicechat_disable", "client_voicechat_mute"
+            "client_voicechat_connection", "client_voicechat_disable", "client_voicechat_mute",
+            "client_voicechat_talk_start", "client_voicechat_talk_stop", "client_voicechat_talk"
     };
 
     private final File file;

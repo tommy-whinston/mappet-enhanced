@@ -647,6 +647,9 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             case "voicechat_connect":
             case "voicechat_disconnect":
             case "voicechat_disable":
+            case "voicechat_talk_start":
+            case "voicechat_talk_stop":
+            case "voicechat_talk":
             case "voicechat_group_create":
             case "voicechat_group_join":
             case "voicechat_group_leave":
