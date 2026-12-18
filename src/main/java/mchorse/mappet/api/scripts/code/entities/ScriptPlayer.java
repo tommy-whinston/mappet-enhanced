@@ -6,6 +6,7 @@ import mchorse.aperture.network.common.PacketCameraState;
 import mchorse.mappet.api.scripts.code.ScriptFactory;
 import mchorse.mappet.api.scripts.code.ScriptServer;
 import mchorse.mappet.api.scripts.code.client.MinecraftArmRender;
+import mchorse.mappet.api.scripts.code.voicechat.ScriptVoiceChatPlayer;
 import mchorse.mappet.api.scripts.code.client.MinecraftCamera;
 import mchorse.mappet.api.scripts.code.client.MinecraftHUD;
 import mchorse.mappet.api.scripts.code.items.ScriptInventory;
@@ -25,6 +26,7 @@ import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 import mchorse.mappet.api.scripts.user.nbt.INBT;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
+import mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatPlayer;
 import mchorse.mappet.api.ui.UI;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.capabilities.character.Character;
@@ -878,5 +880,13 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     private void playApertureScene(String sceneName, boolean toPlay)
     {
         mchorse.aperture.network.Dispatcher.sendTo(new PacketCameraState(sceneName, toPlay), this.entity);
+    }
+
+    /* Simple Voice Chat API */
+
+    @Override
+    public IScriptVoiceChatPlayer getVoiceChat()
+    {
+        return new ScriptVoiceChatPlayer(this.entity.getUuid());
     }
 }

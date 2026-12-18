@@ -412,7 +412,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             groups.computeIfAbsent(this.getTriggerCategory(key), (k) -> new ArrayList<String>()).add(key);
         }
 
-        for (String category : new String[] {"blocks", "server", "world", "player", "entities", "other"})
+        for (String category : new String[] {"blocks", "server", "world", "player", "entities", "voicechat", "other"})
         {
             List<String> keys = groups.get(category);
 
@@ -612,6 +612,15 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             case "world_load":
             case "world_unload":
                 return "world";
+
+            case "voicechat_connect":
+            case "voicechat_disconnect":
+            case "voicechat_disable":
+            case "voicechat_group_create":
+            case "voicechat_group_join":
+            case "voicechat_group_leave":
+            case "voicechat_group_remove":
+                return "voicechat";
 
             default:
                 return "other";

@@ -5,7 +5,9 @@ import mchorse.mappet.api.scripts.client.user.IScriptInventory;
 import mchorse.mappet.api.scripts.client.user.IScriptItemStack;
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
+import mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChat;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.mappet.client.scripts.voicechat.ClientScriptVoiceChat;
 import mchorse.mappet.utils.MappetText;
 import mchorse.metamorph.api.MorphAPI;
 import mchorse.metamorph.api.morphs.AbstractMorph;
@@ -30,6 +32,12 @@ public class ClientScriptPlayer extends ClientScriptEntity implements IScriptPla
     public String getName()
     {
         return this.player.getName().getString();
+    }
+
+    @Override
+    public IScriptClientVoiceChat getVoiceChat()
+    {
+        return new ClientScriptVoiceChat();
     }
 
     @Override

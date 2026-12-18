@@ -11,6 +11,7 @@ import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 import mchorse.mappet.api.scripts.user.nbt.INBT;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
+import mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatPlayer;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.server.network.ServerPlayerEntity;
 
@@ -989,4 +990,20 @@ public interface IScriptPlayer extends IScriptEntity
      * }</pre>
      */
     public void stopScene();
+
+    /**
+     * Voice chat state and controls for this player (Simple Voice Chat).
+     *
+     * <p>The returned object is never {@code null}; check
+     * {@code isAvailable()} if the script needs to know whether Simple Voice
+     * Chat is installed and running.</p>
+     *
+     * <pre>{@code
+     * var vc = c.getSubject().getVoiceChat();
+     *
+     * vc.setMute(true);
+     * c.send("Замучен: " + vc.isMuted());
+     * }</pre>
+     */
+    public IScriptVoiceChatPlayer getVoiceChat();
 }

@@ -2,6 +2,7 @@ package mchorse.mappet.client.scripts;
 
 import mchorse.mappet.api.scripts.client.user.IScriptClient;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
+import mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChat;
 import mchorse.mappet.api.scripts.code.mappet.MappetStates;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIContext;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
@@ -15,6 +16,7 @@ import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.huds.HUDScene;
 import mchorse.mappet.client.RenderingHandler;
 import mchorse.mappet.client.huds.ClientHUDLibrary;
+import mchorse.mappet.client.scripts.voicechat.ClientScriptVoiceChat;
 import mchorse.metamorph.api.MorphManager;
 import mchorse.metamorph.api.MorphUtils;
 import mchorse.metamorph.api.morphs.AbstractMorph;
@@ -92,6 +94,12 @@ public class ClientScriptClient implements IScriptClient
     public IMappetStates getStates()
     {
         return new MappetStates(ClientScriptManager.get().getStates());
+    }
+
+    @Override
+    public IScriptClientVoiceChat getVoiceChat()
+    {
+        return new ClientScriptVoiceChat();
     }
 
     @Override

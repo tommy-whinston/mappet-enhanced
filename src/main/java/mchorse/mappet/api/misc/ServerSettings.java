@@ -178,6 +178,21 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
 
     public final Trigger clientData;
 
+    /* Simple Voice Chat triggers */
+    public final Trigger voicechatConnect;
+
+    public final Trigger voicechatDisconnect;
+
+    public final Trigger voicechatDisable;
+
+    public final Trigger voicechatGroupCreate;
+
+    public final Trigger voicechatGroupJoin;
+
+    public final Trigger voicechatGroupLeave;
+
+    public final Trigger voicechatGroupRemove;
+
     public Trigger register(String key, Trigger trigger)
     {
         return this.register(key, null, trigger);
@@ -279,6 +294,14 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
         this.playerEntityLeash = this.register("player_entity_leash", new Trigger());
         this.stateChanged = this.register("state_changed", new Trigger());
         this.clientData = this.register("client_data", new Trigger());
+
+        this.voicechatConnect = this.register("voicechat_connect", new Trigger());
+        this.voicechatDisconnect = this.register("voicechat_disconnect", new Trigger());
+        this.voicechatDisable = this.register("voicechat_disable", new Trigger());
+        this.voicechatGroupCreate = this.register("voicechat_group_create", new Trigger());
+        this.voicechatGroupJoin = this.register("voicechat_group_join", new Trigger());
+        this.voicechatGroupLeave = this.register("voicechat_group_leave", new Trigger());
+        this.voicechatGroupRemove = this.register("voicechat_group_remove", new Trigger());
 
         Mappet.EVENT_BUS.post(new RegisterServerTriggerEvent(this));
     }

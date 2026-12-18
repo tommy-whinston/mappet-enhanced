@@ -2,14 +2,83 @@
 
 ## Версия 1.4.1 (в разработке)
 
-Обновление текстурного блока: формы, произвольные текстуры и обязательный Indium на клиенте.
+Обновление текстурного блока, интеграция с Simple Voice Chat и обязательный Indium на клиенте.
 
 ### Полный список изменений:
 
 - Новые возможности:
     - У текстурного блока появился выбор формы в редакторе: блок, плита и ступени.
     - В редакторе текстурного блока появилась кнопка «Текстура...»: на грань можно выбрать не только блок, но и текстуру из ресурсов, Blockbuster или Chameleon.
+- Новые глобальные события:
+    - Серверные события:
+        - Игрок: подключился к голосовому чату
+        - Игрок: отключился от голосового чата
+        - Игрок: включил/выключил голосовой чат
+        - Группа: создана
+        - Группа: игрок вошёл в группу
+        - Группа: игрок вышел из группы
+        - Группа: удалена
+    - Клиентские события:
+        - Клиент: подключение к голосовому чату
+        - Клиент: вкл/выкл голосового чата
+        - Клиент: вкл/выкл микрофона
+- Изменения в API:
+    - Серверное API:
+        - `IScriptServer.getVoiceChat()` — менеджер Simple Voice Chat на сервере.
+        - `IScriptPlayer.getVoiceChat()` — состояние и управление голосовым чатом игрока.
+        - `IScriptVoiceChat.isAvailable()` — проверка доступности Simple Voice Chat на сервере.
+        - `IScriptVoiceChat.getPlayer()` — управление голосовым чатом указанного игрока.
+        - `IScriptVoiceChat.getPlayers()` — управление голосовым чатом всех игроков онлайн.
+        - `IScriptVoiceChat.getGroups()` — список существующих голосовых групп.
+        - `IScriptVoiceChat.getGroup()` — голосовая группа по её UUID.
+        - `IScriptVoiceChat.createGroup()` — создание временной или постоянной голосовой группы.
+        - `IScriptVoiceChat.removeGroup()` — удаление постоянной голосовой группы без игроков.
+        - `IScriptVoiceChatPlayer.getPlayer()` — игрок, к которому относится это управление голосовым чатом.
+        - `IScriptVoiceChatPlayer.isAvailable()` — проверка доступности Simple Voice Chat на сервере.
+        - `IScriptVoiceChatPlayer.isConnected()` — подключён ли игрок к голосовому чату.
+        - `IScriptVoiceChatPlayer.isInstalled()` — установлен ли у игрока совместимый клиент Simple Voice Chat.
+        - `IScriptVoiceChatPlayer.isDisabled()` — выключен ли голосовой чат в настройках игрока.
+        - `IScriptVoiceChatPlayer.isMuted()` — заглушен ли микрофон игрока на сервере.
+        - `IScriptVoiceChatPlayer.setMute()` — включение и выключение серверного мьюта микрофона игрока.
+        - `IScriptVoiceChatPlayer.isInGroup()` — находится ли игрок в голосовой группе.
+        - `IScriptVoiceChatPlayer.getGroup()` — текущая голосовая группа игрока.
+        - `IScriptVoiceChatPlayer.joinGroup()` — вход игрока в голосовую группу.
+        - `IScriptVoiceChatPlayer.leaveGroup()` — выход игрока из голосовой группы.
+        - `IScriptVoiceChatPlayer.getVoiceDistance()` — текущая дальность слышимости игрока.
+        - `IScriptVoiceChatPlayer.setVoiceDistance()` — установка дальности слышимости игрока.
+        - `IScriptVoiceChatPlayer.resetVoiceDistance()` — сброс дальности слышимости к значению Simple Voice Chat.
+        - `IScriptVoiceChatGroup.getId()` — UUID группы строкой.
+        - `IScriptVoiceChatGroup.getName()` — название группы.
+        - `IScriptVoiceChatGroup.getType()` — тип группы: `normal`, `open` или `isolated`.
+        - `IScriptVoiceChatGroup.hasPassword()` — наличие пароля у группы.
+        - `IScriptVoiceChatGroup.isPersistent()` — является ли группа постоянной.
+        - `IScriptVoiceChatGroup.isHidden()` — скрыта ли группа из списка групп.
+        - `IScriptVoiceChatGroup.getPlayers()` — игроки, находящиеся в группе.
+        - `IScriptVoiceChatGroup.join()` — вход указанного игрока в группу.
+        - `IScriptVoiceChatGroup.leave()` — выход указанного игрока из группы.
+        - `IScriptVoiceChatGroup.remove()` — удаление группы.
+    - Клиентское API:
+        - `IScriptClient.getVoiceChat()` — состояние голосового чата Simple Voice Chat на клиенте.
+        - `IScriptPlayer.getVoiceChat()` — состояние голосового чата локального игрока.
+        - `IScriptClientVoiceChat.isAvailable()` — проверка доступности Simple Voice Chat на клиенте.
+        - `IScriptClientVoiceChat.isConnected()` — подключён ли клиент к голосовому серверу.
+        - `IScriptClientVoiceChat.isDisabled()` — выключен ли голосовой чат у локального или указанного игрока.
+        - `IScriptClientVoiceChat.isMuted()` — выключен ли микрофон локального игрока.
+        - `IScriptClientVoiceChat.isTalking()` — говорит ли локальный или указанный игрок в данный момент.
+        - `IScriptClientVoiceChat.isWhispering()` — шепчет ли локальный или указанный игрок в данный момент.
+        - `IScriptClientVoiceChat.isPushToTalkKeyPressed()` — зажата ли клавиша push-to-talk.
+        - `IScriptClientVoiceChat.isWhisperKeyPressed()` — зажата ли клавиша шёпота.
+        - `IScriptClientVoiceChat.isInGroup()` — находится ли локальный игрок в голосовой группе.
+        - `IScriptClientVoiceChat.getGroup()` — текущая голосовая группа локального игрока.
+        - `IScriptClientVoiceChat.isDisconnected()` — отключён ли указанный игрок от голосового чата.
+        - `IScriptClientVoiceChatGroup.getId()` — UUID группы строкой.
+        - `IScriptClientVoiceChatGroup.getName()` — название группы.
+        - `IScriptClientVoiceChatGroup.getType()` — тип группы: `normal`, `open` или `isolated`.
+        - `IScriptClientVoiceChatGroup.hasPassword()` — наличие пароля у группы.
+        - `IScriptClientVoiceChatGroup.isPersistent()` — является ли группа постоянной.
+        - `IScriptClientVoiceChatGroup.isHidden()` — скрыта ли группа из списка групп.
 - Прочее:
+    - Интеграция с Simple Voice Chat необязательна: без установленного мода Mappet работает как обычно, а события и методы голосового чата не срабатывают.
     - Indium (вместе с Sodium) обязателен на клиенте: без него мод не запускается и показывает сообщение об установке. На выделенном сервере Indium и Sodium не нужны.
 
 ## Версия 1.4.0

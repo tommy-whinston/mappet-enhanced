@@ -440,6 +440,16 @@
           },
           "arguments": [],
           "annotations": []
+        },
+        {
+          "name": "getVoiceChat",
+          "doc": "Read-only Simple Voice Chat state of the local client.\n\n<p>The returned object is never {@code null}; check\n{@code isAvailable()} to see whether Simple Voice Chat is installed and\nits client API has initialized.</p>\n\n<pre>{@code\nvar vc = c.getClient().getVoiceChat();\n\nif (vc.isAvailable() && vc.isMuted()) {\n    c.send(\"Микрофон выключен\");\n}\n}</pre>",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChat",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
         }
       ],
       "fields": []
@@ -3247,6 +3257,16 @@
             }
           ],
           "annotations": []
+        },
+        {
+          "name": "getVoiceChat",
+          "doc": "Read-only Simple Voice Chat state of the local player.\n\n<p>This is the same client voice chat view as\n{@code c.getClient().getVoiceChat()}. The returned object is never\n{@code null}; check {@code isAvailable()} before relying on it.</p>\n\n<pre>{@code\nvar vc = c.getPlayer().getVoiceChat();\n\nc.send(\"Микрофон выключен: \" + vc.isMuted());\n}</pre>",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChat",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
         }
       ],
       "fields": []
@@ -3983,6 +4003,310 @@
               "doc": ""
             }
           ],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChat",
+      "doc": "Read-only view of Simple Voice Chat state on the client.\n\n<p>Available through {@code c.getClient().getVoiceChat()} and\n{@code c.getPlayer().getVoiceChat()}. The object is never {@code null}.\nCheck {@link #isAvailable()} when the script should behave differently\nwithout Simple Voice Chat, or before the SVC client has initialized.</p>\n\n<pre>{@code\nvar vc = c.getPlayer().getVoiceChat();\n\nif (vc.isAvailable() && vc.isMuted()) {\n    c.send(\"Микрофон выключен\");\n}\n}</pre>",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "isAvailable",
+          "doc": "Whether Simple Voice Chat is installed and its client API is available.\nThe client API becomes available after SVC initializes its connection.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isConnected",
+          "doc": "Whether the local client is connected to the voice server.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isDisabled",
+          "doc": "Whether the local player has voice chat disabled in SVC settings.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isMuted",
+          "doc": "Whether the local player's microphone is muted in SVC settings.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isTalking",
+          "doc": "Whether the local player is currently talking.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isWhispering",
+          "doc": "Whether the local player is currently whispering.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isPushToTalkKeyPressed",
+          "doc": "Whether the push-to-talk key is currently pressed.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isWhisperKeyPressed",
+          "doc": "Whether the whisper key is currently pressed.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isInGroup",
+          "doc": "Whether the local player is currently in a voice chat group.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getGroup",
+          "doc": "The local player's current voice chat group, or {@code null} if not in a\ngroup or SVC is unavailable.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChatGroup",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isTalking",
+          "doc": "Whether a player with the given UUID is currently talking.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "uuid",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isTalking",
+          "doc": "Whether the given entity is currently talking.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "player",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isWhispering",
+          "doc": "Whether a player with the given UUID is currently whispering.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "uuid",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isWhispering",
+          "doc": "Whether the given entity is currently whispering.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "player",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isDisabled",
+          "doc": "Whether a player with the given UUID has voice chat disabled.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "uuid",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isDisabled",
+          "doc": "Whether the given entity has voice chat disabled.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "player",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isDisconnected",
+          "doc": "Whether a player with the given UUID is disconnected from voice chat.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "uuid",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isDisconnected",
+          "doc": "Whether the given entity is disconnected from voice chat.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "player",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChatGroup",
+      "doc": "Client-side snapshot of the local player's Simple Voice Chat group.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getId",
+          "doc": "Group UUID as a string.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getName",
+          "doc": "Group display name.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getType",
+          "doc": "Group type: {@code \"normal\"}, {@code \"open\"} or {@code \"isolated\"}.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "hasPassword",
+          "doc": "Whether the group has a password.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isPersistent",
+          "doc": "Whether the group is persistent.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isHidden",
+          "doc": "Whether the group is hidden from the SVC group list.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
           "annotations": []
         }
       ],
@@ -12485,6 +12809,10 @@
   "packages": [
     {
       "name": "mchorse.mappet.api.scripts.client.user",
+      "doc": ""
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.voicechat",
       "doc": ""
     },
     {

@@ -3,6 +3,7 @@ package mchorse.mappet.api.scripts.user;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
+import mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChat;
 import net.minecraft.server.MinecraftServer;
 
 import java.util.List;
@@ -233,4 +234,22 @@ public interface IScriptServer
      * @param args The arguments to pass to the function.
      */
     void executeScript(String scriptName, String function, Object... args);
+
+    /**
+     * Simple Voice Chat manager for the server.
+     *
+     * <p>The returned object is never {@code null}; check
+     * {@code isAvailable()} to see whether Simple Voice Chat is installed and
+     * running.</p>
+     *
+     * <pre>{@code
+     * var vc = c.getServer().getVoiceChat();
+     *
+     * if (vc.isAvailable()) {
+     *     var group = vc.createGroup("Отряд");
+     *     c.getSubject().getVoiceChat().joinGroup(group);
+     * }
+     * }</pre>
+     */
+    IScriptVoiceChat getVoiceChat();
 }

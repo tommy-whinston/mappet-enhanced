@@ -7,6 +7,7 @@ import mchorse.mappet.api.scripts.user.client.IMinecraftHUD;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
+import mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChat;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.client.MinecraftClient;
 
@@ -134,4 +135,21 @@ public interface IScriptClient
 
     /** Closes the locally open Mappet UI, if there is one. */
     void closeUI();
+
+    /**
+     * Read-only Simple Voice Chat state of the local client.
+     *
+     * <p>The returned object is never {@code null}; check
+     * {@code isAvailable()} to see whether Simple Voice Chat is installed and
+     * its client API has initialized.</p>
+     *
+     * <pre>{@code
+     * var vc = c.getClient().getVoiceChat();
+     *
+     * if (vc.isAvailable() && vc.isMuted()) {
+     *     c.send("Микрофон выключен");
+     * }
+     * }</pre>
+     */
+    IScriptClientVoiceChat getVoiceChat();
 }

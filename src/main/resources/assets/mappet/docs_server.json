@@ -736,6 +736,16 @@
             }
           ],
           "annotations": []
+        },
+        {
+          "name": "getVoiceChat",
+          "doc": "Simple Voice Chat manager for the server.\n\n<p>The returned object is never {@code null}; check\n{@code isAvailable()} to see whether Simple Voice Chat is installed and\nrunning.</p>\n\n<pre>{@code\nvar vc = c.getServer().getVoiceChat();\n\nif (vc.isAvailable()) {\n    var group = vc.createGroup(\"Отряд\");\n    c.getSubject().getVoiceChat().joinGroup(group);\n}\n}</pre>",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChat",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
         }
       ],
       "fields": []
@@ -11161,6 +11171,16 @@
           },
           "arguments": [],
           "annotations": []
+        },
+        {
+          "name": "getVoiceChat",
+          "doc": "Voice chat state and controls for this player (Simple Voice Chat).\n\n<p>The returned object is never {@code null}; check\n{@code isAvailable()} if the script needs to know whether Simple Voice\nChat is installed and running.</p>\n\n<pre>{@code\nvar vc = c.getSubject().getVoiceChat();\n\nvc.setMute(true);\nc.send(\"Замучен: \" + vc.isMuted());\n}</pre>",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatPlayer",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
         }
       ],
       "fields": []
@@ -16349,6 +16369,431 @@
       "fields": []
     },
     {
+      "name": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChat",
+      "doc": "Server-side Simple Voice Chat manager.\n\n<p>Available through {@code c.getServer().getVoiceChat()} and is never\n{@code null}. Check {@link #isAvailable()} when the script should behave\ndifferently without Simple Voice Chat installed or running.</p>\n\n<pre>{@code\nvar vc = c.getServer().getVoiceChat();\n\nif (vc.isAvailable()) {\n    var group = vc.createGroup(\"Отряд\", { type: \"isolated\", hidden: true });\n    c.getSubject().getVoiceChat().joinGroup(group);\n}\n}</pre>",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "isAvailable",
+          "doc": "Whether Simple Voice Chat is installed on the server and its voice\nserver is currently running.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getPlayer",
+          "doc": "Get voice chat controls for an online player.\n\n<p>This is equivalent to {@link IScriptPlayer#getVoiceChat()}. Returns\n{@code null} if the given player is {@code null}.</p>",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatPlayer",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "player",
+              "type": "mchorse.mappet.api.scripts.user.entities.IScriptPlayer",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getPlayers",
+          "doc": "Voice chat handles for all online players. Returns an empty list when\nSimple Voice Chat is unavailable.",
+          "returns": {
+            "type": "java.util.List<IScriptVoiceChatPlayer>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getGroups",
+          "doc": "All currently existing Simple Voice Chat groups.",
+          "returns": {
+            "type": "java.util.List<IScriptVoiceChatGroup>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getGroup",
+          "doc": "Get an existing or newly created pending group by its UUID string.\nReturns {@code null} if the group does not exist or the UUID is invalid.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatGroup",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createGroup",
+          "doc": "Create a temporary (non-persistent) group with default options.\n\n<p>A non-persistent group only starts existing on the voice server once\na player joins it via {@link IScriptVoiceChatPlayer#joinGroup(IScriptVoiceChatGroup)}.\nUse {@link #createGroup(String, Object)} with {@code persistent: true}\nto register it immediately.</p>\n\n@param name group name.\n@return group handle, or {@code null} if SVC is unavailable or the name is invalid.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatGroup",
+            "doc": "group handle, or {@code null} if SVC is unavailable or the name is invalid."
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "type": "java.lang.String",
+              "doc": "group name."
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createGroup",
+          "doc": "Create a group with options.\n\n<p>Available options (all optional):</p>\n<ul>\n    <li>{@code password} — string, group password (never revealed by SVC, only {@code hasPassword()}).</li>\n    <li>{@code persistent} — boolean, whether the group stays on the server (default {@code false}).</li>\n    <li>{@code hidden} — boolean, whether the group is hidden from the SVC group list (default {@code false}).</li>\n    <li>{@code type} — string: {@code \"normal\"}, {@code \"open\"} or {@code \"isolated\"} (default {@code \"normal\"}).</li>\n    <li>{@code id} — optional UUID string for the group.</li>\n</ul>\n\n<pre>{@code\nvar group = vc.createGroup(\"Рация\", {\n    password: \"1234\",\n    persistent: true,\n    hidden: true,\n    type: \"isolated\"\n});\n}</pre>\n\n@return group handle, or {@code null} if SVC is unavailable or options are invalid.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatGroup",
+            "doc": "group handle, or {@code null} if SVC is unavailable or options are invalid."
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "options",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "removeGroup",
+          "doc": "Remove a persistent group that has no players in it. Temporary groups\nare removed automatically by SVC when they become empty.\n\n@param id group UUID string.\n@return whether the group was removed.",
+          "returns": {
+            "type": "boolean",
+            "doc": "whether the group was removed."
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": "group UUID string."
+            }
+          ],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatGroup",
+      "doc": "A Simple Voice Chat group handle.\n\n<p>Returned by {@code IScriptVoiceChat.createGroup()}, {@code getGroup()},\n{@code getGroups()} and {@code player.getVoiceChat().getGroup()}.</p>",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getId",
+          "doc": "Group UUID as a string.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getName",
+          "doc": "Group display name.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getType",
+          "doc": "Group type: {@code \"normal\"}, {@code \"open\"} or {@code \"isolated\"}.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "hasPassword",
+          "doc": "Whether the group has a password. The password itself is not exposed by\nthe Simple Voice Chat API.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isPersistent",
+          "doc": "Whether the group is persistent.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isHidden",
+          "doc": "Whether the group is hidden from the SVC group list.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getPlayers",
+          "doc": "Players currently in this group.",
+          "returns": {
+            "type": "java.util.List<IScriptPlayer>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "join",
+          "doc": "Join the given player to this group.\n\n@return whether the join action was performed.",
+          "returns": {
+            "type": "boolean",
+            "doc": "whether the join action was performed."
+          },
+          "arguments": [
+            {
+              "name": "player",
+              "type": "mchorse.mappet.api.scripts.user.entities.IScriptPlayer",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "leave",
+          "doc": "Remove the given player from this group if they are currently in it.\n\n@return whether the player left the group.",
+          "returns": {
+            "type": "boolean",
+            "doc": "whether the player left the group."
+          },
+          "arguments": [
+            {
+              "name": "player",
+              "type": "mchorse.mappet.api.scripts.user.entities.IScriptPlayer",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "remove",
+          "doc": "Remove a persistent group that has no players in it, or discard a\ntemporary group handle that nobody has joined yet.\n\n@return whether the group was removed.",
+          "returns": {
+            "type": "boolean",
+            "doc": "whether the group was removed."
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatPlayer",
+      "doc": "Voice chat controls and state of a player.\n\n<p>Obtained through {@code player.getVoiceChat()} or\n{@code c.getServer().getVoiceChat().getPlayer(player)}. The object is never\n{@code null}; when Simple Voice Chat is unavailable, state getters return\n{@code false} and actions do nothing.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var player = c.getSubject();\n    var vc = player.getVoiceChat();\n\n    vc.setMute(true);        // server-side mute: nobody hears the player\n    vc.setVoiceDistance(4);  // override hearing distance\n}\n}</pre>",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getPlayer",
+          "doc": "The online player behind this voice chat handle, or {@code null} if the\nplayer is no longer online.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.entities.IScriptPlayer",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isAvailable",
+          "doc": "Whether Simple Voice Chat is installed on the server and its voice\nserver is running.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isConnected",
+          "doc": "Whether the player is currently connected to Simple Voice Chat.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isInstalled",
+          "doc": "Whether the player has a compatible Simple Voice Chat client installed.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isDisabled",
+          "doc": "Whether the player has voice chat disabled in their SVC client settings.\n\n<p>This is the SVC {@code disabled} state (the player turned voice chat\noff), not the server-side mute controlled by {@link #setMute(boolean)}.</p>",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isMuted",
+          "doc": "Whether the player is muted on the server by Mappet\n({@link #setMute(boolean)}).",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setMute",
+          "doc": "Mute or unmute the player's microphone on the server side.\n\n<p>While muted, SVC microphone packets from this player are dropped, so\nother players cannot hear them in any channel, including voice groups.\nThis does not change the player's own SVC mute button or the SVC\n{@code disabled} flag.</p>",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "muted",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isInGroup",
+          "doc": "Whether the player is currently in a voice chat group.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getGroup",
+          "doc": "The player's current voice chat group, or {@code null} if not in a group\nor SVC is unavailable.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatGroup",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "joinGroup",
+          "doc": "Join the player to the given group. Also works for a temporary group\nreturned by {@code createGroup()} before anyone has joined it.\n\n@return whether the join action was performed.",
+          "returns": {
+            "type": "boolean",
+            "doc": "whether the join action was performed."
+          },
+          "arguments": [
+            {
+              "name": "group",
+              "type": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatGroup",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "joinGroup",
+          "doc": "Join the player to an existing group by its UUID string.\n\n@return whether the group exists and the join action was performed.",
+          "returns": {
+            "type": "boolean",
+            "doc": "whether the group exists and the join action was performed."
+          },
+          "arguments": [
+            {
+              "name": "groupId",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "leaveGroup",
+          "doc": "Leave the player's current voice chat group.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getVoiceDistance",
+          "doc": "Current voice distance in blocks: the per-player override set with\n{@link #setVoiceDistance(double)}, or the SVC server default distance.\nReturns {@code 0} when SVC is unavailable.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setVoiceDistance",
+          "doc": "Override the distance at which other players can hear this player.\n\n<p>The override replaces SVC's computed distance for every microphone\npacket, including whisper distance. Pass a non-positive value to reset\nit. The override is cleared when the player leaves the server.</p>",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "distance",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "resetVoiceDistance",
+          "doc": "Remove the per-player voice distance override and return to SVC defaults.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
       "name": "mchorse.mappet.api.ui.components.UIButtonComponent",
       "doc": "Clickable button component.\n\n<p>This component displays a flat colored box with a label on top, which\nallows users to trigger the handler script. The value that gets written\nto UI context's data (if ID is present) is how many times the button\nwas pressed.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#button(String)} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var button = ui.button(\"Start...\").id(\"button\");\n\n       button.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n       c.getSubject().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getSubject().getUIContext();\n\n       if (uiContext.getLast() === \"button\")\n       {\n           var data = uiContext.getData();\n           var pressed = data.getInt(\"button\");\n\n           if (pressed >= 100)\n           {\n               c.send(\"We have a winner!\");\n           }\n\n           uiContext.get(\"button\").label(\"You pressed: \" + pressed);\n       }\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UILabelBaseComponent",
@@ -20346,6 +20791,10 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.util",
+      "doc": ""
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.user.voicechat",
       "doc": ""
     },
     {

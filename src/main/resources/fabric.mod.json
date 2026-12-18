@@ -14,7 +14,8 @@
   "environment": "*",
   "entrypoints": {
     "main": ["mchorse.mappet.Mappet"],
-    "client": ["mchorse.mappet.MappetClient"]
+    "client": ["mchorse.mappet.MappetClient"],
+    "voicechat": ["mchorse.mappet.compat.voicechat.MappetVoicechatPlugin"]
   },
   "mixins": ["mappet.mixins.json"],
   "depends": {
@@ -26,5 +27,8 @@
   },
   "recommends": {
     "indium": ">=1.0.36"
+  },
+  "suggests": {
+    "voicechat": "*"
   }
 }

@@ -1,5 +1,6 @@
 package mchorse.mappet.api.scripts.client.user;
 
+import mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChat;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -129,4 +130,19 @@ public interface IScriptPlayer extends IScriptEntity
      * @return whether the morph was changed.
      */
     boolean setMorph(AbstractMorph morph);
+
+    /**
+     * Read-only Simple Voice Chat state of the local player.
+     *
+     * <p>This is the same client voice chat view as
+     * {@code c.getClient().getVoiceChat()}. The returned object is never
+     * {@code null}; check {@code isAvailable()} before relying on it.</p>
+     *
+     * <pre>{@code
+     * var vc = c.getPlayer().getVoiceChat();
+     *
+     * c.send("Микрофон выключен: " + vc.isMuted());
+     * }</pre>
+     */
+    IScriptClientVoiceChat getVoiceChat();
 }

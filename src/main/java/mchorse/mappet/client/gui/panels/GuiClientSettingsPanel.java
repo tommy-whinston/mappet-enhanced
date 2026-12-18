@@ -96,7 +96,7 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.statesAdd = new GuiIconElement(mc, Icons.ADD, this::addState);
         this.statesAdd.flex().relative(this.states).x(1F, -30).y(10);
 
-        for (String category : new String[] {"blocks", "player", "entities", "world", "client"})
+        for (String category : new String[] {"blocks", "player", "entities", "world", "client", "voicechat"})
         {
             this.expandedCategories.add(category);
         }
@@ -353,7 +353,7 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             groups.computeIfAbsent(this.getTriggerCategory(key), (k) -> new ArrayList<String>()).add(key);
         }
 
-        for (String category : new String[] {"blocks", "player", "entities", "world", "client", "other"})
+        for (String category : new String[] {"blocks", "player", "entities", "world", "client", "voicechat", "other"})
         {
             List<String> keys = groups.get(category);
 
@@ -434,6 +434,11 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
             case "client_dimension":
                 return "world";
+
+            case "client_voicechat_connection":
+            case "client_voicechat_disable":
+            case "client_voicechat_mute":
+                return "voicechat";
 
             default:
                 return "client";
