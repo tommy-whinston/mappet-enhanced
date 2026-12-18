@@ -2,6 +2,8 @@ package mchorse.mappet.compat.voicechat;
 
 import de.maxhenkel.voicechat.api.Group;
 import de.maxhenkel.voicechat.api.VoicechatConnection;
+import de.maxhenkel.voicechat.api.VoicechatServerApi;
+import de.maxhenkel.voicechat.api.opus.OpusDecoder;
 import de.maxhenkel.voicechat.api.events.CreateGroupEvent;
 import de.maxhenkel.voicechat.api.events.Event;
 import de.maxhenkel.voicechat.api.events.EventRegistration;
@@ -42,6 +44,9 @@ public final class VoicechatServerEvents
     private static final Set<UUID> talkingPlayers = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, Long> lastTalkTimes = new ConcurrentHashMap<UUID, Long>();
     private static final Map<UUID, Boolean> whisperingPlayers = new ConcurrentHashMap<UUID, Boolean>();
+    private static final Map<UUID, Double> talkVolumes = new ConcurrentHashMap<UUID, Double>();
+    private static final Map<UUID, OpusDecoder> talkDecoders = new ConcurrentHashMap<UUID, OpusDecoder>();
+    private static final Object talkDecoderLock = new Object();
 
     private VoicechatServerEvents()
     {}
@@ -91,6 +96,17 @@ public final class VoicechatServerEvents
         talkingPlayers.clear();
         lastTalkTimes.clear();
         whisperingPlayers.clear();
+        talkVolumes.clear();
+
+        synchronized (talkDecoderLock)
+        {
+            for (OpusDecoder decoder : talkDecoders.values())
+            {
+                closeDecoder(decoder);
+            }
+
+            talkDecoders.clear();
+        }
     }
 
     private static void onPlayerConnected(PlayerConnectedEvent event)
@@ -368,7 +384,9 @@ public final class VoicechatServerEvents
 
         if (data != null && data.length > 0)
         {
-            onAudioPacket(uuid, packet.isWhispering());
+            double volume = needsTalkVolume() ? decodeVolume(uuid, data) : 0D;
+
+            onAudioPacket(uuid, packet.isWhispering(), volume);
         }
         else
         {
@@ -376,26 +394,31 @@ public final class VoicechatServerEvents
         }
     }
 
-    private static void onAudioPacket(UUID uuid, boolean whispering)
+    private static void onAudioPacket(UUID uuid, boolean whispering, double volume)
     {
         lastTalkTimes.put(uuid, System.currentTimeMillis());
         whisperingPlayers.put(uuid, whispering);
+        talkVolumes.put(uuid, volume);
 
         if (talkingPlayers.add(uuid))
         {
-            queueTalkTrigger(TalkTrigger.START, uuid, whispering);
+            queueTalkTrigger(TalkTrigger.START, uuid, whispering, volume);
         }
     }
 
     private static void stopTalking(UUID uuid)
     {
         Boolean whispering = whisperingPlayers.remove(uuid);
+        Double volume = talkVolumes.remove(uuid);
 
         lastTalkTimes.remove(uuid);
+        closePlayerDecoder(uuid);
 
-        if (talkingPlayers.remove(uuid))
+        boolean wasTalking = talkingPlayers.remove(uuid);
+
+        if (wasTalking)
         {
-            queueTalkTrigger(TalkTrigger.STOP, uuid, Boolean.TRUE.equals(whispering));
+            queueTalkTrigger(TalkTrigger.STOP, uuid, Boolean.TRUE.equals(whispering), volume == null ? 0D : volume);
         }
     }
 
@@ -416,12 +439,16 @@ public final class VoicechatServerEvents
             if (last == null || now - last > TALK_TIMEOUT_MS)
             {
                 Boolean whispering = whisperingPlayers.remove(uuid);
+                Double volume = talkVolumes.remove(uuid);
 
                 lastTalkTimes.remove(uuid);
+                closePlayerDecoder(uuid);
 
-                if (talkingPlayers.remove(uuid))
+                boolean wasTalking = talkingPlayers.remove(uuid);
+
+                if (wasTalking)
                 {
-                    fireTalkTrigger(server, TalkTrigger.STOP, uuid, Boolean.TRUE.equals(whispering));
+                    fireTalkTrigger(server, TalkTrigger.STOP, uuid, Boolean.TRUE.equals(whispering), volume == null ? 0D : volume);
                 }
 
                 continue;
@@ -429,12 +456,15 @@ public final class VoicechatServerEvents
 
             if (talkTrigger != null && !talkTrigger.isEmpty())
             {
-                fireTalkTrigger(server, TalkTrigger.TALK, uuid, Boolean.TRUE.equals(whisperingPlayers.get(uuid)));
+                boolean whispering = Boolean.TRUE.equals(whisperingPlayers.get(uuid));
+                Double volume = talkVolumes.get(uuid);
+
+                fireTalkTrigger(server, TalkTrigger.TALK, uuid, whispering, volume == null ? 0D : volume);
             }
         }
     }
 
-    private static void queueTalkTrigger(TalkTrigger type, UUID uuid, boolean whispering)
+    private static void queueTalkTrigger(TalkTrigger type, UUID uuid, boolean whispering, double volume)
     {
         MinecraftServer server = Mappet.server;
 
@@ -447,12 +477,12 @@ public final class VoicechatServerEvents
         {
             if (Mappet.server == server)
             {
-                fireTalkTrigger(server, type, uuid, whispering);
+                fireTalkTrigger(server, type, uuid, whispering, volume);
             }
         });
     }
 
-    private static void fireTalkTrigger(MinecraftServer server, TalkTrigger type, UUID uuid, boolean whispering)
+    private static void fireTalkTrigger(MinecraftServer server, TalkTrigger type, UUID uuid, boolean whispering, double volume)
     {
         ServerSettings settings = Mappet.settings;
 
@@ -472,8 +502,85 @@ public final class VoicechatServerEvents
 
         if (player != null)
         {
-            trigger.trigger(new DataContext(player).set("whispering", whispering ? 1 : 0));
+            trigger.trigger(new DataContext(player).set("whispering", whispering ? 1 : 0).set("volume", volume));
         }
+    }
+
+    private static boolean needsTalkVolume()
+    {
+        ServerSettings settings = Mappet.settings;
+
+        return settings != null
+                && (!settings.voicechatTalkStart.isEmpty() || !settings.voicechatTalkStop.isEmpty() || !settings.voicechatTalk.isEmpty());
+    }
+
+    private static double decodeVolume(UUID uuid, byte[] data)
+    {
+        synchronized (talkDecoderLock)
+        {
+            OpusDecoder decoder = talkDecoders.get(uuid);
+
+            if (decoder == null)
+            {
+                VoicechatServerApi api = MappetVoicechatPlugin.getServerApi();
+
+                if (api == null)
+                {
+                    return 0D;
+                }
+
+                try
+                {
+                    decoder = api.createDecoder();
+                }
+                catch (Throwable ignored)
+                {
+                    return 0D;
+                }
+
+                if (decoder == null)
+                {
+                    return 0D;
+                }
+
+                talkDecoders.put(uuid, decoder);
+            }
+
+            try
+            {
+                return VoicechatCompat.computeVolume(decoder.decode(data));
+            }
+            catch (Throwable ignored)
+            {
+                talkDecoders.remove(uuid);
+                closeDecoder(decoder);
+
+                return 0D;
+            }
+        }
+    }
+
+    private static void closePlayerDecoder(UUID uuid)
+    {
+        synchronized (talkDecoderLock)
+        {
+            closeDecoder(talkDecoders.remove(uuid));
+        }
+    }
+
+    private static void closeDecoder(OpusDecoder decoder)
+    {
+        if (decoder == null)
+        {
+            return;
+        }
+
+        try
+        {
+            decoder.close();
+        }
+        catch (Throwable ignored)
+        {}
     }
 
     private static Trigger getTalkTrigger(ServerSettings settings, TalkTrigger type)

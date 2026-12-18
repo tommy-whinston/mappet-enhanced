@@ -54,6 +54,29 @@ public final class VoicechatCompat
         return serverHasVoicechat;
     }
 
+    /** Peak loudness of a raw 16 bit PCM frame, normalized to 0..1. */
+    public static double computeVolume(short[] samples)
+    {
+        if (samples == null || samples.length == 0)
+        {
+            return 0D;
+        }
+
+        int peak = 0;
+
+        for (short sample : samples)
+        {
+            int value = sample < 0 ? -(int) sample : sample;
+
+            if (value > peak)
+            {
+                peak = value;
+            }
+        }
+
+        return Math.min(1D, peak / 32768D);
+    }
+
     /** Whether an API type or method should be hidden from docs and completion. */
     public static boolean isApiVisibleForType(String type, String method)
     {

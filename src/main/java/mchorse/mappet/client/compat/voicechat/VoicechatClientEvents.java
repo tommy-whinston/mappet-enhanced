@@ -1,5 +1,6 @@
 package mchorse.mappet.client.compat.voicechat;
 
+import de.maxhenkel.voicechat.api.events.ClientSoundEvent;
 import de.maxhenkel.voicechat.api.events.ClientVoicechatConnectionEvent;
 import de.maxhenkel.voicechat.api.events.ClientVoicechatInitializationEvent;
 import de.maxhenkel.voicechat.api.events.EventRegistration;
@@ -7,6 +8,7 @@ import de.maxhenkel.voicechat.api.events.MicrophoneMuteEvent;
 import de.maxhenkel.voicechat.api.events.VoicechatDisableEvent;
 import mchorse.mappet.client.scripts.ClientTriggerManager;
 import mchorse.mappet.compat.voicechat.VoicechatClientBridge;
+import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -21,6 +23,8 @@ public final class VoicechatClientEvents
 {
     private static boolean wasTalking;
     private static boolean wasWhispering;
+    private static double wasVolume;
+    private static volatile double localVolume;
 
     private VoicechatClientEvents()
     {}
@@ -31,7 +35,13 @@ public final class VoicechatClientEvents
         registration.registerEvent(ClientVoicechatConnectionEvent.class, VoicechatClientEvents::onConnection);
         registration.registerEvent(VoicechatDisableEvent.class, VoicechatClientEvents::onDisable);
         registration.registerEvent(MicrophoneMuteEvent.class, VoicechatClientEvents::onMute);
+        registration.registerEvent(ClientSoundEvent.class, VoicechatClientEvents::onClientSound);
         ClientTickEvents.END_CLIENT_TICK.register(VoicechatClientEvents::tick);
+    }
+
+    private static void onClientSound(ClientSoundEvent event)
+    {
+        localVolume = VoicechatCompat.computeVolume(event.getRawAudio());
     }
 
     private static void tick(MinecraftClient client)
@@ -40,18 +50,21 @@ public final class VoicechatClientEvents
         {
             wasTalking = false;
             wasWhispering = false;
+            wasVolume = 0D;
 
             return;
         }
 
         boolean talking = VoicechatClientBridge.isTalking();
         boolean whispering = VoicechatClientBridge.isWhispering();
+        double volume = localVolume;
 
         if (talking && !wasTalking)
         {
             NbtCompound data = new NbtCompound();
 
             data.putBoolean("whispering", whispering);
+            data.putDouble("volume", volume);
             ClientTriggerManager.get().run("client_voicechat_talk_start", data);
         }
         else if (!talking && wasTalking)
@@ -59,21 +72,25 @@ public final class VoicechatClientEvents
             NbtCompound data = new NbtCompound();
 
             data.putBoolean("whispering", wasWhispering);
+            data.putDouble("volume", wasVolume);
             ClientTriggerManager.get().run("client_voicechat_talk_stop", data);
         }
 
         if (talking)
         {
             wasWhispering = whispering;
+            wasVolume = volume;
 
             NbtCompound data = new NbtCompound();
 
             data.putBoolean("whispering", whispering);
+            data.putDouble("volume", volume);
             ClientTriggerManager.get().run("client_voicechat_talk", data);
         }
         else
         {
             wasWhispering = false;
+            wasVolume = 0D;
         }
 
         wasTalking = talking;
