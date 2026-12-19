@@ -12,6 +12,7 @@ import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.state.property.Properties;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
@@ -59,5 +60,35 @@ public final class FacadeBlockSupport
         {
             Block.dropStack(world, pos, getPickStack(Mappet.facadeBlock, world, pos, state));
         }
+    }
+
+    public static boolean isLocked(World world, BlockPos pos)
+    {
+        return world != null && world.getBlockEntity(pos) instanceof TileFacade tile && tile.isLocked();
+    }
+
+    /** Closes a locked trapdoor, gate or door if it was left open. */
+    public static void closeLocked(World world, BlockPos pos)
+    {
+        if (world == null)
+        {
+            return;
+        }
+
+        BlockState state = world.getBlockState(pos);
+
+        if (!state.contains(Properties.OPEN) || !state.get(Properties.OPEN))
+        {
+            return;
+        }
+
+        BlockState closed = state.with(Properties.OPEN, false);
+
+        if (closed.contains(Properties.POWERED))
+        {
+            closed = closed.with(Properties.POWERED, false);
+        }
+
+        world.setBlockState(pos, closed, Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
     }
 }

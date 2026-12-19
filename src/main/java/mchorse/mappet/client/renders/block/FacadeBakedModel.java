@@ -17,9 +17,19 @@ import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel;
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.ButtonBlock;
+import net.minecraft.block.DoorBlock;
 import net.minecraft.block.HorizontalConnectingBlock;
+import net.minecraft.block.HorizontalFacingBlock;
 import net.minecraft.block.MapColor;
+import net.minecraft.block.PressurePlateBlock;
+import net.minecraft.block.TrapdoorBlock;
 import net.minecraft.block.WallBlock;
+import net.minecraft.block.WallMountedBlock;
+import net.minecraft.block.enums.BlockHalf;
+import net.minecraft.block.enums.DoorHinge;
+import net.minecraft.block.enums.DoubleBlockHalf;
+import net.minecraft.block.enums.WallMountLocation;
 import net.minecraft.block.enums.WallShape;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.color.item.ItemColors;
@@ -812,6 +822,24 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             case BARS -> net.minecraft.block.Blocks.IRON_BARS.getDefaultState()
                 .with(HorizontalConnectingBlock.NORTH, true)
                 .with(HorizontalConnectingBlock.SOUTH, true);
+            case TRAPDOOR -> net.minecraft.block.Blocks.OAK_TRAPDOOR.getDefaultState()
+                .with(HorizontalFacingBlock.FACING, Direction.NORTH)
+                .with(TrapdoorBlock.OPEN, false)
+                .with(TrapdoorBlock.HALF, BlockHalf.BOTTOM)
+                .with(TrapdoorBlock.POWERED, false)
+                .with(TrapdoorBlock.WATERLOGGED, false);
+            case PRESSURE_PLATE -> net.minecraft.block.Blocks.STONE_PRESSURE_PLATE.getDefaultState()
+                .with(PressurePlateBlock.POWERED, false);
+            case BUTTON -> net.minecraft.block.Blocks.STONE_BUTTON.getDefaultState()
+                .with(WallMountedBlock.FACE, WallMountLocation.FLOOR)
+                .with(HorizontalFacingBlock.FACING, Direction.NORTH)
+                .with(ButtonBlock.POWERED, false);
+            case DOOR -> net.minecraft.block.Blocks.OAK_DOOR.getDefaultState()
+                .with(DoorBlock.FACING, Direction.NORTH)
+                .with(DoorBlock.OPEN, false)
+                .with(DoorBlock.HINGE, DoorHinge.LEFT)
+                .with(DoorBlock.POWERED, false)
+                .with(DoorBlock.HALF, DoubleBlockHalf.LOWER);
             default -> net.minecraft.block.Blocks.STONE.getDefaultState();
         };
     }

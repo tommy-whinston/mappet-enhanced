@@ -8,18 +8,26 @@ import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.ButtonBlock;
 import net.minecraft.block.ChainBlock;
+import net.minecraft.block.DoorBlock;
 import net.minecraft.block.FenceGateBlock;
 import net.minecraft.block.HorizontalConnectingBlock;
 import net.minecraft.block.HorizontalFacingBlock;
 import net.minecraft.block.MapColor;
 import net.minecraft.block.PillarBlock;
+import net.minecraft.block.PressurePlateBlock;
 import net.minecraft.block.SlabBlock;
 import net.minecraft.block.StairsBlock;
+import net.minecraft.block.TrapdoorBlock;
 import net.minecraft.block.WallBlock;
+import net.minecraft.block.WallMountedBlock;
 import net.minecraft.block.enums.BlockHalf;
+import net.minecraft.block.enums.DoorHinge;
+import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.block.enums.SlabType;
 import net.minecraft.block.enums.StairShape;
+import net.minecraft.block.enums.WallMountLocation;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -133,6 +141,31 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
             case BARS:
                 return Mappet.facadeBarsBlock.getDefaultState();
 
+            case TRAPDOOR:
+                return Mappet.facadeTrapdoorBlock.getDefaultState()
+                    .with(HorizontalFacingBlock.FACING, horizontalFacing(facing))
+                    .with(TrapdoorBlock.OPEN, false)
+                    .with(TrapdoorBlock.HALF, BlockHalf.BOTTOM)
+                    .with(TrapdoorBlock.POWERED, false)
+                    .with(TrapdoorBlock.WATERLOGGED, false);
+
+            case PRESSURE_PLATE:
+                return Mappet.facadePressurePlateBlock.getDefaultState().with(PressurePlateBlock.POWERED, false);
+
+            case BUTTON:
+                return Mappet.facadeButtonBlock.getDefaultState()
+                    .with(WallMountedBlock.FACE, WallMountLocation.FLOOR)
+                    .with(HorizontalFacingBlock.FACING, horizontalFacing(facing))
+                    .with(ButtonBlock.POWERED, false);
+
+            case DOOR:
+                return Mappet.facadeDoorBlock.getDefaultState()
+                    .with(DoorBlock.FACING, horizontalFacing(facing))
+                    .with(DoorBlock.OPEN, false)
+                    .with(DoorBlock.HINGE, DoorHinge.LEFT)
+                    .with(DoorBlock.POWERED, false)
+                    .with(DoorBlock.HALF, DoubleBlockHalf.LOWER);
+
             default:
                 return Mappet.facadeBlock.getDefaultState();
         }
@@ -245,6 +278,32 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
                     .with(HorizontalConnectingBlock.SOUTH, state.get(HorizontalConnectingBlock.SOUTH))
                     .with(HorizontalConnectingBlock.WEST, state.get(HorizontalConnectingBlock.WEST))
                     .with(HorizontalConnectingBlock.WATERLOGGED, state.get(HorizontalConnectingBlock.WATERLOGGED));
+
+            case TRAPDOOR:
+                return Blocks.OAK_TRAPDOOR.getDefaultState()
+                    .with(HorizontalFacingBlock.FACING, state.get(HorizontalFacingBlock.FACING))
+                    .with(TrapdoorBlock.OPEN, state.get(TrapdoorBlock.OPEN))
+                    .with(TrapdoorBlock.HALF, state.get(TrapdoorBlock.HALF))
+                    .with(TrapdoorBlock.POWERED, state.get(TrapdoorBlock.POWERED))
+                    .with(TrapdoorBlock.WATERLOGGED, state.get(TrapdoorBlock.WATERLOGGED));
+
+            case PRESSURE_PLATE:
+                return Blocks.STONE_PRESSURE_PLATE.getDefaultState()
+                    .with(PressurePlateBlock.POWERED, state.get(PressurePlateBlock.POWERED));
+
+            case BUTTON:
+                return Blocks.STONE_BUTTON.getDefaultState()
+                    .with(WallMountedBlock.FACE, state.get(WallMountedBlock.FACE))
+                    .with(HorizontalFacingBlock.FACING, state.get(HorizontalFacingBlock.FACING))
+                    .with(ButtonBlock.POWERED, state.get(ButtonBlock.POWERED));
+
+            case DOOR:
+                return Blocks.OAK_DOOR.getDefaultState()
+                    .with(DoorBlock.FACING, state.get(DoorBlock.FACING))
+                    .with(DoorBlock.OPEN, state.get(DoorBlock.OPEN))
+                    .with(DoorBlock.HINGE, state.get(DoorBlock.HINGE))
+                    .with(DoorBlock.POWERED, state.get(DoorBlock.POWERED))
+                    .with(DoorBlock.HALF, state.get(DoorBlock.HALF));
 
             default:
                 return Blocks.STONE.getDefaultState();

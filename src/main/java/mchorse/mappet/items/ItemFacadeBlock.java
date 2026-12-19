@@ -204,6 +204,10 @@ public class ItemFacadeBlock extends BlockItem
             case WALL -> Mappet.facadeWallBlock.getPlacementState(context);
             case CHAIN -> Mappet.facadeChainBlock.getPlacementState(context);
             case BARS -> Mappet.facadeBarsBlock.getPlacementState(context);
+            case TRAPDOOR -> Mappet.facadeTrapdoorBlock.getPlacementState(context);
+            case PRESSURE_PLATE -> Mappet.facadePressurePlateBlock.getPlacementState(context);
+            case BUTTON -> Mappet.facadeButtonBlock.getPlacementState(context);
+            case DOOR -> Mappet.facadeDoorBlock.getPlacementState(context);
             default -> null;
         };
     }

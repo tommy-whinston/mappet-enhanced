@@ -24,6 +24,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     private final Identifier[] textures = new Identifier[6];
     private final Direction[] sourceFaces = new Direction[6];
     private BlockState dominantMaterial = Blocks.AIR.getDefaultState();
+    private boolean locked;
 
     public TileFacade(BlockPos pos, BlockState state)
     {
@@ -55,6 +56,12 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     public BlockState getDominantMaterial()
     {
         return this.dominantMaterial;
+    }
+
+    /** Whether trapdoors, fence gates and doors cannot be opened. */
+    public boolean isLocked()
+    {
+        return this.locked;
     }
 
     public static BlockState getDominantMaterial(NbtCompound tag)
@@ -131,6 +138,11 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         this.readFacadeNbt(tag);
         this.recalculateDominantMaterial();
         this.markDirtyAndUpdate();
+
+        if (this.locked && this.world != null)
+        {
+            mchorse.mappet.blocks.FacadeBlockSupport.closeLocked(this.world, this.pos);
+        }
     }
 
     private BlockState sanitize(BlockState state)
@@ -183,11 +195,15 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
             tag.put(side.getName(), face);
         }
 
+        tag.putBoolean("Locked", this.locked);
+
         return tag;
     }
 
     private void readFacadeNbt(NbtCompound tag)
     {
+        this.locked = tag.getBoolean("Locked");
+
         for (Direction side : Direction.values())
         {
             if (!tag.contains(side.getName()))

@@ -2,6 +2,7 @@ package mchorse.mappet.blocks;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.tile.TileFacade;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.FenceGateBlock;
@@ -47,7 +48,34 @@ public class BlockFacadeFenceGate extends FenceGateBlock implements net.minecraf
     {
         ActionResult result = FacadeBlockSupport.onUse(state, world, pos, player, hand, hit);
 
-        return result != ActionResult.PASS ? result : super.onUse(state, world, pos, player, hand, hit);
+        if (result != ActionResult.PASS)
+        {
+            return result;
+        }
+
+        if (FacadeBlockSupport.isLocked(world, pos))
+        {
+            return ActionResult.SUCCESS;
+        }
+
+        return super.onUse(state, world, pos, player, hand, hit);
+    }
+
+    @Override
+    public void neighborUpdate(BlockState state, World world, BlockPos pos, Block block, BlockPos fromPos, boolean notify)
+    {
+        if (world.isClient)
+        {
+            return;
+        }
+
+        if (FacadeBlockSupport.isLocked(world, pos))
+        {
+            FacadeBlockSupport.closeLocked(world, pos);
+            return;
+        }
+
+        super.neighborUpdate(state, world, pos, block, fromPos, notify);
     }
 
     @Override

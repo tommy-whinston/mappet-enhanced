@@ -1,0 +1,75 @@
+package mchorse.mappet.blocks;
+
+import mchorse.mappet.Mappet;
+import mchorse.mappet.tile.TileFacade;
+import net.minecraft.block.BlockRenderType;
+import net.minecraft.block.BlockSetType;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.PressurePlateBlock;
+import net.minecraft.block.ShapeContext;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.world.BlockView;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldView;
+
+/** Hidden pressure plate variant of the texture block. */
+public class BlockFacadePressurePlate extends PressurePlateBlock implements net.minecraft.block.BlockEntityProvider, IFacadeBlock
+{
+    public BlockFacadePressurePlate(Settings settings)
+    {
+        super(ActivationRule.MOBS, settings, BlockSetType.STONE);
+    }
+
+    @Override
+    public BlockEntity createBlockEntity(BlockPos pos, BlockState state)
+    {
+        return new TileFacade(pos, state);
+    }
+
+    @Override
+    public BlockRenderType getRenderType(BlockState state)
+    {
+        return BlockRenderType.MODEL;
+    }
+
+    @Override
+    public boolean canPlaceAt(BlockState state, WorldView world, BlockPos pos)
+    {
+        return true;
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    {
+        return VoxelShapes.empty();
+    }
+
+    @Override
+    public ItemStack getPickStack(BlockView world, BlockPos pos, BlockState state)
+    {
+        return FacadeBlockSupport.getPickStack(Mappet.facadeBlock, world, pos, state);
+    }
+
+    @Override
+    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit)
+    {
+        ActionResult result = FacadeBlockSupport.onUse(state, world, pos, player, hand, hit);
+
+        return result != ActionResult.PASS ? result : super.onUse(state, world, pos, player, hand, hit);
+    }
+
+    @Override
+    public void onBreak(World world, BlockPos pos, BlockState state, PlayerEntity player)
+    {
+        FacadeBlockSupport.dropOnBreak(world, pos, state, player);
+        super.onBreak(world, pos, state, player);
+    }
+}

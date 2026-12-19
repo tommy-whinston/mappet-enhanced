@@ -13,6 +13,7 @@ import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiSlotElement;
+import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
 import mchorse.mclib.client.gui.framework.elements.context.GuiSimpleContextMenu;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTexturePicker;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
@@ -51,7 +52,8 @@ public class GuiFacadeScreen extends GuiBase
     private static final FacadeForm[] SELECTABLE = {
         FacadeForm.FULL, FacadeForm.SLAB, FacadeForm.STAIRS,
         FacadeForm.FENCE, FacadeForm.FENCE_GATE, FacadeForm.WALL,
-        FacadeForm.CHAIN, FacadeForm.BARS
+        FacadeForm.CHAIN, FacadeForm.BARS, FacadeForm.TRAPDOOR,
+        FacadeForm.PRESSURE_PLATE, FacadeForm.BUTTON, FacadeForm.DOOR
     };
 
     private final PacketEditFacade message;
@@ -64,6 +66,7 @@ public class GuiFacadeScreen extends GuiBase
     private BlockHalf selectedHalf = BlockHalf.BOTTOM;
     private final GuiSlotElement blockSlot;
     private final GuiButtonElement formButton;
+    private final GuiToggleElement lockToggle;
     private GuiTexturePicker texturePicker;
     private final GuiButtonElement textureButton;
     private final GuiInventoryElement inventory;
@@ -105,6 +108,10 @@ public class GuiFacadeScreen extends GuiBase
 
         this.formButton = new GuiButtonElement(mc, this.formButtonLabel(FacadeForm.FULL), button -> this.openFormMenu());
         this.formButton.tooltip(IKey.lang("mappet.gui.facade.form_tooltip"));
+
+        this.lockToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.facade.locked"), button -> this.toggleLocked());
+        this.lockToggle.tooltip(IKey.lang("mappet.gui.facade.locked_tooltip"));
+        this.lockToggle.toggled(this.message.tag.getBoolean("Locked"));
 
         this.selectedLabel = Elements.label(IKey.str("")).color(0xffffff);
         this.materialLabel = Elements.label(IKey.str("")).color(0xaaaaaa);
@@ -168,10 +175,11 @@ public class GuiFacadeScreen extends GuiBase
         sourceBottom.flex().relative(right).xy(0, 122).w(1F).h(22);
         apply.flex().relative(right).xy(0, 148).w(1F).h(24);
         secondary.flex().relative(right).xy(0, 176).w(1F).h(20);
-        right.add(this.selectedLabel, this.formButton, materialRow, sourceLabel, sourceTop, sourceBottom, apply, secondary);
+        this.lockToggle.flex().relative(right).xy(0, 202).w(1F).h(20);
+        right.add(this.selectedLabel, this.formButton, materialRow, sourceLabel, sourceTop, sourceBottom, apply, secondary, this.lockToggle);
 
         left.flex().relative(frame).xy(0, 0).w(0.5F).h(1F);
-        right.flex().relative(frame).x(0.5F, 16).y(0.5F).w(0.46F, -16).h(200).anchorY(0.5F);
+        right.flex().relative(frame).x(0.5F, 16).y(0.5F).w(0.46F, -16).h(226).anchorY(0.5F);
 
         frame.flex().relative(this.viewport).xy(0.5F, 0.5F).w(0.88F).h(0.82F).anchor(0.5F, 0.5F);
         frame.add(left, right);
@@ -290,6 +298,15 @@ public class GuiFacadeScreen extends GuiBase
         this.message.facing = this.selectedFacing;
         this.message.half = this.selectedHalf;
         this.syncPreview();
+    }
+
+    private void toggleLocked()
+    {
+        boolean locked = this.lockToggle.isToggled();
+
+        this.message.tag.putBoolean("Locked", locked);
+        this.syncPreview();
+        this.status = I18n.translate(locked ? "mappet.gui.facade.locked_on" : "mappet.gui.facade.locked_off");
     }
 
     private void updateSourceButtons()

@@ -274,7 +274,8 @@ public class MappetClient implements ClientModInitializer
 
     private static final String[] FACADE_MODEL_NAMES = {
         "facade", "facade_slab", "facade_stairs", "facade_fence", "facade_fence_gate",
-        "facade_wall", "facade_chain", "facade_bars"
+        "facade_wall", "facade_chain", "facade_bars", "facade_trapdoor",
+        "facade_pressure_plate", "facade_button", "facade_door"
     };
 
     /** Whether a model id belongs to a texture block variant. */
