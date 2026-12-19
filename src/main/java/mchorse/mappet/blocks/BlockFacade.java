@@ -54,6 +54,8 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
 {
     /** Item NBT key that remembers the hidden block form for pick-block. */
     public static final String FORM_TAG = "FacadeForm";
+    /** Item NBT key that stores the upper door half data for a copied door. */
+    public static final String DOOR_PARTNER_TAG = "FacadeDoorPartner";
 
     private static final Map<BlockState, BlockState> TEMPLATE_CACHE = new ConcurrentHashMap<>();
 

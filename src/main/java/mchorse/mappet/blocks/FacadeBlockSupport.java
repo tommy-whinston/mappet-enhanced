@@ -38,7 +38,27 @@ public final class FacadeBlockSupport
 
         if (world.getBlockEntity(pos) instanceof TileFacade tile)
         {
-            BlockItem.setBlockEntityNbt(stack, Mappet.facadeTile, tile.writeFacadeNbt(new NbtCompound()));
+            NbtCompound tag = tile.writeFacadeNbt(new NbtCompound());
+
+            if (state.getBlock() == Mappet.facadeDoorBlock)
+            {
+                boolean upperClicked = state.get(DoorBlock.HALF) == DoubleBlockHalf.UPPER;
+                BlockPos lowerPos = upperClicked ? pos.down() : pos;
+                BlockPos upperPos = lowerPos.up();
+                TileFacade lower = world.getBlockEntity(lowerPos) instanceof TileFacade found
+                    ? found : (upperClicked ? null : tile);
+                TileFacade upper = world.getBlockEntity(upperPos) instanceof TileFacade found
+                    ? found : (upperClicked ? tile : null);
+                NbtCompound lowerTag = lower != null ? lower.writeFacadeNbt(new NbtCompound()) : tag;
+                NbtCompound upperTag = upper != null ? upper.writeFacadeNbt(new NbtCompound()) : lowerTag.copy();
+
+                BlockItem.setBlockEntityNbt(stack, Mappet.facadeTile, lowerTag);
+                stack.getOrCreateNbt().put(BlockFacade.DOOR_PARTNER_TAG, upperTag);
+            }
+            else
+            {
+                BlockItem.setBlockEntityNbt(stack, Mappet.facadeTile, tag);
+            }
         }
 
         stack.getOrCreateNbt().putString(BlockFacade.FORM_TAG, mchorse.mappet.utils.FacadeForm.of(state).asString());

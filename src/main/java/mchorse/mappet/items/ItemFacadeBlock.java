@@ -7,8 +7,10 @@ import mchorse.mappet.utils.FacadeForm;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.DoorBlock;
 import net.minecraft.block.StairsBlock;
 import net.minecraft.block.enums.BlockHalf;
+import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
@@ -110,11 +112,34 @@ public class ItemFacadeBlock extends BlockItem
              */
             if (tag != null)
             {
-                tile.apply(tag);
-
                 if (state.getBlock() == Mappet.facadeDoorBlock)
                 {
-                    mchorse.mappet.blocks.FacadeBlockSupport.copyFacadeDataToPartner(world, pos, tag);
+                    NbtCompound stackNbt = stack.getNbt();
+                    NbtCompound partnerTag = stackNbt != null && stackNbt.contains(BlockFacade.DOOR_PARTNER_TAG)
+                        ? stackNbt.getCompound(BlockFacade.DOOR_PARTNER_TAG) : null;
+                    BlockPos lowerPos = state.get(DoorBlock.HALF) == DoubleBlockHalf.UPPER ? pos.down() : pos;
+                    BlockPos upperPos = lowerPos.up();
+                    TileFacade lower = world.getBlockEntity(lowerPos) instanceof TileFacade found ? found : null;
+                    TileFacade upper = world.getBlockEntity(upperPos) instanceof TileFacade found ? found : null;
+
+                    if (lower != null)
+                    {
+                        lower.apply(tag);
+                    }
+
+                    if (upper != null)
+                    {
+                        upper.apply(partnerTag != null ? partnerTag : tag);
+                    }
+
+                    if (lower == null && upper == null)
+                    {
+                        tile.apply(tag);
+                    }
+                }
+                else
+                {
+                    tile.apply(tag);
                 }
 
                 world.updateListeners(pos, state, state,
