@@ -5,8 +5,14 @@ import mchorse.mappet.items.ItemFacadeTool;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
 import mchorse.mappet.tile.TileFacade;
+import mchorse.mappet.utils.FacadeForm;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.DoorBlock;
+import net.minecraft.block.enums.BlockHalf;
+import net.minecraft.block.enums.DoorHinge;
+import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
@@ -17,6 +23,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
@@ -77,6 +84,18 @@ public final class FacadeBlockSupport
 
         BlockState state = world.getBlockState(pos);
 
+        if (state.getBlock() == Mappet.facadeDoorBlock)
+        {
+            closeOpenState(world, doorPartner(state, pos));
+        }
+
+        closeOpenState(world, pos);
+    }
+
+    private static void closeOpenState(World world, BlockPos pos)
+    {
+        BlockState state = world.getBlockState(pos);
+
         if (!state.contains(Properties.OPEN) || !state.get(Properties.OPEN))
         {
             return;
@@ -90,5 +109,91 @@ public final class FacadeBlockSupport
         }
 
         world.setBlockState(pos, closed, Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
+    }
+
+    /** Position of the other half of a facade door. */
+    public static BlockPos doorPartner(BlockState state, BlockPos pos)
+    {
+        return pos.offset(state.get(DoorBlock.HALF) == DoubleBlockHalf.UPPER ? Direction.DOWN : Direction.UP);
+    }
+
+    /** Whether a two-block facade door fits with its lower half at pos. */
+    public static boolean canPlaceDoor(World world, BlockPos pos)
+    {
+        return world != null && pos != null && pos.getY() < world.getTopY() - 1
+            && world.getBlockState(pos.up()).isReplaceable();
+    }
+
+    /**
+     * Applies a shape change from the editor on client or server, keeping the
+     * two halves of a facade door in sync with the edited block.
+     */
+    public static boolean applyEditorForm(World world, BlockPos pos, FacadeForm form, Direction facing, BlockHalf half)
+    {
+        if (world == null || pos == null)
+        {
+            return false;
+        }
+
+        FacadeForm targetForm = form == null ? FacadeForm.FULL : form;
+        BlockState current = world.getBlockState(pos);
+        FacadeForm currentForm = FacadeForm.of(current);
+
+        if (currentForm == FacadeForm.DOOR && targetForm != FacadeForm.DOOR)
+        {
+            removeDoorPartner(world, pos, current);
+        }
+
+        if (targetForm == FacadeForm.DOOR && currentForm != FacadeForm.DOOR)
+        {
+            if (!canPlaceDoor(world, pos))
+            {
+                return false;
+            }
+
+            Direction doorFacing = facing != null && facing.getAxis().isHorizontal() ? facing : Direction.NORTH;
+            BlockState lower = Mappet.facadeDoorBlock.getDefaultState()
+                .with(DoorBlock.FACING, doorFacing)
+                .with(DoorBlock.OPEN, false)
+                .with(DoorBlock.HINGE, DoorHinge.LEFT)
+                .with(DoorBlock.POWERED, false)
+                .with(DoorBlock.HALF, DoubleBlockHalf.LOWER);
+            BlockState upper = lower.with(DoorBlock.HALF, DoubleBlockHalf.UPPER);
+
+            world.setBlockState(pos, lower, Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
+            world.setBlockState(pos.up(), upper, Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
+            world.updateNeighbors(pos, lower.getBlock());
+            world.updateNeighbors(pos.up(), upper.getBlock());
+
+            return true;
+        }
+
+        BlockState target = BlockFacade.buildTargetState(current, targetForm, facing, half, world, pos);
+
+        if (!target.equals(current))
+        {
+            world.setBlockState(pos, target, Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
+            world.updateNeighbors(pos, target.getBlock());
+
+            if (target.getBlock() == Mappet.facadeStairsBlock)
+            {
+                BlockFacadeStairs.updateNeighborhood(world, pos);
+            }
+        }
+
+        return true;
+    }
+
+    private static void removeDoorPartner(World world, BlockPos pos, BlockState state)
+    {
+        BlockPos partnerPos = doorPartner(state, pos);
+        BlockState partner = world.getBlockState(partnerPos);
+
+        if (partner.getBlock() == Mappet.facadeDoorBlock)
+        {
+            world.setBlockState(partnerPos, Blocks.AIR.getDefaultState(),
+                Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
+            world.updateNeighbors(partnerPos, partner.getBlock());
+        }
     }
 }

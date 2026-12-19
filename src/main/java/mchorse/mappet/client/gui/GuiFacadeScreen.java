@@ -2,6 +2,7 @@ package mchorse.mappet.client.gui;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.blocks.BlockFacade;
+import mchorse.mappet.blocks.FacadeBlockSupport;
 import mchorse.mappet.blocks.IFacadeBlock;
 import mchorse.mappet.client.gui.elements.GuiFacadeNetElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeTextureElement;
@@ -37,6 +38,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtHelper;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
 /**
@@ -272,14 +274,20 @@ public class GuiFacadeScreen extends GuiBase
         FacadeForm old = this.selectedForm;
         FacadeForm selected = form == FacadeForm.SLAB && (old == FacadeForm.SLAB_TOP || old == FacadeForm.SLAB_DOUBLE)
             ? old : form;
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (selected == FacadeForm.DOOR && old != FacadeForm.DOOR && mc.world != null
+            && !FacadeBlockSupport.canPlaceDoor(mc.world, this.message.pos))
+        {
+            this.status = I18n.translate("mappet.gui.facade.no_space");
+            return;
+        }
 
         this.selectedForm = selected;
         this.updateFormButton();
 
         if (selected.usesFacing() && (old == null || !old.usesFacing()))
         {
-            MinecraftClient mc = MinecraftClient.getInstance();
-
             if (mc.player != null)
             {
                 this.selectedFacing = mc.player.getHorizontalFacing();
@@ -521,21 +529,7 @@ public class GuiFacadeScreen extends GuiBase
 
         if (mc.world != null)
         {
-            BlockState current = mc.world.getBlockState(this.message.pos);
-            BlockState target = BlockFacade.buildTargetState(current, this.message.form, this.message.facing,
-                this.message.half, mc.world, this.message.pos);
-
-            if (!target.equals(current))
-            {
-                mc.world.setBlockState(this.message.pos, target,
-                    Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
-                mc.world.updateNeighbors(this.message.pos, target.getBlock());
-
-                if (target.getBlock() == Mappet.facadeStairsBlock)
-                {
-                    mchorse.mappet.blocks.BlockFacadeStairs.updateNeighborhood(mc.world, this.message.pos);
-                }
-            }
+            FacadeBlockSupport.applyEditorForm(mc.world, this.message.pos, this.message.form, this.message.facing, this.message.half);
 
             if (mc.world.getBlockEntity(this.message.pos) instanceof TileFacade tile)
             {
@@ -543,6 +537,14 @@ public class GuiFacadeScreen extends GuiBase
             }
 
             mc.worldRenderer.scheduleBlockRender(this.message.pos.getX(), this.message.pos.getY(), this.message.pos.getZ());
+
+            BlockState state = mc.world.getBlockState(this.message.pos);
+
+            if (state.getBlock() == Mappet.facadeDoorBlock)
+            {
+                BlockPos partner = FacadeBlockSupport.doorPartner(state, this.message.pos);
+                mc.worldRenderer.scheduleBlockRender(partner.getX(), partner.getY(), partner.getZ());
+            }
         }
     }
 

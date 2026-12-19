@@ -136,7 +136,7 @@ public class ItemFacadeBlock extends BlockItem
             {
                 BlockState target = this.targetState(form, this.placementContext.get(), pos);
 
-                if (target.getBlock() != current.getBlock() || !target.equals(current))
+                if (target != null && (target.getBlock() != current.getBlock() || !target.equals(current)))
                 {
                     world.setBlockState(pos, target, Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
                     world.updateNeighbors(pos, target.getBlock());
@@ -189,6 +189,11 @@ public class ItemFacadeBlock extends BlockItem
             if (placed != null)
             {
                 return placed;
+            }
+
+            if (form == FacadeForm.DOOR)
+            {
+                return null;
             }
         }
 

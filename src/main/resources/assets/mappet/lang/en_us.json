@@ -713,6 +713,7 @@
     "mappet.gui.facade.form.pressure_plate":  "Pressure Plate",
     "mappet.gui.facade.form.button":  "Button",
     "mappet.gui.facade.form.door":  "Door",
+    "mappet.gui.facade.no_space":  "Not enough room for a door above",
     "mappet.gui.facade.block_tooltip":  "Click to choose a block",
     "mappet.gui.facade.empty":  "Empty",
     "mappet.gui.facade.choose_block":  "Block",

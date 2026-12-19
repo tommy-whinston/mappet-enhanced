@@ -10,15 +10,18 @@ import net.minecraft.block.ShapeContext;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.random.Random;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldView;
+import net.minecraft.world.event.GameEvent;
 
 /** Hidden button variant of the texture block. */
 public class BlockFacadeButton extends ButtonBlock implements net.minecraft.block.BlockEntityProvider, IFacadeBlock
@@ -63,7 +66,42 @@ public class BlockFacadeButton extends ButtonBlock implements net.minecraft.bloc
     {
         ActionResult result = FacadeBlockSupport.onUse(state, world, pos, player, hand, hit);
 
-        return result != ActionResult.PASS ? result : super.onUse(state, world, pos, player, hand, hit);
+        if (result != ActionResult.PASS)
+        {
+            return result;
+        }
+
+        if (world.isClient)
+        {
+            /* Let the server perform the press and send both block updates back. */
+            return ActionResult.SUCCESS;
+        }
+
+        return super.onUse(state, world, pos, player, hand, hit);
+    }
+
+    @Override
+    public void powerOn(BlockState state, World world, BlockPos pos)
+    {
+        world.setBlockState(pos, state.with(POWERED, true), 3);
+        world.updateNeighborsAlways(pos, this);
+        world.updateNeighborsAlways(pos.offset(getDirection(state).getOpposite()), this);
+        world.scheduleBlockTick(pos, this, 20);
+    }
+
+    @Override
+    public void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random)
+    {
+        if (!state.get(POWERED))
+        {
+            return;
+        }
+
+        world.setBlockState(pos, state.with(POWERED, false), 3);
+        world.updateNeighborsAlways(pos, this);
+        world.updateNeighborsAlways(pos.offset(getDirection(state).getOpposite()), this);
+        this.playClickSound(null, world, pos, false);
+        world.emitGameEvent(null, GameEvent.BLOCK_DEACTIVATE, pos);
     }
 
     @Override

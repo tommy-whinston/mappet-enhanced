@@ -1,12 +1,10 @@
 package mchorse.mappet.network.server.blocks;
 
-import mchorse.mappet.blocks.BlockFacade;
+import mchorse.mappet.blocks.FacadeBlockSupport;
 import mchorse.mappet.items.ItemFacadeTool;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mclib.network.ServerMessageHandler;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 
@@ -23,30 +21,14 @@ public class ServerHandlerEditFacade extends ServerMessageHandler<PacketEditFaca
 
         BlockEntity blockEntity = player.getWorld().getBlockEntity(message.pos);
 
-        if (blockEntity instanceof TileFacade tile)
+        if (blockEntity instanceof TileFacade)
         {
-            BlockState current = tile.getCachedState();
-            BlockState target = BlockFacade.buildTargetState(current, message.form, message.facing,
-                message.half, player.getWorld(), message.pos);
+            FacadeBlockSupport.applyEditorForm(player.getWorld(), message.pos, message.form, message.facing, message.half);
 
-            if (!target.equals(current))
+            if (player.getWorld().getBlockEntity(message.pos) instanceof TileFacade refreshed)
             {
-                player.getWorld().setBlockState(message.pos, target,
-                    Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
-                player.getWorld().updateNeighbors(message.pos, target.getBlock());
-
-                if (target.getBlock() == mchorse.mappet.Mappet.facadeStairsBlock)
-                {
-                    mchorse.mappet.blocks.BlockFacadeStairs.updateNeighborhood(player.getWorld(), message.pos);
-                }
-
-                if (player.getWorld().getBlockEntity(message.pos) instanceof TileFacade refreshed)
-                {
-                    tile = refreshed;
-                }
+                refreshed.apply(message.tag);
             }
-
-            tile.apply(message.tag);
         }
     }
 }

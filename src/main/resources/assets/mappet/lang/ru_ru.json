@@ -702,6 +702,7 @@
     "mappet.gui.facade.form.pressure_plate":  "Нажимная плита",
     "mappet.gui.facade.form.button":  "Кнопка",
     "mappet.gui.facade.form.door":  "Дверь",
+    "mappet.gui.facade.no_space":  "Недостаточно места для двери сверху",
     "mappet.gui.facade.block_tooltip":  "Нажмите, чтобы выбрать блок",
     "mappet.gui.facade.empty":  "Пусто",
     "mappet.gui.facade.choose_block":  "Блок",

@@ -160,12 +160,28 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
     public void apply(NbtCompound tag)
     {
-        this.readFacadeNbt(tag);
-        this.markDirtyAndUpdate();
+        this.applyData(tag, true);
 
         if (this.locked && this.world != null)
         {
             mchorse.mappet.blocks.FacadeBlockSupport.closeLocked(this.world, this.pos);
+        }
+    }
+
+    private void applyData(NbtCompound tag, boolean mirrorDoor)
+    {
+        this.readFacadeNbt(tag);
+        this.markDirtyAndUpdate();
+
+        if (mirrorDoor && this.world != null && this.getCachedState().getBlock() == Mappet.facadeDoorBlock)
+        {
+            BlockPos partnerPos = mchorse.mappet.blocks.FacadeBlockSupport.doorPartner(this.getCachedState(), this.pos);
+
+            if (this.world.getBlockState(partnerPos).getBlock() == Mappet.facadeDoorBlock
+                && this.world.getBlockEntity(partnerPos) instanceof TileFacade partner && partner != this)
+            {
+                partner.applyData(tag, false);
+            }
         }
     }
 
