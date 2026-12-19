@@ -6,6 +6,7 @@ import mchorse.mappet.client.gui.scripts.utils.BracketMatcher;
 import mchorse.mappet.client.gui.scripts.utils.BracketMatcher.BracketPair;
 import mchorse.mappet.client.gui.scripts.utils.CodeMasker;
 import mchorse.mappet.client.gui.scripts.utils.CompletionEngine;
+import mchorse.mappet.api.integration.ScriptExtensions;
 import mchorse.mappet.client.gui.scripts.utils.CompletionEngine.Completion;
 import mchorse.mappet.client.gui.scripts.utils.Diagnostics;
 import mchorse.mappet.client.gui.scripts.utils.Folding;
@@ -1282,6 +1283,11 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
                 words.putIfAbsent("mappet", new Completion("mappet", "", null, "Mappet", KIND_VALUE, 1));
                 words.putIfAbsent("c", new Completion("c", "", null, "Script event", KIND_VALUE, 1));
+
+                for (String global : ScriptExtensions.getNames(this.autocompleteClient))
+                {
+                    words.putIfAbsent(global, new Completion(global, "", null, "Addon API", KIND_VALUE, 1));
+                }
 
                 for (String method : JS_GLOBAL_METHODS)
                 {

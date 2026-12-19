@@ -1,7 +1,9 @@
 package mchorse.mappet.api.misc;
 
+import mchorse.mappet.Mappet;
 import mchorse.mappet.api.misc.hotkeys.TriggerHotkeys;
 import mchorse.mappet.api.triggers.Trigger;
+import mchorse.mappet.events.RegisterClientTriggerEvent;
 import mchorse.mappet.utils.NBTToJsonLike;
 import mchorse.mappet.compat.INBTSerializable;
 import net.minecraft.nbt.NbtCompound;
@@ -55,6 +57,8 @@ public class ClientSettings implements INBTSerializable<NbtCompound>
                 this.triggers.put(key, new Trigger());
             }
         }
+
+        Mappet.EVENT_BUS.post(new RegisterClientTriggerEvent(this));
     }
 
     /* Serialization */

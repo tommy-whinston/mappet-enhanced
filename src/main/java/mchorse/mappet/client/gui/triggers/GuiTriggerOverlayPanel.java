@@ -2,6 +2,7 @@ package mchorse.mappet.client.gui.triggers;
 
 import mchorse.mappet.CommonProxy;
 import mchorse.mappet.api.triggers.Trigger;
+import mchorse.mappet.api.integration.ClientTriggerBlocks;
 import mchorse.mappet.api.triggers.blocks.AbstractTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.ClientScriptTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.CommandTriggerBlock;
@@ -150,10 +151,10 @@ public class GuiTriggerOverlayPanel extends GuiEditorOverlayPanel<AbstractTrigge
         if (this.clientOnly)
         {
             return key.equals("client_script") || key.equals("sound") || key.equals("command")
-                || key.equals("state") || key.equals("morph");
+                || key.equals("state") || key.equals("morph") || ClientTriggerBlocks.isClientBlock(key);
         }
 
-        return !key.equals("client_script");
+        return !key.equals("client_script") && !ClientTriggerBlocks.isClientBlock(key);
     }
 
     public void changed()

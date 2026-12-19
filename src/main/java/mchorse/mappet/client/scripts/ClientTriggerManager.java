@@ -1,6 +1,7 @@
 package mchorse.mappet.client.scripts;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.integration.ClientTriggerBlocks;
 import mchorse.mappet.api.misc.hotkeys.TriggerHotkey;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.api.states.States;
@@ -650,6 +651,10 @@ public final class ClientTriggerManager
             else if (block instanceof CommandTriggerBlock command)
             {
                 this.runCommand(command.string);
+            }
+            else if (ClientTriggerBlocks.execute(block, data))
+            {
+                /* Handled by an addon-registered client trigger block. */
             }
             else
             {

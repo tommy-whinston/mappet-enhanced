@@ -1,6 +1,7 @@
 package mchorse.mappet.api.scripts;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.integration.ScriptExtensions;
 import mchorse.mappet.api.scripts.code.ScriptEvent;
 import mchorse.mappet.api.utils.AbstractData;
 import mchorse.mappet.api.utils.DataContext;
@@ -63,6 +64,7 @@ public class Script extends AbstractData
             Mappet.EVENT_BUS.post(new RegisterScriptVariablesEvent(newEngine));
         }
 
+        ScriptExtensions.inject(newEngine, manager.isRestricted());
         newEngine.put("mappet", manager.createScriptFactory());
 
         CompiledScript newCompiled = ((Compilable) newEngine).compile(source.code);

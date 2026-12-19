@@ -1,5 +1,6 @@
 package mchorse.mappet.client.gui.scripts.utils;
 
+import mchorse.mappet.api.integration.ScriptExtensions;
 import mchorse.mappet.client.gui.scripts.GuiDocumentationOverlayPanel;
 import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.mappet.client.gui.scripts.utils.documentation.DocClass;
@@ -250,10 +251,12 @@ public final class CompletionEngine
 
                     if (initializer == null)
                     {
-                        return null;
+                        type = ScriptExtensions.resolveType(name, client);
                     }
-
-                    type = resolveChainType(initializer, client, text, cursorLine, visited);
+                    else
+                    {
+                        type = resolveChainType(initializer, client, text, cursorLine, visited);
+                    }
                 }
             }
             else

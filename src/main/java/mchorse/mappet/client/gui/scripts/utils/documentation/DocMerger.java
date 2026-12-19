@@ -3,6 +3,8 @@ package mchorse.mappet.client.gui.scripts.utils.documentation;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import mchorse.mappet.ClientProxy;
+import mchorse.mappet.Mappet;
+import mchorse.mappet.api.integration.ScriptExtensions;
 import mchorse.mappet.client.gui.scripts.GuiDocumentationOverlayPanel;
 import net.minecraft.client.MinecraftClient;
 import org.apache.commons.io.FileUtils;
@@ -27,6 +29,11 @@ public class DocMerger
 
     public static Docs getMergedDocs(String resource)
     {
+        return getMergedDocs(resource, false);
+    }
+
+    public static Docs getMergedDocs(String resource, boolean client)
+    {
         MinecraftClient mc = MinecraftClient.getInstance();
         String language = mc.getLanguageManager().getLanguage();
         Gson gson = new GsonBuilder().create();
@@ -37,6 +44,7 @@ public class DocMerger
         docsFolder.mkdirs();
 
         addAddonsDocs(gson, docsList);
+        addRegisteredDocs(gson, docsList, client);
 
         List<File> files = FileUtils.listFiles(docsFolder, TrueFileFilter.INSTANCE, TrueFileFilter.INSTANCE).stream()
                 .filter(File::isFile).collect(Collectors.toList());
@@ -93,6 +101,47 @@ public class DocMerger
 
     private static void addAddonsDocs(Gson gson, List<Docs> docsList) {
         /* Place for mixins */
+    }
+
+    private static void addRegisteredDocs(Gson gson, List<Docs> docsList, boolean client)
+    {
+        for (ScriptExtensions.DocumentationEntry entry : ScriptExtensions.getDocumentation(client))
+        {
+            try (InputStream stream = entry.anchor().getResourceAsStream(entry.resourcePath()))
+            {
+                if (stream == null)
+                {
+                    Mappet.LOGGER.warn("Missing script documentation resource '{}' from {}", entry.resourcePath(), entry.anchor().getName());
+                    continue;
+                }
+
+                Scanner scanner = new Scanner(stream, "UTF-8");
+
+                if (!scanner.useDelimiter("\\A").hasNext())
+                {
+                    continue;
+                }
+
+                Docs docs = gson.fromJson(scanner.next(), Docs.class);
+
+                if (docs == null)
+                {
+                    continue;
+                }
+
+                docs.source = entry.anchor().getPackageName();
+                docs.classes.forEach(clazz ->
+                {
+                    clazz.source = docs.source;
+                    clazz.methods.forEach(method -> method.source = docs.source);
+                });
+                docsList.add(docs);
+            }
+            catch (Exception e)
+            {
+                Mappet.LOGGER.warn("Failed to load script documentation '{}' from {}", entry.resourcePath(), entry.anchor().getName(), e);
+            }
+        }
     }
 
     private static void mergeDocs(Docs docsMain, Docs docsAdd)

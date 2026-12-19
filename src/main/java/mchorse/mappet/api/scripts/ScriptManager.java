@@ -2,8 +2,10 @@ package mchorse.mappet.api.scripts;
 
 import mchorse.mappet.api.scripts.code.ScriptEvent;
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.integration.ScriptExtensions;
 import mchorse.mappet.api.scripts.code.ScriptFactory;
 import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.events.RegisterScriptVariablesEvent;
 import mchorse.mappet.api.utils.manager.FolderManager;
 import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mappet.utils.Utils;
@@ -73,6 +75,11 @@ public class ScriptManager extends FolderManager<Script>
         return this.restrictJavaTypes ? ScriptUtils.createClientEngine() : ScriptUtils.createEngine();
     }
 
+    public boolean isRestricted()
+    {
+        return this.restrictJavaTypes;
+    }
+
     /** Factory bound to scripts as the {@code mappet} variable. */
     public ScriptFactory createScriptFactory()
     {
@@ -82,6 +89,11 @@ public class ScriptManager extends FolderManager<Script>
     public Object eval(ScriptEngine engine, String code, DataContext context) throws ScriptException
     {
         ScriptEvent event = new ScriptEvent(context, "", "");
+        synchronized (Mappet.EVENT_BUS)
+        {
+            Mappet.EVENT_BUS.post(new RegisterScriptVariablesEvent(engine));
+        }
+        ScriptExtensions.inject(engine, this.restrictJavaTypes);
         engine.put("mappet", this.scriptFactory);
         event.prepareJSData(engine);
         engine.put("c", event);

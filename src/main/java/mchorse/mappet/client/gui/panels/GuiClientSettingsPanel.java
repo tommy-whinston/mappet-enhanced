@@ -1,5 +1,6 @@
 package mchorse.mappet.client.gui.panels;
 
+import mchorse.mappet.api.integration.TriggerCategories;
 import mchorse.mappet.api.misc.ClientSettings;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.triggers.Trigger;
@@ -359,7 +360,7 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             groups.computeIfAbsent(this.getTriggerCategory(key), (k) -> new ArrayList<String>()).add(key);
         }
 
-        for (String category : new String[] {"blocks", "player", "entities", "world", "client", "voicechat", "other"})
+        for (String category : TriggerCategories.order("blocks", "player", "entities", "world", "client", "voicechat", "other"))
         {
             List<String> keys = groups.get(category);
 
@@ -405,6 +406,13 @@ public class GuiClientSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private String getTriggerCategory(String key)
     {
+        String custom = TriggerCategories.getCategory(key);
+
+        if (custom != null)
+        {
+            return custom;
+        }
+
         switch (key)
         {
             case "client_lmb":

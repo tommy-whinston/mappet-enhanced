@@ -2,6 +2,7 @@ package mchorse.mappet.client.gui.panels;
 
 import mchorse.mappet.EventHandler;
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.integration.TriggerCategories;
 import mchorse.mappet.api.misc.ServerSettings;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.triggers.Trigger;
@@ -418,7 +419,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             groups.computeIfAbsent(this.getTriggerCategory(key), (k) -> new ArrayList<String>()).add(key);
         }
 
-        for (String category : new String[] {"blocks", "server", "world", "player", "entities", "voicechat", "other"})
+        for (String category : TriggerCategories.order("blocks", "server", "world", "player", "entities", "voicechat", "other"))
         {
             List<String> keys = groups.get(category);
 
@@ -558,6 +559,13 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private String getTriggerCategory(String key)
     {
+        String custom = TriggerCategories.getCategory(key);
+
+        if (custom != null)
+        {
+            return custom;
+        }
+
         switch (key)
         {
             case "block_break":
