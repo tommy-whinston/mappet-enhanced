@@ -272,6 +272,11 @@ public class MappetClient implements ClientModInitializer
         MPEIcons.register();
     }
 
+    private static final String[] FACADE_MODEL_NAMES = {
+        "facade", "facade_slab", "facade_stairs", "facade_fence", "facade_fence_gate",
+        "facade_wall", "facade_chain", "facade_bars"
+    };
+
     /** Whether a model id belongs to a texture block variant. */
     private static boolean isFacadeModel(Object id)
     {
@@ -284,15 +289,38 @@ public class MappetClient implements ClientModInitializer
 
             String path = modelId.getPath();
 
-            return path.equals("facade") || path.equals("facade_slab") || path.equals("facade_stairs");
+            for (String name : FACADE_MODEL_NAMES)
+            {
+                if (path.equals(name))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
-        return id instanceof Identifier location
-            && location.getNamespace().equals(Mappet.MOD_ID)
-            && (location.getPath().equals("block/facade")
-                || location.getPath().equals("item/facade")
-                || location.getPath().equals("block/facade_slab")
-                || location.getPath().equals("block/facade_stairs"));
+        if (!(id instanceof Identifier location) || !location.getNamespace().equals(Mappet.MOD_ID))
+        {
+            return false;
+        }
+
+        String path = location.getPath();
+
+        if (path.equals("item/facade"))
+        {
+            return true;
+        }
+
+        for (String name : FACADE_MODEL_NAMES)
+        {
+            if (path.equals("block/" + name))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void resetServerBoundClientState()

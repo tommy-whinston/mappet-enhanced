@@ -104,7 +104,7 @@ public final class FacadeItemRenderer
             float ny = face.getOffsetY();
             float nz = face.getOffsetZ();
 
-            if (form.isStairs())
+            if (form.rotatesItem())
             {
                 float rx = 1F - nz;
                 nz = nx;
@@ -117,7 +117,7 @@ public final class FacadeItemRenderer
                 float y = FacadeBakedModel.quadY(quad, i);
                 float z = FacadeBakedModel.quadZ(quad, i);
 
-                if (form.isStairs())
+                if (form.rotatesItem())
                 {
                     float rx = 1F - z;
                     z = x;

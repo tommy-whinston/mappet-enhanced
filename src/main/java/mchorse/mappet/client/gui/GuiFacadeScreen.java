@@ -12,13 +12,15 @@ import mchorse.mappet.utils.FacadeForm;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
-import mchorse.mclib.client.gui.framework.elements.buttons.GuiCirculateElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiSlotElement;
+import mchorse.mclib.client.gui.framework.elements.context.GuiSimpleContextMenu;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTexturePicker;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiInventoryElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
 import mchorse.mclib.client.gui.utils.Elements;
+import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.utils.ColorUtils;
 import mchorse.mclib.utils.resources.RLUtils;
@@ -47,7 +49,9 @@ public class GuiFacadeScreen extends GuiBase
 {
     private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
     private static final FacadeForm[] SELECTABLE = {
-        FacadeForm.FULL, FacadeForm.SLAB, FacadeForm.STAIRS
+        FacadeForm.FULL, FacadeForm.SLAB, FacadeForm.STAIRS,
+        FacadeForm.FENCE, FacadeForm.FENCE_GATE, FacadeForm.WALL,
+        FacadeForm.CHAIN, FacadeForm.BARS
     };
 
     private final PacketEditFacade message;
@@ -59,7 +63,7 @@ public class GuiFacadeScreen extends GuiBase
     private Direction selectedFacing = Direction.NORTH;
     private BlockHalf selectedHalf = BlockHalf.BOTTOM;
     private final GuiSlotElement blockSlot;
-    private final GuiCirculateElement formButton;
+    private final GuiButtonElement formButton;
     private GuiTexturePicker texturePicker;
     private final GuiButtonElement textureButton;
     private final GuiInventoryElement inventory;
@@ -84,6 +88,8 @@ public class GuiFacadeScreen extends GuiBase
             this.message.tag = new NbtCompound();
         }
 
+        this.targetSide = this.message.targetSide == null ? Direction.NORTH : this.message.targetSide;
+
         MinecraftClient mc = MinecraftClient.getInstance();
 
         this.blockSlot = new GuiSlotElement(mc, 0, this::selectStack);
@@ -97,13 +103,8 @@ public class GuiFacadeScreen extends GuiBase
         this.textureButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.texture"), button -> this.openTexturePicker());
         this.textureButton.tooltip(IKey.lang("mappet.gui.facade.texture_tooltip"));
 
-        this.formButton = new GuiCirculateElement(mc, button -> this.setForm(SELECTABLE[button.getValue()]));
+        this.formButton = new GuiButtonElement(mc, this.formButtonLabel(FacadeForm.FULL), button -> this.openFormMenu());
         this.formButton.tooltip(IKey.lang("mappet.gui.facade.form_tooltip"));
-
-        for (FacadeForm form : SELECTABLE)
-        {
-            this.formButton.addLabel(IKey.lang("mappet.gui.facade.form." + form.asString()));
-        }
 
         this.selectedLabel = Elements.label(IKey.str("")).color(0xffffff);
         this.materialLabel = Elements.label(IKey.str("")).color(0xaaaaaa);
@@ -198,34 +199,76 @@ public class GuiFacadeScreen extends GuiBase
         this.selectedForm = this.message.form == null ? FacadeForm.FULL : this.message.form;
         this.selectedFacing = this.message.facing == null ? Direction.NORTH : this.message.facing;
         this.selectedHalf = this.message.half == null ? BlockHalf.BOTTOM : this.message.half;
-        this.formButton.setValue(selectableIndex(this.selectedForm));
+        this.updateFormButton();
     }
 
     /** Top and double slabs are not offered in the editor; existing ones display as a slab. */
-    private static int selectableIndex(FacadeForm form)
+    private static FacadeForm selectableForm(FacadeForm form)
     {
-        FacadeForm selectable = form == FacadeForm.SLAB_TOP || form == FacadeForm.SLAB_DOUBLE
-            ? FacadeForm.SLAB : form;
-
-        for (int i = 0; i < SELECTABLE.length; i++)
+        if (form == null)
         {
-            if (SELECTABLE[i] == selectable)
+            return FacadeForm.FULL;
+        }
+
+        return form == FacadeForm.SLAB_TOP || form == FacadeForm.SLAB_DOUBLE ? FacadeForm.SLAB : form;
+    }
+
+    private IKey formButtonLabel(FacadeForm form)
+    {
+        FacadeForm selectable = selectableForm(form);
+
+        return IKey.format("mappet.gui.facade.form_button", IKey.lang("mappet.gui.facade.form." + selectable.asString()));
+    }
+
+    private void updateFormButton()
+    {
+        this.formButton.label = this.formButtonLabel(this.selectedForm);
+    }
+
+    private void openFormMenu()
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        GuiSimpleContextMenu menu = new GuiSimpleContextMenu(mc).shadow();
+        FacadeForm current = selectableForm(this.selectedForm);
+
+        for (FacadeForm form : SELECTABLE)
+        {
+            IKey label = IKey.lang("mappet.gui.facade.form." + form.asString());
+            Runnable action = () -> this.setForm(form);
+
+            if (form == current)
             {
-                return i;
+                menu.action(Icons.SAVED, label, action);
+            }
+            else
+            {
+                menu.action(label, action);
             }
         }
 
-        return 0;
+        GuiContext context = GuiBase.getCurrent();
+
+        if (context != null && !context.hasContextMenu())
+        {
+            context.setContextMenu(menu);
+        }
     }
 
     private void setForm(FacadeForm form)
     {
-        boolean wasStairs = this.selectedForm.isStairs();
+        if (form == null)
+        {
+            return;
+        }
 
-        this.selectedForm = form;
-        this.formButton.setValue(selectableIndex(form));
+        FacadeForm old = this.selectedForm;
+        FacadeForm selected = form == FacadeForm.SLAB && (old == FacadeForm.SLAB_TOP || old == FacadeForm.SLAB_DOUBLE)
+            ? old : form;
 
-        if (form.isStairs() && !wasStairs)
+        this.selectedForm = selected;
+        this.updateFormButton();
+
+        if (selected.usesFacing() && (old == null || !old.usesFacing()))
         {
             MinecraftClient mc = MinecraftClient.getInstance();
 
@@ -238,7 +281,7 @@ public class GuiFacadeScreen extends GuiBase
 
         this.updateShape();
         this.status = I18n.translate("mappet.gui.facade.form_changed",
-            I18n.translate("mappet.gui.facade.form." + form.asString()));
+            I18n.translate("mappet.gui.facade.form." + selectableForm(selected).asString()));
     }
 
     private void updateShape()
@@ -461,14 +504,11 @@ public class GuiFacadeScreen extends GuiBase
 
         if (mc.world != null)
         {
-            BlockState target = BlockFacade.buildState(this.message.form, this.message.facing, this.message.half);
+            BlockState current = mc.world.getBlockState(this.message.pos);
+            BlockState target = BlockFacade.buildTargetState(current, this.message.form, this.message.facing,
+                this.message.half, mc.world, this.message.pos);
 
-            if (target.getBlock() == Mappet.facadeStairsBlock)
-            {
-                target = mchorse.mappet.blocks.BlockFacadeStairs.withShape(target, mc.world, this.message.pos);
-            }
-
-            if (!target.equals(mc.world.getBlockState(this.message.pos)))
+            if (!target.equals(current))
             {
                 mc.world.setBlockState(this.message.pos, target,
                     Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);

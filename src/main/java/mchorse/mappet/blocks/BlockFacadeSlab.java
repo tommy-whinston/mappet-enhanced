@@ -72,17 +72,13 @@ public class BlockFacadeSlab extends SlabBlock implements BlockEntityProvider, I
     @Override
     public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit)
     {
-        return FacadeBlockSupport.onUse(state, world, pos, player, hand);
+        return FacadeBlockSupport.onUse(state, world, pos, player, hand, hit);
     }
 
     @Override
     public void onBreak(World world, BlockPos pos, BlockState state, PlayerEntity player)
     {
-        if (!world.isClient && (player == null || !player.isCreative()) && world.getBlockEntity(pos) instanceof TileFacade)
-        {
-            Block.dropStack(world, pos, this.getPickStack(world, pos, state));
-        }
-
+        FacadeBlockSupport.dropOnBreak(world, pos, state, player);
         super.onBreak(world, pos, state, player);
     }
 }

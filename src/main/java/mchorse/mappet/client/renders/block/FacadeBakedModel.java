@@ -17,7 +17,10 @@ import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel;
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.HorizontalConnectingBlock;
 import net.minecraft.block.MapColor;
+import net.minecraft.block.WallBlock;
+import net.minecraft.block.enums.WallShape;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.color.item.ItemColors;
 import net.minecraft.client.render.RenderLayer;
@@ -190,14 +193,14 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
 
         for (Direction direction : Direction.values())
         {
-            this.emitTemplateList(model.getQuads(templateState, direction, random), facadeData, emitter, randomSupplier, fallbackMaterial, view, pos);
+            this.emitTemplateList(model.getQuads(templateState, direction, random), facadeData, emitter, randomSupplier, fallbackMaterial, view, pos, direction);
         }
 
-        this.emitTemplateList(model.getQuads(templateState, null, random), facadeData, emitter, randomSupplier, fallbackMaterial, view, pos);
+        this.emitTemplateList(model.getQuads(templateState, null, random), facadeData, emitter, randomSupplier, fallbackMaterial, view, pos, null);
     }
 
     private void emitTemplateList(List<BakedQuad> quads, TileFacade.FacadeRenderData facadeData, QuadEmitter emitter,
-        Supplier<Random> randomSupplier, BlockState fallbackMaterial, BlockRenderView view, BlockPos pos)
+        Supplier<Random> randomSupplier, BlockState fallbackMaterial, BlockRenderView view, BlockPos pos, Direction cullFace)
     {
         for (BakedQuad quad : quads)
         {
@@ -237,7 +240,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             RenderMaterial renderMaterial = materialFor(texture.layer());
             int tint = resolveTintColor(material, texture, view, pos);
 
-            emitter.fromVanilla(quad, renderMaterial, quad.getFace());
+            emitter.fromVanilla(quad, renderMaterial, cullFace);
 
             for (int i = 0; i < 4; i++)
             {
@@ -787,7 +790,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         }
         else
         {
-            this.emitItemTemplate(itemTemplate(form), tag, emitter, randomSupplier, context);
+            this.emitItemTemplate(itemTemplate(form), form, tag, emitter, randomSupplier, context);
         }
     }
 
@@ -797,6 +800,18 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         {
             case SLAB, SLAB_TOP, SLAB_DOUBLE -> net.minecraft.block.Blocks.STONE_SLAB.getDefaultState();
             case STAIRS -> net.minecraft.block.Blocks.STONE_STAIRS.getDefaultState();
+            case FENCE -> net.minecraft.block.Blocks.OAK_FENCE.getDefaultState()
+                .with(HorizontalConnectingBlock.NORTH, true)
+                .with(HorizontalConnectingBlock.SOUTH, true);
+            case FENCE_GATE -> net.minecraft.block.Blocks.OAK_FENCE_GATE.getDefaultState();
+            case WALL -> net.minecraft.block.Blocks.COBBLESTONE_WALL.getDefaultState()
+                .with(WallBlock.UP, true)
+                .with(WallBlock.NORTH_SHAPE, WallShape.TALL)
+                .with(WallBlock.SOUTH_SHAPE, WallShape.TALL);
+            case CHAIN -> net.minecraft.block.Blocks.CHAIN.getDefaultState();
+            case BARS -> net.minecraft.block.Blocks.IRON_BARS.getDefaultState()
+                .with(HorizontalConnectingBlock.NORTH, true)
+                .with(HorizontalConnectingBlock.SOUTH, true);
             default -> net.minecraft.block.Blocks.STONE.getDefaultState();
         };
     }
@@ -862,7 +877,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         }
     }
 
-    private void emitItemTemplate(BlockState templateState, net.minecraft.nbt.NbtCompound tag, QuadEmitter emitter, Supplier<Random> randomSupplier, RenderContext context)
+    private void emitItemTemplate(BlockState templateState, FacadeForm form, net.minecraft.nbt.NbtCompound tag, QuadEmitter emitter, Supplier<Random> randomSupplier, RenderContext context)
     {
         BakedModel model = MinecraftClient.getInstance().getBlockRenderManager().getModel(templateState);
         Random random = randomSupplier.get();
@@ -930,9 +945,9 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
                 emitter.uv(i, quadRelU(quad, i), quadRelV(quad, i));
             }
 
-            if (templateState.isOf(net.minecraft.block.Blocks.STONE_STAIRS))
+            if (form.rotatesItem())
             {
-                rotateItemStairs(emitter);
+                rotateItemGeometry(emitter);
             }
 
             emitter.spriteBake(sprite, MutableQuadView.BAKE_NORMALIZED);
@@ -953,12 +968,12 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
     }
 
     /**
-     * Vanilla stairs override the GUI display rotation by 90 degrees compared
-     * to block/cube. The facade item uses the cube model's transform, so the
-     * stairs geometry is pre-rotated to keep the inventory icon facing the
-     * same way as a vanilla stairs item.
+     * Vanilla stairs and fence/wall item models override the GUI display
+     * rotation by 90 degrees compared to block/cube. The facade item uses the
+     * cube model's transform, so the generated geometry is pre-rotated to
+     * keep the inventory icon facing the same way.
      */
-    public static void rotateItemStairs(QuadEmitter emitter)
+    public static void rotateItemGeometry(QuadEmitter emitter)
     {
         for (int i = 0; i < 4; i++)
         {

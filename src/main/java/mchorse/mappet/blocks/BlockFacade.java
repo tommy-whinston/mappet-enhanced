@@ -8,9 +8,15 @@ import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.ChainBlock;
+import net.minecraft.block.FenceGateBlock;
+import net.minecraft.block.HorizontalConnectingBlock;
+import net.minecraft.block.HorizontalFacingBlock;
 import net.minecraft.block.MapColor;
+import net.minecraft.block.PillarBlock;
 import net.minecraft.block.SlabBlock;
 import net.minecraft.block.StairsBlock;
+import net.minecraft.block.WallBlock;
 import net.minecraft.block.enums.BlockHalf;
 import net.minecraft.block.enums.SlabType;
 import net.minecraft.block.enums.StairShape;
@@ -107,13 +113,84 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
 
             case STAIRS:
                 return Mappet.facadeStairsBlock.getDefaultState()
-                    .with(StairsBlock.FACING, facing == null ? Direction.NORTH : facing)
+                    .with(StairsBlock.FACING, horizontalFacing(facing))
                     .with(StairsBlock.HALF, half == null ? BlockHalf.BOTTOM : half)
                     .with(StairsBlock.SHAPE, StairShape.STRAIGHT);
+
+            case FENCE:
+                return Mappet.facadeFenceBlock.getDefaultState();
+
+            case FENCE_GATE:
+                return Mappet.facadeFenceGateBlock.getDefaultState()
+                    .with(FenceGateBlock.FACING, horizontalFacing(facing));
+
+            case WALL:
+                return Mappet.facadeWallBlock.getDefaultState();
+
+            case CHAIN:
+                return Mappet.facadeChainBlock.getDefaultState().with(PillarBlock.AXIS, Direction.Axis.Y);
+
+            case BARS:
+                return Mappet.facadeBarsBlock.getDefaultState();
 
             default:
                 return Mappet.facadeBlock.getDefaultState();
         }
+    }
+
+    /** Builds a state for changing form or resyncing shape without losing existing state properties. */
+    public static BlockState buildTargetState(BlockState current, FacadeForm form, Direction facing, BlockHalf half,
+        World world, BlockPos pos)
+    {
+        FacadeForm targetForm = form == null ? FacadeForm.FULL : form;
+        BlockState target;
+
+        if (current != null && current.getBlock() instanceof IFacadeBlock && FacadeForm.of(current) == targetForm)
+        {
+            target = current;
+        }
+        else
+        {
+            target = buildState(targetForm, facing, half);
+        }
+
+        return updateShape(target, world, pos);
+    }
+
+    /** Recomputes shape connections of a facade block for the current neighbours. */
+    public static BlockState updateShape(BlockState state, World world, BlockPos pos)
+    {
+        if (state == null || world == null || pos == null || !(state.getBlock() instanceof IFacadeBlock))
+        {
+            return state;
+        }
+
+        FacadeForm form = FacadeForm.of(state);
+
+        if (form == FacadeForm.FULL)
+        {
+            return state;
+        }
+
+        if (form.isStairs())
+        {
+            return BlockFacadeStairs.withShape(state, world, pos);
+        }
+
+        for (Direction direction : Direction.values())
+        {
+            BlockPos neighborPos = pos.offset(direction);
+
+            state = state.getBlock().getStateForNeighborUpdate(state, direction, world.getBlockState(neighborPos),
+                world, pos, neighborPos);
+        }
+
+        return state;
+    }
+
+    private static Direction horizontalFacing(Direction facing)
+    {
+        return facing != null && facing.getAxis().isHorizontal() ? facing : Direction.NORTH;
     }
 
     /** Vanilla state used for geometry and culling, so UVs and shapes are exact. */
@@ -131,6 +208,43 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
                     .with(StairsBlock.FACING, state.get(StairsBlock.FACING))
                     .with(StairsBlock.HALF, state.get(StairsBlock.HALF))
                     .with(StairsBlock.SHAPE, state.get(StairsBlock.SHAPE));
+
+            case FENCE:
+                return Blocks.OAK_FENCE.getDefaultState()
+                    .with(HorizontalConnectingBlock.NORTH, state.get(HorizontalConnectingBlock.NORTH))
+                    .with(HorizontalConnectingBlock.EAST, state.get(HorizontalConnectingBlock.EAST))
+                    .with(HorizontalConnectingBlock.SOUTH, state.get(HorizontalConnectingBlock.SOUTH))
+                    .with(HorizontalConnectingBlock.WEST, state.get(HorizontalConnectingBlock.WEST))
+                    .with(HorizontalConnectingBlock.WATERLOGGED, state.get(HorizontalConnectingBlock.WATERLOGGED));
+
+            case FENCE_GATE:
+                return Blocks.OAK_FENCE_GATE.getDefaultState()
+                    .with(HorizontalFacingBlock.FACING, state.get(FenceGateBlock.FACING))
+                    .with(FenceGateBlock.OPEN, state.get(FenceGateBlock.OPEN))
+                    .with(FenceGateBlock.POWERED, state.get(FenceGateBlock.POWERED))
+                    .with(FenceGateBlock.IN_WALL, state.get(FenceGateBlock.IN_WALL));
+
+            case WALL:
+                return Blocks.COBBLESTONE_WALL.getDefaultState()
+                    .with(WallBlock.UP, state.get(WallBlock.UP))
+                    .with(WallBlock.NORTH_SHAPE, state.get(WallBlock.NORTH_SHAPE))
+                    .with(WallBlock.EAST_SHAPE, state.get(WallBlock.EAST_SHAPE))
+                    .with(WallBlock.SOUTH_SHAPE, state.get(WallBlock.SOUTH_SHAPE))
+                    .with(WallBlock.WEST_SHAPE, state.get(WallBlock.WEST_SHAPE))
+                    .with(WallBlock.WATERLOGGED, state.get(WallBlock.WATERLOGGED));
+
+            case CHAIN:
+                return Blocks.CHAIN.getDefaultState()
+                    .with(PillarBlock.AXIS, state.get(PillarBlock.AXIS))
+                    .with(ChainBlock.WATERLOGGED, state.get(ChainBlock.WATERLOGGED));
+
+            case BARS:
+                return Blocks.IRON_BARS.getDefaultState()
+                    .with(HorizontalConnectingBlock.NORTH, state.get(HorizontalConnectingBlock.NORTH))
+                    .with(HorizontalConnectingBlock.EAST, state.get(HorizontalConnectingBlock.EAST))
+                    .with(HorizontalConnectingBlock.SOUTH, state.get(HorizontalConnectingBlock.SOUTH))
+                    .with(HorizontalConnectingBlock.WEST, state.get(HorizontalConnectingBlock.WEST))
+                    .with(HorizontalConnectingBlock.WATERLOGGED, state.get(HorizontalConnectingBlock.WATERLOGGED));
 
             default:
                 return Blocks.STONE.getDefaultState();
@@ -164,6 +278,6 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
     @Override
     public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit)
     {
-        return FacadeBlockSupport.onUse(state, world, pos, player, hand);
+        return FacadeBlockSupport.onUse(state, world, pos, player, hand, hit);
     }
 }

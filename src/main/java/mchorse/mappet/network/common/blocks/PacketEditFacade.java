@@ -19,11 +19,17 @@ public class PacketEditFacade implements IMessage
     public FacadeForm form = FacadeForm.FULL;
     public Direction facing = Direction.NORTH;
     public BlockHalf half = BlockHalf.BOTTOM;
+    public Direction targetSide = Direction.NORTH;
     public boolean open;
 
     public PacketEditFacade() {}
 
     public PacketEditFacade(TileFacade tile, boolean open)
+    {
+        this(tile, null, open);
+    }
+
+    public PacketEditFacade(TileFacade tile, Direction targetSide, boolean open)
     {
         this.pos = tile.getPos();
         this.tag = tile.writeFacadeNbt(new NbtCompound());
@@ -32,6 +38,7 @@ public class PacketEditFacade implements IMessage
             ? tile.getCachedState().get(StairsBlock.FACING) : Direction.NORTH;
         this.half = tile.getCachedState().contains(StairsBlock.HALF)
             ? tile.getCachedState().get(StairsBlock.HALF) : BlockHalf.BOTTOM;
+        this.targetSide = targetSide == null ? Direction.NORTH : targetSide;
         this.open = open;
     }
 
@@ -53,6 +60,8 @@ public class PacketEditFacade implements IMessage
         this.form = FacadeForm.values()[Math.floorMod(buf.readByte(), FacadeForm.values().length)];
         this.facing = Direction.byId(buf.readByte());
         this.half = buf.readBoolean() ? BlockHalf.TOP : BlockHalf.BOTTOM;
+        Direction side = Direction.byId(buf.readByte());
+        this.targetSide = side == null ? Direction.NORTH : side;
         this.open = buf.readBoolean();
     }
 
@@ -66,6 +75,7 @@ public class PacketEditFacade implements IMessage
         buf.writeByte(this.form.ordinal());
         buf.writeByte(this.facing.getId());
         buf.writeBoolean(this.half == BlockHalf.TOP);
+        buf.writeByte(this.targetSide == null ? Direction.NORTH.getId() : this.targetSide.getId());
         buf.writeBoolean(this.open);
     }
 }

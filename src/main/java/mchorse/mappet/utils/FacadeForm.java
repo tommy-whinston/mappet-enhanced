@@ -13,7 +13,12 @@ public enum FacadeForm implements StringIdentifiable
     SLAB("slab"),
     SLAB_TOP("slab_top"),
     SLAB_DOUBLE("slab_double"),
-    STAIRS("stairs");
+    STAIRS("stairs"),
+    FENCE("fence"),
+    FENCE_GATE("fence_gate"),
+    WALL("wall"),
+    CHAIN("chain"),
+    BARS("bars");
 
     private final String id;
 
@@ -38,6 +43,18 @@ public enum FacadeForm implements StringIdentifiable
         return this == STAIRS;
     }
 
+    /** Shapes whose placement orientation depends on the horizontal facing. */
+    public boolean usesFacing()
+    {
+        return this == STAIRS || this == FENCE_GATE;
+    }
+
+    /** Shapes whose item icon is pre-rotated to match the cube item transform. */
+    public boolean rotatesItem()
+    {
+        return this == STAIRS || this == FENCE || this == WALL;
+    }
+
     public static FacadeForm of(BlockState state)
     {
         if (state.isOf(Mappet.facadeSlabBlock))
@@ -50,6 +67,31 @@ public enum FacadeForm implements StringIdentifiable
         if (state.isOf(Mappet.facadeStairsBlock))
         {
             return STAIRS;
+        }
+
+        if (state.isOf(Mappet.facadeFenceBlock))
+        {
+            return FENCE;
+        }
+
+        if (state.isOf(Mappet.facadeFenceGateBlock))
+        {
+            return FENCE_GATE;
+        }
+
+        if (state.isOf(Mappet.facadeWallBlock))
+        {
+            return WALL;
+        }
+
+        if (state.isOf(Mappet.facadeChainBlock))
+        {
+            return CHAIN;
+        }
+
+        if (state.isOf(Mappet.facadeBarsBlock))
+        {
+            return BARS;
         }
 
         return FULL;

@@ -3,8 +3,13 @@ package mchorse.mappet;
 import mchorse.mappet.blocks.BlockConditionModel;
 import mchorse.mappet.blocks.BlockEmitter;
 import mchorse.mappet.blocks.BlockFacade;
+import mchorse.mappet.blocks.BlockFacadeBars;
+import mchorse.mappet.blocks.BlockFacadeChain;
+import mchorse.mappet.blocks.BlockFacadeFence;
+import mchorse.mappet.blocks.BlockFacadeFenceGate;
 import mchorse.mappet.blocks.BlockFacadeSlab;
 import mchorse.mappet.blocks.BlockFacadeStairs;
+import mchorse.mappet.blocks.BlockFacadeWall;
 import mchorse.mappet.blocks.BlockRegion;
 import mchorse.mappet.blocks.BlockTrigger;
 import mchorse.mappet.entities.EntityNpc;
@@ -48,6 +53,11 @@ public final class RegisterHandler
         Mappet.facadeBlock = block("facade", new BlockFacade());
         Mappet.facadeSlabBlock = block("facade_slab", new BlockFacadeSlab(BlockFacade.settings()));
         Mappet.facadeStairsBlock = block("facade_stairs", new BlockFacadeStairs(BlockFacade.settings()));
+        Mappet.facadeFenceBlock = block("facade_fence", new BlockFacadeFence(BlockFacade.settings()));
+        Mappet.facadeFenceGateBlock = block("facade_fence_gate", new BlockFacadeFenceGate(BlockFacade.settings()));
+        Mappet.facadeWallBlock = block("facade_wall", new BlockFacadeWall(BlockFacade.settings()));
+        Mappet.facadeChainBlock = block("facade_chain", new BlockFacadeChain(BlockFacade.settings()));
+        Mappet.facadeBarsBlock = block("facade_bars", new BlockFacadeBars(BlockFacade.settings()));
 
         Mappet.npcTool = Registry.register(Registries.ITEM, id("npc_tool"), new ItemNpcTool());
         Mappet.facadeTool = Registry.register(Registries.ITEM, id("facade_tool"), new ItemFacadeTool());
@@ -68,7 +78,9 @@ public final class RegisterHandler
         Mappet.regionTile = tile("region", FabricBlockEntityTypeBuilder.create(TileRegion::new, Mappet.regionBlock));
         Mappet.conditionModelTile = tile("condition_model", FabricBlockEntityTypeBuilder.create(TileConditionModel::new, Mappet.conditionModelBlock));
         Mappet.facadeTile = tile("facade", FabricBlockEntityTypeBuilder.create(TileFacade::new,
-            Mappet.facadeBlock, Mappet.facadeSlabBlock, Mappet.facadeStairsBlock));
+            Mappet.facadeBlock, Mappet.facadeSlabBlock, Mappet.facadeStairsBlock,
+            Mappet.facadeFenceBlock, Mappet.facadeFenceGateBlock, Mappet.facadeWallBlock,
+            Mappet.facadeChainBlock, Mappet.facadeBarsBlock));
 
         Registry.register(Registries.ITEM_GROUP, id("main"), FabricItemGroup.builder()
             .displayName(Text.translatable("itemGroup.mappet"))

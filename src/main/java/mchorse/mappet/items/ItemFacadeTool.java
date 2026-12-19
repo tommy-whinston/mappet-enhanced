@@ -36,7 +36,7 @@ public class ItemFacadeTool extends Item
         if (!context.getWorld().isClient && canEdit(player) && player instanceof ServerPlayerEntity serverPlayer
             && context.getWorld().getBlockEntity(context.getBlockPos()) instanceof TileFacade tile)
         {
-            Dispatcher.sendTo(new PacketEditFacade(tile, true), serverPlayer);
+            Dispatcher.sendTo(new PacketEditFacade(tile, context.getSide(), true), serverPlayer);
             return ActionResult.SUCCESS;
         }
 

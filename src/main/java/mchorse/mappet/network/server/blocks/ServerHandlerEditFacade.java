@@ -25,16 +25,11 @@ public class ServerHandlerEditFacade extends ServerMessageHandler<PacketEditFaca
 
         if (blockEntity instanceof TileFacade tile)
         {
-            BlockState target = BlockFacade.buildState(message.form, message.facing, message.half);
+            BlockState current = tile.getCachedState();
+            BlockState target = BlockFacade.buildTargetState(current, message.form, message.facing,
+                message.half, player.getWorld(), message.pos);
 
-            if (target.getBlock() == mchorse.mappet.Mappet.facadeStairsBlock)
-            {
-                target = mchorse.mappet.blocks.BlockFacadeStairs.withShape(target,
-                    player.getWorld(), message.pos);
-            }
-
-            if (target != tile.getCachedState() && (target.getBlock() != tile.getCachedState().getBlock()
-                || !target.equals(tile.getCachedState())))
+            if (!target.equals(current))
             {
                 player.getWorld().setBlockState(message.pos, target,
                     Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);

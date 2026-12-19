@@ -5,6 +5,7 @@ import mchorse.mappet.items.ItemFacadeTool;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
 import mchorse.mappet.tile.TileFacade;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
@@ -37,7 +38,7 @@ public final class FacadeBlockSupport
         return stack;
     }
 
-    public static ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand)
+    public static ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit)
     {
         if (player.getStackInHand(hand).getItem() != Mappet.facadeTool)
         {
@@ -46,9 +47,17 @@ public final class FacadeBlockSupport
 
         if (!world.isClient && ItemFacadeTool.canEdit(player) && world.getBlockEntity(pos) instanceof TileFacade tile)
         {
-            Dispatcher.sendTo(new PacketEditFacade(tile, true), (ServerPlayerEntity) player);
+            Dispatcher.sendTo(new PacketEditFacade(tile, hit == null ? null : hit.getSide(), true), (ServerPlayerEntity) player);
         }
 
         return ActionResult.SUCCESS;
+    }
+
+    public static void dropOnBreak(World world, BlockPos pos, BlockState state, PlayerEntity player)
+    {
+        if (!world.isClient && (player == null || !player.isCreative()) && world.getBlockEntity(pos) instanceof TileFacade)
+        {
+            Block.dropStack(world, pos, getPickStack(Mappet.facadeBlock, world, pos, state));
+        }
     }
 }

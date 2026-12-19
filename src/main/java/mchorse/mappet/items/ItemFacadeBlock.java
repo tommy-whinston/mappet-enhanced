@@ -116,10 +116,14 @@ public class ItemFacadeBlock extends BlockItem
             }
         }
 
-        if (state.getBlock() == Mappet.facadeStairsBlock)
+        if (state.getBlock() instanceof mchorse.mappet.blocks.IFacadeBlock && state.getBlock() != Mappet.facadeBlock)
         {
             world.updateNeighbors(pos, state.getBlock());
-            mchorse.mappet.blocks.BlockFacadeStairs.updateNeighborhood(world, pos);
+
+            if (state.getBlock() == Mappet.facadeStairsBlock)
+            {
+                mchorse.mappet.blocks.BlockFacadeStairs.updateNeighborhood(world, pos);
+            }
         }
 
         FacadeForm form = BlockFacade.formOf(stack);
@@ -137,6 +141,11 @@ public class ItemFacadeBlock extends BlockItem
                     world.setBlockState(pos, target, Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
                     world.updateNeighbors(pos, target.getBlock());
 
+                    if (target.getBlock() == Mappet.facadeStairsBlock)
+                    {
+                        mchorse.mappet.blocks.BlockFacadeStairs.updateNeighborhood(world, pos);
+                    }
+
                     if (tag != null && world.getBlockEntity(pos) instanceof TileFacade refreshed)
                     {
                         refreshed.apply(tag);
@@ -148,7 +157,7 @@ public class ItemFacadeBlock extends BlockItem
         return copied;
     }
 
-    /** Vanilla-like orientation for hidden slabs and stairs. */
+    /** Vanilla-like orientation for hidden slabs, stairs and shaped forms. */
     private BlockState targetState(FacadeForm form, ItemPlacementContext context, BlockPos pos)
     {
         if (form.isStairs() && context != null)
@@ -173,6 +182,29 @@ public class ItemFacadeBlock extends BlockItem
                 Direction.NORTH, BlockHalf.BOTTOM);
         }
 
+        if (context != null)
+        {
+            BlockState placed = this.placementState(form, context);
+
+            if (placed != null)
+            {
+                return placed;
+            }
+        }
+
         return BlockFacade.buildState(form, Direction.NORTH, BlockHalf.BOTTOM);
+    }
+
+    private BlockState placementState(FacadeForm form, ItemPlacementContext context)
+    {
+        return switch (form)
+        {
+            case FENCE -> Mappet.facadeFenceBlock.getPlacementState(context);
+            case FENCE_GATE -> Mappet.facadeFenceGateBlock.getPlacementState(context);
+            case WALL -> Mappet.facadeWallBlock.getPlacementState(context);
+            case CHAIN -> Mappet.facadeChainBlock.getPlacementState(context);
+            case BARS -> Mappet.facadeBarsBlock.getPlacementState(context);
+            default -> null;
+        };
     }
 }
