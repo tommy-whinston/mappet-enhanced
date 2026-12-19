@@ -66,18 +66,7 @@ public class BlockFacadeButton extends ButtonBlock implements net.minecraft.bloc
     {
         ActionResult result = FacadeBlockSupport.onUse(state, world, pos, player, hand, hit);
 
-        if (result != ActionResult.PASS)
-        {
-            return result;
-        }
-
-        if (world.isClient)
-        {
-            /* Let the server perform the press and send both block updates back. */
-            return ActionResult.SUCCESS;
-        }
-
-        return super.onUse(state, world, pos, player, hand, hit);
+        return result != ActionResult.PASS ? result : super.onUse(state, world, pos, player, hand, hit);
     }
 
     @Override
