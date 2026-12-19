@@ -25,6 +25,8 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     private final Direction[] sourceFaces = new Direction[6];
     private BlockState dominantMaterial = Blocks.AIR.getDefaultState();
     private boolean locked;
+    private boolean customTextures;
+    private volatile FacadeRenderData renderData;
 
     public TileFacade(BlockPos pos, BlockState state)
     {
@@ -62,6 +64,25 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     public boolean isLocked()
     {
         return this.locked;
+    }
+
+    /** Whether any face uses a direct texture that needs the block entity renderer. */
+    public boolean hasCustomTextures()
+    {
+        return this.customTextures;
+    }
+
+    private boolean computeCustomTextures()
+    {
+        for (Identifier texture : this.textures)
+        {
+            if (texture != null)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static BlockState getDominantMaterial(NbtCompound tag)
@@ -122,6 +143,8 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         this.textures[side.getId()] = null;
         this.sourceFaces[side.getId()] = sourceFace == null ? side : sourceFace;
         this.recalculateDominantMaterial();
+        this.customTextures = this.computeCustomTextures();
+        this.renderData = null;
         this.markDirtyAndUpdate();
     }
 
@@ -130,13 +153,14 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         this.materials[side.getId()] = Blocks.AIR.getDefaultState();
         this.textures[side.getId()] = sanitizeTexture(texture);
         this.recalculateDominantMaterial();
+        this.customTextures = this.computeCustomTextures();
+        this.renderData = null;
         this.markDirtyAndUpdate();
     }
 
     public void apply(NbtCompound tag)
     {
         this.readFacadeNbt(tag);
-        this.recalculateDominantMaterial();
         this.markDirtyAndUpdate();
 
         if (this.locked && this.world != null)
@@ -222,6 +246,8 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         }
 
         this.recalculateDominantMaterial();
+        this.customTextures = this.computeCustomTextures();
+        this.renderData = null;
     }
 
     @Override
@@ -270,14 +296,22 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     @Override
     public Object getRenderData()
     {
-        FaceRenderData[] faces = new FaceRenderData[6];
+        FacadeRenderData data = this.renderData;
 
-        for (Direction side : Direction.values())
+        if (data == null)
         {
-            faces[side.getId()] = new FaceRenderData(this.getMaterial(side), this.getTexture(side), this.getSourceFace(side));
+            FaceRenderData[] faces = new FaceRenderData[6];
+
+            for (Direction side : Direction.values())
+            {
+                faces[side.getId()] = new FaceRenderData(this.getMaterial(side), this.getTexture(side), this.getSourceFace(side));
+            }
+
+            data = new FacadeRenderData(faces);
+            this.renderData = data;
         }
 
-        return new FacadeRenderData(faces);
+        return data;
     }
 
     @Override

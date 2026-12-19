@@ -42,6 +42,9 @@ import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * The visible, full-cube texture block. Slab and stairs variants are registered
  * as hidden blocks and can only be produced by switching the form in the
@@ -51,6 +54,8 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
 {
     /** Item NBT key that remembers the hidden block form for pick-block. */
     public static final String FORM_TAG = "FacadeForm";
+
+    private static final Map<BlockState, BlockState> TEMPLATE_CACHE = new ConcurrentHashMap<>();
 
     public BlockFacade()
     {
@@ -228,6 +233,32 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
 
     /** Vanilla state used for geometry and culling, so UVs and shapes are exact. */
     public static BlockState template(BlockState state)
+    {
+        BlockState cached = TEMPLATE_CACHE.get(state);
+
+        if (cached != null)
+        {
+            return cached;
+        }
+
+        BlockState template = createTemplate(state);
+
+        if (TEMPLATE_CACHE.size() > 4096)
+        {
+            TEMPLATE_CACHE.clear();
+        }
+
+        TEMPLATE_CACHE.put(state, template);
+
+        return template;
+    }
+
+    public static void clearTemplateCache()
+    {
+        TEMPLATE_CACHE.clear();
+    }
+
+    private static BlockState createTemplate(BlockState state)
     {
         switch (FacadeForm.of(state))
         {

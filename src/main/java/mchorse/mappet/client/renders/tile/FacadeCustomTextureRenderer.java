@@ -40,6 +40,20 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
 {
     private static final float OFFSET = 0.001F;
     private static final Map<BlockState, List<BakedQuad>> TEMPLATE_CACHE = new ConcurrentHashMap<>();
+    private static final Map<TemplateQuadKey, List<RenderQuad>> RENDER_QUADS_CACHE = new ConcurrentHashMap<>();
+    private static final ThreadLocal<RenderScratch> SCRATCH = ThreadLocal.withInitial(RenderScratch::new);
+
+    private record TemplateQuadKey(BlockState templateState, FacadeForm form) {}
+    private record RenderQuad(Direction face, Direction cullFace, float[] positions, float[] uvs,
+        float nx, float ny, float nz, float shade) {}
+
+    private static final class RenderScratch
+    {
+        final byte[] cullOpaque = new byte[6];
+        final int[] lights = new int[6];
+        final RenderLayer[] layers = new RenderLayer[6];
+        final VertexConsumer[] buffers = new VertexConsumer[6];
+    }
 
     @Override
     public int getRenderDistance()
@@ -50,13 +64,14 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
     @Override
     public void render(TileFacade tile, float tickDelta, MatrixStack matrices, VertexConsumerProvider consumers, int light, int overlay)
     {
-        if (tile.getWorld() == null)
+        if (tile.getWorld() == null || !tile.hasCustomTextures())
         {
             return;
         }
 
         BlockState state = tile.getCachedState();
-        List<BakedQuad> quads = templateQuads(BlockFacade.template(state));
+        FacadeForm form = FacadeForm.of(state);
+        List<RenderQuad> quads = renderQuads(BlockFacade.template(state), form);
 
         if (quads.isEmpty())
         {
@@ -66,16 +81,24 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
         MatrixStack.Entry entry = matrices.peek();
         Matrix4f matrix = entry.getPositionMatrix();
         BlockPos pos = tile.getPos();
+        RenderScratch scratch = SCRATCH.get();
+        byte[] cullOpaque = scratch.cullOpaque;
+        int[] lights = scratch.lights;
+        RenderLayer[] layers = scratch.layers;
+        VertexConsumer[] buffers = scratch.buffers;
 
-        for (BakedQuad quad : quads)
+        for (int i = 0; i < 6; i++)
         {
-            Direction face = FacadeBakedModel.quadDirection(quad);
+            cullOpaque[i] = 0;
+            lights[i] = -1;
+            layers[i] = null;
+            buffers[i] = null;
+        }
 
-            if (face == null)
-            {
-                continue;
-            }
-
+        for (RenderQuad quad : quads)
+        {
+            Direction face = quad.face();
+            int faceId = face.getId();
             Identifier texture = tile.getTexture(face);
 
             if (texture == null)
@@ -83,31 +106,71 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
                 continue;
             }
 
-            Direction cullFace = quad.getFace();
+            Direction cullFace = quad.cullFace();
+            int cullId = -1;
 
-            if (cullFace != null && isNeighbourOpaque(tile, pos, cullFace))
+            if (cullFace != null)
             {
-                continue;
+                cullId = cullFace.getId();
+                byte opaque = cullOpaque[cullId];
+
+                if (opaque == 0)
+                {
+                    opaque = (byte) (isNeighbourOpaque(tile, pos, cullFace) ? 2 : 1);
+                    cullOpaque[cullId] = opaque;
+                }
+
+                if (opaque == 2)
+                {
+                    continue;
+                }
             }
 
-            RenderLayer layer = FacadeTextures.layerFor(texture, false);
-            VertexConsumer buffer = consumers.getBuffer(layer);
-            float shade = FacadeBakedModel.faceShade(face);
-            float nx = face.getOffsetX();
-            float ny = face.getOffsetY();
-            float nz = face.getOffsetZ();
-            float[] uv = uv(quad, FacadeForm.of(state), face);
-            int faceLight = cullFace != null ? lightAt(tile, pos.offset(cullFace), light) : light;
+            RenderLayer layer = layers[faceId];
+
+            if (layer == null)
+            {
+                layer = FacadeTextures.layerFor(texture, false);
+                layers[faceId] = layer;
+            }
+
+            VertexConsumer buffer = buffers[faceId];
+
+            if (buffer == null)
+            {
+                buffer = consumers.getBuffer(layer);
+                buffers[faceId] = buffer;
+            }
+
+            int faceLight = light;
+
+            if (cullId != -1)
+            {
+                faceLight = lights[cullId];
+
+                if (faceLight == -1)
+                {
+                    faceLight = lightAt(tile, pos.offset(cullFace), light);
+                    lights[cullId] = faceLight;
+                }
+            }
+
+            float nx = quad.nx();
+            float ny = quad.ny();
+            float nz = quad.nz();
+            float shade = quad.shade();
+            float[] positions = quad.positions();
+            float[] uvs = quad.uvs();
 
             for (int i = 0; i < 4; i++)
             {
-                float x = FacadeBakedModel.quadX(quad, i) + nx * OFFSET;
-                float y = FacadeBakedModel.quadY(quad, i) + ny * OFFSET;
-                float z = FacadeBakedModel.quadZ(quad, i) + nz * OFFSET;
+                float x = positions[i * 3] + nx * OFFSET;
+                float y = positions[i * 3 + 1] + ny * OFFSET;
+                float z = positions[i * 3 + 2] + nz * OFFSET;
 
                 buffer.vertex(matrix, x, y, z)
                     .color(shade, shade, shade, 1F)
-                    .texture(uv[i * 2], uv[i * 2 + 1])
+                    .texture(uvs[i * 2], uvs[i * 2 + 1])
                     .overlay(overlay)
                     .light(faceLight)
                     .normal(entry.getNormalMatrix(), nx, ny, nz)
@@ -227,9 +290,55 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
         });
     }
 
+    private static List<RenderQuad> renderQuads(BlockState templateState, FacadeForm form)
+    {
+        TemplateQuadKey key = new TemplateQuadKey(templateState, form);
+        List<RenderQuad> cached = RENDER_QUADS_CACHE.get(key);
+
+        if (cached != null)
+        {
+            return cached;
+        }
+
+        List<BakedQuad> quads = templateQuads(templateState);
+        List<RenderQuad> result = new ArrayList<>(quads.size());
+
+        for (BakedQuad quad : quads)
+        {
+            Direction face = FacadeBakedModel.quadDirection(quad);
+
+            if (face == null)
+            {
+                continue;
+            }
+
+            float[] positions = new float[12];
+
+            for (int i = 0; i < 4; i++)
+            {
+                positions[i * 3] = FacadeBakedModel.quadX(quad, i);
+                positions[i * 3 + 1] = FacadeBakedModel.quadY(quad, i);
+                positions[i * 3 + 2] = FacadeBakedModel.quadZ(quad, i);
+            }
+
+            result.add(new RenderQuad(face, quad.getFace(), positions, uv(quad, form, face),
+                face.getOffsetX(), face.getOffsetY(), face.getOffsetZ(), FacadeBakedModel.faceShade(face)));
+        }
+
+        if (RENDER_QUADS_CACHE.size() > 4096)
+        {
+            RENDER_QUADS_CACHE.clear();
+        }
+
+        RENDER_QUADS_CACHE.put(key, result);
+
+        return result;
+    }
+
     /** Called when models are reloaded, so cached template quads never outlive their sprites. */
     public static void clearCache()
     {
         TEMPLATE_CACHE.clear();
+        RENDER_QUADS_CACHE.clear();
     }
 }

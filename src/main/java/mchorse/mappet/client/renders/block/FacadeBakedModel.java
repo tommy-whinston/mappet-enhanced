@@ -79,6 +79,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
     private static final Map<SpriteKey, FaceTexture> FACE_CACHE = new ConcurrentHashMap<>();
     private static final Map<Sprite, FaceLayer> SPRITE_LAYER_CACHE = new ConcurrentHashMap<>();
     private static final Map<FaceLayer, RenderMaterial> MATERIAL_CACHE = new ConcurrentHashMap<>();
+    private static final Map<BlockState, TemplateQuads> TEMPLATE_QUADS_CACHE = new ConcurrentHashMap<>();
     private static final Object MATERIAL_LOCK = new Object();
 
     public enum FaceLayer
@@ -90,6 +91,14 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
     public record FacadeParticle(Sprite sprite, int tint) {}
 
     private record SpriteKey(BlockState state, Direction sourceFace) {}
+    private record TemplateQuads(List<List<BakedQuad>> groups)
+    {
+        List<BakedQuad> get(Direction direction)
+        {
+            return this.groups.get(direction == null ? 6 : direction.getId());
+        }
+    }
+    private record EmittedFace(Sprite sprite, RenderMaterial material, int tint) {}
 
     private final BakedModel fallback;
 
@@ -197,32 +206,31 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
      */
     private void emitTemplateQuads(BlockState templateState, TileFacade.FacadeRenderData facadeData, QuadEmitter emitter, Supplier<Random> randomSupplier, BlockRenderView view, BlockPos pos)
     {
-        BakedModel model = MinecraftClient.getInstance().getBlockRenderManager().getModel(templateState);
-        Random random = randomSupplier.get();
         BlockState fallbackMaterial = dominantMaterial(facadeData);
+
+        if (!hasMaterialFace(facadeData, fallbackMaterial))
+        {
+            return;
+        }
+
+        TemplateQuads templateQuads = getTemplateQuads(templateState);
+        EmittedFace[] resolved = new EmittedFace[6];
+        boolean[] done = new boolean[6];
 
         for (Direction direction : Direction.values())
         {
-            this.emitTemplateList(model.getQuads(templateState, direction, random), facadeData, emitter, randomSupplier, fallbackMaterial, view, pos, direction);
+            this.emitTemplateList(templateQuads.get(direction), facadeData, emitter, randomSupplier, fallbackMaterial, view, pos,
+                direction, resolved, done);
         }
 
-        this.emitTemplateList(model.getQuads(templateState, null, random), facadeData, emitter, randomSupplier, fallbackMaterial, view, pos, null);
+        this.emitTemplateList(templateQuads.get(null), facadeData, emitter, randomSupplier, fallbackMaterial, view, pos,
+            null, resolved, done);
     }
 
-    private void emitTemplateList(List<BakedQuad> quads, TileFacade.FacadeRenderData facadeData, QuadEmitter emitter,
-        Supplier<Random> randomSupplier, BlockState fallbackMaterial, BlockRenderView view, BlockPos pos, Direction cullFace)
+    private static boolean hasMaterialFace(TileFacade.FacadeRenderData facadeData, BlockState fallbackMaterial)
     {
-        for (BakedQuad quad : quads)
+        for (TileFacade.FaceRenderData faceData : facadeData.faces())
         {
-            Direction face = quad.getFace() != null ? quad.getFace() : quadDirection(quad);
-
-            if (face == null)
-            {
-                continue;
-            }
-
-            TileFacade.FaceRenderData faceData = facadeData.faces()[face.getId()];
-
             if (faceData.texture() != null)
             {
                 continue;
@@ -235,32 +243,118 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
                 material = fallbackMaterial;
             }
 
-            if (material == null || material.isAir())
+            if (material != null && !material.isAir())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static TemplateQuads getTemplateQuads(BlockState templateState)
+    {
+        TemplateQuads cached = TEMPLATE_QUADS_CACHE.get(templateState);
+
+        if (cached != null)
+        {
+            return cached;
+        }
+
+        BakedModel model = MinecraftClient.getInstance().getBlockRenderManager().getModel(templateState);
+        Random random = Random.create(42L);
+        List<List<BakedQuad>> groups = new ArrayList<>(7);
+
+        for (Direction direction : Direction.values())
+        {
+            groups.add(model.getQuads(templateState, direction, random));
+        }
+
+        groups.add(model.getQuads(templateState, null, random));
+
+        TemplateQuads result = new TemplateQuads(groups);
+
+        if (TEMPLATE_QUADS_CACHE.size() > 4096)
+        {
+            TEMPLATE_QUADS_CACHE.clear();
+        }
+
+        TEMPLATE_QUADS_CACHE.put(templateState, result);
+
+        return result;
+    }
+
+    private void emitTemplateList(List<BakedQuad> quads, TileFacade.FacadeRenderData facadeData, QuadEmitter emitter,
+        Supplier<Random> randomSupplier, BlockState fallbackMaterial, BlockRenderView view, BlockPos pos, Direction cullFace,
+        EmittedFace[] resolved, boolean[] done)
+    {
+        for (BakedQuad quad : quads)
+        {
+            Direction face = quad.getFace() != null ? quad.getFace() : quadDirection(quad);
+
+            if (face == null)
             {
                 continue;
             }
 
-            FaceTexture texture = resolveFaceTexture(material, faceData.sourceFace(), randomSupplier.get());
+            int faceId = face.getId();
 
-            if (texture == null)
+            if (!done[faceId])
+            {
+                resolved[faceId] = resolveTemplateFace(facadeData.faces()[faceId], fallbackMaterial, randomSupplier, view, pos);
+                done[faceId] = true;
+            }
+
+            EmittedFace emitted = resolved[faceId];
+
+            if (emitted == null)
             {
                 continue;
             }
 
-            RenderMaterial renderMaterial = materialFor(texture.layer());
-            int tint = resolveTintColor(material, texture, view, pos);
-
-            emitter.fromVanilla(quad, renderMaterial, cullFace);
+            emitter.fromVanilla(quad, emitted.material(), cullFace);
 
             for (int i = 0; i < 4; i++)
             {
                 emitter.uv(i, quadRelU(quad, i), quadRelV(quad, i));
             }
 
-            emitter.spriteBake(texture.sprite(), MutableQuadView.BAKE_NORMALIZED);
+            emitter.spriteBake(emitted.sprite(), MutableQuadView.BAKE_NORMALIZED);
+            int tint = emitted.tint();
+
             emitter.color(tint, tint, tint, tint).colorIndex(-1);
             emitter.emit();
         }
+    }
+
+    private static EmittedFace resolveTemplateFace(TileFacade.FaceRenderData faceData, BlockState fallbackMaterial,
+        Supplier<Random> randomSupplier, BlockRenderView view, BlockPos pos)
+    {
+        if (faceData.texture() != null)
+        {
+            return null;
+        }
+
+        BlockState material = faceData.state();
+
+        if (material == null || material.isAir())
+        {
+            material = fallbackMaterial;
+        }
+
+        if (material == null || material.isAir())
+        {
+            return null;
+        }
+
+        FaceTexture texture = resolveFaceTexture(material, faceData.sourceFace(), randomSupplier.get());
+
+        if (texture == null)
+        {
+            return null;
+        }
+
+        return new EmittedFace(texture.sprite(), materialFor(texture.layer()), resolveTintColor(material, texture, view, pos));
     }
 
     /** Sprite painted on a facade face rendered out of given material and its source face. */
@@ -426,6 +520,8 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         FACE_CACHE.clear();
         SPRITE_LAYER_CACHE.clear();
         MATERIAL_CACHE.clear();
+        TEMPLATE_QUADS_CACHE.clear();
+        BlockFacade.clearTemplateCache();
         FacadeTextures.clearCache();
         FacadeCustomTextureRenderer.clearCache();
     }
