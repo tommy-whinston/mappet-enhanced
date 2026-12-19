@@ -5,8 +5,8 @@ import mchorse.mappet.client.renders.block.FacadeBakedModel;
 import mchorse.mappet.tile.TileFacade;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.particle.BlockDustParticle;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.client.world.ClientWorld;
-import net.minecraft.client.texture.Sprite;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,6 +36,8 @@ public abstract class BlockDustParticleMixin
     private void mappet$facadeTopFaceParticles(ClientWorld world, double x, double y, double z,
         double velocityX, double velocityY, double velocityZ, BlockState state, BlockPos pos, CallbackInfo ci)
     {
+        TileFacade tile;
+
         if (!(state.getBlock() instanceof mchorse.mappet.blocks.IFacadeBlock))
         {
             if (!state.isAir())
@@ -52,29 +54,45 @@ public abstract class BlockDustParticleMixin
                 return;
             }
 
-            Sprite airSprite = FacadeBakedModel.getFacadeParticleSprite(below, Direction.UP);
+            tile = below;
+        }
+        else
+        {
+            tile = this.findFacade(world, pos, x, z);
 
-            if (airSprite != null)
+            if (tile == null)
             {
-                ((SpriteBillboardParticleAccessor) (Object) this).setSprite(airSprite);
+                return;
             }
-
-            return;
         }
 
-        TileFacade tile = this.findFacade(world, pos, x, z);
+        FacadeBakedModel.FacadeParticle particle = FacadeBakedModel.getFacadeParticle(tile, Direction.UP);
 
-        if (tile == null)
+        if (particle == null)
         {
             return;
         }
 
-        Sprite sprite = FacadeBakedModel.getFacadeParticleSprite(tile, Direction.UP);
+        ((SpriteBillboardParticleAccessor) (Object) this).setSprite(particle.sprite());
+        this.mappet$applyFacadeTint(particle.tint());
+    }
 
-        if (sprite != null)
+    /** Matches vanilla block crumb brightness while applying the face's biome/block tint. */
+    private void mappet$applyFacadeTint(int tint)
+    {
+        float shade = 0.6F;
+
+        if (tint == -1)
         {
-            ((SpriteBillboardParticleAccessor) (Object) this).setSprite(sprite);
+            ((Particle) (Object) this).setColor(shade, shade, shade);
+            return;
         }
+
+        float red = shade * ((tint >> 16) & 0xFF) / 255F;
+        float green = shade * ((tint >> 8) & 0xFF) / 255F;
+        float blue = shade * (tint & 0xFF) / 255F;
+
+        ((Particle) (Object) this).setColor(red, green, blue);
     }
 
     /**

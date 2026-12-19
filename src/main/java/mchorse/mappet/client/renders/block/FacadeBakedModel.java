@@ -2,6 +2,7 @@ package mchorse.mappet.client.renders.block;
 
 import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.client.renders.tile.FacadeCustomTextureRenderer;
+import mchorse.mappet.mixins.MinecraftClientAccessor;
 import mchorse.mappet.mixins.SpriteContentsAccessor;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.utils.FacadeForm;
@@ -16,7 +17,9 @@ import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel;
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.MapColor;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.color.item.ItemColors;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.model.BakedModel;
@@ -26,7 +29,9 @@ import net.minecraft.client.render.model.json.ModelTransformation;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.texture.SpriteContents;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -68,7 +73,8 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         OPAQUE, CUTOUT, TRANSLUCENT
     }
 
-    public record FaceTexture(Sprite sprite, FaceLayer layer) {}
+    public record FaceTexture(Sprite sprite, FaceLayer layer, int colorIndex) {}
+    public record FacadeParticle(Sprite sprite, int tint) {}
 
     private record SpriteKey(BlockState state, Direction sourceFace) {}
 
@@ -115,15 +121,15 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
 
         if (form == FacadeForm.FULL)
         {
-            this.emitFullBlock(facadeData, emitter, randomSupplier, context);
+            this.emitFullBlock(facadeData, emitter, randomSupplier, context, view, pos);
         }
         else
         {
-            this.emitTemplateQuads(BlockFacade.template(state), facadeData, emitter, randomSupplier);
+            this.emitTemplateQuads(BlockFacade.template(state), facadeData, emitter, randomSupplier, view, pos);
         }
     }
 
-    private void emitFullBlock(TileFacade.FacadeRenderData facadeData, QuadEmitter emitter, Supplier<Random> randomSupplier, RenderContext context)
+    private void emitFullBlock(TileFacade.FacadeRenderData facadeData, QuadEmitter emitter, Supplier<Random> randomSupplier, RenderContext context, BlockRenderView view, BlockPos pos)
     {
         for (Direction targetFace : Direction.values())
         {
@@ -161,9 +167,11 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
                 emitter.material(renderMaterial);
             }
 
+            int tint = resolveTintColor(material, texture, view, pos);
+
             emitter.square(targetFace, 0, 0, 1, 1, 0)
                 .spriteBake(texture.sprite(), MutableQuadView.BAKE_LOCK_UV)
-                .color(-1, -1, -1, -1)
+                .color(tint, tint, tint, tint)
                 .colorIndex(-1)
                 .emit();
         }
@@ -174,7 +182,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
      * the facade's per-face sprites substituted. Vanilla UVs are kept, so
      * stairs look identical to their vanilla counterparts.
      */
-    private void emitTemplateQuads(BlockState templateState, TileFacade.FacadeRenderData facadeData, QuadEmitter emitter, Supplier<Random> randomSupplier)
+    private void emitTemplateQuads(BlockState templateState, TileFacade.FacadeRenderData facadeData, QuadEmitter emitter, Supplier<Random> randomSupplier, BlockRenderView view, BlockPos pos)
     {
         BakedModel model = MinecraftClient.getInstance().getBlockRenderManager().getModel(templateState);
         Random random = randomSupplier.get();
@@ -182,14 +190,14 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
 
         for (Direction direction : Direction.values())
         {
-            this.emitTemplateList(model.getQuads(templateState, direction, random), facadeData, emitter, randomSupplier, fallbackMaterial);
+            this.emitTemplateList(model.getQuads(templateState, direction, random), facadeData, emitter, randomSupplier, fallbackMaterial, view, pos);
         }
 
-        this.emitTemplateList(model.getQuads(templateState, null, random), facadeData, emitter, randomSupplier, fallbackMaterial);
+        this.emitTemplateList(model.getQuads(templateState, null, random), facadeData, emitter, randomSupplier, fallbackMaterial, view, pos);
     }
 
     private void emitTemplateList(List<BakedQuad> quads, TileFacade.FacadeRenderData facadeData, QuadEmitter emitter,
-        Supplier<Random> randomSupplier, BlockState fallbackMaterial)
+        Supplier<Random> randomSupplier, BlockState fallbackMaterial, BlockRenderView view, BlockPos pos)
     {
         for (BakedQuad quad : quads)
         {
@@ -227,6 +235,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             }
 
             RenderMaterial renderMaterial = materialFor(texture.layer());
+            int tint = resolveTintColor(material, texture, view, pos);
 
             emitter.fromVanilla(quad, renderMaterial, quad.getFace());
 
@@ -236,6 +245,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             }
 
             emitter.spriteBake(texture.sprite(), MutableQuadView.BAKE_NORMALIZED);
+            emitter.color(tint, tint, tint, tint).colorIndex(-1);
             emitter.emit();
         }
     }
@@ -246,6 +256,90 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         FaceTexture texture = resolveFaceTexture(material, sourceFace, random);
 
         return texture == null ? null : texture.sprite();
+    }
+
+    /**
+     * Biome/block tint for a facade face, as ARGB. Returns white ({@code -1})
+     * when the source face does not use a tint. For item/editor contexts both
+     * {@code view} and {@code pos} may be {@code null}, in which case the
+     * source block's default (non-positional) tint is used.
+     */
+    public static int resolveTintColor(BlockState material, FaceTexture texture, BlockRenderView view, BlockPos pos)
+    {
+        if (material == null || texture == null || texture.colorIndex() < 0)
+        {
+            return -1;
+        }
+
+        int color = -1;
+
+        try
+        {
+            color = MinecraftClient.getInstance().getBlockColors().getColor(material, view, pos, texture.colorIndex());
+        }
+        catch (RuntimeException ignored)
+        {
+            /* Modded color providers may require a world and fail with null. */
+        }
+
+        if (color == -1 && (view == null || pos == null))
+        {
+            color = resolveDefaultTintColor(material, texture.colorIndex());
+        }
+
+        return color == -1 ? -1 : 0xFF000000 | color;
+    }
+
+    /**
+     * Default tint used outside the world (item icons, editor previews). The
+     * block color provider is queried first, then the corresponding block
+     * item's item color provider, and finally the block's map color.
+     */
+    private static int resolveDefaultTintColor(BlockState material, int colorIndex)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        int color = -1;
+
+        try
+        {
+            color = mc.getBlockColors().getColor(material, null, null, colorIndex);
+        }
+        catch (RuntimeException ignored)
+        {
+        }
+
+        if (color == -1)
+        {
+            Item item = material.getBlock().asItem();
+
+            if (item != Items.AIR)
+            {
+                try
+                {
+                    ItemColors itemColors = ((MinecraftClientAccessor) (Object) mc).mappet$getItemColors();
+
+                    if (itemColors != null)
+                    {
+                        color = itemColors.getColor(new ItemStack(item), colorIndex);
+                    }
+                }
+                catch (RuntimeException ignored)
+                {
+                }
+            }
+        }
+
+        if (color == -1)
+        {
+            MapColor mapColor = material.getBlock().getDefaultMapColor();
+
+            if (mapColor != null && mapColor != MapColor.CLEAR)
+            {
+                color = mapColor.color;
+            }
+        }
+
+        return color;
     }
 
     /** Sprite and alpha class painted on a facade face. */
@@ -273,7 +367,8 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             return null;
         }
 
-        FaceTexture texture = new FaceTexture(sprite, resolveLayer(material, sprite));
+        /* Models without geometry (liquids, for example) fall back to tint index 0. */
+        FaceTexture texture = new FaceTexture(sprite, resolveLayer(material, sprite), sourceQuad == null ? 0 : sourceQuad.getColorIndex());
 
         /* Keep the cache bounded for heavily modded packs. */
         if (FACE_CACHE.size() > 16384)
@@ -344,30 +439,63 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
     }
 
     /**
-     * Particle sprite for a facade. Prefer the face the particle belongs to,
-     * but fall back to any textured face when that side is empty. Otherwise
-     * running on a facade with an empty top face shows the plain facade skin.
+     * Particle sprite and tint for a facade. Prefer the face the particle
+     * belongs to, but fall back to any textured face when that side is empty.
+     * Otherwise running on a facade with an empty top face shows the plain
+     * facade skin.
      */
-    public static Sprite getFacadeParticleSprite(TileFacade tile, Direction preferredSide)
+    public static FacadeParticle getFacadeParticle(TileFacade tile, Direction preferredSide)
     {
-        Sprite sprite = getFacadeSideSprite(tile, preferredSide);
+        FacadeParticle particle = particleFor(tile, preferredSide);
 
-        if (sprite != null)
+        if (particle != null)
         {
-            return sprite;
+            return particle;
         }
 
         for (Direction side : Direction.values())
         {
-            sprite = getFacadeSideSprite(tile, side);
-
-            if (sprite != null)
+            if (side == preferredSide)
             {
-                return sprite;
+                continue;
+            }
+
+            particle = particleFor(tile, side);
+
+            if (particle != null)
+            {
+                return particle;
             }
         }
 
         return null;
+    }
+
+    private static FacadeParticle particleFor(TileFacade tile, Direction side)
+    {
+        BlockState material = tile.getMaterial(side);
+
+        if (material == null || material.isAir())
+        {
+            return null;
+        }
+
+        FaceTexture texture = resolveFaceTexture(material, tile.getSourceFace(side), Random.create());
+        BlockRenderView view = tile.getWorld();
+
+        if (texture == null)
+        {
+            return null;
+        }
+
+        return new FacadeParticle(texture.sprite(), resolveTintColor(material, texture, view, view == null ? null : tile.getPos()));
+    }
+
+    public static Sprite getFacadeParticleSprite(TileFacade tile, Direction preferredSide)
+    {
+        FacadeParticle particle = getFacadeParticle(tile, preferredSide);
+
+        return particle == null ? null : particle.sprite();
     }
 
     private static FaceLayer resolveLayer(BlockState material, Sprite sprite)
@@ -706,6 +834,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
 
             Sprite sprite = texture.sprite();
             FaceLayer layer = texture.layer();
+            int tint = resolveTintColor(material, texture, null, null);
 
             RenderMaterial renderMaterial = materialFor(layer);
 
@@ -716,7 +845,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
 
             emitter.square(targetFace, 0, 0, 1, 1, 0)
                 .spriteBake(sprite, MutableQuadView.BAKE_LOCK_UV)
-                .color(-1, -1, -1, -1)
+                .color(tint, tint, tint, tint)
                 .colorIndex(-1)
                 .emit();
             emitted++;
@@ -790,6 +919,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
 
             Sprite sprite = texture.sprite();
             FaceLayer layer = texture.layer();
+            int tint = resolveTintColor(material, texture, null, null);
 
             RenderMaterial renderMaterial = materialFor(layer);
 
@@ -806,6 +936,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             }
 
             emitter.spriteBake(sprite, MutableQuadView.BAKE_NORMALIZED);
+            emitter.color(tint, tint, tint, tint).colorIndex(-1);
             emitter.emit();
             emitted++;
         }

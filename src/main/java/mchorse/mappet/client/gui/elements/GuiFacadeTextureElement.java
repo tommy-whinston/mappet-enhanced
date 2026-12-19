@@ -98,11 +98,14 @@ public class GuiFacadeTextureElement extends GuiElement
 
         if (this.textureId == null && state != null && !state.isAir())
         {
-            this.sprite = FacadeBakedModel.resolveFaceSprite(state, side == null ? Direction.NORTH : side, Random.create(42L));
+            FacadeBakedModel.FaceTexture faceTexture = FacadeBakedModel.resolveFaceTexture(state, side == null ? Direction.NORTH : side, Random.create(42L));
 
-            if (mc.world != null)
+            if (faceTexture != null)
             {
-                int color = mc.getBlockColors().getColor(state, mc.world, BlockPos.ORIGIN, 0);
+                this.sprite = faceTexture.sprite();
+
+                BlockPos pos = mc.world == null ? null : (mc.player != null ? mc.player.getBlockPos() : BlockPos.ORIGIN);
+                int color = FacadeBakedModel.resolveTintColor(state, faceTexture, mc.world, pos);
 
                 if (color != -1)
                 {

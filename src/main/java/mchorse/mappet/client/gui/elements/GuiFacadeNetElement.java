@@ -220,12 +220,14 @@ public class GuiFacadeNetElement extends GuiElement
             if (texture == null && state != null && !state.isAir())
             {
                 Direction sourceFace = data.sourceFace() == null ? side : data.sourceFace();
+                FacadeBakedModel.FaceTexture faceTexture = FacadeBakedModel.resolveFaceTexture(state, sourceFace, Random.create(42L));
 
-                sprite = FacadeBakedModel.resolveFaceSprite(state, sourceFace, Random.create(42L));
-
-                if (mc.world != null)
+                if (faceTexture != null)
                 {
-                    int color = mc.getBlockColors().getColor(state, mc.world, BlockPos.ORIGIN, 0);
+                    sprite = faceTexture.sprite();
+
+                    BlockPos pos = mc.world == null ? null : (mc.player != null ? mc.player.getBlockPos() : BlockPos.ORIGIN);
+                    int color = FacadeBakedModel.resolveTintColor(state, faceTexture, mc.world, pos);
 
                     if (color != -1)
                     {
