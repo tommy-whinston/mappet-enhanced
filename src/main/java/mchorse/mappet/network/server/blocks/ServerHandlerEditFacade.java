@@ -4,6 +4,7 @@ import mchorse.mappet.blocks.FacadeBlockSupport;
 import mchorse.mappet.items.ItemFacadeTool;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
 import mchorse.mappet.tile.TileFacade;
+import mchorse.mappet.utils.FacadeForm;
 import mchorse.mclib.network.ServerMessageHandler;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -21,13 +22,20 @@ public class ServerHandlerEditFacade extends ServerMessageHandler<PacketEditFaca
 
         BlockEntity blockEntity = player.getWorld().getBlockEntity(message.pos);
 
-        if (blockEntity instanceof TileFacade)
+        if (blockEntity instanceof TileFacade tile)
         {
-            FacadeBlockSupport.applyEditorForm(player.getWorld(), message.pos, message.form, message.facing, message.half);
+            boolean newDoor = message.form == FacadeForm.DOOR && FacadeForm.of(tile.getCachedState()) != FacadeForm.DOOR;
+            boolean applied = FacadeBlockSupport.applyEditorForm(player.getWorld(), message.pos, message.form,
+                message.facing, message.half);
 
             if (player.getWorld().getBlockEntity(message.pos) instanceof TileFacade refreshed)
             {
                 refreshed.apply(message.tag);
+
+                if (newDoor && applied)
+                {
+                    FacadeBlockSupport.copyFacadeDataToPartner(player.getWorld(), message.pos, message.tag);
+                }
             }
         }
     }

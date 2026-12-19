@@ -111,6 +111,12 @@ public class ItemFacadeBlock extends BlockItem
             if (tag != null)
             {
                 tile.apply(tag);
+
+                if (state.getBlock() == Mappet.facadeDoorBlock)
+                {
+                    mchorse.mappet.blocks.FacadeBlockSupport.copyFacadeDataToPartner(world, pos, tag);
+                }
+
                 world.updateListeners(pos, state, state,
                     Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
             }

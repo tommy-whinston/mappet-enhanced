@@ -529,11 +529,19 @@ public class GuiFacadeScreen extends GuiBase
 
         if (mc.world != null)
         {
-            FacadeBlockSupport.applyEditorForm(mc.world, this.message.pos, this.message.form, this.message.facing, this.message.half);
+            boolean newDoor = this.message.form == FacadeForm.DOOR
+                && FacadeForm.of(mc.world.getBlockState(this.message.pos)) != FacadeForm.DOOR;
+            boolean applied = FacadeBlockSupport.applyEditorForm(mc.world, this.message.pos, this.message.form,
+                this.message.facing, this.message.half);
 
             if (mc.world.getBlockEntity(this.message.pos) instanceof TileFacade tile)
             {
                 tile.apply(this.message.tag);
+
+                if (newDoor && applied)
+                {
+                    FacadeBlockSupport.copyFacadeDataToPartner(mc.world, this.message.pos, this.message.tag);
+                }
             }
 
             mc.worldRenderer.scheduleBlockRender(this.message.pos.getX(), this.message.pos.getY(), this.message.pos.getZ());

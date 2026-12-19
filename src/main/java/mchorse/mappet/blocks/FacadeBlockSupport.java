@@ -196,4 +196,28 @@ public final class FacadeBlockSupport
             world.updateNeighbors(partnerPos, partner.getBlock());
         }
     }
+
+    /** Copies initial face data onto the other half when a door pair is created. */
+    public static void copyFacadeDataToPartner(World world, BlockPos pos, NbtCompound tag)
+    {
+        if (world == null || pos == null || tag == null)
+        {
+            return;
+        }
+
+        BlockState state = world.getBlockState(pos);
+
+        if (state.getBlock() != Mappet.facadeDoorBlock)
+        {
+            return;
+        }
+
+        BlockPos partnerPos = doorPartner(state, pos);
+
+        if (world.getBlockState(partnerPos).getBlock() == Mappet.facadeDoorBlock
+            && world.getBlockEntity(partnerPos) instanceof TileFacade partner)
+        {
+            partner.apply(tag);
+        }
+    }
 }

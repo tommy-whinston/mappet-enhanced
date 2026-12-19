@@ -160,7 +160,9 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
     public void apply(NbtCompound tag)
     {
-        this.applyData(tag, true);
+        this.readFacadeNbt(tag);
+        this.markDirtyAndUpdate();
+        this.syncDoorLock();
 
         if (this.locked && this.world != null)
         {
@@ -168,20 +170,29 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         }
     }
 
-    private void applyData(NbtCompound tag, boolean mirrorDoor)
+    /** Face data is edited per door half; only the opening lock is shared. */
+    private void syncDoorLock()
     {
-        this.readFacadeNbt(tag);
-        this.markDirtyAndUpdate();
-
-        if (mirrorDoor && this.world != null && this.getCachedState().getBlock() == Mappet.facadeDoorBlock)
+        if (this.world == null)
         {
-            BlockPos partnerPos = mchorse.mappet.blocks.FacadeBlockSupport.doorPartner(this.getCachedState(), this.pos);
+            return;
+        }
 
-            if (this.world.getBlockState(partnerPos).getBlock() == Mappet.facadeDoorBlock
-                && this.world.getBlockEntity(partnerPos) instanceof TileFacade partner && partner != this)
-            {
-                partner.applyData(tag, false);
-            }
+        BlockState state = this.world.getBlockState(this.pos);
+
+        if (state.getBlock() != Mappet.facadeDoorBlock)
+        {
+            return;
+        }
+
+        BlockPos partnerPos = mchorse.mappet.blocks.FacadeBlockSupport.doorPartner(state, this.pos);
+
+        if (this.world.getBlockState(partnerPos).getBlock() == Mappet.facadeDoorBlock
+            && this.world.getBlockEntity(partnerPos) instanceof TileFacade partner && partner != this
+            && partner.locked != this.locked)
+        {
+            partner.locked = this.locked;
+            partner.markDirtyAndUpdate();
         }
     }
 
