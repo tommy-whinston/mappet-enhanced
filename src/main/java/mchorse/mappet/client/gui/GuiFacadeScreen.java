@@ -465,7 +465,7 @@ public class GuiFacadeScreen extends GuiBase
             this.message.form = selected;
             this.message.facing = this.selectedFacing;
             this.message.half = this.selectedHalf;
-            this.rotateFaceDataByView(view);
+            this.rotateFaceDataByView(view.getOpposite());
         }
         else
         {
@@ -602,15 +602,15 @@ public class GuiFacadeScreen extends GuiBase
 
         if (mc.player != null)
         {
-            Direction target = mc.player.getHorizontalFacing();
+            Direction look = mc.player.getHorizontalFacing();
 
             if (!this.selectedForm.usesFacing())
             {
-                this.rotateFaceDataByView(target);
+                this.rotateFaceDataByView(look.getOpposite());
                 return;
             }
 
-            this.selectedFacing = target;
+            this.selectedFacing = look;
             this.updateShape();
         }
         else

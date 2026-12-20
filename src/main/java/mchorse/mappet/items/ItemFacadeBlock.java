@@ -115,13 +115,14 @@ public class ItemFacadeBlock extends BlockItem
             return;
         }
 
-        Direction target = context.getHorizontalPlayerFacing();
+        Direction look = context.getHorizontalPlayerFacing();
 
-        if (target == null || !target.getAxis().isHorizontal())
+        if (look == null || !look.getAxis().isHorizontal())
         {
             return;
         }
 
+        Direction target = look.getOpposite();
         NbtCompound tag = tile.writeFacadeNbt(new NbtCompound());
 
         if (!tag.getBoolean("RotateByView"))
