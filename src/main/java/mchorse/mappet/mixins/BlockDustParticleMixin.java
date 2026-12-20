@@ -2,6 +2,7 @@ package mchorse.mappet.mixins;
 
 import mchorse.mappet.blocks.IFacadeBlock;
 import mchorse.mappet.client.renders.block.FacadeBakedModel;
+import mchorse.mappet.client.renders.block.FacadeParticleContext;
 import mchorse.mappet.client.renders.block.FacadeParticles;
 import mchorse.mappet.tile.TileFacade;
 import net.minecraft.block.BlockState;
@@ -57,14 +58,38 @@ public abstract class BlockDustParticleMixin
             return;
         }
 
-        TileFacade tile = this.mappet$findFacade(world, pos, state, x, y, z);
+        TileFacade tile = null;
+        Direction face = null;
+        BlockPos sprintLanding = FacadeParticleContext.getSprintLanding();
+
+        /*
+         * Sprint particles use the landing block state, but their offset spawn
+         * position can land in a neighboring column. Resolve them through the
+         * actual landing block and always sample its top face.
+         */
+        if (sprintLanding != null
+            && state.getBlock() instanceof IFacadeBlock
+            && world.getBlockState(sprintLanding).equals(state)
+            && world.getBlockEntity(sprintLanding) instanceof TileFacade sprintTile)
+        {
+            tile = sprintTile;
+            face = Direction.UP;
+        }
+        else
+        {
+            tile = this.mappet$findFacade(world, pos, state, x, y, z);
+
+            if (tile != null)
+            {
+                face = this.mappet$findFace(world, tile, x, y, z);
+            }
+        }
 
         if (tile == null)
         {
             return;
         }
 
-        Direction face = this.mappet$findFace(world, tile, x, y, z);
         FacadeBakedModel.FacadeParticle particle = FacadeBakedModel.getFacadeParticle(tile, face);
 
         if (particle == null)
