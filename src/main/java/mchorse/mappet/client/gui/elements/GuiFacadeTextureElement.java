@@ -53,6 +53,8 @@ public class GuiFacadeTextureElement extends GuiElement
         int w = this.area.w;
         int h = this.area.h;
 
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         context.drawContext.fill(x, y, x + w, y + h, 0xff101010);
         context.drawContext.drawBorder(x, y, w, h, 0xff555555);
 

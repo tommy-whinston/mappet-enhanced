@@ -4,56 +4,61 @@ import mchorse.mappet.Mappet;
 import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.blocks.FacadeBlockSupport;
 import mchorse.mappet.blocks.IFacadeBlock;
-import mchorse.mappet.client.gui.elements.GuiFacadeNetElement;
+import mchorse.mappet.client.gui.elements.GuiFacadeButtonElement;
+import mchorse.mappet.client.gui.elements.GuiFacadeCubeElement;
+import mchorse.mappet.client.gui.elements.GuiFacadeLabelElement;
+import mchorse.mappet.client.gui.elements.GuiFacadePaletteElement;
+import mchorse.mappet.client.gui.elements.GuiFacadeSectionElement;
+import mchorse.mappet.client.gui.elements.GuiFacadeSwitchElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeTextureElement;
-import mchorse.mappet.client.gui.utils.overlays.GuiFacadeSoundOverlayPanel;
+import mchorse.mappet.client.gui.elements.GuiFacadeUi;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
+import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.utils.FacadeForm;
-import mchorse.mappet.utils.FacadeSound;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
-import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiSlotElement;
-import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
 import mchorse.mclib.client.gui.framework.elements.context.GuiSimpleContextMenu;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTexturePicker;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
-import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiInventoryElement;
-import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
-import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
-import mchorse.mclib.utils.ColorUtils;
 import mchorse.mclib.utils.resources.RLUtils;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.enums.BlockHalf;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.resource.language.I18n;
+import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtHelper;
 import net.minecraft.registry.Registries;
+import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
+import java.util.Locale;
+
 /**
- * Texture Block editor.
- *
- * <p>The layout is intentionally a plain two-dimensional menu: a list of all
- * six faces on the left and a single face editor on the right. This avoids the
- * ambiguity of cube nets and does not require rotating a 3D preview.</p>
+ * Texture Block editor, laid out as a compact studio: draggable 3D cube
+ * preview on the left, face material/source/sound/access sections on the
+ * right, and apply buttons in the footer.
  */
 public class GuiFacadeScreen extends GuiBase
 {
     private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+    private static final Direction[] TOP_SIDES = {Direction.UP, Direction.DOWN, Direction.NORTH};
+    private static final Direction[] BOTTOM_SIDES = {Direction.SOUTH, Direction.WEST, Direction.EAST};
     private static final FacadeForm[] SELECTABLE = {
         FacadeForm.FULL, FacadeForm.SLAB, FacadeForm.STAIRS,
         FacadeForm.FENCE, FacadeForm.FENCE_GATE, FacadeForm.WALL,
@@ -67,27 +72,56 @@ public class GuiFacadeScreen extends GuiBase
     private BlockState selectedState = Blocks.STONE.getDefaultState();
     private Identifier selectedTexture;
     private FacadeForm selectedForm = FacadeForm.FULL;
-    private FacadeSound selectedSound = FacadeSound.AUTO;
+    private Identifier selectedSound;
     private Direction selectedFacing = Direction.NORTH;
     private BlockHalf selectedHalf = BlockHalf.BOTTOM;
+
     private final GuiSlotElement blockSlot;
-    private final GuiButtonElement formButton;
-    private final GuiToggleElement lockToggle;
-    private final GuiButtonElement soundButton;
-    private GuiTexturePicker texturePicker;
-    private final GuiButtonElement textureButton;
     private final GuiInventoryElement inventory;
-    private final GuiFacadeNetElement faces;
     private final GuiFacadeTextureElement materialPreview;
-    private final GuiButtonElement applyButton;
-    private final GuiButtonElement applyAllButton;
-    private final GuiButtonElement[] sourceButtons = new GuiButtonElement[6];
-    private final GuiLabel selectedLabel;
-    private final GuiLabel materialLabel;
+    private GuiTexturePicker texturePicker;
+
+    private final GuiElement frame;
+    private final GuiElement header;
+    private final GuiElement left;
+    private final GuiElement right;
+    private final GuiElement footer;
+    private final GuiElement materialRow;
+    private final GuiElement sourceTop;
+    private final GuiElement sourceBottom;
+
+    private final GuiFacadeLabelElement headerTitle;
+    private final GuiFacadeLabelElement materialNameLabel;
+    private final GuiFacadeLabelElement materialIdLabel;
+    private final GuiFacadeLabelElement dragHintLabel;
+    private final GuiFacadeLabelElement selectedFaceLabel;
+    private final GuiFacadeLabelElement soundHintLabel;
+    private final GuiFacadeLabelElement statusLabel;
+
+    private final GuiFacadeButtonElement formButton;
+    private final GuiFacadeButtonElement soundHeaderButton;
+    private final GuiFacadeButtonElement lockIconButton;
+    private final GuiFacadeButtonElement closeIconButton;
+    private final GuiFacadeButtonElement soundButton;
+    private final GuiFacadeButtonElement playButton;
+    private final GuiFacadeButtonElement textureButton;
+    private final GuiFacadeButtonElement applyButton;
+    private final GuiFacadeButtonElement applyAllButton;
+    private final GuiFacadeButtonElement doneButton;
+    private final GuiFacadeButtonElement[] sourceButtons = new GuiFacadeButtonElement[6];
+    private final GuiFacadeSwitchElement lockSwitch;
+    private final GuiFacadePaletteElement palette;
+    private final GuiFacadeCubeElement cube;
+    private final GuiFacadeSectionElement sectionMaterial;
+    private final GuiFacadeSectionElement sectionSource;
+    private final GuiFacadeSectionElement sectionSound;
+    private final GuiFacadeSectionElement sectionAccess;
+
     private String status = "";
     private boolean loading;
     private boolean initialized;
     private boolean selectionPinned;
+    private float uiScale = 1F;
 
     public GuiFacadeScreen(PacketEditFacade message)
     {
@@ -102,115 +136,132 @@ public class GuiFacadeScreen extends GuiBase
         this.targetSide = this.message.targetSide == null ? Direction.NORTH : this.message.targetSide;
 
         MinecraftClient mc = MinecraftClient.getInstance();
+        String sound = this.message.tag.getString("Sound");
+
+        this.selectedSound = sound.isEmpty() ? null : Identifier.tryParse(sound);
 
         this.blockSlot = new GuiSlotElement(mc, 0, this::selectStack);
         this.inventory = this.blockSlot.inventory;
         /* The picker is a popup owned by the slot. Keep it closed initially and use one stable size. */
         this.inventory.flex().wh(220, 150);
-
-        this.faces = new GuiFacadeNetElement(mc, this::getTargetFaceData, this::selectTargetFace);
-        this.materialPreview = new GuiFacadeTextureElement(mc, () -> this.selectedState, () -> this.selectedTexture, () -> this.sourceFace);
         this.blockSlot.tooltip(IKey.lang("mappet.gui.facade.block_tooltip"));
-        this.textureButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.texture"), button -> this.openTexturePicker());
+
+        this.materialPreview = new GuiFacadeTextureElement(mc, () -> this.selectedState,
+            () -> this.selectedTexture, () -> this.sourceFace);
+
+        this.cube = new GuiFacadeCubeElement(mc, this::getTargetFaceData, this::selectTargetFace);
+        this.cube.focusInitial(this.targetSide);
+
+        this.palette = new GuiFacadePaletteElement(mc, () -> this.selectedState,
+            () -> this.selectedTexture, this::selectPaletteBlock);
+
+        this.textureButton = new GuiFacadeButtonElement(mc, IKey.lang("mappet.gui.facade.texture"),
+            button -> this.openTexturePicker()).style(GuiFacadeButtonElement.Style.ACCENT).textScale(0.85F);
         this.textureButton.tooltip(IKey.lang("mappet.gui.facade.texture_tooltip"));
 
-        this.formButton = new GuiButtonElement(mc, this.formButtonLabel(FacadeForm.FULL), button -> this.openFormMenu());
+        this.formButton = new GuiFacadeButtonElement(mc, this.formButtonLabel(FacadeForm.FULL),
+            button -> this.openFormMenu()).style(GuiFacadeButtonElement.Style.GRAY).textScale(1.0F);
         this.formButton.tooltip(IKey.lang("mappet.gui.facade.form_tooltip"));
 
-        this.lockToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.facade.locked"), button -> this.toggleLocked());
-        this.lockToggle.tooltip(IKey.lang("mappet.gui.facade.locked_tooltip"));
-        this.lockToggle.toggled(this.message.tag.getBoolean("Locked"));
+        this.soundHeaderButton = new GuiFacadeButtonElement(mc, this.soundHeaderLabel(),
+            button -> this.openSoundOverlay()).style(GuiFacadeButtonElement.Style.GRAY).textScale(1.0F);
+        this.soundHeaderButton.tooltip(IKey.lang("mappet.gui.facade.sound_tooltip"));
 
-        this.selectedSound = FacadeSound.byName(this.message.tag.getString("Sound"));
-        this.soundButton = new GuiButtonElement(mc, this.soundButtonLabel(this.selectedSound), button -> this.openSoundOverlay());
+        this.lockIconButton = new GuiFacadeButtonElement(mc, IKey.EMPTY,
+            button -> this.applyLocked(!this.message.tag.getBoolean("Locked")))
+            .style(GuiFacadeButtonElement.Style.ICON).iconScale(1.25F);
+        this.lockIconButton.tooltip(IKey.lang("mappet.gui.facade.locked_tooltip"));
+
+        this.closeIconButton = new GuiFacadeButtonElement(mc, IKey.EMPTY, button -> this.closeScreen())
+            .style(GuiFacadeButtonElement.Style.ICON).icon(Icons.CLOSE).iconScale(1.25F)
+            .iconColors(0xffbbbbbb, 0xffffffff);
+        this.closeIconButton.tooltip(IKey.lang("mappet.gui.facade.close_tooltip"));
+
+        this.soundButton = new GuiFacadeButtonElement(mc, this.soundSectionLabel(),
+            button -> this.openSoundOverlay()).style(GuiFacadeButtonElement.Style.ACCENT)
+            .icon(Icons.SOUND).iconScale(1.0F).textScale(1.1F);
         this.soundButton.tooltip(IKey.lang("mappet.gui.facade.sound_tooltip"));
 
-        this.selectedLabel = Elements.label(IKey.str("")).color(0xffffff);
-        this.materialLabel = Elements.label(IKey.str("")).color(0xaaaaaa);
-        this.selectedLabel.flex().h(20);
+        this.playButton = new GuiFacadeButtonElement(mc, IKey.EMPTY, button -> this.playSelectedSound())
+            .icon(Icons.PLAY).iconScale(1.05F);
+        this.playButton.tooltip(IKey.lang("mappet.gui.facade.sound_play_tooltip"));
 
-        GuiLabel facesLabel = Elements.label(IKey.lang("mappet.gui.facade.faces")).color(0x9a9a9a);
-        GuiLabel sourceLabel = Elements.label(IKey.lang("mappet.gui.facade.source_area")).color(0x9a9a9a);
+        this.lockSwitch = new GuiFacadeSwitchElement(mc, IKey.lang("mappet.gui.facade.locked"),
+            this.message.tag.getBoolean("Locked"), button -> this.applyLocked(button.isToggled()));
+        this.lockSwitch.tooltip(IKey.lang("mappet.gui.facade.locked_tooltip"));
 
-        GuiElement materialRow = new GuiElement(mc);
+        this.headerTitle = new GuiFacadeLabelElement(mc, () -> IKey.lang("mappet.gui.facade.title").get(),
+            0xffffffff, 1.9F, true);
+        this.materialNameLabel = new GuiFacadeLabelElement(mc, this::selectedMaterialName, 0xffffffff, 1.35F, true);
+        this.materialIdLabel = new GuiFacadeLabelElement(mc, this::selectedMaterialId, 0xffb0b0b0, 1.0F, true);
+        this.dragHintLabel = new GuiFacadeLabelElement(mc, () -> I18n.translate("mappet.gui.facade.drag_hint"),
+            0xffd8d8d8, 0.95F, true);
+        this.selectedFaceLabel = new GuiFacadeLabelElement(mc, this::selectedFaceText,
+            0xffe0e0e0, 0.95F, true).align(1F);
+        this.soundHintLabel = new GuiFacadeLabelElement(mc, () -> I18n.translate("mappet.gui.facade.sound_hint"),
+            0xff9a9a9a, 0.85F, true);
+        this.statusLabel = new GuiFacadeLabelElement(mc, () -> this.status, 0xffd8c080, 0.85F, true).align(0.5F);
 
-        materialRow.flex().h(56);
-        this.blockSlot.flex().relative(materialRow).xy(0, 4).wh(48, 48);
-        this.materialPreview.flex().relative(materialRow).xy(56, 0).wh(56, 56);
-        this.materialLabel.flex().relative(materialRow).xy(120, 2).w(1F, -120).h(14);
-        this.textureButton.flex().relative(materialRow).xy(120, 18).w(1F, -120).h(18);
-        materialRow.add(this.blockSlot, this.materialPreview, this.materialLabel, this.textureButton);
+        this.applyButton = new GuiFacadeButtonElement(mc, IKey.lang("mappet.gui.facade.apply"),
+            button -> this.applyCurrentFace()).style(GuiFacadeButtonElement.Style.ACCENT).textScale(1.3F);
+        this.applyAllButton = new GuiFacadeButtonElement(mc, IKey.lang("mappet.gui.facade.apply_all"),
+            button -> this.applyAll()).style(GuiFacadeButtonElement.Style.GRAY).textScale(1.3F);
+        this.doneButton = new GuiFacadeButtonElement(mc, IKey.lang("gui.done"), button -> this.closeScreen())
+            .style(GuiFacadeButtonElement.Style.GRAY).textScale(1.3F);
 
-        GuiElement sourceTop = new GuiElement(mc);
-        GuiElement sourceBottom = new GuiElement(mc);
+        this.sectionMaterial = new GuiFacadeSectionElement(mc, this::materialSectionTitle);
+        this.sectionSource = new GuiFacadeSectionElement(mc, () -> I18n.translate("mappet.gui.facade.section_source"));
+        this.sectionSound = new GuiFacadeSectionElement(mc, () -> I18n.translate("mappet.gui.facade.section_sound"));
+        this.sectionAccess = new GuiFacadeSectionElement(mc, () -> I18n.translate("mappet.gui.facade.section_access"));
 
-        sourceTop.flex().h(22);
-        sourceBottom.flex().h(22);
-        this.createSourceButton(sourceTop, Direction.UP, 0);
-        this.createSourceButton(sourceTop, Direction.DOWN, 1);
-        this.createSourceButton(sourceTop, Direction.NORTH, 2);
-        this.createSourceButton(sourceBottom, Direction.SOUTH, 0);
-        this.createSourceButton(sourceBottom, Direction.WEST, 1);
-        this.createSourceButton(sourceBottom, Direction.EAST, 2);
+        this.frame = new GuiElement(mc);
+        this.header = new GuiElement(mc);
+        this.left = new GuiElement(mc);
+        this.right = new GuiElement(mc);
+        this.footer = new GuiElement(mc);
+        this.materialRow = new GuiElement(mc);
+        this.sourceTop = new GuiElement(mc);
+        this.sourceBottom = new GuiElement(mc);
 
-        GuiButtonElement apply = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.apply"), button -> this.applyCurrentFace());
-        GuiButtonElement clear = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.clear_face"), button -> this.clearCurrentFace());
-        GuiButtonElement applyAll = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.apply_all"), button -> this.applyAll());
-        GuiButtonElement done = new GuiButtonElement(mc, IKey.lang("gui.done"), button -> this.closeScreen());
+        for (int i = 0; i < TOP_SIDES.length; i++)
+        {
+            this.sourceTop.add(this.createSourceButton(TOP_SIDES[i]));
+        }
 
-        this.applyButton = apply;
-        this.applyAllButton = applyAll;
+        for (int i = 0; i < BOTTOM_SIDES.length; i++)
+        {
+            this.sourceBottom.add(this.createSourceButton(BOTTOM_SIDES[i]));
+        }
 
-        apply.color(0xff2f6b35);
-        clear.color(0xff5a2e2e);
+        this.materialRow.add(this.blockSlot, this.materialPreview, this.materialNameLabel,
+            this.materialIdLabel, this.textureButton);
+        this.sectionMaterial.add(this.materialRow, this.palette);
+        this.sectionSource.add(this.sourceTop, this.sourceBottom);
+        this.sectionSound.add(this.soundButton, this.playButton, this.soundHintLabel);
+        this.sectionAccess.add(this.lockSwitch);
 
-        GuiElement secondary = new GuiElement(mc);
-        secondary.flex().h(20);
-        clear.flex().relative(secondary).x(0).w(1F / 3F, -4).h(20);
-        applyAll.flex().relative(secondary).x(1F / 3F).w(1F / 3F, -4).h(20);
-        done.flex().relative(secondary).x(2F / 3F).w(1F / 3F, -4).h(20);
-        secondary.add(clear, applyAll, done);
+        this.header.add(this.headerTitle, this.formButton, this.soundHeaderButton, this.lockIconButton, this.closeIconButton);
+        this.left.add(this.cube, this.dragHintLabel, this.selectedFaceLabel);
+        this.right.add(this.sectionMaterial, this.sectionSource, this.sectionSound, this.sectionAccess);
+        this.footer.add(this.applyButton, this.applyAllButton, this.statusLabel, this.doneButton);
 
-        GuiElement left = new GuiElement(mc);
-        GuiElement right = new GuiElement(mc);
-        GuiElement frame = new GuiElement(mc);
+        this.frame.add(this.header, this.left, this.right, this.footer);
+        this.root.add(this.frame);
 
-        facesLabel.flex().relative(left).xy(0, 0).w(1F).h(12);
-        this.faces.flex().relative(left).xy(0, 12).w(1F).h(1F, -12);
-        left.add(facesLabel, this.faces);
-
-        this.selectedLabel.flex().relative(right).xy(0, 0).w(0.38F).h(20);
-        this.formButton.flex().relative(right).x(0.38F).w(0.62F).h(20);
-        materialRow.flex().relative(right).xy(0, 24).w(1F).h(56);
-        sourceLabel.flex().relative(right).xy(0, 84).w(1F).h(12);
-        sourceTop.flex().relative(right).xy(0, 98).w(1F).h(22);
-        sourceBottom.flex().relative(right).xy(0, 122).w(1F).h(22);
-        apply.flex().relative(right).xy(0, 148).w(1F).h(24);
-        secondary.flex().relative(right).xy(0, 176).w(1F).h(20);
-        this.lockToggle.flex().relative(right).xy(0, 202).w(1F).h(20);
-        this.soundButton.flex().relative(right).xy(0, 226).w(1F).h(20);
-        right.add(this.selectedLabel, this.formButton, materialRow, sourceLabel, sourceTop, sourceBottom, apply, secondary, this.lockToggle, this.soundButton);
-
-        left.flex().relative(frame).xy(0, 0).w(0.5F).h(1F);
-        right.flex().relative(frame).x(0.5F, 16).y(0.5F).w(0.46F, -16).h(250).anchorY(0.5F);
-
-        frame.flex().relative(this.viewport).xy(0.5F, 0.5F).w(0.88F).h(0.82F).anchor(0.5F, 0.5F);
-        frame.add(left, right);
-        this.root.add(frame);
-
+        this.refreshLockVisuals();
         this.loadShape();
         this.loadTargetFace();
-        this.status = I18n.translate("mappet.gui.facade.hint");
+        this.status = "";
+        this.layout();
     }
 
-    private GuiButtonElement createSourceButton(GuiElement row, Direction side, int index)
+    private GuiFacadeButtonElement createSourceButton(Direction side)
     {
-        GuiButtonElement button = new GuiButtonElement(MinecraftClient.getInstance(),
-            IKey.lang("mappet.direction." + side.getName()), clicked -> this.selectSourceFace(side));
+        GuiFacadeButtonElement button = new GuiFacadeButtonElement(MinecraftClient.getInstance(),
+            IKey.lang("mappet.direction." + side.getName()), clicked -> this.selectSourceFace(side))
+            .style(GuiFacadeButtonElement.Style.GRAY).textScale(1.0F);
 
-        button.flex().relative(row).x(index / 3F).y(0).w(1F / 3F, -4).h(22);
         this.sourceButtons[side.getId()] = button;
-        row.add(button);
 
         return button;
     }
@@ -246,9 +297,25 @@ public class GuiFacadeScreen extends GuiBase
         this.formButton.label = this.formButtonLabel(this.selectedForm);
     }
 
-    private IKey soundButtonLabel(FacadeSound sound)
+    private IKey soundSectionLabel()
     {
-        return IKey.format("mappet.gui.facade.sound_button", IKey.lang("mappet.gui.facade.sound." + sound.asString()));
+        return this.selectedSound == null
+            ? IKey.lang("mappet.gui.facade.sound.auto")
+            : IKey.str(this.selectedSound.toString());
+    }
+
+    private IKey soundHeaderLabel()
+    {
+        return IKey.format("mappet.gui.facade.sound_button", this.selectedSound == null
+            ? IKey.lang("mappet.gui.facade.sound.auto_short")
+            : IKey.str(this.selectedSound.toString()));
+    }
+
+    private String soundDisplayName()
+    {
+        return this.selectedSound == null
+            ? I18n.translate("mappet.gui.facade.sound.auto")
+            : this.selectedSound.toString();
     }
 
     private void openSoundOverlay()
@@ -260,25 +327,67 @@ public class GuiFacadeScreen extends GuiBase
             return;
         }
 
-        GuiFacadeSoundOverlayPanel overlay = new GuiFacadeSoundOverlayPanel(MinecraftClient.getInstance(),
-            this.selectedSound, this::setSound);
+        GuiSoundOverlayPanel overlay = new GuiSoundOverlayPanel(MinecraftClient.getInstance(), this::setSound);
 
+        overlay.set(this.selectedSound);
         GuiOverlay.addOverlay(context, overlay, 0.5F, 0.85F);
     }
 
-    private void setSound(FacadeSound sound)
+    private void setSound(Identifier sound)
     {
+        this.selectedSound = sound;
+
         if (sound == null)
+        {
+            this.message.tag.remove("Sound");
+        }
+        else
+        {
+            this.message.tag.putString("Sound", sound.toString());
+        }
+
+        this.soundButton.label = this.soundSectionLabel();
+        this.soundHeaderButton.label = this.soundHeaderLabel();
+        this.syncPreview();
+        this.status = I18n.translate("mappet.gui.facade.sound_changed", this.soundDisplayName());
+    }
+
+    private void playSelectedSound()
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.player == null)
         {
             return;
         }
 
-        this.selectedSound = sound;
-        this.soundButton.label = this.soundButtonLabel(sound);
-        this.message.tag.putString("Sound", sound.asString());
-        this.syncPreview();
-        this.status = I18n.translate("mappet.gui.facade.sound_changed",
-            I18n.translate("mappet.gui.facade.sound." + sound.asString()));
+        if (this.selectedSound != null)
+        {
+            mc.getSoundManager().play(PositionedSoundInstance.master(SoundEvent.of(this.selectedSound), 1F, 1F));
+            return;
+        }
+
+        BlockState material = null;
+
+        if (this.selectedTexture == null && !this.selectedState.isAir())
+        {
+            material = this.selectedState;
+        }
+
+        if (material == null || material.isAir())
+        {
+            material = TileFacade.getDominantMaterial(this.message.tag);
+        }
+
+        if (material == null || material.isAir())
+        {
+            return;
+        }
+
+        BlockSoundGroup group = material.getSoundGroup();
+
+        mc.getSoundManager().play(PositionedSoundInstance.master(group.getStepSound(),
+            group.getPitch(), group.getVolume() * 0.6F));
     }
 
     private void openFormMenu()
@@ -354,31 +463,38 @@ public class GuiFacadeScreen extends GuiBase
         this.syncPreview();
     }
 
-    private void toggleLocked()
+    private void applyLocked(boolean locked)
     {
-        boolean locked = this.lockToggle.isToggled();
-
+        this.lockSwitch.toggled(locked);
         this.message.tag.putBoolean("Locked", locked);
+        this.refreshLockVisuals();
         this.syncPreview();
         this.status = I18n.translate(locked ? "mappet.gui.facade.locked_on" : "mappet.gui.facade.locked_off");
     }
 
+    private void refreshLockVisuals()
+    {
+        boolean locked = this.message.tag.getBoolean("Locked");
+
+        this.lockIconButton.icon = locked ? Icons.LOCKED : Icons.UNLOCKED;
+        this.lockIconButton.iconColors(locked ? 0xffe04444 : 0xff555555, 0xffffffff);
+    }
+
     private void updateSourceButtons()
     {
+        boolean hasMaterial = this.selectedTexture != null || !this.selectedState.isAir();
+
         for (Direction side : Direction.values())
         {
-            GuiButtonElement button = this.sourceButtons[side.getId()];
+            GuiFacadeButtonElement button = this.sourceButtons[side.getId()];
 
             if (button == null)
             {
                 continue;
             }
 
-            boolean selected = side == this.sourceFace;
-
-            button.setEnabled(this.selectedTexture != null || !this.selectedState.isAir());
-            button.color(selected ? 0xffa744d1 : 0xff2b2b2b);
-            button.textColor(selected ? 0xffffff : 0xbfbfbf, true);
+            button.setEnabled(hasMaterial);
+            button.style(side == this.sourceFace ? GuiFacadeButtonElement.Style.SELECTED : GuiFacadeButtonElement.Style.GRAY);
         }
     }
 
@@ -401,8 +517,25 @@ public class GuiFacadeScreen extends GuiBase
     private void selectTargetFace(Direction side)
     {
         this.targetSide = side;
+        this.cube.setSelected(side);
         this.loadTargetFace();
         this.status = I18n.translate("mappet.gui.facade.target_selected", this.capitalize(this.faceName(side)));
+    }
+
+    private void selectPaletteBlock(BlockState state)
+    {
+        if (state == null)
+        {
+            return;
+        }
+
+        this.selectionPinned = true;
+        this.selectedState = state;
+        this.selectedTexture = null;
+        this.refreshMaterial();
+        this.writeCurrentFace();
+        this.status = I18n.translate("mappet.gui.facade.applied", this.blockName(),
+            this.capitalize(this.faceName(this.targetSide)));
     }
 
     private void selectSourceFace(Direction side)
@@ -520,8 +653,7 @@ public class GuiFacadeScreen extends GuiBase
         }
 
         this.initialized = true;
-        this.faces.setSelected(this.targetSide);
-        this.faces.invalidate();
+        this.cube.setSelected(this.targetSide);
         this.refreshMaterial();
     }
 
@@ -531,25 +663,20 @@ public class GuiFacadeScreen extends GuiBase
         this.blockSlot.setStack(this.selectedState.isAir() || this.selectedTexture != null
             ? ItemStack.EMPTY : new ItemStack(this.selectedState.getBlock().asItem()));
         this.loading = false;
-        this.materialLabel.label = IKey.str(this.selectedTexture != null
-            ? I18n.translate("mappet.gui.facade.texture_label", this.textureName())
-            : I18n.translate("mappet.gui.facade.block_label", this.blockName()));
         this.materialPreview.invalidate();
-        this.applyButton.setEnabled(this.selectedTexture != null || !this.selectedState.isAir());
-        this.applyAllButton.setEnabled(this.selectedTexture != null || !this.selectedState.isAir());
-        this.updateSourceButtons();
-        this.updateSelectedLabel();
-    }
 
-    private void updateSelectedLabel()
-    {
-        this.selectedLabel.label = IKey.str(this.capitalize(this.faceName(this.targetSide)));
+        boolean hasMaterial = this.selectedTexture != null || !this.selectedState.isAir();
+
+        this.applyButton.setEnabled(hasMaterial);
+        this.applyAllButton.setEnabled(hasMaterial);
+        this.updateSourceButtons();
     }
 
     private void applyCurrentFace()
     {
         this.writeCurrentFace();
-        this.status = I18n.translate("mappet.gui.facade.applied", this.blockName(), this.capitalize(this.faceName(this.targetSide)));
+        this.status = I18n.translate("mappet.gui.facade.applied", this.blockName(),
+            this.capitalize(this.faceName(this.targetSide)));
     }
 
     private void writeCurrentFace()
@@ -568,7 +695,7 @@ public class GuiFacadeScreen extends GuiBase
 
         face.putInt("SourceFace", this.sourceFace.getId());
         this.message.tag.put(this.targetSide.getName(), face);
-        this.faces.invalidate();
+        this.cube.invalidate();
         this.syncPreview();
     }
 
@@ -638,9 +765,40 @@ public class GuiFacadeScreen extends GuiBase
             this.message.tag.put(side.getName(), face);
         }
 
-        this.faces.invalidate();
+        this.cube.invalidate();
         this.syncPreview();
         this.status = I18n.translate("mappet.gui.facade.applied_all", this.blockName());
+    }
+
+    private String materialSectionTitle()
+    {
+        return I18n.translate("mappet.gui.facade.section_material",
+            this.faceName(this.targetSide).toUpperCase(Locale.ROOT)).toUpperCase(Locale.ROOT);
+    }
+
+    private String selectedMaterialName()
+    {
+        return this.blockName();
+    }
+
+    private String selectedMaterialId()
+    {
+        if (this.selectedTexture != null)
+        {
+            return this.selectedTexture.toString();
+        }
+
+        if (this.selectedState.isAir())
+        {
+            return "";
+        }
+
+        return Registries.BLOCK.getId(this.selectedState.getBlock()).toString();
+    }
+
+    private String selectedFaceText()
+    {
+        return I18n.translate("mappet.gui.facade.cube_selected", this.capitalize(this.faceName(this.targetSide)));
     }
 
     private String faceName(Direction side)
@@ -693,6 +851,154 @@ public class GuiFacadeScreen extends GuiBase
         return Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
+    private int px(float reference)
+    {
+        return Math.round(reference * this.uiScale);
+    }
+
+    @Override
+    protected void viewportSet()
+    {
+        super.viewportSet();
+        this.layout();
+    }
+
+    /** Lays out the studio in reference 880x510 coordinates scaled by the viewport. */
+    private void layout()
+    {
+        float vw = this.viewport.w > 0 ? this.viewport.w : 960F;
+        float vh = this.viewport.h > 0 ? this.viewport.h : 540F;
+        float scale = Math.max(0.35F, Math.min(vw / 960F, vh / 540F));
+
+        this.uiScale = scale;
+
+        this.frame.flex().relative(this.viewport).xy(0.5F, 0.5F).w(this.px(880F)).h(this.px(510F)).anchor(0.5F, 0.5F);
+        this.header.flex().relative(this.frame).xy(0, 0).w(1F).h(this.px(52F));
+        this.left.flex().relative(this.frame).xy(this.px(14F), this.px(56F)).w(this.px(390F)).h(this.px(404F));
+        this.right.flex().relative(this.frame).xy(this.px(420F), this.px(56F))
+            .w(1F, -this.px(434F)).h(this.px(404F));
+        this.footer.flex().relative(this.frame).xy(this.px(14F), this.px(466F))
+            .w(1F, -this.px(28F)).h(this.px(36F));
+
+        this.headerTitle.flex().relative(this.header).xy(this.px(14F), 0).w(this.px(420F)).h(1F);
+        this.formButton.flex().relative(this.header).x(1F, -this.px(284F)).y(this.px(14F))
+            .wh(this.px(96F), this.px(24F));
+        this.soundHeaderButton.flex().relative(this.header).x(1F, -this.px(182F)).y(this.px(14F))
+            .wh(this.px(104F), this.px(24F));
+        this.lockIconButton.flex().relative(this.header).x(1F, -this.px(72F)).y(this.px(13F))
+            .wh(this.px(26F), this.px(26F));
+        this.closeIconButton.flex().relative(this.header).x(1F, -this.px(40F)).y(this.px(13F))
+            .wh(this.px(26F), this.px(26F));
+
+        this.cube.flex().relative(this.left).xy(0, 0).w(1F).h(1F, -this.px(28F));
+        this.dragHintLabel.flex().relative(this.left).x(this.px(10F)).y(1F, -this.px(28F))
+            .w(this.px(185F)).h(this.px(28F));
+        this.selectedFaceLabel.flex().relative(this.left).x(1F, -this.px(190F)).y(1F, -this.px(28F))
+            .w(this.px(180F)).h(this.px(28F));
+
+        this.sectionMaterial.flex().relative(this.right).xy(0, 0).w(1F).h(this.px(123F));
+        this.sectionSource.flex().relative(this.right).xy(0, this.px(129F)).w(1F).h(this.px(96F));
+        this.sectionSound.flex().relative(this.right).xy(0, this.px(231F)).w(1F).h(this.px(86F));
+        this.sectionAccess.flex().relative(this.right).xy(0, this.px(323F)).w(1F).h(this.px(62F));
+
+        this.materialRow.flex().relative(this.sectionMaterial).xy(this.px(8F), this.px(35F))
+            .w(1F, -this.px(16F)).h(this.px(44F));
+        this.blockSlot.flex().relative(this.materialRow).xy(0, this.px(3F)).wh(this.px(38F), this.px(38F));
+        this.materialPreview.flex().relative(this.materialRow).xy(this.px(42F), this.px(3F))
+            .wh(this.px(38F), this.px(38F));
+        this.materialNameLabel.flex().relative(this.materialRow).xy(this.px(88F), this.px(2F))
+            .w(1F, -this.px(158F)).h(this.px(20F));
+        this.materialIdLabel.flex().relative(this.materialRow).xy(this.px(88F), this.px(23F))
+            .w(1F, -this.px(158F)).h(this.px(14F));
+        this.textureButton.flex().relative(this.materialRow).x(1F, -this.px(64F)).y(this.px(10F))
+            .wh(this.px(64F), this.px(24F));
+        this.palette.flex().relative(this.sectionMaterial).xy(this.px(8F), this.px(85F))
+            .w(1F, -this.px(16F)).h(this.px(30F));
+
+        this.sourceTop.flex().relative(this.sectionSource).xy(this.px(8F), this.px(34F))
+            .w(1F, -this.px(16F)).h(this.px(26F));
+        this.sourceBottom.flex().relative(this.sectionSource).xy(this.px(8F), this.px(64F))
+            .w(1F, -this.px(16F)).h(this.px(26F));
+
+        this.layoutRowButtons(TOP_SIDES, this.sourceTop);
+        this.layoutRowButtons(BOTTOM_SIDES, this.sourceBottom);
+
+        this.soundButton.flex().relative(this.sectionSound).xy(this.px(8F), this.px(34F))
+            .w(1F, -this.px(50F)).h(this.px(28F));
+        this.playButton.flex().relative(this.sectionSound).x(1F, -this.px(36F)).y(this.px(34F))
+            .wh(this.px(28F), this.px(28F));
+        this.soundHintLabel.flex().relative(this.sectionSound).xy(this.px(10F), this.px(66F))
+            .w(1F, -this.px(20F)).h(this.px(14F));
+
+        this.lockSwitch.flex().relative(this.sectionAccess).xy(this.px(10F), this.px(33F))
+            .w(1F, -this.px(20F)).h(this.px(24F));
+
+        this.applyButton.flex().relative(this.footer).xy(0, this.px(2F)).wh(this.px(236F), this.px(32F));
+        this.applyAllButton.flex().relative(this.footer).xy(this.px(244F), this.px(2F))
+            .wh(this.px(236F), this.px(32F));
+        this.statusLabel.flex().relative(this.footer).xy(this.px(488F), 0).w(this.px(236F)).h(1F);
+        this.doneButton.flex().relative(this.footer).xy(this.px(732F), this.px(2F))
+            .wh(this.px(120F), this.px(32F));
+
+        this.headerTitle.setUiScale(scale);
+        this.materialNameLabel.setUiScale(scale);
+        this.materialIdLabel.setUiScale(scale);
+        this.dragHintLabel.setUiScale(scale);
+        this.selectedFaceLabel.setUiScale(scale);
+        this.soundHintLabel.setUiScale(scale);
+        this.statusLabel.setUiScale(scale);
+
+        this.formButton.setUiScale(scale);
+        this.soundHeaderButton.setUiScale(scale);
+        this.lockIconButton.setUiScale(scale);
+        this.closeIconButton.setUiScale(scale);
+        this.soundButton.setUiScale(scale);
+        this.playButton.setUiScale(scale);
+        this.textureButton.setUiScale(scale);
+        this.applyButton.setUiScale(scale);
+        this.applyAllButton.setUiScale(scale);
+        this.doneButton.setUiScale(scale);
+
+        for (GuiFacadeButtonElement button : this.sourceButtons)
+        {
+            if (button != null)
+            {
+                button.setUiScale(scale);
+            }
+        }
+
+        this.lockSwitch.setUiScale(scale);
+        this.palette.setUiScale(scale);
+        this.cube.setUiScale(scale);
+        this.sectionMaterial.setUiScale(scale);
+        this.sectionSource.setUiScale(scale);
+        this.sectionSound.setUiScale(scale);
+        this.sectionAccess.setUiScale(scale);
+    }
+
+    private void layoutRowButtons(Direction[] sides, GuiElement row)
+    {
+        for (int i = 0; i < sides.length; i++)
+        {
+            GuiFacadeButtonElement button = this.sourceButtons[sides[i].getId()];
+
+            button.flex().relative(row).x(i / 3F).y(0).w(1F / 3F, i == 2 ? 0 : -this.px(4F)).h(1F);
+        }
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY)
+    {
+        boolean result = super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+
+        if (button == 0 && this.cube != null)
+        {
+            this.cube.drag((int) mouseX, (int) mouseY);
+        }
+
+        return result || (this.cube != null && this.cube.isDragging());
+    }
+
     @Override
     public boolean shouldPause()
     {
@@ -708,21 +1014,53 @@ public class GuiFacadeScreen extends GuiBase
     }
 
     @Override
-    public void render(net.minecraft.client.gui.DrawContext context, int mouseX, int mouseY, float partialTicks)
+    public void render(DrawContext context, int mouseX, int mouseY, float partialTicks)
     {
         this.renderBackground(context);
-
-        String title = IKey.lang("mappet.gui.facade.title").get();
-
-        GuiDraw.drawTextBackground(this.textRenderer, title, this.viewport.mx(this.textRenderer.getWidth(title)),
-            this.viewport.y + 10, 0xffffff, ColorUtils.HALF_BLACK);
+        this.drawBackdrop(context);
         super.render(context, mouseX, mouseY, partialTicks);
+    }
 
-        if (!this.status.isEmpty())
+    private void drawBackdrop(DrawContext context)
+    {
+        int x = this.frame.area.x;
+        int y = this.frame.area.y;
+        int w = this.frame.area.w;
+        int h = this.frame.area.h;
+
+        if (w <= 0 || h <= 0)
         {
-            GuiDraw.drawTextBackground(this.textRenderer, this.status,
-                this.viewport.mx(this.textRenderer.getWidth(this.status)), this.viewport.y + this.viewport.h - 18,
-                0xffcc66, ColorUtils.HALF_BLACK);
+            return;
+        }
+
+        int glow = Math.max(3, Math.round(10F * this.uiScale));
+
+        for (int d = glow; d >= 1; d--)
+        {
+            int alpha = Math.max(1, Math.round((1F - (float) d / (float) (glow + 1)) * 30F));
+
+            context.fill(x - d, y - d, x + w + d, y + h + d, (alpha << 24) | 0xcc0000);
+        }
+
+        int border = Math.max(1, Math.round(2F * this.uiScale));
+
+        context.fill(x - border, y - border, x + w + border, y + h + border, 0x47cc0000);
+        context.fill(x, y, x + w, y + h, 0xff000000);
+
+        int lx = this.left.area.x;
+        int ly = this.left.area.y;
+        int lw = this.left.area.w;
+        int lh = this.left.area.h;
+
+        if (lw > 0 && lh > 0)
+        {
+            int leftBorder = Math.max(1, Math.round(2F * this.uiScale));
+            int caption = Math.max(12, Math.round(28F * this.uiScale));
+            int line = Math.max(1, Math.round(2F * this.uiScale));
+
+            GuiFacadeUi.border(context, lx, ly, lw, lh, leftBorder, 0xff14161a);
+            context.fill(lx + leftBorder, ly + lh - caption, lx + lw - leftBorder,
+                ly + lh - caption + line, 0xff14161a);
         }
     }
 }

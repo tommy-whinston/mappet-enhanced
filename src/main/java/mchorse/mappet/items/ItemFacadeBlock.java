@@ -4,7 +4,6 @@ import mchorse.mappet.Mappet;
 import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.utils.FacadeForm;
-import mchorse.mappet.utils.FacadeSound;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -18,6 +17,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
@@ -89,8 +89,18 @@ public class ItemFacadeBlock extends BlockItem
         NbtCompound tag = stack == null ? null : BlockItem.getBlockEntityNbt(stack);
         if (tag != null)
         {
-            FacadeSound sound = FacadeSound.byName(tag.getString("Sound"));
-            if (!sound.isAuto()) return sound.getGroup().getPlaceSound();
+            String sound = tag.getString("Sound");
+
+            if (!sound.isEmpty())
+            {
+                Identifier id = Identifier.tryParse(sound);
+
+                if (id != null)
+                {
+                    return SoundEvent.of(id);
+                }
+            }
+
             BlockState material = TileFacade.getDominantMaterial(tag);
             if (!material.isAir()) return material.getSoundGroup().getPlaceSound();
         }

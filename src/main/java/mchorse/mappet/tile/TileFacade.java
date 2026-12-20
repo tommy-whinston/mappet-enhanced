@@ -1,7 +1,6 @@
 package mchorse.mappet.tile;
 
 import mchorse.mappet.Mappet;
-import mchorse.mappet.utils.FacadeSound;
 import mchorse.mappet.utils.FacadeSyncQueue;
 import net.fabricmc.fabric.api.blockview.v2.RenderDataBlockEntity;
 import net.minecraft.block.BlockState;
@@ -12,9 +11,12 @@ import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+
+import java.util.Objects;
 
 public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 {
@@ -26,7 +28,8 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     private final Identifier[] textures = new Identifier[6];
     private final Direction[] sourceFaces = new Direction[6];
     private BlockState dominantMaterial = Blocks.AIR.getDefaultState();
-    private FacadeSound sound = FacadeSound.AUTO;
+    private Identifier sound;
+    private BlockSoundGroup soundGroup;
     private boolean locked;
     private boolean customTextures;
     private volatile FacadeRenderData renderData;
@@ -72,16 +75,28 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         return this.dominantMaterial;
     }
 
-    /** Selected sound; AUTO derives the sound from the applied faces. */
-    public FacadeSound getSound()
+    /** Selected custom sound event, or null when the block derives its sound from the applied faces. */
+    public Identifier getSound()
     {
         return this.sound;
     }
 
-    /** Manually selected sound group, or null when the block uses automatic sound. */
+    /** Sound group built from the selected sound event, or null when the block uses automatic sound. */
     public BlockSoundGroup getSelectedSoundGroup()
     {
-        return this.sound == null || this.sound.isAuto() ? null : this.sound.getGroup();
+        if (this.sound == null)
+        {
+            return null;
+        }
+
+        if (this.soundGroup == null)
+        {
+            SoundEvent event = SoundEvent.of(this.sound);
+
+            this.soundGroup = new BlockSoundGroup(1F, 1F, event, event, event, event, event);
+        }
+
+        return this.soundGroup;
     }
 
     /** Material used by automatic sounds for a side, falling back to the dominant face. */
@@ -235,9 +250,10 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
                 changed = true;
             }
 
-            if (partner.sound != this.sound)
+            if (!Objects.equals(partner.sound, this.sound))
             {
                 partner.sound = this.sound;
+                partner.soundGroup = null;
                 changed = true;
             }
 
@@ -299,7 +315,11 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         }
 
         tag.putBoolean("Locked", this.locked);
-        tag.putString("Sound", this.sound.asString());
+
+        if (this.sound != null)
+        {
+            tag.putString("Sound", this.sound.toString());
+        }
 
         return tag;
     }
@@ -307,7 +327,11 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     private void readFacadeNbt(NbtCompound tag)
     {
         this.locked = tag.getBoolean("Locked");
-        this.sound = FacadeSound.byName(tag.getString("Sound"));
+
+        String sound = tag.getString("Sound");
+
+        this.sound = sound.isEmpty() ? null : Identifier.tryParse(sound);
+        this.soundGroup = null;
 
         for (Direction side : Direction.values())
         {

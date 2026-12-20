@@ -3,7 +3,6 @@ package mchorse.mappet.blocks;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.utils.FacadeForm;
-import mchorse.mappet.utils.FacadeSound;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockRenderType;
@@ -35,6 +34,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -44,6 +44,7 @@ import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -110,7 +111,7 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
             }
         }
 
-        return FacadeSound.byName(held.getString("Sound")) == FacadeSound.byName(existing.getString("Sound"));
+        return Objects.equals(Identifier.tryParse(held.getString("Sound")), Identifier.tryParse(existing.getString("Sound")));
     }
 
     /** Builds the hidden block state for the editor's selected form. */
