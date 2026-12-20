@@ -146,7 +146,7 @@ public class GuiFacadeScreen extends GuiBase
         this.materialPreview = new GuiFacadeTextureElement(mc, () -> this.selectedState,
             () -> this.selectedTexture, () -> this.sourceFace);
 
-        this.cube = new GuiFacadeCubeElement(mc, this::selectTargetFace, this::previewParts);
+        this.cube = new GuiFacadeCubeElement(mc, this::selectPreviewFace, this::previewParts);
         this.cube.focusInitial(this.targetSide);
 
         this.textureButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.texture"),
@@ -580,6 +580,66 @@ public class GuiFacadeScreen extends GuiBase
         Direction sourceFace = Direction.byId(face.getInt("SourceFace"));
 
         return new TileFacade.FaceRenderData(state, texture, sourceFace == null ? side : sourceFace);
+    }
+
+    private void selectPreviewFace(Direction side, int part)
+    {
+        if (this.selectedForm == FacadeForm.DOOR)
+        {
+            boolean upper = part == 1;
+
+            if (upper != this.editingUpperDoorHalf() && this.switchDoorHalf(upper))
+            {
+                this.targetSide = side;
+                this.cube.setSelected(side);
+                this.cube.invalidate();
+                this.loadTargetFace();
+                this.setStatus(I18n.translate("mappet.gui.facade.target_selected", this.capitalize(this.faceName(side))));
+                return;
+            }
+        }
+
+        this.selectTargetFace(side);
+    }
+
+    private boolean switchDoorHalf(boolean upper)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.world == null)
+        {
+            return false;
+        }
+
+        BlockState state = mc.world.getBlockState(this.message.pos);
+
+        if (state.getBlock() != Mappet.facadeDoorBlock)
+        {
+            return false;
+        }
+
+        BlockPos partnerPos = FacadeBlockSupport.doorPartner(state, this.message.pos);
+        BlockState partnerState = mc.world.getBlockState(partnerPos);
+
+        if (partnerState.getBlock() != Mappet.facadeDoorBlock
+            || (partnerState.get(DoorBlock.HALF) == DoubleBlockHalf.UPPER) != upper
+            || !(mc.world.getBlockEntity(partnerPos) instanceof TileFacade partner))
+        {
+            return false;
+        }
+
+        NbtCompound partnerTag = partner.writeFacadeNbt(new NbtCompound());
+
+        this.message.pos = partnerPos;
+        this.message.tag = partnerTag;
+        this.lockToggle.toggled(partnerTag.getBoolean("Locked"));
+
+        String sound = partnerTag.getString("Sound");
+
+        this.selectedSound = sound.isEmpty() ? null : Identifier.tryParse(sound);
+        this.soundButton.label = this.soundSectionLabel();
+
+        return true;
     }
 
     private void selectTargetFace(Direction side)

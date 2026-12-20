@@ -70,6 +70,8 @@ public final class FacadeItemRenderer
             model.getTransformation().getTransformation(mode).apply(leftHanded, matrices);
         }
 
+        matrices.translate(-0.5F, -0.5F, -0.5F);
+
         MatrixStack.Entry entry = matrices.peek();
         Matrix4f matrix = entry.getPositionMatrix();
 
@@ -104,11 +106,22 @@ public final class FacadeItemRenderer
             float ny = face.getOffsetY();
             float nz = face.getOffsetZ();
 
+            boolean doorGui = form == FacadeForm.DOOR && mode == ModelTransformationMode.GUI;
+
             if (form.rotatesItem())
             {
                 float rx = 1F - nz;
                 nz = nx;
                 nx = rx;
+            }
+            else if (doorGui)
+            {
+                float diagonal = 0.70710678F;
+                float tx = nx;
+                float tz = nz;
+
+                nx = diagonal * (tx - tz);
+                nz = diagonal * (tx + tz);
             }
 
             for (int i = 0; i < 4; i++)
@@ -122,6 +135,16 @@ public final class FacadeItemRenderer
                     float rx = 1F - z;
                     z = x;
                     x = rx;
+                }
+                else if (doorGui)
+                {
+                    float diagonal = 0.70710678F;
+                    float rz = z + 0.40625F;
+                    float rx = 0.5F + diagonal * (x - rz);
+                    float tz = 0.5F + diagonal * (x + rz - 1F);
+
+                    x = rx;
+                    z = tz;
                 }
 
                 buffer.vertex(matrix, x, y, z)

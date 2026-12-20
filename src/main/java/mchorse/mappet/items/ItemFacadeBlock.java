@@ -27,6 +27,7 @@ public class ItemFacadeBlock extends BlockItem
 {
     private final ThreadLocal<ItemStack> placementStack = new ThreadLocal<>();
     private final ThreadLocal<ItemPlacementContext> placementContext = new ThreadLocal<>();
+    private final ThreadLocal<BlockPos> placementPos = new ThreadLocal<>();
 
     public ItemFacadeBlock(Block block, Settings settings)
     {
@@ -36,6 +37,8 @@ public class ItemFacadeBlock extends BlockItem
     @Override
     protected BlockState getPlacementState(ItemPlacementContext context)
     {
+        this.placementPos.set(context.getBlockPos());
+
         FacadeForm form = BlockFacade.formOf(context.getStack());
         BlockState existing = context.getWorld().getBlockState(context.getBlockPos());
 
@@ -70,15 +73,86 @@ public class ItemFacadeBlock extends BlockItem
     {
         this.placementStack.set(context.getStack());
         this.placementContext.set(context);
+        this.placementPos.remove();
 
         try
         {
-            return super.place(context);
+            ActionResult result = super.place(context);
+
+            if (result.isAccepted())
+            {
+                this.finishDoorPlacement(context);
+            }
+
+            return result;
         }
         finally
         {
             this.placementStack.remove();
             this.placementContext.remove();
+            this.placementPos.remove();
+        }
+    }
+
+    /**
+     * Vanilla places the upper door half in DoorBlock.onPlaced(), after
+     * postPlacement() has already run. Re-apply both halves' face data once
+     * the pair exists so the upper half doesn't keep the default skin.
+     */
+    private void finishDoorPlacement(ItemPlacementContext context)
+    {
+        if (BlockFacade.formOf(context.getStack()) != FacadeForm.DOOR)
+        {
+            return;
+        }
+
+        BlockPos pos = this.placementPos.get();
+        World world = context.getWorld();
+        NbtCompound tag = BlockItem.getBlockEntityNbt(context.getStack());
+
+        if (pos == null || tag == null)
+        {
+            return;
+        }
+
+        BlockState state = world.getBlockState(pos);
+
+        if (state.getBlock() != Mappet.facadeDoorBlock)
+        {
+            return;
+        }
+
+        NbtCompound stackNbt = context.getStack().getNbt();
+        NbtCompound partnerTag = stackNbt != null && stackNbt.contains(BlockFacade.DOOR_PARTNER_TAG)
+            ? stackNbt.getCompound(BlockFacade.DOOR_PARTNER_TAG) : null;
+        BlockPos lowerPos = state.get(DoorBlock.HALF) == DoubleBlockHalf.UPPER ? pos.down() : pos;
+        BlockPos upperPos = lowerPos.up();
+        TileFacade lower = world.getBlockEntity(lowerPos) instanceof TileFacade found ? found : null;
+        TileFacade upper = world.getBlockEntity(upperPos) instanceof TileFacade found ? found : null;
+
+        if (lower != null)
+        {
+            lower.apply(tag);
+        }
+
+        if (upper != null)
+        {
+            upper.apply(partnerTag != null ? partnerTag : tag.copy());
+        }
+
+        BlockState lowerState = world.getBlockState(lowerPos);
+        BlockState upperState = world.getBlockState(upperPos);
+
+        if (lower != null)
+        {
+            world.updateListeners(lowerPos, lowerState, lowerState,
+                Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
+        }
+
+        if (upper != null)
+        {
+            world.updateListeners(upperPos, upperState, upperState,
+                Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
         }
     }
 

@@ -20,7 +20,7 @@ import net.minecraft.util.math.random.Random;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -62,6 +62,7 @@ public class GuiFacadeCubeElement extends GuiElement
     private static final class QuadDef
     {
         final Direction face;
+        final int partIndex;
         final boolean interactive;
         final FacePreview preview;
         final float[] vertices;
@@ -70,10 +71,11 @@ public class GuiFacadeCubeElement extends GuiElement
         final float ny;
         final float nz;
 
-        QuadDef(Direction face, boolean interactive, FacePreview preview, float[] vertices, float[] uvs,
+        QuadDef(Direction face, int partIndex, boolean interactive, FacePreview preview, float[] vertices, float[] uvs,
             float nx, float ny, float nz)
         {
             this.face = face;
+            this.partIndex = partIndex;
             this.interactive = interactive;
             this.preview = preview;
             this.vertices = vertices;
@@ -101,7 +103,7 @@ public class GuiFacadeCubeElement extends GuiElement
     }
 
     private final Supplier<List<PreviewPart>> parts;
-    private final Consumer<Direction> callback;
+    private final BiConsumer<Direction, Integer> callback;
     private final List<QuadDef> geometry = new ArrayList<>();
 
     private Direction selected = Direction.NORTH;
@@ -117,8 +119,9 @@ public class GuiFacadeCubeElement extends GuiElement
     private int lastMouseX;
     private int lastMouseY;
     private Direction pressedFace;
+    private int pressedPart = -1;
 
-    public GuiFacadeCubeElement(MinecraftClient mc, Consumer<Direction> callback, Supplier<List<PreviewPart>> parts)
+    public GuiFacadeCubeElement(MinecraftClient mc, BiConsumer<Direction, Integer> callback, Supplier<List<PreviewPart>> parts)
     {
         super(mc);
 
@@ -263,11 +266,6 @@ public class GuiFacadeCubeElement extends GuiElement
         {
             ProjectedQuad quad = quads.get(i);
 
-            if (!quad.quad.interactive)
-            {
-                continue;
-            }
-
             if (pointInQuad(quad.points, mouseX, mouseY))
             {
                 return quad;
@@ -275,18 +273,6 @@ public class GuiFacadeCubeElement extends GuiElement
         }
 
         return null;
-    }
-
-    private Direction getFaceAt(int mouseX, int mouseY)
-    {
-        if (!this.area.isInside(mouseX, mouseY))
-        {
-            return null;
-        }
-
-        ProjectedQuad quad = this.quadAt(this.projectVisible(), mouseX, mouseY);
-
-        return quad == null ? null : quad.face;
     }
 
     @Override
@@ -298,7 +284,9 @@ public class GuiFacadeCubeElement extends GuiElement
             this.dragMoved = 0F;
             this.lastMouseX = context.mouseX;
             this.lastMouseY = context.mouseY;
-            this.pressedFace = this.getFaceAt(context.mouseX, context.mouseY);
+            ProjectedQuad pressed = this.quadAt(this.projectVisible(), context.mouseX, context.mouseY);
+            this.pressedFace = pressed == null ? null : pressed.face;
+            this.pressedPart = pressed == null ? -1 : pressed.quad.partIndex;
             return true;
         }
 
@@ -328,13 +316,15 @@ public class GuiFacadeCubeElement extends GuiElement
         if (this.dragging)
         {
             Direction face = this.pressedFace;
+            int part = this.pressedPart;
 
             this.dragging = false;
             this.pressedFace = null;
+            this.pressedPart = -1;
 
             if (this.dragMoved < CLICK_THRESHOLD && face != null)
             {
-                this.callback.accept(face);
+                this.callback.accept(face, part);
             }
 
             return;
@@ -470,8 +460,10 @@ public class GuiFacadeCubeElement extends GuiElement
         BlockPos pos = mc.player == null ? BlockPos.ORIGIN : mc.player.getBlockPos();
         float maxExtent = 1F;
 
-        for (PreviewPart part : parts)
+        for (int partIndex = 0; partIndex < parts.size(); partIndex++)
         {
+            PreviewPart part = parts.get(partIndex);
+
             if (part.templateState() == null)
             {
                 continue;
@@ -482,7 +474,7 @@ public class GuiFacadeCubeElement extends GuiElement
 
             for (BakedQuad quad : quads)
             {
-                QuadDef def = this.createQuad(quad, part, previews);
+                QuadDef def = this.createQuad(quad, part, partIndex, previews);
 
                 if (def != null)
                 {
@@ -578,7 +570,7 @@ public class GuiFacadeCubeElement extends GuiElement
         return quads;
     }
 
-    private QuadDef createQuad(BakedQuad quad, PreviewPart part, FacePreview[] previews)
+    private QuadDef createQuad(BakedQuad quad, PreviewPart part, int partIndex, FacePreview[] previews)
     {
         Direction face = quad.getFace() != null ? quad.getFace() : FacadeBakedModel.quadDirection(quad);
 
@@ -614,7 +606,7 @@ public class GuiFacadeCubeElement extends GuiElement
             return null;
         }
 
-        return new QuadDef(face, part.interactive(), previews[face.getId()], vertices, uvs, nx, ny, nz);
+        return new QuadDef(face, partIndex, part.interactive(), previews[face.getId()], vertices, uvs, nx, ny, nz);
     }
 
     private static BlockState dominantMaterial(TileFacade.FaceRenderData[] data)

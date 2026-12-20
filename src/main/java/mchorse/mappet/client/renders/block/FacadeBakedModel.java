@@ -39,6 +39,7 @@ import net.minecraft.client.render.model.BakedModel;
 import net.minecraft.client.render.model.BakedQuad;
 import net.minecraft.client.render.model.json.ModelOverrideList;
 import net.minecraft.client.render.model.json.ModelTransformation;
+import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.texture.SpriteContents;
@@ -1098,6 +1099,10 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             {
                 rotateItemGeometry(emitter);
             }
+            else if (form == FacadeForm.DOOR && context.itemTransformationMode() == ModelTransformationMode.GUI)
+            {
+                rotateDoorItemGeometry(emitter);
+            }
 
             emitter.spriteBake(sprite, MutableQuadView.BAKE_NORMALIZED);
             emitter.color(tint, tint, tint, tint).colorIndex(-1);
@@ -1131,6 +1136,26 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             float z = emitter.z(i);
 
             emitter.pos(i, 1F - z, y, x);
+        }
+    }
+
+    /**
+     * Centers the thin door panel and turns it 45 degrees for the cube GUI
+     * transform, so the hotbar icon faces the viewer as an upright door.
+     */
+    public static void rotateDoorItemGeometry(QuadEmitter emitter)
+    {
+        float diagonal = 0.70710678F;
+
+        for (int i = 0; i < 4; i++)
+        {
+            float x = emitter.x(i);
+            float y = emitter.y(i);
+            float z = emitter.z(i) + 0.40625F;
+            float rx = 0.5F + diagonal * (x - z);
+            float rz = 0.5F + diagonal * (x + z - 1F);
+
+            emitter.pos(i, rx, y, rz);
         }
     }
 
