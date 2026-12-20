@@ -87,6 +87,7 @@ public class GuiFacadeScreen extends GuiBase
     private String status = "";
     private boolean loading;
     private boolean initialized;
+    private boolean selectionPinned;
 
     public GuiFacadeScreen(PacketEditFacade message)
     {
@@ -406,6 +407,7 @@ public class GuiFacadeScreen extends GuiBase
 
     private void selectSourceFace(Direction side)
     {
+        this.selectionPinned = true;
         this.sourceFace = side;
         this.materialPreview.invalidate();
         this.updateSourceButtons();
@@ -439,6 +441,7 @@ public class GuiFacadeScreen extends GuiBase
             return;
         }
 
+        this.selectionPinned = true;
         this.selectedState = block.getDefaultState();
         this.selectedTexture = null;
         this.refreshMaterial();
@@ -487,6 +490,7 @@ public class GuiFacadeScreen extends GuiBase
             return;
         }
 
+        this.selectionPinned = true;
         this.selectedTexture = texture;
         this.selectedState = Blocks.AIR.getDefaultState();
         this.refreshMaterial();
@@ -498,11 +502,13 @@ public class GuiFacadeScreen extends GuiBase
         TileFacade.FaceRenderData data = this.getTargetFaceData(this.targetSide);
 
         /*
-         * On the first open show the face exactly as it is stored. When the
-         * user later switches to an empty face, keep the material that is
-         * already selected so the same texture can be applied quickly.
+         * On the first open show the face exactly as it is stored. Once the
+         * user picks a block, texture or source face, or applies/clears a face,
+         * keep that choice while switching faces so the same material can be
+         * applied to several faces without picking it again. Switching to an
+         * empty face before that also keeps the current material.
          */
-        if (!this.initialized || !data.state().isAir() || data.texture() != null)
+        if (!this.selectionPinned && (!this.initialized || !data.state().isAir() || data.texture() != null))
         {
             this.selectedState = data.state();
             this.selectedTexture = data.texture();
@@ -548,6 +554,7 @@ public class GuiFacadeScreen extends GuiBase
 
     private void writeCurrentFace()
     {
+        this.selectionPinned = true;
         NbtCompound face = new NbtCompound();
 
         if (this.selectedTexture != null)
