@@ -115,14 +115,6 @@ public class ItemFacadeBlock extends BlockItem
             return;
         }
 
-        Direction look = context.getHorizontalPlayerFacing();
-
-        if (look == null || !look.getAxis().isHorizontal())
-        {
-            return;
-        }
-
-        Direction target = look.getOpposite();
         NbtCompound tag = tile.writeFacadeNbt(new NbtCompound());
 
         if (!tag.getBoolean("RotateByView"))
@@ -130,52 +122,105 @@ public class ItemFacadeBlock extends BlockItem
             return;
         }
 
-        Direction stored = this.horizontalByName(tag.getString("Facing"));
-        int from = 0;
-        int to = 0;
+        NbtCompound rotated = tag.copy();
+        boolean changed = false;
+        Direction look = context.getHorizontalPlayerFacing();
 
-        if (stored == null)
+        if (look != null && look.getAxis().isHorizontal())
         {
-            stored = Direction.NORTH;
-        }
+            Direction target = look.getOpposite();
+            Direction stored = this.horizontalByName(tag.getString("Facing"));
+            int from = 0;
+            int to = 0;
 
-        for (int i = 0; i < HORIZONTAL.length; i++)
-        {
-            if (HORIZONTAL[i] == stored)
+            if (stored == null)
             {
-                from = i;
+                stored = Direction.NORTH;
             }
 
-            if (HORIZONTAL[i] == target)
+            for (int i = 0; i < HORIZONTAL.length; i++)
             {
-                to = i;
+                if (HORIZONTAL[i] == stored)
+                {
+                    from = i;
+                }
+
+                if (HORIZONTAL[i] == target)
+                {
+                    to = i;
+                }
+            }
+
+            int steps = (to - from + HORIZONTAL.length) % HORIZONTAL.length;
+
+            if (steps != 0)
+            {
+                for (int i = 0; i < HORIZONTAL.length; i++)
+                {
+                    Direction fromSide = HORIZONTAL[i];
+                    Direction toSide = HORIZONTAL[(i + steps) % HORIZONTAL.length];
+
+                    if (tag.contains(fromSide.getName()))
+                    {
+                        rotated.put(toSide.getName(), tag.getCompound(fromSide.getName()).copy());
+                    }
+                }
+
+                changed = true;
+            }
+
+            rotated.putString("Facing", target.getName());
+        }
+
+        /*
+         * A full cube placed against a vertical side tips over by 90 degrees
+         * like a vanilla log pillar: its top face moves onto the outward side
+         * and its bottom face onto the side touching the clicked block.
+         */
+        if (form == FacadeForm.FULL)
+        {
+            Direction placementSide = context.getSide();
+
+            if (placementSide != null && placementSide.getAxis().isHorizontal())
+            {
+                rotated = this.tipFaces(rotated, placementSide);
+                changed = true;
             }
         }
 
-        int steps = (to - from + HORIZONTAL.length) % HORIZONTAL.length;
-
-        if (steps == 0)
+        if (!changed)
         {
             return;
         }
 
-        NbtCompound rotated = tag.copy();
-
-        for (int i = 0; i < HORIZONTAL.length; i++)
-        {
-            Direction fromSide = HORIZONTAL[i];
-            Direction toSide = HORIZONTAL[(i + steps) % HORIZONTAL.length];
-
-            if (tag.contains(fromSide.getName()))
-            {
-                rotated.put(toSide.getName(), tag.getCompound(fromSide.getName()).copy());
-            }
-        }
-
-        rotated.putString("Facing", target.getName());
         tile.apply(rotated);
         world.updateListeners(pos, world.getBlockState(pos), world.getBlockState(pos),
             Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
+    }
+
+    private NbtCompound tipFaces(NbtCompound tag, Direction outward)
+    {
+        Direction opposite = outward.getOpposite();
+        NbtCompound tipped = tag.copy();
+
+        this.copyFace(tag, tipped, Direction.UP, outward);
+        this.copyFace(tag, tipped, Direction.DOWN, opposite);
+        this.copyFace(tag, tipped, opposite, Direction.UP);
+        this.copyFace(tag, tipped, outward, Direction.DOWN);
+
+        return tipped;
+    }
+
+    private void copyFace(NbtCompound source, NbtCompound target, Direction from, Direction to)
+    {
+        if (source.contains(from.getName()))
+        {
+            target.put(to.getName(), source.getCompound(from.getName()).copy());
+        }
+        else
+        {
+            target.remove(to.getName());
+        }
     }
 
     private Direction horizontalByName(String name)
