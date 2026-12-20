@@ -82,6 +82,7 @@ public class ItemFacadeBlock extends BlockItem
             if (result.isAccepted())
             {
                 this.finishDoorPlacement(context);
+                this.finishViewPlacement(context);
             }
 
             return result;
@@ -92,6 +93,104 @@ public class ItemFacadeBlock extends BlockItem
             this.placementContext.remove();
             this.placementPos.remove();
         }
+    }
+
+    private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+
+    /** Rotates face materials of forms without a facing state to match the player's view on placement. */
+    private void finishViewPlacement(ItemPlacementContext context)
+    {
+        FacadeForm form = BlockFacade.formOf(context.getStack());
+
+        if (form.usesFacing())
+        {
+            return;
+        }
+
+        BlockPos pos = this.placementPos.get();
+        World world = context.getWorld();
+
+        if (pos == null || !(world.getBlockEntity(pos) instanceof TileFacade tile))
+        {
+            return;
+        }
+
+        Direction target = context.getHorizontalPlayerFacing();
+
+        if (target == null || !target.getAxis().isHorizontal())
+        {
+            return;
+        }
+
+        NbtCompound tag = tile.writeFacadeNbt(new NbtCompound());
+
+        if (!tag.getBoolean("RotateByView"))
+        {
+            return;
+        }
+
+        Direction stored = this.horizontalByName(tag.getString("Facing"));
+        int from = 0;
+        int to = 0;
+
+        if (stored == null)
+        {
+            stored = Direction.NORTH;
+        }
+
+        for (int i = 0; i < HORIZONTAL.length; i++)
+        {
+            if (HORIZONTAL[i] == stored)
+            {
+                from = i;
+            }
+
+            if (HORIZONTAL[i] == target)
+            {
+                to = i;
+            }
+        }
+
+        int steps = (to - from + HORIZONTAL.length) % HORIZONTAL.length;
+
+        if (steps == 0)
+        {
+            return;
+        }
+
+        NbtCompound rotated = tag.copy();
+
+        for (int i = 0; i < HORIZONTAL.length; i++)
+        {
+            Direction fromSide = HORIZONTAL[i];
+            Direction toSide = HORIZONTAL[(i + steps) % HORIZONTAL.length];
+
+            if (tag.contains(fromSide.getName()))
+            {
+                rotated.put(toSide.getName(), tag.getCompound(fromSide.getName()).copy());
+            }
+        }
+
+        rotated.putString("Facing", target.getName());
+        tile.apply(rotated);
+        world.updateListeners(pos, world.getBlockState(pos), world.getBlockState(pos),
+            Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
+    }
+
+    private Direction horizontalByName(String name)
+    {
+        if (name != null && !name.isEmpty())
+        {
+            for (Direction direction : HORIZONTAL)
+            {
+                if (direction.getName().equals(name))
+                {
+                    return direction;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

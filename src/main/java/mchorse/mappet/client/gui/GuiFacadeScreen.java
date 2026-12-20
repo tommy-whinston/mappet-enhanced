@@ -166,6 +166,7 @@ public class GuiFacadeScreen extends GuiBase
         this.rotateToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.facade.rotate_by_view"),
             button -> this.applyRotateByView(button.isToggled()));
         this.rotateToggle.tooltip(IKey.lang("mappet.gui.facade.rotate_by_view_tooltip"));
+        this.rotateToggle.toggled(this.message.tag.getBoolean("RotateByView"));
 
         this.soundButton = new GuiButtonElement(mc, this.soundSectionLabel(), button -> this.openSoundOverlay());
         this.soundButton.tooltip(IKey.lang("mappet.gui.facade.sound_tooltip"));
@@ -589,8 +590,11 @@ public class GuiFacadeScreen extends GuiBase
 
     private void applyRotateByView(boolean enabled)
     {
+        this.message.tag.putBoolean("RotateByView", enabled);
+
         if (!enabled)
         {
+            this.syncPreview();
             return;
         }
 
@@ -608,6 +612,10 @@ public class GuiFacadeScreen extends GuiBase
 
             this.selectedFacing = target;
             this.updateShape();
+        }
+        else
+        {
+            this.syncPreview();
         }
     }
 
@@ -633,30 +641,34 @@ public class GuiFacadeScreen extends GuiBase
         }
 
         int steps = (to - from + HORIZONTAL.length) % HORIZONTAL.length;
-
-        if (steps == 0)
-        {
-            return;
-        }
-
         NbtCompound old = this.message.tag;
-        NbtCompound rotated = old.copy();
 
-        for (int i = 0; i < HORIZONTAL.length; i++)
-        {
-            Direction fromSide = HORIZONTAL[i];
-            Direction toSide = HORIZONTAL[(i + steps) % HORIZONTAL.length];
-
-            if (old.contains(fromSide.getName()))
-            {
-                rotated.put(toSide.getName(), old.getCompound(fromSide.getName()).copy());
-            }
-        }
-
-        rotated.putString("Facing", target.getName());
-        this.message.tag = rotated;
         this.message.facing = target;
         this.selectedFacing = target;
+
+        if (steps != 0)
+        {
+            NbtCompound rotated = old.copy();
+
+            for (int i = 0; i < HORIZONTAL.length; i++)
+            {
+                Direction fromSide = HORIZONTAL[i];
+                Direction toSide = HORIZONTAL[(i + steps) % HORIZONTAL.length];
+
+                if (old.contains(fromSide.getName()))
+                {
+                    rotated.put(toSide.getName(), old.getCompound(fromSide.getName()).copy());
+                }
+            }
+
+            rotated.putString("Facing", target.getName());
+            this.message.tag = rotated;
+        }
+        else
+        {
+            old.putString("Facing", target.getName());
+        }
+
         this.cube.invalidate();
         this.syncPreview();
         this.loadTargetFace();
@@ -756,6 +768,7 @@ public class GuiFacadeScreen extends GuiBase
         this.message.pos = partnerPos;
         this.message.tag = partnerTag;
         this.lockToggle.toggled(partnerTag.getBoolean("Locked"));
+        this.rotateToggle.toggled(partnerTag.getBoolean("RotateByView"));
 
         String sound = partnerTag.getString("Sound");
 

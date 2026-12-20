@@ -32,6 +32,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     private BlockSoundGroup soundGroup;
     private Direction facing = Direction.NORTH;
     private boolean locked;
+    private boolean rotateByView;
     private boolean customTextures;
     private volatile FacadeRenderData renderData;
 
@@ -258,6 +259,12 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
                 changed = true;
             }
 
+            if (partner.rotateByView != this.rotateByView)
+            {
+                partner.rotateByView = this.rotateByView;
+                changed = true;
+            }
+
             if (changed)
             {
                 partner.markDirtyAndUpdate();
@@ -323,6 +330,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         }
 
         tag.putString("Facing", this.facing.getName());
+        tag.putBoolean("RotateByView", this.rotateByView);
 
         return tag;
     }
@@ -330,6 +338,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     private void readFacadeNbt(NbtCompound tag)
     {
         this.locked = tag.getBoolean("Locked");
+        this.rotateByView = tag.getBoolean("RotateByView");
 
         String sound = tag.getString("Sound");
 
