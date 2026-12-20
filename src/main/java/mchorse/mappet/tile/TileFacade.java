@@ -32,11 +32,20 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     {
         super(Mappet.facadeTile, pos, state);
 
+        BlockState fallback = defaultFaceMaterial();
+
         for (Direction side : Direction.values())
         {
-            this.materials[side.getId()] = Blocks.AIR.getDefaultState();
+            this.materials[side.getId()] = fallback;
             this.sourceFaces[side.getId()] = side;
         }
+
+        this.dominantMaterial = fallback;
+    }
+
+    private static BlockState defaultFaceMaterial()
+    {
+        return Mappet.facadeBlock == null ? Blocks.AIR.getDefaultState() : Mappet.facadeBlock.getDefaultState();
     }
 
     public BlockState getMaterial(Direction side)
@@ -133,8 +142,8 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
     private static BlockState sanitizeStatic(BlockState state)
     {
-        return state == null || state.getBlock() instanceof mchorse.mappet.blocks.IFacadeBlock
-            ? Blocks.AIR.getDefaultState() : state;
+        return state == null || (state.getBlock() instanceof mchorse.mappet.blocks.IFacadeBlock
+            && !state.isOf(Mappet.facadeBlock)) ? Blocks.AIR.getDefaultState() : state;
     }
 
     public void setFace(Direction side, BlockState material, Direction sourceFace)
@@ -198,8 +207,8 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
     private BlockState sanitize(BlockState state)
     {
-        return state == null || state.getBlock() instanceof mchorse.mappet.blocks.IFacadeBlock
-            ? Blocks.AIR.getDefaultState() : state;
+        return state == null || (state.getBlock() instanceof mchorse.mappet.blocks.IFacadeBlock
+            && !state.isOf(Mappet.facadeBlock)) ? Blocks.AIR.getDefaultState() : state;
     }
 
     private Identifier sanitizeTexture(Identifier texture)

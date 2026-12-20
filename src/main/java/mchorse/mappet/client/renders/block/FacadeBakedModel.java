@@ -88,7 +88,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
     }
 
     public record FaceTexture(Sprite sprite, FaceLayer layer, int colorIndex) {}
-    public record FacadeParticle(Sprite sprite, int tint) {}
+    public record FacadeParticle(Sprite sprite, Identifier texture, int tint) {}
 
     private record SpriteKey(BlockState state, Direction sourceFace) {}
     private record TemplateQuads(List<List<BakedQuad>> groups)
@@ -582,6 +582,13 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
 
     private static FacadeParticle particleFor(TileFacade tile, Direction side)
     {
+        Identifier directTexture = tile.getTexture(side);
+
+        if (directTexture != null)
+        {
+            return new FacadeParticle(null, directTexture, -1);
+        }
+
         BlockState material = tile.getMaterial(side);
 
         if (material == null || material.isAir())
@@ -597,7 +604,8 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             return null;
         }
 
-        return new FacadeParticle(texture.sprite(), resolveTintColor(material, texture, view, view == null ? null : tile.getPos()));
+        return new FacadeParticle(texture.sprite(), null,
+            resolveTintColor(material, texture, view, view == null ? null : tile.getPos()));
     }
 
     public static Sprite getFacadeParticleSprite(TileFacade tile, Direction preferredSide)
