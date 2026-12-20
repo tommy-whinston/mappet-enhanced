@@ -95,8 +95,6 @@ public class GuiFacadeScreen extends GuiBase
     private final GuiElement sourceBottom;
 
     private final GuiLabel titleLabel;
-    private final GuiLabel hintLabel;
-    private final GuiLabel statusLabel;
     private final GuiLabel materialHeader;
     private final GuiLabel materialNameLabel;
     private final GuiLabel materialIdLabel;
@@ -115,7 +113,6 @@ public class GuiFacadeScreen extends GuiBase
     private final GuiButtonElement[] sourceButtons = new GuiButtonElement[6];
     private final GuiToggleElement lockToggle;
 
-    private String status = "";
     private boolean loading;
     private boolean initialized;
     private boolean selectionPinned;
@@ -180,8 +177,6 @@ public class GuiFacadeScreen extends GuiBase
         int headerBackground = 0x88000000 | (McLib.primaryColor.get() & 0xffffff);
 
         this.titleLabel = Elements.label(IKey.lang("mappet.gui.facade.title")).color(0xffffff);
-        this.hintLabel = Elements.label(IKey.lang("mappet.gui.facade.drag_hint")).color(0x888888);
-        this.statusLabel = Elements.label(IKey.str("")).color(0xffcc66);
         this.materialHeader = Elements.label(IKey.str(""));
         this.materialHeader.background(headerBackground);
         this.sourceHeader = Elements.label(IKey.lang("mappet.gui.facade.source_area"));
@@ -218,14 +213,13 @@ public class GuiFacadeScreen extends GuiBase
         this.right.add(this.formButton, this.materialHeader, this.materialRow, this.materialButtonsRow,
             this.sourceHeader, this.sourceTop, this.sourceBottom, this.soundHeader, this.soundButton,
             this.playButton, this.lockToggle);
-        this.leftBox.add(this.cube, this.hintLabel, this.statusLabel);
+        this.leftBox.add(this.cube);
         this.frame.add(this.titleLabel, this.closeIcon, this.leftBox, this.right,
             this.applyButton, this.applyAllButton, this.doneButton);
         this.root.add(this.frame);
 
         this.loadShape();
         this.loadTargetFace();
-        this.setStatus("");
         this.layout();
     }
 
@@ -286,8 +280,7 @@ public class GuiFacadeScreen extends GuiBase
 
     private void setStatus(String text)
     {
-        this.status = text == null ? "" : text;
-        this.statusLabel.label = IKey.str(this.status);
+        /* Action feedback is intentionally only visual (selected state/labels). */
     }
 
     private void updateMaterialHeader()
@@ -970,9 +963,7 @@ public class GuiFacadeScreen extends GuiBase
         this.leftBox.flex().relative(this.frame).xy(pad, bodyY).wh(leftW, bodyH);
         this.right.flex().relative(this.frame).xy(pad + leftW + gap, bodyY).wh(rightW, bodyH);
 
-        this.cube.flex().relative(this.leftBox).xy(8, 8).w(1F, -16).h(1F, -36);
-        this.hintLabel.flex().relative(this.leftBox).x(8).y(1F, -24).w(1F, -16).h(9);
-        this.statusLabel.flex().relative(this.leftBox).x(8).y(1F, -13).w(1F, -16).h(9);
+        this.cube.flex().relative(this.leftBox).xy(8, 8).w(1F, -16).h(1F, -16);
 
         this.formButton.flex().relative(this.right).xy(0, 0).w(1F).h(20);
         this.materialHeader.flex().relative(this.right).xy(0, 25).w(1F).h(9);

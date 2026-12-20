@@ -113,6 +113,7 @@ public class GuiFacadeCubeElement extends GuiElement
     private float rotY = DEFAULT_ROT_Y;
     private float uiScale = 1F;
     private float fitScale = 1F;
+    private float groundY = -1F;
 
     private boolean dragging;
     private float dragMoved;
@@ -174,7 +175,7 @@ public class GuiFacadeCubeElement extends GuiElement
 
     private float radius()
     {
-        return Math.min(this.area.w, this.area.h) * 0.32F * this.fitScale;
+        return Math.min(this.area.w, this.area.h) * 0.27F * this.fitScale;
     }
 
     private List<ProjectedQuad> projectVisible()
@@ -341,6 +342,15 @@ public class GuiFacadeCubeElement extends GuiElement
             this.refresh();
         }
 
+        if (this.area.w <= 0 || this.area.h <= 0)
+        {
+            return;
+        }
+
+        context.drawContext.enableScissor(this.area.x, this.area.y,
+            this.area.x + this.area.w, this.area.y + this.area.h);
+        this.drawGroundGrid(context);
+
         List<ProjectedQuad> visible = this.projectVisible();
         ProjectedQuad hovered = null;
         int primaryRgb = McLib.primaryColor.get() & 0xffffff;
@@ -379,6 +389,85 @@ public class GuiFacadeCubeElement extends GuiElement
                 this.drawOutline(context, quad.points, hoverThickness, 0xd8ffffff);
             }
         }
+
+        context.drawContext.disableScissor();
+    }
+
+    private void drawGroundGrid(GuiContext context)
+    {
+        float rx = (float) Math.toRadians(this.rotX);
+        float ry = (float) Math.toRadians(this.rotY);
+        float cosX = (float) Math.cos(rx);
+        float sinX = (float) Math.sin(rx);
+        float cosY = (float) Math.cos(ry);
+        float sinY = (float) Math.sin(ry);
+        float cx = this.area.x + this.area.w * 0.5F;
+        float cy = this.area.y + this.area.h * 0.5F;
+        float radius = this.radius();
+        float y = this.groundY;
+        int coarse = 0x6690a2b5;
+        int fine = 0x3d8fa2b8;
+
+        for (float line : new float[] {-3F, -1F, 1F, 3F})
+        {
+            this.drawGridLine(context, -3F, y, line, 3F, y, line, 1F, coarse,
+                cosX, sinX, cosY, sinY, cx, cy, radius);
+            this.drawGridLine(context, line, y, -3F, line, y, 3F, 1F, coarse,
+                cosX, sinX, cosY, sinY, cx, cy, radius);
+        }
+
+        for (int i = 1; i < 16; i++)
+        {
+            float line = -1F + i * (2F / 16F);
+
+            this.drawGridLine(context, -1F, y, line, 1F, y, line, 0.75F, fine,
+                cosX, sinX, cosY, sinY, cx, cy, radius);
+            this.drawGridLine(context, line, y, -1F, line, y, 1F, 0.75F, fine,
+                cosX, sinX, cosY, sinY, cx, cy, radius);
+        }
+
+        /* X (red) and Z (blue) axes along the front edges of the centre cell. */
+        this.drawGridLine(context, -1F, y, 1F, 1F, y, 1F, 1.8F, 0xd9ff4b4b,
+            cosX, sinX, cosY, sinY, cx, cy, radius);
+        this.drawGridLine(context, 1F, y, -1F, 1F, y, 1F, 1.8F, 0xd94d88ff,
+            cosX, sinX, cosY, sinY, cx, cy, radius);
+
+        /* North compass marker in front of the block. */
+        float[] base = this.projectPoint(0F, y, 2F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        float[] tip = this.projectPoint(0F, y, 1.25F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        float[] wingLeft = this.projectPoint(-0.14F, y, 1.45F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        float[] wingRight = this.projectPoint(0.14F, y, 1.45F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        int compass = 0xbfc8d0dc;
+
+        GuiFacadeUi.line(context, base[0], base[1], tip[0], tip[1], 1.2F, compass);
+        GuiFacadeUi.line(context, tip[0], tip[1], wingLeft[0], wingLeft[1], 1.2F, compass);
+        GuiFacadeUi.line(context, tip[0], tip[1], wingRight[0], wingRight[1], 1.2F, compass);
+
+        float[] label = this.projectPoint(0F, y, 2.3F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        int textWidth = this.font.getWidth("N");
+
+        GuiFacadeUi.drawText(context, this.font, "N", label[0] - textWidth * 0.5F, label[1] - 4F,
+            0xccd8e0ea, true, 1F);
+    }
+
+    private void drawGridLine(GuiContext context, float x1, float y1, float z1,
+        float x2, float y2, float z2, float thickness, int color,
+        float cosX, float sinX, float cosY, float sinY, float cx, float cy, float radius)
+    {
+        float[] a = this.projectPoint(x1, y1, z1, cosX, sinX, cosY, sinY, cx, cy, radius);
+        float[] b = this.projectPoint(x2, y2, z2, cosX, sinX, cosY, sinY, cx, cy, radius);
+
+        GuiFacadeUi.line(context, a[0], a[1], b[0], b[1], thickness, color);
+    }
+
+    private float[] projectPoint(float x, float y, float z,
+        float cosX, float sinX, float cosY, float sinY, float cx, float cy, float radius)
+    {
+        float x1 = x * cosY + z * sinY;
+        float z1 = -x * sinY + z * cosY;
+        float y2 = y * cosX - z1 * sinX;
+
+        return new float[] {cx + x1 * radius, cy - y2 * radius};
     }
 
     private void drawOutline(GuiContext context, float[] points, float thickness, int color)
@@ -459,6 +548,7 @@ public class GuiFacadeCubeElement extends GuiElement
         MinecraftClient mc = MinecraftClient.getInstance();
         BlockPos pos = mc.player == null ? BlockPos.ORIGIN : mc.player.getBlockPos();
         float maxExtent = 1F;
+        float minY = Float.MAX_VALUE;
 
         for (int partIndex = 0; partIndex < parts.size(); partIndex++)
         {
@@ -483,6 +573,7 @@ public class GuiFacadeCubeElement extends GuiElement
                         maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3]));
                         maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3 + 1]));
                         maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3 + 2]));
+                        minY = Math.min(minY, def.vertices[i * 3 + 1]);
                     }
 
                     this.geometry.add(def);
@@ -491,6 +582,7 @@ public class GuiFacadeCubeElement extends GuiElement
         }
 
         this.fitScale = 1F / maxExtent;
+        this.groundY = minY == Float.MAX_VALUE ? -1F : minY;
         this.dirty = false;
     }
 
