@@ -7,7 +7,6 @@ import mchorse.mappet.blocks.IFacadeBlock;
 import mchorse.mappet.client.gui.elements.GuiFacadeButtonElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeCubeElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeLabelElement;
-import mchorse.mappet.client.gui.elements.GuiFacadePaletteElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeSectionElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeSwitchElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeTextureElement;
@@ -105,12 +104,12 @@ public class GuiFacadeScreen extends GuiBase
     private final GuiFacadeButtonElement soundButton;
     private final GuiFacadeButtonElement playButton;
     private final GuiFacadeButtonElement textureButton;
+    private final GuiFacadeButtonElement clearButton;
     private final GuiFacadeButtonElement applyButton;
     private final GuiFacadeButtonElement applyAllButton;
     private final GuiFacadeButtonElement doneButton;
     private final GuiFacadeButtonElement[] sourceButtons = new GuiFacadeButtonElement[6];
     private final GuiFacadeSwitchElement lockSwitch;
-    private final GuiFacadePaletteElement palette;
     private final GuiFacadeCubeElement cube;
     private final GuiFacadeSectionElement sectionMaterial;
     private final GuiFacadeSectionElement sectionSource;
@@ -152,12 +151,12 @@ public class GuiFacadeScreen extends GuiBase
         this.cube = new GuiFacadeCubeElement(mc, this::getTargetFaceData, this::selectTargetFace);
         this.cube.focusInitial(this.targetSide);
 
-        this.palette = new GuiFacadePaletteElement(mc, () -> this.selectedState,
-            () -> this.selectedTexture, this::selectPaletteBlock);
-
         this.textureButton = new GuiFacadeButtonElement(mc, IKey.lang("mappet.gui.facade.texture"),
             button -> this.openTexturePicker()).style(GuiFacadeButtonElement.Style.ACCENT).textScale(0.85F);
         this.textureButton.tooltip(IKey.lang("mappet.gui.facade.texture_tooltip"));
+
+        this.clearButton = new GuiFacadeButtonElement(mc, IKey.lang("mappet.gui.facade.clear_face"),
+            button -> this.clearCurrentFace()).style(GuiFacadeButtonElement.Style.GRAY).textScale(0.85F);
 
         this.formButton = new GuiFacadeButtonElement(mc, this.formButtonLabel(FacadeForm.FULL),
             button -> this.openFormMenu()).style(GuiFacadeButtonElement.Style.GRAY).textScale(1.0F);
@@ -234,8 +233,8 @@ public class GuiFacadeScreen extends GuiBase
         }
 
         this.materialRow.add(this.blockSlot, this.materialPreview, this.materialNameLabel,
-            this.materialIdLabel, this.textureButton);
-        this.sectionMaterial.add(this.materialRow, this.palette);
+            this.materialIdLabel, this.textureButton, this.clearButton);
+        this.sectionMaterial.add(this.materialRow);
         this.sectionSource.add(this.sourceTop, this.sourceBottom);
         this.sectionSound.add(this.soundButton, this.playButton, this.soundHintLabel);
         this.sectionAccess.add(this.lockSwitch);
@@ -520,22 +519,6 @@ public class GuiFacadeScreen extends GuiBase
         this.cube.setSelected(side);
         this.loadTargetFace();
         this.status = I18n.translate("mappet.gui.facade.target_selected", this.capitalize(this.faceName(side)));
-    }
-
-    private void selectPaletteBlock(BlockState state)
-    {
-        if (state == null)
-        {
-            return;
-        }
-
-        this.selectionPinned = true;
-        this.selectedState = state;
-        this.selectedTexture = null;
-        this.refreshMaterial();
-        this.writeCurrentFace();
-        this.status = I18n.translate("mappet.gui.facade.applied", this.blockName(),
-            this.capitalize(this.faceName(this.targetSide)));
     }
 
     private void selectSourceFace(Direction side)
@@ -896,42 +879,42 @@ public class GuiFacadeScreen extends GuiBase
         this.selectedFaceLabel.flex().relative(this.left).x(1F, -this.px(190F)).y(1F, -this.px(28F))
             .w(this.px(180F)).h(this.px(28F));
 
-        this.sectionMaterial.flex().relative(this.right).xy(0, 0).w(1F).h(this.px(123F));
-        this.sectionSource.flex().relative(this.right).xy(0, this.px(129F)).w(1F).h(this.px(96F));
-        this.sectionSound.flex().relative(this.right).xy(0, this.px(231F)).w(1F).h(this.px(86F));
-        this.sectionAccess.flex().relative(this.right).xy(0, this.px(323F)).w(1F).h(this.px(62F));
+        this.sectionMaterial.flex().relative(this.right).xy(0, 0).w(1F).h(this.px(94F));
+        this.sectionSource.flex().relative(this.right).xy(0, this.px(100F)).w(1F).h(this.px(104F));
+        this.sectionSound.flex().relative(this.right).xy(0, this.px(210F)).w(1F).h(this.px(92F));
+        this.sectionAccess.flex().relative(this.right).xy(0, this.px(308F)).w(1F).h(this.px(70F));
 
-        this.materialRow.flex().relative(this.sectionMaterial).xy(this.px(8F), this.px(35F))
-            .w(1F, -this.px(16F)).h(this.px(44F));
-        this.blockSlot.flex().relative(this.materialRow).xy(0, this.px(3F)).wh(this.px(38F), this.px(38F));
-        this.materialPreview.flex().relative(this.materialRow).xy(this.px(42F), this.px(3F))
-            .wh(this.px(38F), this.px(38F));
-        this.materialNameLabel.flex().relative(this.materialRow).xy(this.px(88F), this.px(2F))
-            .w(1F, -this.px(158F)).h(this.px(20F));
-        this.materialIdLabel.flex().relative(this.materialRow).xy(this.px(88F), this.px(23F))
-            .w(1F, -this.px(158F)).h(this.px(14F));
-        this.textureButton.flex().relative(this.materialRow).x(1F, -this.px(64F)).y(this.px(10F))
-            .wh(this.px(64F), this.px(24F));
-        this.palette.flex().relative(this.sectionMaterial).xy(this.px(8F), this.px(85F))
-            .w(1F, -this.px(16F)).h(this.px(30F));
+        this.materialRow.flex().relative(this.sectionMaterial).xy(this.px(8F), this.px(34F))
+            .w(1F, -this.px(16F)).h(this.px(52F));
+        this.blockSlot.flex().relative(this.materialRow).xy(0, this.px(4F)).wh(this.px(44F), this.px(44F));
+        this.materialPreview.flex().relative(this.materialRow).xy(this.px(48F), this.px(4F))
+            .wh(this.px(44F), this.px(44F));
+        this.materialNameLabel.flex().relative(this.materialRow).xy(this.px(100F), this.px(8F))
+            .w(1F, -this.px(184F)).h(this.px(18F));
+        this.materialIdLabel.flex().relative(this.materialRow).xy(this.px(100F), this.px(27F))
+            .w(1F, -this.px(184F)).h(this.px(14F));
+        this.textureButton.flex().relative(this.materialRow).x(1F, -this.px(78F)).y(this.px(2F))
+            .wh(this.px(78F), this.px(23F));
+        this.clearButton.flex().relative(this.materialRow).x(1F, -this.px(78F)).y(this.px(27F))
+            .wh(this.px(78F), this.px(23F));
 
         this.sourceTop.flex().relative(this.sectionSource).xy(this.px(8F), this.px(34F))
-            .w(1F, -this.px(16F)).h(this.px(26F));
-        this.sourceBottom.flex().relative(this.sectionSource).xy(this.px(8F), this.px(64F))
-            .w(1F, -this.px(16F)).h(this.px(26F));
+            .w(1F, -this.px(16F)).h(this.px(28F));
+        this.sourceBottom.flex().relative(this.sectionSource).xy(this.px(8F), this.px(68F))
+            .w(1F, -this.px(16F)).h(this.px(28F));
 
         this.layoutRowButtons(TOP_SIDES, this.sourceTop);
         this.layoutRowButtons(BOTTOM_SIDES, this.sourceBottom);
 
         this.soundButton.flex().relative(this.sectionSound).xy(this.px(8F), this.px(34F))
-            .w(1F, -this.px(50F)).h(this.px(28F));
-        this.playButton.flex().relative(this.sectionSound).x(1F, -this.px(36F)).y(this.px(34F))
-            .wh(this.px(28F), this.px(28F));
-        this.soundHintLabel.flex().relative(this.sectionSound).xy(this.px(10F), this.px(66F))
+            .w(1F, -this.px(52F)).h(this.px(30F));
+        this.playButton.flex().relative(this.sectionSound).x(1F, -this.px(38F)).y(this.px(34F))
+            .wh(this.px(30F), this.px(30F));
+        this.soundHintLabel.flex().relative(this.sectionSound).xy(this.px(10F), this.px(70F))
             .w(1F, -this.px(20F)).h(this.px(14F));
 
-        this.lockSwitch.flex().relative(this.sectionAccess).xy(this.px(10F), this.px(33F))
-            .w(1F, -this.px(20F)).h(this.px(24F));
+        this.lockSwitch.flex().relative(this.sectionAccess).xy(this.px(10F), this.px(34F))
+            .w(1F, -this.px(20F)).h(this.px(28F));
 
         this.applyButton.flex().relative(this.footer).xy(0, this.px(2F)).wh(this.px(236F), this.px(32F));
         this.applyAllButton.flex().relative(this.footer).xy(this.px(244F), this.px(2F))
@@ -955,6 +938,7 @@ public class GuiFacadeScreen extends GuiBase
         this.soundButton.setUiScale(scale);
         this.playButton.setUiScale(scale);
         this.textureButton.setUiScale(scale);
+        this.clearButton.setUiScale(scale);
         this.applyButton.setUiScale(scale);
         this.applyAllButton.setUiScale(scale);
         this.doneButton.setUiScale(scale);
@@ -968,7 +952,6 @@ public class GuiFacadeScreen extends GuiBase
         }
 
         this.lockSwitch.setUiScale(scale);
-        this.palette.setUiScale(scale);
         this.cube.setUiScale(scale);
         this.sectionMaterial.setUiScale(scale);
         this.sectionSource.setUiScale(scale);

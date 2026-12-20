@@ -153,7 +153,7 @@ public class GuiFacadeCubeElement extends GuiElement
 
     private float radius()
     {
-        return Math.min(this.area.w, this.area.h) * 0.24F;
+        return Math.min(this.area.w, this.area.h) * 0.255F;
     }
 
     private List<ProjectedFace> projectVisible()
