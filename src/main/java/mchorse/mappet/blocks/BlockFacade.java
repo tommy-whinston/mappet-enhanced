@@ -3,6 +3,7 @@ package mchorse.mappet.blocks;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.utils.FacadeForm;
+import mchorse.mappet.utils.FacadeSound;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockRenderType;
@@ -109,7 +110,7 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
             }
         }
 
-        return true;
+        return FacadeSound.byName(held.getString("Sound")) == FacadeSound.byName(existing.getString("Sound"));
     }
 
     /** Builds the hidden block state for the editor's selected form. */

@@ -23,16 +23,16 @@ public abstract class LivingEntityFacadeSoundMixin
 
         if (!(entity.getWorld().getBlockEntity(pos) instanceof TileFacade tile)) return;
 
-        BlockState material = tile.getMaterial(Direction.UP);
+        BlockSoundGroup sounds = tile.getSelectedSoundGroup();
 
-        if (material == null || material.isAir())
+        if (sounds == null)
         {
-            material = tile.getDominantMaterial();
+            BlockState material = tile.getSoundMaterial(Direction.UP);
+
+            if (material == null) return;
+
+            sounds = material.getSoundGroup();
         }
-
-        if (material == null || material.isAir()) return;
-
-        BlockSoundGroup sounds = material.getSoundGroup();
 
         /* Same gain and pitch as vanilla Entity.playStepSound(). */
         entity.playSound(sounds.getStepSound(), sounds.getVolume() * 0.15F, sounds.getPitch());

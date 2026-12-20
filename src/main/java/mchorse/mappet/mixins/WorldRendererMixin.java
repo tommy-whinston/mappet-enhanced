@@ -30,8 +30,13 @@ public abstract class WorldRendererMixin
         if (!(facadeState.getBlock() instanceof IFacadeBlock)) return;
 
         BlockState material = tile.getDominantMaterial();
-        BlockSoundGroup sounds = material != null && !material.isAir()
-            ? material.getSoundGroup() : facadeState.getSoundGroup();
+        BlockSoundGroup sounds = tile.getSelectedSoundGroup();
+
+        if (sounds == null)
+        {
+            sounds = material != null && !material.isAir()
+                ? material.getSoundGroup() : facadeState.getSoundGroup();
+        }
 
         if (sounds != null)
         {

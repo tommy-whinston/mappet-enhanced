@@ -6,10 +6,13 @@ import mchorse.mappet.blocks.FacadeBlockSupport;
 import mchorse.mappet.blocks.IFacadeBlock;
 import mchorse.mappet.client.gui.elements.GuiFacadeNetElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeTextureElement;
+import mchorse.mappet.client.gui.utils.overlays.GuiFacadeSoundOverlayPanel;
+import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.utils.FacadeForm;
+import mchorse.mappet.utils.FacadeSound;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
@@ -64,11 +67,13 @@ public class GuiFacadeScreen extends GuiBase
     private BlockState selectedState = Blocks.STONE.getDefaultState();
     private Identifier selectedTexture;
     private FacadeForm selectedForm = FacadeForm.FULL;
+    private FacadeSound selectedSound = FacadeSound.AUTO;
     private Direction selectedFacing = Direction.NORTH;
     private BlockHalf selectedHalf = BlockHalf.BOTTOM;
     private final GuiSlotElement blockSlot;
     private final GuiButtonElement formButton;
     private final GuiToggleElement lockToggle;
+    private final GuiButtonElement soundButton;
     private GuiTexturePicker texturePicker;
     private final GuiButtonElement textureButton;
     private final GuiInventoryElement inventory;
@@ -114,6 +119,10 @@ public class GuiFacadeScreen extends GuiBase
         this.lockToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.facade.locked"), button -> this.toggleLocked());
         this.lockToggle.tooltip(IKey.lang("mappet.gui.facade.locked_tooltip"));
         this.lockToggle.toggled(this.message.tag.getBoolean("Locked"));
+
+        this.selectedSound = FacadeSound.byName(this.message.tag.getString("Sound"));
+        this.soundButton = new GuiButtonElement(mc, this.soundButtonLabel(this.selectedSound), button -> this.openSoundOverlay());
+        this.soundButton.tooltip(IKey.lang("mappet.gui.facade.sound_tooltip"));
 
         this.selectedLabel = Elements.label(IKey.str("")).color(0xffffff);
         this.materialLabel = Elements.label(IKey.str("")).color(0xaaaaaa);
@@ -178,10 +187,11 @@ public class GuiFacadeScreen extends GuiBase
         apply.flex().relative(right).xy(0, 148).w(1F).h(24);
         secondary.flex().relative(right).xy(0, 176).w(1F).h(20);
         this.lockToggle.flex().relative(right).xy(0, 202).w(1F).h(20);
-        right.add(this.selectedLabel, this.formButton, materialRow, sourceLabel, sourceTop, sourceBottom, apply, secondary, this.lockToggle);
+        this.soundButton.flex().relative(right).xy(0, 226).w(1F).h(20);
+        right.add(this.selectedLabel, this.formButton, materialRow, sourceLabel, sourceTop, sourceBottom, apply, secondary, this.lockToggle, this.soundButton);
 
         left.flex().relative(frame).xy(0, 0).w(0.5F).h(1F);
-        right.flex().relative(frame).x(0.5F, 16).y(0.5F).w(0.46F, -16).h(226).anchorY(0.5F);
+        right.flex().relative(frame).x(0.5F, 16).y(0.5F).w(0.46F, -16).h(250).anchorY(0.5F);
 
         frame.flex().relative(this.viewport).xy(0.5F, 0.5F).w(0.88F).h(0.82F).anchor(0.5F, 0.5F);
         frame.add(left, right);
@@ -233,6 +243,41 @@ public class GuiFacadeScreen extends GuiBase
     private void updateFormButton()
     {
         this.formButton.label = this.formButtonLabel(this.selectedForm);
+    }
+
+    private IKey soundButtonLabel(FacadeSound sound)
+    {
+        return IKey.format("mappet.gui.facade.sound_button", IKey.lang("mappet.gui.facade.sound." + sound.asString()));
+    }
+
+    private void openSoundOverlay()
+    {
+        GuiContext context = GuiBase.getCurrent();
+
+        if (context == null)
+        {
+            return;
+        }
+
+        GuiFacadeSoundOverlayPanel overlay = new GuiFacadeSoundOverlayPanel(MinecraftClient.getInstance(),
+            this.selectedSound, this::setSound);
+
+        GuiOverlay.addOverlay(context, overlay, 0.5F, 0.85F);
+    }
+
+    private void setSound(FacadeSound sound)
+    {
+        if (sound == null)
+        {
+            return;
+        }
+
+        this.selectedSound = sound;
+        this.soundButton.label = this.soundButtonLabel(sound);
+        this.message.tag.putString("Sound", sound.asString());
+        this.syncPreview();
+        this.status = I18n.translate("mappet.gui.facade.sound_changed",
+            I18n.translate("mappet.gui.facade.sound." + sound.asString()));
     }
 
     private void openFormMenu()
