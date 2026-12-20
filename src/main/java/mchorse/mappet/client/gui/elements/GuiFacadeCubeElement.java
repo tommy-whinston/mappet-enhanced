@@ -432,18 +432,18 @@ public class GuiFacadeCubeElement extends GuiElement
         this.drawGridLine(context, 1F, y, -1F, 1F, y, 1F, 1.8F, 0xd94d88ff,
             cosX, sinX, cosY, sinY, cx, cy, radius);
 
-        /* North compass marker in front of the block. */
-        float[] base = this.projectPoint(0F, y, 2F, cosX, sinX, cosY, sinY, cx, cy, radius);
-        float[] tip = this.projectPoint(0F, y, 1.25F, cosX, sinX, cosY, sinY, cx, cy, radius);
-        float[] wingLeft = this.projectPoint(-0.14F, y, 1.45F, cosX, sinX, cosY, sinY, cx, cy, radius);
-        float[] wingRight = this.projectPoint(0.14F, y, 1.45F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        /* Direction marker pointing away from the block toward the north label. */
+        float[] base = this.projectPoint(0F, y, 1.25F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        float[] tip = this.projectPoint(0F, y, 2F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        float[] wingLeft = this.projectPoint(-0.14F, y, 1.8F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        float[] wingRight = this.projectPoint(0.14F, y, 1.8F, cosX, sinX, cosY, sinY, cx, cy, radius);
         int compass = 0xbfc8d0dc;
 
         GuiFacadeUi.line(context, base[0], base[1], tip[0], tip[1], 1.2F, compass);
         GuiFacadeUi.line(context, tip[0], tip[1], wingLeft[0], wingLeft[1], 1.2F, compass);
         GuiFacadeUi.line(context, tip[0], tip[1], wingRight[0], wingRight[1], 1.2F, compass);
 
-        float[] label = this.projectPoint(0F, y, 2.3F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        float[] label = this.projectPoint(0F, y, 2.35F, cosX, sinX, cosY, sinY, cx, cy, radius);
         int textWidth = this.font.getWidth("N");
 
         GuiFacadeUi.drawText(context, this.font, "N", label[0] - textWidth * 0.5F, label[1] - 4F,

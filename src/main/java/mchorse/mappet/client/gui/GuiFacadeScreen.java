@@ -112,6 +112,7 @@ public class GuiFacadeScreen extends GuiBase
     private final GuiButtonElement doneButton;
     private final GuiButtonElement[] sourceButtons = new GuiButtonElement[6];
     private final GuiToggleElement lockToggle;
+    private final GuiToggleElement rotateToggle;
 
     private boolean loading;
     private boolean initialized;
@@ -161,6 +162,10 @@ public class GuiFacadeScreen extends GuiBase
             button -> this.applyLocked(button.isToggled()));
         this.lockToggle.tooltip(IKey.lang("mappet.gui.facade.locked_tooltip"));
         this.lockToggle.toggled(this.message.tag.getBoolean("Locked"));
+
+        this.rotateToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.facade.rotate_by_view"),
+            button -> this.applyRotateByView(button.isToggled()));
+        this.rotateToggle.tooltip(IKey.lang("mappet.gui.facade.rotate_by_view_tooltip"));
 
         this.soundButton = new GuiButtonElement(mc, this.soundSectionLabel(), button -> this.openSoundOverlay());
         this.soundButton.tooltip(IKey.lang("mappet.gui.facade.sound_tooltip"));
@@ -212,7 +217,7 @@ public class GuiFacadeScreen extends GuiBase
 
         this.right.add(this.formButton, this.materialHeader, this.materialRow, this.materialButtonsRow,
             this.sourceHeader, this.sourceTop, this.sourceBottom, this.soundHeader, this.soundButton,
-            this.playButton, this.lockToggle);
+            this.playButton, this.lockToggle, this.rotateToggle);
         this.leftBox.add(this.cube);
         this.frame.add(this.titleLabel, this.closeIcon, this.leftBox, this.right,
             this.applyButton, this.applyAllButton, this.doneButton);
@@ -239,6 +244,7 @@ public class GuiFacadeScreen extends GuiBase
         this.selectedFacing = this.message.facing == null ? Direction.NORTH : this.message.facing;
         this.selectedHalf = this.message.half == null ? BlockHalf.BOTTOM : this.message.half;
         this.updateFormButton();
+        this.updateRotateToggle();
     }
 
     /** Top and double slabs are not offered in the editor; existing ones display as a slab. */
@@ -410,8 +416,9 @@ public class GuiFacadeScreen extends GuiBase
 
         this.selectedForm = selected;
         this.updateFormButton();
+        this.updateRotateToggle();
 
-        if (selected.usesFacing() && (old == null || !old.usesFacing()))
+        if (selected.usesFacing() && (old == null || !old.usesFacing() || this.rotateToggle.isToggled()))
         {
             if (mc.player != null)
             {
@@ -535,6 +542,31 @@ public class GuiFacadeScreen extends GuiBase
         this.message.tag.putBoolean("Locked", locked);
         this.syncPreview();
         this.setStatus(I18n.translate(locked ? "mappet.gui.facade.locked_on" : "mappet.gui.facade.locked_off"));
+    }
+
+    private void applyRotateByView(boolean enabled)
+    {
+        if (!enabled)
+        {
+            return;
+        }
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.player != null)
+        {
+            this.selectedFacing = mc.player.getHorizontalFacing();
+
+            if (this.selectedForm.usesFacing())
+            {
+                this.updateShape();
+            }
+        }
+    }
+
+    private void updateRotateToggle()
+    {
+        this.rotateToggle.setEnabled(this.selectedForm.usesFacing());
     }
 
     private void updateSourceButtons()
@@ -986,6 +1018,7 @@ public class GuiFacadeScreen extends GuiBase
         this.soundButton.flex().relative(this.right).xy(0, 173).w(1F, -24).h(20);
         this.playButton.flex().relative(this.right).x(1F, -20).y(173).wh(20, 20);
         this.lockToggle.flex().relative(this.right).xy(0, 199).w(1F).h(14);
+        this.rotateToggle.flex().relative(this.right).xy(0, 219).w(1F).h(14);
 
         int doneW = Math.max(70, Math.min(100, Math.round(innerW * 0.18F)));
         int footerGap = 6;

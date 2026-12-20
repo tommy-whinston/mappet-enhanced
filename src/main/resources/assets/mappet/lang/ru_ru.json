@@ -688,6 +688,8 @@
     "mappet.gui.facade.locked_tooltip":  "Запрещает открывать калитку, люк и дверь, в том числе редстоуном",
     "mappet.gui.facade.locked_on":  "Открытие запрещено",
     "mappet.gui.facade.locked_off":  "Открытие разрешено",
+    "mappet.gui.facade.rotate_by_view":  "Поворачивать по взгляду",
+    "mappet.gui.facade.rotate_by_view_tooltip":  "Поворачивает блок в сторону, куда вы смотрите (ступени, калитка, люк, кнопка, дверь)",
     "mappet.gui.facade.half_bottom":  "Низ",
     "mappet.gui.facade.half_top":  "Верх",
     "mappet.gui.facade.form.full":  "Блок",

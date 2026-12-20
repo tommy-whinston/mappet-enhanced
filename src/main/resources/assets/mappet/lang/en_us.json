@@ -699,6 +699,8 @@
     "mappet.gui.facade.locked_tooltip":  "Prevents opening fence gates, trapdoors and doors, including with redstone",
     "mappet.gui.facade.locked_on":  "Opening disabled",
     "mappet.gui.facade.locked_off":  "Opening enabled",
+    "mappet.gui.facade.rotate_by_view":  "Rotate to view",
+    "mappet.gui.facade.rotate_by_view_tooltip":  "Rotates the block to face the direction you are looking (stairs, fence gate, trapdoor, button, door)",
     "mappet.gui.facade.half_bottom":  "Bottom",
     "mappet.gui.facade.half_top":  "Top",
     "mappet.gui.facade.form.full":  "Block",

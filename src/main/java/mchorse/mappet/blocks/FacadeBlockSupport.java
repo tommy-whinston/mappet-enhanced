@@ -199,6 +199,21 @@ public final class FacadeBlockSupport
             {
                 BlockFacadeStairs.updateNeighborhood(world, pos);
             }
+
+            if (currentForm == FacadeForm.DOOR && targetForm == FacadeForm.DOOR
+                && current.get(DoorBlock.FACING) != target.get(DoorBlock.FACING))
+            {
+                BlockPos partnerPos = doorPartner(current, pos);
+                BlockState partner = world.getBlockState(partnerPos);
+
+                if (partner.getBlock() == Mappet.facadeDoorBlock)
+                {
+                    BlockState rotatedPartner = partner.with(DoorBlock.FACING, target.get(DoorBlock.FACING));
+
+                    world.setBlockState(partnerPos, rotatedPartner, Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
+                    world.updateNeighbors(partnerPos, rotatedPartner.getBlock());
+                }
+            }
         }
 
         return true;

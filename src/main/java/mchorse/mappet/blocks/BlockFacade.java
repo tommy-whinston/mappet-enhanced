@@ -190,6 +190,12 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
         if (current != null && current.getBlock() instanceof IFacadeBlock && FacadeForm.of(current) == targetForm)
         {
             target = current;
+
+            if (targetForm.usesFacing() && facing != null && facing.getAxis().isHorizontal()
+                && target.contains(HorizontalFacingBlock.FACING))
+            {
+                target = target.with(HorizontalFacingBlock.FACING, facing);
+            }
         }
         else
         {
