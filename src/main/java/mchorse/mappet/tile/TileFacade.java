@@ -30,6 +30,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     private BlockState dominantMaterial = Blocks.AIR.getDefaultState();
     private Identifier sound;
     private BlockSoundGroup soundGroup;
+    private Direction facing = Direction.NORTH;
     private boolean locked;
     private boolean customTextures;
     private volatile FacadeRenderData renderData;
@@ -321,6 +322,8 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
             tag.putString("Sound", this.sound.toString());
         }
 
+        tag.putString("Facing", this.facing.getName());
+
         return tag;
     }
 
@@ -332,6 +335,20 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
         this.sound = sound.isEmpty() ? null : Identifier.tryParse(sound);
         this.soundGroup = null;
+
+        String facingName = tag.getString("Facing");
+        Direction parsedFacing = null;
+
+        for (Direction direction : Direction.values())
+        {
+            if (direction.getAxis().isHorizontal() && direction.getName().equals(facingName))
+            {
+                parsedFacing = direction;
+                break;
+            }
+        }
+
+        this.facing = parsedFacing == null ? Direction.NORTH : parsedFacing;
 
         for (Direction side : Direction.values())
         {

@@ -243,8 +243,38 @@ public class GuiFacadeScreen extends GuiBase
         this.selectedForm = this.message.form == null ? FacadeForm.FULL : this.message.form;
         this.selectedFacing = this.message.facing == null ? Direction.NORTH : this.message.facing;
         this.selectedHalf = this.message.half == null ? BlockHalf.BOTTOM : this.message.half;
+
+        if (!this.selectedForm.usesFacing())
+        {
+            Direction stored = this.horizontalByName(this.message.tag.getString("Facing"));
+
+            if (stored != null)
+            {
+                this.selectedFacing = stored;
+            }
+        }
+
+        this.message.facing = this.selectedFacing;
         this.updateFormButton();
         this.updateRotateToggle();
+    }
+
+    private Direction horizontalByName(String name)
+    {
+        if (name == null || name.isEmpty())
+        {
+            return null;
+        }
+
+        for (Direction direction : HORIZONTAL)
+        {
+            if (direction.getName().equals(name))
+            {
+                return direction;
+            }
+        }
+
+        return null;
     }
 
     /** Top and double slabs are not offered in the editor; existing ones display as a slab. */
@@ -418,16 +448,29 @@ public class GuiFacadeScreen extends GuiBase
         this.updateFormButton();
         this.updateRotateToggle();
 
+        Direction view = mc.player == null ? null : mc.player.getHorizontalFacing();
+
         if (selected.usesFacing() && (old == null || !old.usesFacing() || this.rotateToggle.isToggled()))
         {
-            if (mc.player != null)
+            if (view != null)
             {
-                this.selectedFacing = mc.player.getHorizontalFacing();
+                this.selectedFacing = view;
                 this.selectedHalf = BlockHalf.BOTTOM;
             }
         }
 
-        this.updateShape();
+        if (this.rotateToggle.isToggled() && view != null && old != selected && !selected.usesFacing())
+        {
+            this.message.form = selected;
+            this.message.facing = this.selectedFacing;
+            this.message.half = this.selectedHalf;
+            this.rotateFaceDataByView(view);
+        }
+        else
+        {
+            this.updateShape();
+        }
+
         this.setStatus(I18n.translate("mappet.gui.facade.form_changed",
             I18n.translate("mappet.gui.facade.form." + selectableForm(selected).asString())));
     }
@@ -555,18 +598,73 @@ public class GuiFacadeScreen extends GuiBase
 
         if (mc.player != null)
         {
-            this.selectedFacing = mc.player.getHorizontalFacing();
+            Direction target = mc.player.getHorizontalFacing();
 
-            if (this.selectedForm.usesFacing())
+            if (!this.selectedForm.usesFacing())
             {
-                this.updateShape();
+                this.rotateFaceDataByView(target);
+                return;
+            }
+
+            this.selectedFacing = target;
+            this.updateShape();
+        }
+    }
+
+    /** Rotates the four horizontal face materials of a form without a facing state to the target side. */
+    private void rotateFaceDataByView(Direction target)
+    {
+        Direction current = this.selectedFacing != null && this.selectedFacing.getAxis().isHorizontal()
+            ? this.selectedFacing : Direction.NORTH;
+        int from = 0;
+        int to = 0;
+
+        for (int i = 0; i < HORIZONTAL.length; i++)
+        {
+            if (HORIZONTAL[i] == current)
+            {
+                from = i;
+            }
+
+            if (HORIZONTAL[i] == target)
+            {
+                to = i;
             }
         }
+
+        int steps = (to - from + HORIZONTAL.length) % HORIZONTAL.length;
+
+        if (steps == 0)
+        {
+            return;
+        }
+
+        NbtCompound old = this.message.tag;
+        NbtCompound rotated = old.copy();
+
+        for (int i = 0; i < HORIZONTAL.length; i++)
+        {
+            Direction fromSide = HORIZONTAL[i];
+            Direction toSide = HORIZONTAL[(i + steps) % HORIZONTAL.length];
+
+            if (old.contains(fromSide.getName()))
+            {
+                rotated.put(toSide.getName(), old.getCompound(fromSide.getName()).copy());
+            }
+        }
+
+        rotated.putString("Facing", target.getName());
+        this.message.tag = rotated;
+        this.message.facing = target;
+        this.selectedFacing = target;
+        this.cube.invalidate();
+        this.syncPreview();
+        this.loadTargetFace();
     }
 
     private void updateRotateToggle()
     {
-        this.rotateToggle.setEnabled(this.selectedForm.usesFacing());
+        this.rotateToggle.setEnabled(true);
     }
 
     private void updateSourceButtons()

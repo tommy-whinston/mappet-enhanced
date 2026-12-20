@@ -40,6 +40,9 @@ public class GuiFacadeCubeElement extends GuiElement
     private static final float DEFAULT_ROT_Y = -35F;
     private static final float DRAG_SENSITIVITY = 0.55F;
     private static final float CLICK_THRESHOLD = 6F;
+    private static final float MIN_ZOOM = 0.55F;
+    private static final float MAX_ZOOM = 1.3F;
+    private static final float ZOOM_STEP = 1.1F;
 
     private static final float[] SHADING = new float[6];
 
@@ -111,6 +114,7 @@ public class GuiFacadeCubeElement extends GuiElement
 
     private float rotX = DEFAULT_ROT_X;
     private float rotY = DEFAULT_ROT_Y;
+    private float zoom = 1F;
     private float uiScale = 1F;
     private float fitScale = 1F;
     private float groundY = -1F;
@@ -175,7 +179,22 @@ public class GuiFacadeCubeElement extends GuiElement
 
     private float radius()
     {
-        return Math.min(this.area.w, this.area.h) * 0.27F * this.fitScale;
+        return Math.min(this.area.w, this.area.h) * 0.27F * this.fitScale * this.zoom;
+    }
+
+    @Override
+    public boolean mouseScrolled(GuiContext context)
+    {
+        if (this.area.isInside(context) && context.mouseWheel != 0)
+        {
+            float step = context.mouseWheel < 0 ? ZOOM_STEP : 1F / ZOOM_STEP;
+
+            this.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, this.zoom * step));
+
+            return true;
+        }
+
+        return super.mouseScrolled(context);
     }
 
     private List<ProjectedQuad> projectVisible()
