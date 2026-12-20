@@ -132,6 +132,38 @@ public final class GuiFacadeUi
         RenderSystem.enableDepthTest();
     }
 
+    /** Draws a textured quad from four screen-space points and their UV coordinates. */
+    public static void texturedQuad(GuiContext context, float[] points, float[] uvs, net.minecraft.util.Identifier texture,
+        float red, float green, float blue, float alpha)
+    {
+        if (texture == null || points == null || points.length < 8)
+        {
+            return;
+        }
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableDepthTest();
+        RenderSystem.setShader(GameRenderer::getPositionTexColorProgram);
+        RenderSystem.setShaderTexture(0, texture);
+
+        Matrix4f matrix = context.drawContext.getMatrices().peek().getPositionMatrix();
+        BufferBuilder buffer = Tessellator.getInstance().getBuffer();
+
+        buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR_TEXTURE);
+
+        for (int i = 0; i < 4; i++)
+        {
+            buffer.vertex(matrix, points[i * 2], points[i * 2 + 1], 0F)
+                .color(red, green, blue, alpha)
+                .texture(uvs[i * 2], uvs[i * 2 + 1])
+                .next();
+        }
+
+        BufferRenderer.drawWithGlobalProgram(buffer.end());
+        RenderSystem.enableDepthTest();
+    }
+
     public static void line(GuiContext context, float x1, float y1, float x2, float y2, float thickness, int argb)
     {
         float dx = x2 - x1;

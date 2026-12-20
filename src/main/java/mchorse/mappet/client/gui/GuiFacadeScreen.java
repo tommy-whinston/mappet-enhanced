@@ -142,7 +142,8 @@ public class GuiFacadeScreen extends GuiBase
         this.materialPreview = new GuiFacadeTextureElement(mc, () -> this.selectedState,
             () -> this.selectedTexture, () -> this.sourceFace);
 
-        this.cube = new GuiFacadeCubeElement(mc, this::getTargetFaceData, this::selectTargetFace);
+        this.cube = new GuiFacadeCubeElement(mc, this::getTargetFaceData, this::selectTargetFace,
+            this::previewTemplateState, () -> this.selectedForm != FacadeForm.FULL);
         this.cube.focusInitial(this.targetSide);
 
         this.textureButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.texture"),
@@ -428,11 +429,24 @@ public class GuiFacadeScreen extends GuiBase
             I18n.translate("mappet.gui.facade.form." + selectableForm(selected).asString())));
     }
 
+    private BlockState previewTemplateState()
+    {
+        try
+        {
+            return BlockFacade.template(BlockFacade.buildState(this.selectedForm, this.selectedFacing, this.selectedHalf));
+        }
+        catch (Exception ignored)
+        {
+            return Blocks.STONE.getDefaultState();
+        }
+    }
+
     private void updateShape()
     {
         this.message.form = this.selectedForm;
         this.message.facing = this.selectedFacing;
         this.message.half = this.selectedHalf;
+        this.cube.invalidate();
         this.syncPreview();
     }
 
