@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.mappet.client.renders.block.FacadeBakedModel;
 import mchorse.mappet.client.renders.block.FacadeTextures;
 import mchorse.mappet.tile.TileFacade;
+import mchorse.mclib.McLib;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import net.minecraft.block.BlockState;
@@ -153,7 +154,7 @@ public class GuiFacadeCubeElement extends GuiElement
 
     private float radius()
     {
-        return Math.min(this.area.w, this.area.h) * 0.255F;
+        return Math.min(this.area.w, this.area.h) * 0.32F;
     }
 
     private List<ProjectedFace> projectVisible()
@@ -330,6 +331,9 @@ public class GuiFacadeCubeElement extends GuiElement
 
         List<ProjectedFace> visible = this.projectVisible();
         Direction hovered = null;
+        int primaryRgb = McLib.primaryColor.get() & 0xffffff;
+        int primary = 0xff000000 | primaryRgb;
+        int primaryOverlay = (0x33 << 24) | primaryRgb;
 
         if (!this.dragging && this.area.isInside(context))
         {
@@ -357,7 +361,7 @@ public class GuiFacadeCubeElement extends GuiElement
 
             if (face.side() == this.selected)
             {
-                GuiFacadeUi.colorQuad(context, face.points(), 0x33cc0000);
+                GuiFacadeUi.colorQuad(context, face.points(), primaryOverlay);
             }
         }
 
@@ -368,7 +372,7 @@ public class GuiFacadeCubeElement extends GuiElement
         {
             if (face.side() == this.selected)
             {
-                this.drawOutline(context, face.points(), selectedThickness, 0xffe04444);
+                this.drawOutline(context, face.points(), selectedThickness, primary);
             }
             else if (face.side() == hovered)
             {
