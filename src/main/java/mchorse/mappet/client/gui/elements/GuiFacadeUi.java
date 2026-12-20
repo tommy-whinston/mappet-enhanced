@@ -144,7 +144,7 @@ public final class GuiFacadeUi
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableDepthTest();
-        RenderSystem.setShader(GameRenderer::getPositionTexColorProgram);
+        RenderSystem.setShader(GameRenderer::getPositionColorTexProgram);
         RenderSystem.setShaderTexture(0, texture);
 
         Matrix4f matrix = context.drawContext.getMatrices().peek().getPositionMatrix();

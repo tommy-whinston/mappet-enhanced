@@ -29,8 +29,10 @@ import java.util.function.Supplier;
  *
  * <p>The preview renders the quads of the current shape template (cube, slab,
  * stairs, fence, door and so on) with the face materials or custom textures
- * substituted in, using a simple orthographic projection. Clicking a visible
- * quad selects the facade face it belongs to, dragging rotates the preview.</p>
+ * substituted in, using a simple orthographic projection. Each part can use
+ * its own face data, which lets a door preview show both halves with their
+ * separate textures. Clicking a visible quad of the edited part selects the
+ * facade face it belongs to, dragging rotates the preview.</p>
  */
 public class GuiFacadeCubeElement extends GuiElement
 {
@@ -51,20 +53,29 @@ public class GuiFacadeCubeElement extends GuiElement
         SHADING[Direction.EAST.getId()] = 0.68F;
     }
 
+    /** One shape template rendered in the preview. */
+    public record PreviewPart(BlockState templateState, float yOffset,
+        Function<Direction, TileFacade.FaceRenderData> faces, boolean fallbackDominant, boolean interactive) {}
+
     private record FacePreview(Sprite sprite, Identifier texture, int tint) {}
 
     private static final class QuadDef
     {
         final Direction face;
+        final boolean interactive;
+        final FacePreview preview;
         final float[] vertices;
         final float[] uvs;
         final float nx;
         final float ny;
         final float nz;
 
-        QuadDef(Direction face, float[] vertices, float[] uvs, float nx, float ny, float nz)
+        QuadDef(Direction face, boolean interactive, FacePreview preview, float[] vertices, float[] uvs,
+            float nx, float ny, float nz)
         {
             this.face = face;
+            this.interactive = interactive;
+            this.preview = preview;
             this.vertices = vertices;
             this.uvs = uvs;
             this.nx = nx;
@@ -89,11 +100,8 @@ public class GuiFacadeCubeElement extends GuiElement
         }
     }
 
-    private final Function<Direction, TileFacade.FaceRenderData> faces;
+    private final Supplier<List<PreviewPart>> parts;
     private final Consumer<Direction> callback;
-    private final Supplier<BlockState> template;
-    private final Supplier<Boolean> fallbackDominant;
-    private final FacePreview[] previews = new FacePreview[6];
     private final List<QuadDef> geometry = new ArrayList<>();
 
     private Direction selected = Direction.NORTH;
@@ -102,6 +110,7 @@ public class GuiFacadeCubeElement extends GuiElement
     private float rotX = DEFAULT_ROT_X;
     private float rotY = DEFAULT_ROT_Y;
     private float uiScale = 1F;
+    private float fitScale = 1F;
 
     private boolean dragging;
     private float dragMoved;
@@ -109,15 +118,12 @@ public class GuiFacadeCubeElement extends GuiElement
     private int lastMouseY;
     private Direction pressedFace;
 
-    public GuiFacadeCubeElement(MinecraftClient mc, Function<Direction, TileFacade.FaceRenderData> faces,
-        Consumer<Direction> callback, Supplier<BlockState> template, Supplier<Boolean> fallbackDominant)
+    public GuiFacadeCubeElement(MinecraftClient mc, Consumer<Direction> callback, Supplier<List<PreviewPart>> parts)
     {
         super(mc);
 
-        this.faces = faces;
         this.callback = callback;
-        this.template = template;
-        this.fallbackDominant = fallbackDominant;
+        this.parts = parts;
     }
 
     public void setSelected(Direction side)
@@ -165,7 +171,7 @@ public class GuiFacadeCubeElement extends GuiElement
 
     private float radius()
     {
-        return Math.min(this.area.w, this.area.h) * 0.32F;
+        return Math.min(this.area.w, this.area.h) * 0.32F * this.fitScale;
     }
 
     private List<ProjectedQuad> projectVisible()
@@ -177,7 +183,7 @@ public class GuiFacadeCubeElement extends GuiElement
         float cosY = (float) Math.cos(ry);
         float sinY = (float) Math.sin(ry);
         float cx = this.area.x + this.area.w * 0.5F;
-        float cy = this.area.y + this.area.h * 0.48F;
+        float cy = this.area.y + this.area.h * 0.5F;
         float radius = this.radius();
         List<ProjectedQuad> visible = new ArrayList<>(this.geometry.size());
 
@@ -256,6 +262,11 @@ public class GuiFacadeCubeElement extends GuiElement
         for (int i = quads.size() - 1; i >= 0; i--)
         {
             ProjectedQuad quad = quads.get(i);
+
+            if (!quad.quad.interactive)
+            {
+                continue;
+            }
 
             if (pointInQuad(quad.points, mouseX, mouseY))
             {
@@ -358,7 +369,7 @@ public class GuiFacadeCubeElement extends GuiElement
 
         for (ProjectedQuad quad : visible)
         {
-            if (quad.face == this.selected)
+            if (quad.quad.interactive && quad.face == this.selected)
             {
                 GuiFacadeUi.colorQuad(context, quad.points, primaryOverlay);
             }
@@ -369,7 +380,7 @@ public class GuiFacadeCubeElement extends GuiElement
 
         for (ProjectedQuad quad : visible)
         {
-            if (quad.face == this.selected)
+            if (quad.quad.interactive && quad.face == this.selected)
             {
                 this.drawOutline(context, quad.points, selectedThickness, primary);
             }
@@ -394,7 +405,7 @@ public class GuiFacadeCubeElement extends GuiElement
     private void drawQuad(GuiContext context, ProjectedQuad projected)
     {
         Direction face = projected.face;
-        FacePreview preview = this.previews[face.getId()];
+        FacePreview preview = projected.quad.preview;
         float shade = SHADING[face.getId()];
 
         if (preview != null && preview.texture() != null)
@@ -445,17 +456,63 @@ public class GuiFacadeCubeElement extends GuiElement
 
     private void refresh()
     {
+        this.geometry.clear();
+        List<PreviewPart> parts = this.parts.get();
+
+        if (parts == null || parts.isEmpty())
+        {
+            this.fitScale = 1F;
+            this.dirty = false;
+            return;
+        }
+
         MinecraftClient mc = MinecraftClient.getInstance();
         BlockPos pos = mc.player == null ? BlockPos.ORIGIN : mc.player.getBlockPos();
+        float maxExtent = 1F;
+
+        for (PreviewPart part : parts)
+        {
+            if (part.templateState() == null)
+            {
+                continue;
+            }
+
+            FacePreview[] previews = this.resolvePreviews(part, mc, pos);
+            List<BakedQuad> quads = this.collectQuads(part.templateState());
+
+            for (BakedQuad quad : quads)
+            {
+                QuadDef def = this.createQuad(quad, part, previews);
+
+                if (def != null)
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3]));
+                        maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3 + 1]));
+                        maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3 + 2]));
+                    }
+
+                    this.geometry.add(def);
+                }
+            }
+        }
+
+        this.fitScale = 1F / maxExtent;
+        this.dirty = false;
+    }
+
+    private FacePreview[] resolvePreviews(PreviewPart part, MinecraftClient mc, BlockPos pos)
+    {
         TileFacade.FaceRenderData[] data = new TileFacade.FaceRenderData[6];
 
         for (Direction side : Direction.values())
         {
-            data[side.getId()] = this.faces.apply(side);
+            data[side.getId()] = part.faces().apply(side);
         }
 
         BlockState dominant = dominantMaterial(data);
-        boolean useFallback = Boolean.TRUE.equals(this.fallbackDominant.get());
+        FacePreview[] previews = new FacePreview[6];
 
         for (Direction side : Direction.values())
         {
@@ -466,7 +523,7 @@ public class GuiFacadeCubeElement extends GuiElement
             Sprite sprite = null;
             int tint = 0xffffff;
 
-            if (texture == null && (state == null || state.isAir()) && useFallback)
+            if (texture == null && (state == null || state.isAir()) && part.fallbackDominant())
             {
                 state = dominant;
             }
@@ -491,11 +548,73 @@ public class GuiFacadeCubeElement extends GuiElement
                 }
             }
 
-            this.previews[side.getId()] = new FacePreview(sprite, texture, tint);
+            previews[side.getId()] = new FacePreview(sprite, texture, tint);
         }
 
-        this.rebuildGeometry();
-        this.dirty = false;
+        return previews;
+    }
+
+    private List<BakedQuad> collectQuads(BlockState templateState)
+    {
+        List<BakedQuad> quads = new ArrayList<>();
+
+        try
+        {
+            BakedModel model = MinecraftClient.getInstance().getBlockRenderManager().getModel(templateState);
+            Random random = Random.create(42L);
+
+            for (Direction direction : Direction.values())
+            {
+                quads.addAll(model.getQuads(templateState, direction, random));
+            }
+
+            quads.addAll(model.getQuads(templateState, null, random));
+        }
+        catch (Exception ignored)
+        {
+            quads.clear();
+        }
+
+        return quads;
+    }
+
+    private QuadDef createQuad(BakedQuad quad, PreviewPart part, FacePreview[] previews)
+    {
+        Direction face = quad.getFace() != null ? quad.getFace() : FacadeBakedModel.quadDirection(quad);
+
+        if (face == null)
+        {
+            return null;
+        }
+
+        float[] vertices = new float[12];
+        float[] uvs = new float[8];
+
+        for (int i = 0; i < 4; i++)
+        {
+            vertices[i * 3] = (FacadeBakedModel.quadX(quad, i) - 0.5F) * 2F;
+            vertices[i * 3 + 1] = (FacadeBakedModel.quadY(quad, i) + part.yOffset() - 0.5F) * 2F;
+            vertices[i * 3 + 2] = (FacadeBakedModel.quadZ(quad, i) - 0.5F) * 2F;
+            uvs[i * 2] = FacadeBakedModel.quadRelU(quad, i);
+            uvs[i * 2 + 1] = FacadeBakedModel.quadRelV(quad, i);
+        }
+
+        float ax = vertices[3] - vertices[0];
+        float ay = vertices[4] - vertices[1];
+        float az = vertices[5] - vertices[2];
+        float bx = vertices[6] - vertices[0];
+        float by = vertices[7] - vertices[1];
+        float bz = vertices[8] - vertices[2];
+        float nx = ay * bz - az * by;
+        float ny = az * bx - ax * bz;
+        float nz = ax * by - ay * bx;
+
+        if (nx == 0F && ny == 0F && nz == 0F)
+        {
+            return null;
+        }
+
+        return new QuadDef(face, part.interactive(), previews[face.getId()], vertices, uvs, nx, ny, nz);
     }
 
     private static BlockState dominantMaterial(TileFacade.FaceRenderData[] data)
@@ -532,79 +651,5 @@ public class GuiFacadeCubeElement extends GuiElement
         }
 
         return dominant;
-    }
-
-    private void rebuildGeometry()
-    {
-        this.geometry.clear();
-
-        BlockState templateState = this.template.get();
-
-        if (templateState == null)
-        {
-            return;
-        }
-
-        try
-        {
-            BakedModel model = MinecraftClient.getInstance().getBlockRenderManager().getModel(templateState);
-            Random random = Random.create(42L);
-
-            for (Direction direction : Direction.values())
-            {
-                for (BakedQuad quad : model.getQuads(templateState, direction, random))
-                {
-                    this.addQuad(quad);
-                }
-            }
-
-            for (BakedQuad quad : model.getQuads(templateState, null, random))
-            {
-                this.addQuad(quad);
-            }
-        }
-        catch (Exception ignored)
-        {
-            this.geometry.clear();
-        }
-    }
-
-    private void addQuad(BakedQuad quad)
-    {
-        Direction face = quad.getFace() != null ? quad.getFace() : FacadeBakedModel.quadDirection(quad);
-
-        if (face == null)
-        {
-            return;
-        }
-
-        float[] vertices = new float[12];
-        float[] uvs = new float[8];
-
-        for (int i = 0; i < 4; i++)
-        {
-            vertices[i * 3] = (FacadeBakedModel.quadX(quad, i) - 0.5F) * 2F;
-            vertices[i * 3 + 1] = (FacadeBakedModel.quadY(quad, i) - 0.5F) * 2F;
-            vertices[i * 3 + 2] = (FacadeBakedModel.quadZ(quad, i) - 0.5F) * 2F;
-            uvs[i * 2] = FacadeBakedModel.quadRelU(quad, i);
-            uvs[i * 2 + 1] = FacadeBakedModel.quadRelV(quad, i);
-        }
-
-        float ax = vertices[3] - vertices[0];
-        float ay = vertices[4] - vertices[1];
-        float az = vertices[5] - vertices[2];
-        float bx = vertices[6] - vertices[0];
-        float by = vertices[7] - vertices[1];
-        float bz = vertices[8] - vertices[2];
-        float nx = ay * bz - az * by;
-        float ny = az * bx - ax * bz;
-        float nz = ax * by - ay * bx;
-
-        if (nx == 0F && ny == 0F && nz == 0F)
-        {
-            return;
-        }
-
-        this.geometry.add(new QuadDef(face, vertices, uvs, nx, ny, nz));
     }
 }

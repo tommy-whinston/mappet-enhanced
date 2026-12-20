@@ -33,7 +33,9 @@ import mchorse.mclib.utils.resources.RLUtils;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.DoorBlock;
 import net.minecraft.block.enums.BlockHalf;
+import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.resource.language.I18n;
@@ -48,6 +50,8 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+
+import java.util.List;
 
 /**
  * Texture Block editor in the regular Mappet/McLib style: a draggable 3D cube
@@ -142,8 +146,7 @@ public class GuiFacadeScreen extends GuiBase
         this.materialPreview = new GuiFacadeTextureElement(mc, () -> this.selectedState,
             () -> this.selectedTexture, () -> this.sourceFace);
 
-        this.cube = new GuiFacadeCubeElement(mc, this::getTargetFaceData, this::selectTargetFace,
-            this::previewTemplateState, () -> this.selectedForm != FacadeForm.FULL);
+        this.cube = new GuiFacadeCubeElement(mc, this::selectTargetFace, this::previewParts);
         this.cube.focusInitial(this.targetSide);
 
         this.textureButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.texture"),
@@ -439,6 +442,89 @@ public class GuiFacadeScreen extends GuiBase
         {
             return Blocks.STONE.getDefaultState();
         }
+    }
+
+    private List<GuiFacadeCubeElement.PreviewPart> previewParts()
+    {
+        if (this.selectedForm == FacadeForm.DOOR)
+        {
+            try
+            {
+                BlockState lowerFacade = BlockFacade.buildState(FacadeForm.DOOR, this.selectedFacing, this.selectedHalf);
+                BlockState lowerTemplate = BlockFacade.template(lowerFacade.with(DoorBlock.HALF, DoubleBlockHalf.LOWER));
+                BlockState upperTemplate = BlockFacade.template(lowerFacade.with(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+                boolean upperEdited = this.editingUpperDoorHalf();
+
+                return List.of(
+                    new GuiFacadeCubeElement.PreviewPart(lowerTemplate, -0.5F,
+                        upperEdited ? this::getPartnerFaceData : this::getTargetFaceData, true, !upperEdited),
+                    new GuiFacadeCubeElement.PreviewPart(upperTemplate, 0.5F,
+                        upperEdited ? this::getTargetFaceData : this::getPartnerFaceData, true, upperEdited)
+                );
+            }
+            catch (Exception ignored)
+            {
+                return List.of(new GuiFacadeCubeElement.PreviewPart(Blocks.STONE.getDefaultState(), 0F,
+                    this::getTargetFaceData, false, true));
+            }
+        }
+
+        return List.of(new GuiFacadeCubeElement.PreviewPart(this.previewTemplateState(), 0F,
+            this::getTargetFaceData, this.selectedForm != FacadeForm.FULL, true));
+    }
+
+    private boolean editingUpperDoorHalf()
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.world != null)
+        {
+            BlockState state = mc.world.getBlockState(this.message.pos);
+
+            if (state.getBlock() == Mappet.facadeDoorBlock)
+            {
+                return state.get(DoorBlock.HALF) == DoubleBlockHalf.UPPER;
+            }
+        }
+
+        return false;
+    }
+
+    private TileFacade.FaceRenderData getPartnerFaceData(Direction side)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.world != null)
+        {
+            BlockState state = mc.world.getBlockState(this.message.pos);
+
+            if (state.getBlock() == Mappet.facadeDoorBlock)
+            {
+                BlockPos partnerPos = FacadeBlockSupport.doorPartner(state, this.message.pos);
+
+                if (mc.world.getBlockEntity(partnerPos) instanceof TileFacade partner)
+                {
+                    Object renderData = partner.getRenderData();
+
+                    if (renderData instanceof TileFacade.FacadeRenderData facadeData)
+                    {
+                        TileFacade.FaceRenderData face = facadeData.faces()[side.getId()];
+
+                        if (face != null)
+                        {
+                            return face;
+                        }
+                    }
+
+                    BlockState partnerState = partner.getMaterial(side);
+
+                    return new TileFacade.FaceRenderData(partnerState == null ? Blocks.AIR.getDefaultState() : partnerState,
+                        partner.getTexture(side), partner.getSourceFace(side));
+                }
+            }
+        }
+
+        return this.getTargetFaceData(side);
     }
 
     private void updateShape()
