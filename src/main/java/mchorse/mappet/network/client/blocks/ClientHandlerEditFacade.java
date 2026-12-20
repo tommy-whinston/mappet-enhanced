@@ -23,11 +23,13 @@ public class ClientHandlerEditFacade extends ClientMessageHandler<PacketEditFaca
             tile.apply(message.tag);
 
             MinecraftClient client = MinecraftClient.getInstance();
-            client.worldRenderer.scheduleBlockRender(message.pos.getX(), message.pos.getY(), message.pos.getZ());
+            client.worldRenderer.scheduleBlockRenders(message.pos.getX(), message.pos.getY(), message.pos.getZ(),
+                message.pos.getX(), message.pos.getY(), message.pos.getZ());
             client.execute(() -> {
                 if (client.world != null && client.world.getBlockEntity(message.pos) == tile)
                 {
-                    client.worldRenderer.scheduleBlockRender(message.pos.getX(), message.pos.getY(), message.pos.getZ());
+                    client.worldRenderer.scheduleBlockRenders(message.pos.getX(), message.pos.getY(), message.pos.getZ(),
+                        message.pos.getX(), message.pos.getY(), message.pos.getZ());
                 }
             });
         }

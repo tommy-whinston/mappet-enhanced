@@ -596,14 +596,16 @@ public class GuiFacadeScreen extends GuiBase
                 }
             }
 
-            mc.worldRenderer.scheduleBlockRender(this.message.pos.getX(), this.message.pos.getY(), this.message.pos.getZ());
+            mc.worldRenderer.scheduleBlockRenders(this.message.pos.getX(), this.message.pos.getY(), this.message.pos.getZ(),
+                this.message.pos.getX(), this.message.pos.getY(), this.message.pos.getZ());
 
             BlockState state = mc.world.getBlockState(this.message.pos);
 
             if (state.getBlock() == Mappet.facadeDoorBlock)
             {
                 BlockPos partner = FacadeBlockSupport.doorPartner(state, this.message.pos);
-                mc.worldRenderer.scheduleBlockRender(partner.getX(), partner.getY(), partner.getZ());
+                mc.worldRenderer.scheduleBlockRenders(partner.getX(), partner.getY(), partner.getZ(),
+                    partner.getX(), partner.getY(), partner.getZ());
             }
         }
     }

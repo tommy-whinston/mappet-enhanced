@@ -5,6 +5,7 @@ import mchorse.mappet.client.renders.block.FacadeBakedModel;
 import mchorse.mappet.client.renders.block.FacadeTextures;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.utils.FacadeForm;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.RenderLayer;
@@ -49,7 +50,6 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
 
     private static final class RenderScratch
     {
-        final byte[] cullOpaque = new byte[6];
         final int[] lights = new int[6];
         final RenderLayer[] layers = new RenderLayer[6];
         final VertexConsumer[] buffers = new VertexConsumer[6];
@@ -82,14 +82,12 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
         Matrix4f matrix = entry.getPositionMatrix();
         BlockPos pos = tile.getPos();
         RenderScratch scratch = SCRATCH.get();
-        byte[] cullOpaque = scratch.cullOpaque;
         int[] lights = scratch.lights;
         RenderLayer[] layers = scratch.layers;
         VertexConsumer[] buffers = scratch.buffers;
 
         for (int i = 0; i < 6; i++)
         {
-            cullOpaque[i] = 0;
             lights[i] = -1;
             layers[i] = null;
             buffers[i] = null;
@@ -107,23 +105,10 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
             }
 
             Direction cullFace = quad.cullFace();
-            int cullId = -1;
 
-            if (cullFace != null)
+            if (cullFace != null && !shouldDrawSide(tile, state, pos, cullFace))
             {
-                cullId = cullFace.getId();
-                byte opaque = cullOpaque[cullId];
-
-                if (opaque == 0)
-                {
-                    opaque = (byte) (isNeighbourOpaque(tile, pos, cullFace) ? 2 : 1);
-                    cullOpaque[cullId] = opaque;
-                }
-
-                if (opaque == 2)
-                {
-                    continue;
-                }
+                continue;
             }
 
             RenderLayer layer = layers[faceId];
@@ -142,17 +127,12 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
                 buffers[faceId] = buffer;
             }
 
-            int faceLight = light;
+            int faceLight = lights[faceId];
 
-            if (cullId != -1)
+            if (faceLight == -1)
             {
-                faceLight = lights[cullId];
-
-                if (faceLight == -1)
-                {
-                    faceLight = lightAt(tile, pos.offset(cullFace), light);
-                    lights[cullId] = faceLight;
-                }
+                faceLight = lightAt(tile, pos.offset(face), light);
+                lights[faceId] = faceLight;
             }
 
             float nx = quad.nx();
@@ -236,38 +216,20 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
         }
     }
 
-    private static boolean isNeighbourOpaque(TileFacade tile, BlockPos pos, Direction side)
+    /**
+     * Culling for a custom-texture quad group, using the same vanilla rule as
+     * baked chunk meshes. The facade's own culling face already reflects the
+     * opacity of this face; the neighbour keeps its real partial shape.
+     */
+    private static boolean shouldDrawSide(TileFacade tile, BlockState state, BlockPos pos, Direction side)
     {
-        BlockPos neighbour = pos.offset(side);
-        BlockState state = tile.getWorld().getBlockState(neighbour);
-
         try
         {
-            if (state.getBlock() instanceof mchorse.mappet.blocks.IFacadeBlock)
-            {
-                /*
-                 * Only a full facade block covers the whole adjacent face.
-                 * Slabs and stairs have partial shapes; treating them as a
-                 * full opaque cover leaves holes on corner stairs.
-                 */
-                if (state.getBlock() != mchorse.mappet.Mappet.facadeBlock)
-                {
-                    return false;
-                }
-
-                if (tile.getWorld().getBlockEntity(neighbour) instanceof TileFacade other)
-                {
-                    return FacadeBakedModel.isFaceOpaque(other, side.getOpposite());
-                }
-
-                return false;
-            }
-
-            return state.isOpaqueFullCube(tile.getWorld(), neighbour);
+            return Block.shouldDrawSide(state, tile.getWorld(), pos, side, pos.offset(side));
         }
         catch (Exception ignored)
         {
-            return false;
+            return true;
         }
     }
 
@@ -300,29 +262,26 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
             return cached;
         }
 
-        List<BakedQuad> quads = templateQuads(templateState);
-        List<RenderQuad> result = new ArrayList<>(quads.size());
+        BakedModel model = MinecraftClient.getInstance().getBlockRenderManager().getModel(templateState);
+        Random random = Random.create(42L);
+        List<RenderQuad> result = new ArrayList<>();
 
-        for (BakedQuad quad : quads)
+        /*
+         * Keep the quad groups of the template model. A quad only has a
+         * culling face when its JSON declared one; quads from the general list
+         * (face not touching a block boundary) must never be culled.
+         */
+        for (Direction group : Direction.values())
         {
-            Direction face = FacadeBakedModel.quadDirection(quad);
-
-            if (face == null)
+            for (BakedQuad quad : model.getQuads(templateState, group, random))
             {
-                continue;
+                addRenderQuad(result, quad, group, form);
             }
+        }
 
-            float[] positions = new float[12];
-
-            for (int i = 0; i < 4; i++)
-            {
-                positions[i * 3] = FacadeBakedModel.quadX(quad, i);
-                positions[i * 3 + 1] = FacadeBakedModel.quadY(quad, i);
-                positions[i * 3 + 2] = FacadeBakedModel.quadZ(quad, i);
-            }
-
-            result.add(new RenderQuad(face, quad.getFace(), positions, uv(quad, form, face),
-                face.getOffsetX(), face.getOffsetY(), face.getOffsetZ(), FacadeBakedModel.faceShade(face)));
+        for (BakedQuad quad : model.getQuads(templateState, null, random))
+        {
+            addRenderQuad(result, quad, null, form);
         }
 
         if (RENDER_QUADS_CACHE.size() > 4096)
@@ -333,6 +292,28 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
         RENDER_QUADS_CACHE.put(key, result);
 
         return result;
+    }
+
+    private static void addRenderQuad(List<RenderQuad> result, BakedQuad quad, Direction cullFace, FacadeForm form)
+    {
+        Direction face = FacadeBakedModel.quadDirection(quad);
+
+        if (face == null)
+        {
+            return;
+        }
+
+        float[] positions = new float[12];
+
+        for (int i = 0; i < 4; i++)
+        {
+            positions[i * 3] = FacadeBakedModel.quadX(quad, i);
+            positions[i * 3 + 1] = FacadeBakedModel.quadY(quad, i);
+            positions[i * 3 + 2] = FacadeBakedModel.quadZ(quad, i);
+        }
+
+        result.add(new RenderQuad(face, cullFace, positions, uv(quad, form, face),
+            face.getOffsetX(), face.getOffsetY(), face.getOffsetZ(), FacadeBakedModel.faceShade(face)));
     }
 
     /** Called when models are reloaded, so cached template quads never outlive their sprites. */

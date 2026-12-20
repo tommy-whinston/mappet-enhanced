@@ -25,9 +25,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * empty culling face, so the neighbouring block keeps its own geometry behind
  * the facade instead of disappearing and leaving a hole.
  *
- * <p>Slabs and stairs already have partial culling shapes from their vanilla
- * parent classes; for them the mixin only removes the culling face when the
- * applied texture is see-through and lets vanilla answer otherwise.</p>
+ * <p>Slabs, stairs, fences, walls and other partial shapes keep their vanilla
+ * culling shape: the mixin only removes the culling face when the applied
+ * texture is see-through and lets vanilla answer otherwise. For those shapes
+ * an empty face falls back to the dominant material, matching the template
+ * renderer.</p>
  */
 @Mixin(AbstractBlock.AbstractBlockState.class)
 public abstract class FacadeCullingMixin
@@ -69,23 +71,12 @@ public abstract class FacadeCullingMixin
             return;
         }
 
-        /*
-         * Slabs and stairs never cull their neighbours. Their partial shapes
-         * and corner models make exact face culling fragile, and a wrong
-         * decision leaves visible holes at joints. Overdrawing one hidden
-         * face is cheaper than a hole.
-         */
-        if (FacadeForm.of(state) != FacadeForm.FULL)
-        {
-            cir.setReturnValue(VoxelShapes.empty());
-            return;
-        }
-
+        FacadeForm form = FacadeForm.of(state);
         boolean opaque;
 
         try
         {
-            opaque = FacadeBakedModel.isFaceOpaque(tile, side);
+            opaque = FacadeBakedModel.isFaceOpaque(tile, side, form != FacadeForm.FULL);
         }
         catch (Exception ignored)
         {
@@ -99,6 +90,14 @@ public abstract class FacadeCullingMixin
             return;
         }
 
-        cir.setReturnValue(VoxelShapes.fullCube());
+        if (form == FacadeForm.FULL)
+        {
+            cir.setReturnValue(VoxelShapes.fullCube());
+        }
+
+        /*
+         * Partial states keep their vanilla culling shape, including the
+         * precomputed extruded faces of slabs, stairs, fences and walls.
+         */
     }
 }

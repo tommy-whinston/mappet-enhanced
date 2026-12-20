@@ -356,7 +356,13 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
             net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
             if (client.worldRenderer != null)
             {
-                client.worldRenderer.scheduleBlockRender(this.pos.getX(), this.pos.getY(), this.pos.getZ());
+                /*
+                 * Rebuild the neighbouring sections as well: a face becoming
+                 * opaque or see-through changes whether the blocks touching
+                 * this facade should draw their own hidden faces.
+                 */
+                client.worldRenderer.scheduleBlockRenders(this.pos.getX(), this.pos.getY(), this.pos.getZ(),
+                    this.pos.getX(), this.pos.getY(), this.pos.getZ());
 
                 /*
                  * The placement packet can rebuild the chunk before the block
@@ -367,7 +373,8 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
                 client.execute(() -> {
                     if (client.world != null && client.world.getBlockEntity(this.pos) == this)
                     {
-                        client.worldRenderer.scheduleBlockRender(this.pos.getX(), this.pos.getY(), this.pos.getZ());
+                        client.worldRenderer.scheduleBlockRenders(this.pos.getX(), this.pos.getY(), this.pos.getZ(),
+                            this.pos.getX(), this.pos.getY(), this.pos.getZ());
                     }
                 });
             }

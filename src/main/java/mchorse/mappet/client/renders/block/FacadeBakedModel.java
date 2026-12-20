@@ -504,6 +504,16 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
     /** Opacity of a whole facade face, including direct custom textures. */
     public static boolean isFaceOpaque(TileFacade tile, Direction side)
     {
+        return isFaceOpaque(tile, side, false);
+    }
+
+    /**
+     * Opacity of a whole facade face. Partial shapes render their template
+     * with the dominant material on an empty face, so culling has to use the
+     * same fallback there.
+     */
+    public static boolean isFaceOpaque(TileFacade tile, Direction side, boolean fallbackDominant)
+    {
         Identifier texture = tile.getTexture(side);
 
         if (texture != null)
@@ -511,7 +521,14 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             return FacadeTextures.isOpaque(texture);
         }
 
-        return isFaceOpaque(tile.getMaterial(side), tile.getSourceFace(side));
+        BlockState material = tile.getMaterial(side);
+
+        if (fallbackDominant && (material == null || material.isAir()))
+        {
+            material = tile.getDominantMaterial();
+        }
+
+        return isFaceOpaque(material, tile.getSourceFace(side));
     }
 
     /** Called when block models are reloaded, so cached sprites never outlive their atlas. */
