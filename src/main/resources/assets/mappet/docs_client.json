@@ -1527,6 +1527,26 @@
           "annotations": []
         },
         {
+          "name": "isCanceled",
+          "doc": "Whether this event has been canceled.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getCancelReason",
+          "doc": "Reason passed to {@link #cancel(String)}, or null when not canceled or canceled without a reason.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "executeCommand",
           "doc": "Sends a command to the server as the local player.",
           "returns": {

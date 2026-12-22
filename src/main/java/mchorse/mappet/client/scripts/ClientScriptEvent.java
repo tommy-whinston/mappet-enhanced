@@ -208,11 +208,13 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
         this.cancelReason = reason == null ? "" : reason;
     }
 
+    @Override
     public boolean isCanceled()
     {
         return this.canceled;
     }
 
+    @Override
     public String getCancelReason()
     {
         return this.cancelReason;

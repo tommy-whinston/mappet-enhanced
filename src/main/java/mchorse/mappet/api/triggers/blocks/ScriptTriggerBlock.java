@@ -91,9 +91,18 @@ public class ScriptTriggerBlock extends DataTriggerBlock
                     Mappet.scripts.execute(script, this.function.trim(), data);
                 }
 
-                if (!context.isCanceled())
+                if (!context.isCanceled() && data.isCanceled())
                 {
-                    context.cancel(data.isCanceled());
+                    String reason = data.getCancelReason();
+
+                    if (reason == null)
+                    {
+                        context.cancel();
+                    }
+                    else
+                    {
+                        context.cancel(reason);
+                    }
                 }
             }
             catch (Exception e)

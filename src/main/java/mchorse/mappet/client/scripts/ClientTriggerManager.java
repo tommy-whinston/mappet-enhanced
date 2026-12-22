@@ -2,6 +2,7 @@ package mchorse.mappet.client.scripts;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.integration.ClientTriggerBlocks;
+import mchorse.mappet.client.api.ClientTriggerResult;
 import mchorse.mappet.api.misc.hotkeys.TriggerHotkey;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.api.states.States;
@@ -494,21 +495,26 @@ public final class ClientTriggerManager
 
     public boolean run(String id, NbtCompound data)
     {
+        return this.runResult(id, data).isCanceled();
+    }
+
+    public ClientTriggerResult runResult(String id, NbtCompound data)
+    {
         if (!ClientScriptManager.get().isStatesLoaded())
         {
-            return false;
+            return ClientTriggerResult.NOT_CANCELED;
         }
 
         if (!this.scriptsReady && !"client_leave".equals(id))
         {
-            return false;
+            return ClientTriggerResult.NOT_CANCELED;
         }
 
         Trigger trigger = this.triggers.get(id);
 
         if (trigger == null)
         {
-            return false;
+            return ClientTriggerResult.NOT_CANCELED;
         }
 
         data = this.prepareEventData(data);
@@ -517,7 +523,7 @@ public final class ClientTriggerManager
         {
             if (this.runningChat)
             {
-                return false;
+                return ClientTriggerResult.NOT_CANCELED;
             }
 
             this.runningChat = true;
@@ -590,9 +596,10 @@ public final class ClientTriggerManager
         this.execute("hotkey", hotkey.trigger, data);
     }
 
-    private boolean execute(String id, Trigger trigger, NbtCompound data)
+    private ClientTriggerResult execute(String id, Trigger trigger, NbtCompound data)
     {
         boolean canceled = false;
+        String cancelReason = null;
 
         for (AbstractTriggerBlock block : trigger.blocks)
         {
@@ -627,6 +634,7 @@ public final class ClientTriggerManager
                 if (event != null && event.isCanceled())
                 {
                     canceled = true;
+                    cancelReason = event.getCancelReason();
 
                     break;
                 }
@@ -663,7 +671,7 @@ public final class ClientTriggerManager
             }
         }
 
-        return canceled;
+        return canceled ? new ClientTriggerResult(true, cancelReason) : ClientTriggerResult.NOT_CANCELED;
     }
 
     private void runState(StateTriggerBlock block)

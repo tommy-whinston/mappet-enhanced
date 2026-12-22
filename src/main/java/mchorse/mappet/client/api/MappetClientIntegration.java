@@ -41,4 +41,10 @@ public final class MappetClientIntegration
     {
         return ClientTriggerManager.get().run(key, data);
     }
+
+    /** Runs a client trigger and returns whether it was canceled and its cancel reason. */
+    public static ClientTriggerResult runClientTriggerResult(String key, NbtCompound data)
+    {
+        return ClientTriggerManager.get().runResult(key, data);
+    }
 }

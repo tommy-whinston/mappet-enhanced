@@ -219,6 +219,26 @@
           "annotations": []
         },
         {
+          "name": "isCanceled",
+          "doc": "Whether this event has been canceled.\n\n@return true if the event was canceled",
+          "returns": {
+            "type": "boolean",
+            "doc": "true if the event was canceled"
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getCancelReason",
+          "doc": "Reason passed to {@link #cancel(String)}, or null when the event was\nnot canceled or canceled without a reason.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "scheduleScript",
           "doc": "Schedule execution of the same script (with same function)\ngiven ticks forward.\n\n<p>Read {@link #scheduleScript(String, String, int)} for more information.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getServer().getStates();\n       var counter = states.getNumber(\"counter\");\n\n       if (counter < 10)\n       {\n           c.send(counter + \" Mississippi...\");\n           states.add(\"counter\", 1);\n\n           c.scheduleScript(20);\n       }\n       else\n       {\n           states.reset(\"counter\");\n           c.send(\"Here I go!\");\n       }\n   }\n}</pre>\n\n@param delay How many ticks should pass before scheduled script will be executed.",
           "returns": {

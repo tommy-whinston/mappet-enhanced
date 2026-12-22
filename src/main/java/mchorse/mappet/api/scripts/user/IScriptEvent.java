@@ -126,6 +126,19 @@ public interface IScriptEvent
     public void cancel(String reason);
 
     /**
+     * Whether this event has been canceled.
+     *
+     * @return true if the event was canceled
+     */
+    public boolean isCanceled();
+
+    /**
+     * Reason passed to {@link #cancel(String)}, or null when the event was
+     * not canceled or canceled without a reason.
+     */
+    public String getCancelReason();
+
+    /**
      * Schedule execution of the same script (with same function)
      * given ticks forward.
      *

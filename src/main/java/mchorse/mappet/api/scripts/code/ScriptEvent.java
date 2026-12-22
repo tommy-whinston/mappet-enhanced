@@ -223,6 +223,18 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
     }
 
     @Override
+    public boolean isCanceled()
+    {
+        return this.context.isCanceled();
+    }
+
+    @Override
+    public String getCancelReason()
+    {
+        return this.context.getCancelReason();
+    }
+
+    @Override
     public void scheduleScript(String script, String function, int delay)
     {
         CommonProxy.eventHandler.addExecutable(new ScriptExecutionFork(this.context.copy(), script, function, delay));
