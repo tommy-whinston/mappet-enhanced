@@ -203,6 +203,22 @@
           "annotations": []
         },
         {
+          "name": "cancel",
+          "doc": "Отменяет событие триггера и передаёт строковую причину отмены.\n\n<p>Работает так же, как {@link #cancel()}, но дополнительно сохраняет\nпричину в контексте события. Мод, вызвавший триггер, может прочитать её\nчерез {@code DataContext.getCancelReason()} и по-разному обработать —\nнапример, {@code \"nomoney\"} означает «недостаточно средств», а любой\nдругой текст — общую отмену. Если передать {@code null}, причина будет\nпустой строкой.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var cost = c.getValue(\"cost\");\n    var money = c.getServer().getStates().getNumber(\"money\");\n\n    if (money < cost)\n    {\n        c.cancel(\"nomoney\");\n    }\n}\n}</pre>",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "reason",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "scheduleScript",
           "doc": "Schedule execution of the same script (with same function)\ngiven ticks forward.\n\n<p>Read {@link #scheduleScript(String, String, int)} for more information.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var states = c.getServer().getStates();\n       var counter = states.getNumber(\"counter\");\n\n       if (counter < 10)\n       {\n           c.send(counter + \" Mississippi...\");\n           states.add(\"counter\", 1);\n\n           c.scheduleScript(20);\n       }\n       else\n       {\n           states.reset(\"counter\");\n           c.send(\"Here I go!\");\n       }\n   }\n}</pre>\n\n@param delay How many ticks should pass before scheduled script will be executed.",
           "returns": {

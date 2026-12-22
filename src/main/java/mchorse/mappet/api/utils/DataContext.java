@@ -30,6 +30,7 @@ public class DataContext
     public Entity object;
 
     private boolean canceled;
+    private String cancelReason;
 
     private TriggerSender sender;
     private Map<String, Object> values = new HashMap<String, Object>();
@@ -72,17 +73,43 @@ public class DataContext
 
     public void cancel()
     {
-        this.cancel(true);
+        this.canceled = true;
+        this.cancelReason = null;
+    }
+
+    /**
+     * Cancel the event and remember a reason string passed by the script
+     * (for example {@code "nomoney"} or {@code "404"}). Generic callers that
+     * fired the trigger can read it back via {@link #getCancelReason()}.
+     */
+    public void cancel(String reason)
+    {
+        this.canceled = true;
+        this.cancelReason = reason == null ? "" : reason;
     }
 
     public void cancel(boolean canceled)
     {
         this.canceled = canceled;
+
+        if (!canceled)
+        {
+            this.cancelReason = null;
+        }
     }
 
     public boolean isCanceled()
     {
         return this.canceled;
+    }
+
+    /**
+     * Reason string passed to {@link #cancel(String)}, or null when the
+     * context was not canceled or was canceled without a reason.
+     */
+    public String getCancelReason()
+    {
+        return this.cancelReason;
     }
 
     /**

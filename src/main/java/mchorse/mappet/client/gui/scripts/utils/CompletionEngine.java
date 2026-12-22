@@ -261,7 +261,7 @@ public final class CompletionEngine
             }
             else
             {
-                type = getReturnType(type, name);
+                type = getReturnType(type, name, client);
             }
 
             if (type == null)
@@ -294,6 +294,11 @@ public final class CompletionEngine
 
     public static String getReturnType(String type, String method)
     {
+        return getReturnType(type, method, false);
+    }
+
+    public static String getReturnType(String type, String method, boolean client)
+    {
         if (!VoicechatCompat.isApiVisibleForType(type, method))
         {
             return null;
@@ -306,6 +311,16 @@ public final class CompletionEngine
             && (method.equals("getSubject") || method.equals("getObject")))
         {
             return type.equals(CLIENT_EVENT) ? CLIENT_PLAYER : SERVER_PLAYER;
+        }
+
+        Class<?> targetType = resolveClass(type);
+        ScriptExtensions.TypeMethodEntry extension = ScriptExtensions.findTypeMethod(targetType, method, client);
+
+        if (extension != null)
+        {
+            String result = extension.returnType().getName();
+
+            return VoicechatCompat.isApiVisibleForType(result, null) ? result : null;
         }
 
         Map<String, String> returns = typeReturns.get(type);
@@ -352,7 +367,7 @@ public final class CompletionEngine
             return new ArrayList<Completion>();
         }
 
-        String key = (client ? "client:" : "server:") + visibilityKey() + ":" + type;
+        String key = (client ? "client:" : "server:") + visibilityKey() + ":" + ScriptExtensions.getTypeMethodsVersion() + ":" + type;
         List<Completion> completions = typeCompletions.get(key);
 
         if (completions != null)
@@ -376,9 +391,78 @@ public final class CompletionEngine
             completions.add(buildMethodCompletion(entry.getKey(), representative, countOverloads(entry.getValue()), client));
         }
 
+        Class<?> targetType = resolveClass(type);
+        Set<String> completionNames = new HashSet<String>();
+
+        for (Completion completion : completions)
+        {
+            completionNames.add(completion.name);
+        }
+
+        for (ScriptExtensions.TypeMethodEntry entry : ScriptExtensions.getTypeMethods(targetType, client))
+        {
+            if (completionNames.contains(entry.method()) || !VoicechatCompat.isApiVisibleForType(type, entry.method()))
+            {
+                continue;
+            }
+
+            String owner = entry.ownerType().getSimpleName();
+            DocMethod doc = findDocMethod(client, owner, entry.method());
+            String arguments = buildRegisteredArguments(doc);
+
+            completions.add(new Completion(entry.method(), arguments, getReturnName(entry.returnType()), owner, KIND_METHOD, 1));
+            completionNames.add(entry.method());
+        }
+
         typeCompletions.put(key, completions);
 
         return completions;
+    }
+
+    private static Class<?> resolveClass(String type)
+    {
+        if (type == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return Class.forName(type);
+        }
+        catch (Throwable ignored)
+        {
+            return null;
+        }
+    }
+
+    private static String buildRegisteredArguments(DocMethod doc)
+    {
+        if (doc == null)
+        {
+            return "";
+        }
+
+        StringBuilder builder = new StringBuilder();
+
+        for (DocParameter parameter : doc.arguments)
+        {
+            if (builder.length() > 0)
+            {
+                builder.append(", ");
+            }
+
+            String type = parameter.getType();
+
+            if (!type.isEmpty())
+            {
+                builder.append(type).append(' ');
+            }
+
+            builder.append(parameter.name);
+        }
+
+        return builder.toString();
     }
 
     public static Map<String, List<Method>> collectMethods(String[] classes)

@@ -27,6 +27,10 @@ public final class MappetTriggers
     /**
      * Fires a registered server trigger with the given context.
      *
+     * <p>If the script canceled the event via {@code c.cancel("reason")}, the
+     * reason string is available afterwards through
+     * {@link DataContext#getCancelReason()} on the same context.</p>
+     *
      * @return whether the context was canceled by the trigger (for cancelable
      *         events the caller should cancel its own event in that case).
      */

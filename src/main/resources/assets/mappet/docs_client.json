@@ -1511,6 +1511,22 @@
           "annotations": []
         },
         {
+          "name": "cancel",
+          "doc": "Cancels the event with a reason string (e.g. {@code \"nomoney\"}).",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "reason",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "executeCommand",
           "doc": "Sends a command to the server as the local player.",
           "returns": {

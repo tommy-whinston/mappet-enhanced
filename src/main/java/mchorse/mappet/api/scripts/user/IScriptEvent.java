@@ -101,6 +101,31 @@ public interface IScriptEvent
     public void cancel();
 
     /**
+     * Отменяет событие триггера и передаёт строковую причину отмены.
+     *
+     * <p>Работает так же, как {@link #cancel()}, но дополнительно сохраняет
+     * причину в контексте события. Мод, вызвавший триггер, может прочитать её
+     * через {@code DataContext.getCancelReason()} и по-разному обработать —
+     * например, {@code "nomoney"} означает «недостаточно средств», а любой
+     * другой текст — общую отмену. Если передать {@code null}, причина будет
+     * пустой строкой.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var cost = c.getValue("cost");
+     *     var money = c.getServer().getStates().getNumber("money");
+     *
+     *     if (money < cost)
+     *     {
+     *         c.cancel("nomoney");
+     *     }
+     * }
+     * }</pre>
+     */
+    public void cancel(String reason);
+
+    /**
      * Schedule execution of the same script (with same function)
      * given ticks forward.
      *

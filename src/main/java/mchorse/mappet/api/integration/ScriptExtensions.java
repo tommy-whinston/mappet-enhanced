@@ -29,9 +29,20 @@ public final class ScriptExtensions
     public record DocumentationEntry(Class<?> anchor, String resourcePath, DocumentationSide side)
     {}
 
+    /**
+     * A script method added to a Mappet script type by another mod (usually
+     * via a mixin into the implementation class). Used by editor autocomplete
+     * and chain type inference because reflection on the original Mappet
+     * interface cannot see mixin-added methods.
+     */
+    public record TypeMethodEntry(Class<?> ownerType, String method, Class<?> returnType, DocumentationSide side)
+    {}
+
     private static final Pattern IDENTIFIER = Pattern.compile("[A-Za-z_$][A-Za-z0-9_$]*");
     private static final List<ObjectEntry> OBJECTS = new CopyOnWriteArrayList<ObjectEntry>();
     private static final List<DocumentationEntry> DOCUMENTATION = new CopyOnWriteArrayList<DocumentationEntry>();
+    private static final List<TypeMethodEntry> TYPE_METHODS = new CopyOnWriteArrayList<TypeMethodEntry>();
+    private static volatile int typeMethodsVersion;
 
     private ScriptExtensions()
     {}
@@ -173,6 +184,99 @@ public final class ScriptExtensions
         }
 
         return entries;
+    }
+
+    /**
+     * Registers a script method added by a mod to a Mappet script type for
+     * autocomplete and chain type inference (both server and client scripts).
+     */
+    public static void registerTypeMethod(Class<?> ownerType, String method, Class<?> returnType)
+    {
+        registerTypeMethod(ownerType, method, returnType, DocumentationSide.BOTH);
+    }
+
+    /** Server-scripts-only variant of {@link #registerTypeMethod(Class, String, Class)}. */
+    public static void registerServerTypeMethod(Class<?> ownerType, String method, Class<?> returnType)
+    {
+        registerTypeMethod(ownerType, method, returnType, DocumentationSide.SERVER);
+    }
+
+    /** Client-scripts-only variant of {@link #registerTypeMethod(Class, String, Class)}. */
+    public static void registerClientTypeMethod(Class<?> ownerType, String method, Class<?> returnType)
+    {
+        registerTypeMethod(ownerType, method, returnType, DocumentationSide.CLIENT);
+    }
+
+    public static synchronized void registerTypeMethod(Class<?> ownerType, String method, Class<?> returnType, DocumentationSide side)
+    {
+        if (ownerType == null || returnType == null || method == null || !IDENTIFIER.matcher(method).matches() || side == null)
+        {
+            Mappet.LOGGER.warn("Invalid script extension method registration '{}'", method);
+
+            return;
+        }
+
+        TYPE_METHODS.removeIf(entry -> entry.ownerType() == ownerType && entry.method().equals(method) && entry.side() == side);
+        TYPE_METHODS.add(new TypeMethodEntry(ownerType, method, returnType, side));
+        typeMethodsVersion += 1;
+    }
+
+    /** Bumped whenever a type method registration changes (used to refresh completion caches). */
+    public static int getTypeMethodsVersion()
+    {
+        return typeMethodsVersion;
+    }
+
+    /** Finds a registered script method return type for the target type (including its supertypes). */
+    public static TypeMethodEntry findTypeMethod(Class<?> targetType, String method, boolean client)
+    {
+        if (targetType == null || method == null)
+        {
+            return null;
+        }
+
+        TypeMethodEntry fallback = null;
+
+        for (TypeMethodEntry entry : TYPE_METHODS)
+        {
+            if (!entry.method().equals(method) || !isVisible(entry.side(), client))
+            {
+                continue;
+            }
+
+            if (entry.ownerType() == targetType)
+            {
+                return entry;
+            }
+
+            if (fallback == null && entry.ownerType().isAssignableFrom(targetType))
+            {
+                fallback = entry;
+            }
+        }
+
+        return fallback;
+    }
+
+    /** All registered script methods available on the target type (including supertypes). */
+    public static List<TypeMethodEntry> getTypeMethods(Class<?> targetType, boolean client)
+    {
+        List<TypeMethodEntry> result = new ArrayList<TypeMethodEntry>();
+
+        if (targetType == null)
+        {
+            return result;
+        }
+
+        for (TypeMethodEntry entry : TYPE_METHODS)
+        {
+            if (isVisible(entry.side(), client) && entry.ownerType().isAssignableFrom(targetType))
+            {
+                result.add(entry);
+            }
+        }
+
+        return result;
     }
 
     private static boolean isVisible(DocumentationSide side, boolean client)

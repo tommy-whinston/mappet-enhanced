@@ -44,6 +44,9 @@ public interface IScriptEvent
     /** Cancels the event where cancellation is supported. */
     void cancel();
 
+    /** Cancels the event with a reason string (e.g. {@code "nomoney"}). */
+    void cancel(String reason);
+
     /** Sends a command to the server as the local player. */
     void executeCommand(String command);
 

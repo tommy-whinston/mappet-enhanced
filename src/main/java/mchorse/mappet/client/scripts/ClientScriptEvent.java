@@ -35,6 +35,7 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
     private final Map<String, Object> values = new HashMap<String, Object>();
     private Map<String, Object> jsValues;
     private boolean canceled;
+    private String cancelReason;
     private final Entity subject;
     private final Entity object;
 
@@ -197,11 +198,24 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
     public void cancel()
     {
         this.canceled = true;
+        this.cancelReason = null;
+    }
+
+    @Override
+    public void cancel(String reason)
+    {
+        this.canceled = true;
+        this.cancelReason = reason == null ? "" : reason;
     }
 
     public boolean isCanceled()
     {
         return this.canceled;
+    }
+
+    public String getCancelReason()
+    {
+        return this.cancelReason;
     }
 
     @Override
