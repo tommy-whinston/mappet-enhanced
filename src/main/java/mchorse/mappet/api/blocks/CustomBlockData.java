@@ -65,6 +65,7 @@ public class CustomBlockData extends AbstractData
     public boolean waterlogged = false;
     public boolean bothSides = false;
     public boolean burnable = false;
+    public boolean plantsCanStay = false;
     public String tintType = "No tint";
     public boolean itemTint = false;
     public boolean collidable = true;
@@ -227,6 +228,7 @@ public class CustomBlockData extends AbstractData
         tag.putBoolean("Waterlogged", this.waterlogged);
         tag.putBoolean("BothSides", this.bothSides);
         tag.putBoolean("Burnable", this.burnable);
+        tag.putBoolean("PlantsCanStay", this.plantsCanStay);
         tag.putString("TintType", this.tintType == null ? "No tint" : this.tintType);
         tag.putBoolean("ItemTint", this.itemTint);
         tag.putBoolean("Collidable", this.collidable);
@@ -399,6 +401,7 @@ public class CustomBlockData extends AbstractData
         this.waterlogged = tag.getBoolean("Waterlogged");
         this.bothSides = tag.getBoolean("BothSides");
         this.burnable = tag.getBoolean("Burnable");
+        this.plantsCanStay = tag.getBoolean("PlantsCanStay");
         this.tintType = tag.contains("TintType") ? tag.getString("TintType") : "No tint";
         this.itemTint = tag.getBoolean("ItemTint");
         this.collidable = !tag.contains("Collidable") || tag.getBoolean("Collidable");

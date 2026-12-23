@@ -384,6 +384,8 @@
     "mappet.gui.blocks.rotation_log":  "Log rotation (X/Y/Z)",
     "mappet.gui.blocks.tilt":  "Может наклоняться?",
     "mappet.gui.blocks.tilt_tooltip":  "Разрешает наклон блока по вертикали для горизонтально вращающихся блоков",
+    "mappet.gui.blocks.plants":  "Растения могут находиться на блоке?",
+    "mappet.gui.blocks.plants_tooltip":  "Разрешает растениям (цветы, саженцы, трава) оставаться на этом блоке",
     "mappet.gui.panels.modals.add":  "Впишите название:",
     "mappet.gui.panels.modals.dupe":  "Впишите новое название для дубликата:",
     "mappet.gui.panels.modals.rename":  "Впишите новое название:",

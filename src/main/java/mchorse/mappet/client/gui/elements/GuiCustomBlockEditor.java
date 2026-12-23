@@ -225,6 +225,7 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiToggleElement replaceableToggle;
     private final GuiToggleElement unbreakableToggle;
     private final GuiToggleElement burnableToggle;
+    private final GuiToggleElement plantsToggle;
     private final GuiButtonElement soundButton;
     private final GuiIconElement playButton;
     private final GuiButtonElement[] actionSoundButtons = new GuiButtonElement[ACTION_SOUNDS.length];
@@ -625,6 +626,14 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.burnableToggle.tooltip(IKey.lang("mappet.gui.blocks.burnable_tooltip"));
+        this.plantsToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.plants"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.plantsCanStay = b.isToggled();
+            }
+        });
+        this.plantsToggle.tooltip(IKey.lang("mappet.gui.blocks.plants_tooltip"));
 
         this.soundButton = new GuiButtonElement(mc, IKey.str(""), b -> this.openSoundOverlay());
         this.soundButton.tooltip(IKey.lang("mappet.gui.facade.sound_tooltip"));
@@ -1033,6 +1042,7 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(this.replaceableToggle);
         scroll.add(this.unbreakableToggle);
         scroll.add(this.burnableToggle);
+        scroll.add(this.plantsToggle);
         scroll.add(header("mappet.gui.blocks.section_sound", header, true));
         scroll.add(soundRow);
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.section_action_sounds")).marginTop(4));
@@ -1581,6 +1591,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.replaceableToggle.toggled(data.replaceable);
         this.unbreakableToggle.toggled(data.unbreakable);
         this.burnableToggle.toggled(data.burnable);
+        this.plantsToggle.toggled(data.plantsCanStay);
         this.emitsRedstoneToggle.toggled(data.emitsRedstone);
         this.tickRate.setValue(data.tickRate);
         this.randomTickToggle.toggled(data.randomTick);

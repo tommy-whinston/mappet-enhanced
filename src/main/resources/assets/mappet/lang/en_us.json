@@ -384,6 +384,8 @@
     "mappet.gui.blocks.rotation_log":  "Log rotation (X/Y/Z)",
     "mappet.gui.blocks.tilt":  "Can tilt?",
     "mappet.gui.blocks.tilt_tooltip":  "Allows pitch rotation for horizontally rotating blocks",
+    "mappet.gui.blocks.plants":  "Can plants stay on this block?",
+    "mappet.gui.blocks.plants_tooltip":  "Allows plants (flowers, saplings, grass) to stay on top of this block",
     "mappet.gui.panels.modals.add":  "Type in a name:",
     "mappet.gui.panels.modals.dupe":  "Type in a new name for a duplicate:",
     "mappet.gui.panels.modals.rename":  "Type in a new name:",
