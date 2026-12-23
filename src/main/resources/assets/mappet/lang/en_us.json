@@ -362,6 +362,8 @@
     "mappet.gui.blocks.rotation_y_face":  "Y axis (block face)",
     "mappet.gui.blocks.both_sides":  "Connected sides (no culling by neighbours)",
     "mappet.gui.blocks.both_sides_tooltip":  "Do not cull model faces against neighbouring blocks; useful for transparent blocks",
+    "mappet.gui.blocks.burnable":  "Burnable?",
+    "mappet.gui.blocks.burnable_tooltip":  "The block can catch and spread fire (like wood). Applied after restarting the game",
     "mappet.gui.panels.modals.add":  "Type in a name:",
     "mappet.gui.panels.modals.dupe":  "Type in a new name for a duplicate:",
     "mappet.gui.panels.modals.rename":  "Type in a new name:",

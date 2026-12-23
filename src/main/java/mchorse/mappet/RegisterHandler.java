@@ -134,8 +134,7 @@ public final class RegisterHandler
 
                 try
                 {
-                    block = new mchorse.mappet.blocks.BlockCustom(registryId,
-                        Block.Settings.create().mapColor(state ->
+                    net.minecraft.block.AbstractBlock.Settings blockSettings = Block.Settings.create().mapColor(state ->
                         {
                             mchorse.mappet.api.blocks.CustomBlockData current =
                                 mchorse.mappet.api.blocks.CustomContentHelper.getBlockByRegistryId(registryId);
@@ -146,7 +145,14 @@ public final class RegisterHandler
                             .offset("XZ".equals(data.randomOffset) ? net.minecraft.block.AbstractBlock.OffsetType.XZ
                                 : "XYZ".equals(data.randomOffset) ? net.minecraft.block.AbstractBlock.OffsetType.XYZ
                                 : net.minecraft.block.AbstractBlock.OffsetType.NONE)
-                            .strength(1.5F, 6.0F).dynamicBounds().nonOpaque());
+                            .strength(1.5F, 6.0F).dynamicBounds().nonOpaque();
+
+                    if (data.burnable)
+                    {
+                        blockSettings.burnable();
+                    }
+
+                    block = new mchorse.mappet.blocks.BlockCustom(registryId, blockSettings);
                     block.applyStateDefaults(data);
                 }
                 finally
