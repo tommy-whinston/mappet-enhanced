@@ -17,6 +17,10 @@ public class CustomBlockData extends AbstractData
     public String model = "";
     public final String[] textures = new String[6];
     public final String[] blocks = new String[6];
+    public final int[] sourceFaces = new int[6];
+    public String form = "full";
+    public boolean locked = false;
+    public boolean rotateByView = false;
     public double hardness = 1.5D;
     public double resistance = 6.0D;
     public int luminance = 0;
@@ -30,6 +34,7 @@ public class CustomBlockData extends AbstractData
     public final Trigger triggerBreak = new Trigger();
     public final Trigger triggerInteract = new Trigger();
     public final Trigger triggerClick = new Trigger();
+    public final Trigger triggerEdit = new Trigger();
 
     public CustomBlockData()
     {
@@ -37,6 +42,7 @@ public class CustomBlockData extends AbstractData
         {
             this.textures[i] = "";
             this.blocks[i] = "";
+            this.sourceFaces[i] = i;
         }
     }
 
@@ -63,6 +69,18 @@ public class CustomBlockData extends AbstractData
     public void setBlockMaterial(Direction side, String block)
     {
         this.blocks[side.getId()] = block == null ? "" : block;
+    }
+
+    public Direction getSourceFace(Direction side)
+    {
+        Direction direction = Direction.byId(this.sourceFaces[side.getId()]);
+
+        return direction == null ? side : direction;
+    }
+
+    public void setSourceFace(Direction side, Direction source)
+    {
+        this.sourceFaces[side.getId()] = source == null ? side.getId() : source.getId();
     }
 
     @Override
@@ -101,6 +119,23 @@ public class CustomBlockData extends AbstractData
         }
 
         tag.put("Blocks", blocksTag);
+
+        NbtCompound sourcesTag = new NbtCompound();
+
+        for (Direction side : Direction.values())
+        {
+            Direction source = this.getSourceFace(side);
+
+            if (source != side)
+            {
+                sourcesTag.putString(side.getName(), source.getName());
+            }
+        }
+
+        tag.put("SourceFaces", sourcesTag);
+        tag.putString("Form", this.form == null ? "full" : this.form);
+        tag.putBoolean("Locked", this.locked);
+        tag.putBoolean("RotateByView", this.rotateByView);
         tag.putDouble("Hardness", this.hardness);
         tag.putDouble("Resistance", this.resistance);
         tag.putInt("Luminance", this.luminance);
@@ -114,6 +149,7 @@ public class CustomBlockData extends AbstractData
         tag.put("TriggerBreak", this.triggerBreak.serializeNBT());
         tag.put("TriggerInteract", this.triggerInteract.serializeNBT());
         tag.put("TriggerClick", this.triggerClick.serializeNBT());
+        tag.put("TriggerEdit", this.triggerEdit.serializeNBT());
 
         return tag;
     }
@@ -133,12 +169,33 @@ public class CustomBlockData extends AbstractData
         }
 
         NbtCompound blocksTag = tag.getCompound("Blocks");
+        NbtCompound sourcesTag = tag.getCompound("SourceFaces");
 
         for (Direction side : Direction.values())
         {
             this.blocks[side.getId()] = blocksTag.getString(side.getName());
+            Direction source = Direction.byId(side.getId());
+
+            if (sourcesTag.contains(side.getName()))
+            {
+                String name = sourcesTag.getString(side.getName());
+
+                for (Direction candidate : Direction.values())
+                {
+                    if (candidate.getName().equals(name))
+                    {
+                        source = candidate;
+                        break;
+                    }
+                }
+            }
+
+            this.sourceFaces[side.getId()] = source.getId();
         }
 
+        this.form = tag.contains("Form") ? tag.getString("Form") : "full";
+        this.locked = tag.getBoolean("Locked");
+        this.rotateByView = tag.getBoolean("RotateByView");
         this.hardness = tag.contains("Hardness") ? tag.getDouble("Hardness") : 1.5D;
         this.resistance = tag.contains("Resistance") ? tag.getDouble("Resistance") : 6.0D;
         this.luminance = Math.max(0, Math.min(15, tag.getInt("Luminance")));
@@ -159,6 +216,7 @@ public class CustomBlockData extends AbstractData
         deserializeTrigger(tag, "TriggerBreak", this.triggerBreak);
         deserializeTrigger(tag, "TriggerInteract", this.triggerInteract);
         deserializeTrigger(tag, "TriggerClick", this.triggerClick);
+        deserializeTrigger(tag, "TriggerEdit", this.triggerEdit);
     }
 
     private static void deserializeTrigger(NbtCompound tag, String key, Trigger trigger)

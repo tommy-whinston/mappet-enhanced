@@ -204,7 +204,7 @@ public class CustomBlockPack implements ResourcePack
             }
             else if (block != null && !block.isEmpty())
             {
-                ref = resolveBlockTexture(block, side);
+                ref = resolveBlockTexture(block, data.getSourceFace(side));
             }
 
             refs[side.getId()] = ref;
