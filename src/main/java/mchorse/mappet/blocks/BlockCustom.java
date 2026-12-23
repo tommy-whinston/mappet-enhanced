@@ -1,34 +1,189 @@
 package mchorse.mappet.blocks;
 
+import mchorse.mappet.Mappet;
 import mchorse.mappet.api.blocks.CustomBlockData;
 import mchorse.mappet.api.blocks.CustomContentHelper;
+import mchorse.mappet.api.blocks.StatePropertyData;
+import mchorse.mappet.api.blocks.StringStateProperty;
+import mchorse.mappet.tile.TileCustomBlock;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
+import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.screen.ScreenHandler;
 import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.state.StateManager;
+import net.minecraft.state.property.BooleanProperty;
+import net.minecraft.state.property.IntProperty;
+import net.minecraft.state.property.Property;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
 /** A configured block whose behavior is read from its definition at runtime. */
-public class BlockCustom extends Block
+public class BlockCustom extends Block implements BlockEntityProvider
 {
+    /**
+     * Block states are selected while the block is constructed (inside the
+     * superclass constructor), before instance fields are assigned. The
+     * registration code puts the property list here for that constructor call.
+     */
+    public static final ThreadLocal<List<Property<?>>> PENDING_STATE_PROPERTIES = new ThreadLocal<List<Property<?>>>();
+
     private final String registryId;
+    private final Map<String, Property<?>> stateProperties = new LinkedHashMap<String, Property<?>>();
 
     public BlockCustom(String registryId, Settings settings)
     {
         super(settings);
         this.registryId = registryId;
+
+        List<Property<?>> pending = PENDING_STATE_PROPERTIES.get();
+
+        if (pending != null)
+        {
+            for (Property<?> property : pending)
+            {
+                this.stateProperties.put(property.getName(), property);
+            }
+        }
+    }
+
+    @Override
+    protected void appendProperties(StateManager.Builder<Block, BlockState> builder)
+    {
+        List<Property<?>> pending = PENDING_STATE_PROPERTIES.get();
+
+        if (pending != null)
+        {
+            for (Property<?> property : pending)
+            {
+                builder.add(property);
+            }
+        }
+    }
+
+    /** Builds Minecraft state properties from the definition, safely ignoring invalid entries. */
+    public static List<Property<?>> createStateProperties(CustomBlockData data)
+    {
+        List<Property<?>> result = new ArrayList<Property<?>>();
+
+        if (data == null)
+        {
+            return result;
+        }
+
+        Set<String> names = new HashSet<String>();
+        int combinations = 1;
+
+        for (StatePropertyData state : data.states)
+        {
+            state.normalize();
+
+            if (result.size() >= StatePropertyData.MAX_PROPERTIES || !names.add(state.name))
+            {
+                continue;
+            }
+
+            int count = state.getValueCount();
+
+            if (combinations * count > StatePropertyData.MAX_COMBINATIONS)
+            {
+                continue;
+            }
+
+            Property<?> property = null;
+
+            if ("logic".equals(state.type))
+            {
+                property = BooleanProperty.of(state.name);
+            }
+            else if ("integer".equals(state.type))
+            {
+                property = IntProperty.of(state.name, state.min, state.max);
+            }
+            else
+            {
+                List<String> values = state.getEnumValues();
+
+                if (!values.isEmpty())
+                {
+                    property = new StringStateProperty(state.name, values);
+                }
+            }
+
+            if (property != null)
+            {
+                result.add(property);
+                combinations *= count;
+            }
+        }
+
+        return result;
+    }
+
+    /** Applies configured default values to the block's default state. */
+    public void applyStateDefaults(CustomBlockData data)
+    {
+        if (data == null)
+        {
+            return;
+        }
+
+        BlockState state = this.getDefaultState();
+
+        for (StatePropertyData configured : data.states)
+        {
+            Property<?> property = this.stateManager.getProperty(configured.name);
+
+            if (property == null)
+            {
+                continue;
+            }
+
+            state = applyValue(state, property, configured.defaultValue);
+        }
+
+        this.setDefaultState(state);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static BlockState applyValue(BlockState state, Property property, String rawValue)
+    {
+        try
+        {
+            Optional parsed = property.parse(rawValue);
+
+            if (parsed.isPresent())
+            {
+                return state.with(property, (Comparable) parsed.get());
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+
+        return state;
     }
 
     public String getRegistryId()
@@ -39,6 +194,41 @@ public class BlockCustom extends Block
     public CustomBlockData getDefinition()
     {
         return CustomContentHelper.getBlockByRegistryId(this.registryId);
+    }
+
+    @Override
+    public BlockEntity createBlockEntity(BlockPos pos, BlockState state)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        if (data == null || !data.blockEntity || Mappet.customBlockTile == null)
+        {
+            return null;
+        }
+
+        return new TileCustomBlock(pos, state);
+    }
+
+    @Override
+    public boolean hasComparatorOutput(BlockState state)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        return data != null && data.blockEntity && data.entityInventory && data.entityComparator;
+    }
+
+    @Override
+    public int getComparatorOutput(BlockState state, World world, BlockPos pos)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        if (data == null || !data.blockEntity || !data.entityInventory || !data.entityComparator)
+        {
+            return 0;
+        }
+
+        return world != null && world.getBlockEntity(pos) instanceof TileCustomBlock tile
+            ? ScreenHandler.calculateComparatorOutput((net.minecraft.inventory.Inventory) tile) : 0;
     }
 
     @Override
@@ -189,6 +379,12 @@ public class BlockCustom extends Block
         if (!world.isClient)
         {
             CustomBlockData data = this.getDefinition();
+
+            if (data != null && data.blockEntity && data.entityInventory && data.entityDropInventory
+                && world.getBlockEntity(pos) instanceof TileCustomBlock tile)
+            {
+                tile.dropInventory(world, pos);
+            }
 
             if (data != null && data.dropsSelf && (player == null || !player.isCreative()))
             {

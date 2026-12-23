@@ -21,6 +21,7 @@ import mchorse.mappet.items.ItemNpcTool;
 import mchorse.mappet.items.ItemFacadeTool;
 import mchorse.mappet.items.ItemFacadeBlock;
 import mchorse.mappet.tile.TileConditionModel;
+import mchorse.mappet.tile.TileCustomBlock;
 import mchorse.mappet.tile.TileEmitter;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.tile.TileRegion;
@@ -111,6 +112,8 @@ public final class RegisterHandler
     {
         if (Mappet.customBlocks != null)
         {
+            java.util.List<mchorse.mappet.blocks.BlockCustom> customBlocks = new java.util.ArrayList<mchorse.mappet.blocks.BlockCustom>();
+
             for (String configId : Mappet.customBlocks.getDefinitionIds())
             {
                 mchorse.mappet.api.blocks.CustomBlockData data = Mappet.customBlocks.getDefinition(configId);
@@ -121,14 +124,36 @@ public final class RegisterHandler
                 }
 
                 String path = mchorse.mappet.api.blocks.CustomContentHelper.registryPath(data.registryId);
-                mchorse.mappet.blocks.BlockCustom block = block(path,
-                    new mchorse.mappet.blocks.BlockCustom(data.registryId,
+                mchorse.mappet.blocks.BlockCustom block;
+
+                mchorse.mappet.blocks.BlockCustom.PENDING_STATE_PROPERTIES.set(
+                    mchorse.mappet.blocks.BlockCustom.createStateProperties(data));
+
+                try
+                {
+                    block = new mchorse.mappet.blocks.BlockCustom(data.registryId,
                         Block.Settings.create().mapColor(net.minecraft.block.MapColor.STONE_GRAY)
-                            .strength(1.5F, 6.0F).dynamicBounds()));
+                            .strength(1.5F, 6.0F).dynamicBounds().nonOpaque());
+                    block.applyStateDefaults(data);
+                }
+                finally
+                {
+                    mchorse.mappet.blocks.BlockCustom.PENDING_STATE_PROPERTIES.remove();
+                }
+
+                block = block(path, block);
                 mchorse.mappet.items.BlockItemCustom item = Registry.register(Registries.ITEM, id(path),
                     new mchorse.mappet.items.BlockItemCustom(block, new Item.Settings()));
 
+                customBlocks.add(block);
                 Mappet.customBlocks.registerRuntime(data, block, item);
+            }
+
+            if (!customBlocks.isEmpty())
+            {
+                Mappet.customBlockTile = tile("custom_block",
+                    FabricBlockEntityTypeBuilder.create(TileCustomBlock::new,
+                        customBlocks.toArray(new mchorse.mappet.blocks.BlockCustom[0])));
             }
         }
 

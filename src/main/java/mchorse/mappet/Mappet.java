@@ -43,6 +43,7 @@ import mchorse.mappet.network.common.content.PacketClientStatesApply;
 import mchorse.mappet.compat.events.EventBus;
 import mchorse.mappet.entities.EntityNpc;
 import mchorse.mappet.tile.TileConditionModel;
+import mchorse.mappet.tile.TileCustomBlock;
 import mchorse.mappet.tile.TileEmitter;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.tile.TileRegion;
@@ -119,6 +120,7 @@ public final class Mappet implements ModInitializer
     public static EntityType<EntityNpc> npcEntity;
     public static BlockEntityType<TileEmitter> emitterTile;
     public static BlockEntityType<TileFacade> facadeTile;
+    public static BlockEntityType<TileCustomBlock> customBlockTile;
     public static BlockEntityType<TileTrigger> triggerTile;
     public static BlockEntityType<TileRegion> regionTile;
     public static BlockEntityType<TileConditionModel> conditionModelTile;

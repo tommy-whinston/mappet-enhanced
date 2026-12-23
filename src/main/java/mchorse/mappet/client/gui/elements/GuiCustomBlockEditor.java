@@ -1,12 +1,15 @@
 package mchorse.mappet.client.gui.elements;
 
 import mchorse.mappet.api.blocks.CustomBlockData;
+import mchorse.mappet.api.blocks.StatePropertyData;
+import mchorse.mappet.api.blocks.StatePropertyPresets;
 import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
 import mchorse.mappet.client.gui.utils.GuiVecPosElement;
 import mchorse.mappet.client.gui.utils.overlays.GuiBlockTextureOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
+import mchorse.mappet.client.gui.utils.overlays.GuiStatePropertyOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
 import mchorse.mappet.client.renders.block.CustomBlockTextures;
 import mchorse.mappet.tile.TileFacade;
@@ -43,16 +46,21 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.function.IntConsumer;
 
 /**
  * Tabbed editor for custom blocks in Mappet's native McLib style.
  *
  * <p>Only options backed by the custom block runtime are exposed: visual
- * preview and face materials, custom hitbox/collision, general block
- * properties, redstone output and block triggers. The dashboard sidebar
- * provides the block list and auto-saves changes.</p>
+ * preview and face materials, custom hitbox/collision, custom block states,
+ * general block properties, redstone output, block entity inventory and
+ * block triggers. The dashboard sidebar provides the block list and
+ * auto-saves changes.</p>
  */
 public class GuiCustomBlockEditor extends GuiElement
 {
@@ -64,15 +72,19 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private static final int TAB_DISPLAY = 0;
     private static final int TAB_BBOX = 1;
-    private static final int TAB_PROPERTIES = 2;
-    private static final int TAB_ADVANCED = 3;
-    private static final int TAB_TRIGGERS = 4;
+    private static final int TAB_STATES = 2;
+    private static final int TAB_PROPERTIES = 3;
+    private static final int TAB_ADVANCED = 4;
+    private static final int TAB_ENTITY = 5;
+    private static final int TAB_TRIGGERS = 6;
 
     private static final String[] TAB_KEYS = {
         "mappet.gui.blocks.tab.display",
         "mappet.gui.blocks.tab.bbox",
+        "mappet.gui.blocks.tab.states",
         "mappet.gui.blocks.tab.properties",
         "mappet.gui.blocks.tab.advanced",
+        "mappet.gui.blocks.tab.entity",
         "mappet.gui.blocks.tab.triggers"
     };
     private static final String[] TRIGGER_LABELS = {
@@ -148,6 +160,19 @@ public class GuiCustomBlockEditor extends GuiElement
     /* Advanced tab */
     private final GuiToggleElement emitsRedstoneToggle;
     private final GuiTrackpadElement redstonePower;
+
+    /* Block states tab */
+    private final GuiButtonElement addStateButton;
+    private final GuiButtonElement addExistingStateButton;
+    private final GuiElement statesList;
+    private final GuiLabel stateCombinations;
+
+    /* Block entity tab */
+    private final GuiToggleElement entityEnabledToggle;
+    private final GuiToggleElement entityInventoryToggle;
+    private final GuiTrackpadElement entitySlots;
+    private final GuiToggleElement entityComparatorToggle;
+    private final GuiToggleElement entityDropToggle;
 
     /* Triggers tab */
     private final GuiTriggerElement[] triggerElements = new GuiTriggerElement[TRIGGER_LABELS.length];
@@ -374,6 +399,55 @@ public class GuiCustomBlockEditor extends GuiElement
         this.redstonePower.limit(0, 15).integer();
         this.redstonePower.tooltip(IKey.lang("mappet.gui.blocks.redstone_power_tooltip"));
 
+        /* Block states controls */
+        this.addStateButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.states.add"),
+            b -> this.openStatePropertyOverlay());
+        this.addExistingStateButton = new GuiButtonElement(mc,
+            IKey.lang("mappet.gui.blocks.states.add_existing"), b -> this.openExistingStatePicker());
+        this.stateCombinations = Elements.label(IKey.str("")).color(0xcccccc);
+        this.statesList = new GuiElement(mc);
+        this.statesList.flex().column(4).vertical().stretch();
+
+        /* Block entity controls */
+        this.entityEnabledToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.entity.enable"), b ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.blockEntity = b.isToggled();
+                this.updateEntityControls();
+            }
+        });
+        this.entityInventoryToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.entity.inventory"), b ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.entityInventory = b.isToggled();
+                this.updateEntityControls();
+            }
+        });
+        this.entitySlots = new GuiTrackpadElement(mc, v ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.entitySlots = clampInt(v, 1, 54);
+            }
+        });
+        this.entitySlots.limit(1, 54).integer();
+        this.entityComparatorToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.entity.comparator"), b ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.entityComparator = b.isToggled();
+            }
+        });
+        this.entityDropToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.entity.drop_inventory"), b ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.entityDropInventory = b.isToggled();
+            }
+        });
+
         /* Triggers */
         for (int i = 0; i < TRIGGER_LABELS.length; i++)
         {
@@ -396,13 +470,16 @@ public class GuiCustomBlockEditor extends GuiElement
 
         this.buildDisplayTab(headerBackground);
         this.buildBboxTab(headerBackground);
+        this.buildStatesTab(headerBackground);
         this.buildPropertiesTab(headerBackground);
         this.buildAdvancedTab(headerBackground);
+        this.buildEntityTab(headerBackground);
         this.buildTriggersTab(headerBackground);
 
         this.frame = new GuiElement(mc);
         this.frame.add(this.titleLabel, this.closeIcon, this.tabs, this.content);
         this.add(this.frame);
+        this.rebuildStatesList();
         this.setVisible(false);
     }
 
@@ -501,6 +578,39 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(this.hitboxReset.marginTop(5));
     }
 
+    private void buildStatesTab(int header)
+    {
+        GuiScrollElement scroll = this.tabScrolls[TAB_STATES];
+        GuiElement toolbar = new GuiElement(this.mc);
+
+        toolbar.flex().h(20);
+        this.addStateButton.flex().relative(toolbar).xy(0, 0).w(0.5F, -2).h(20);
+        this.addExistingStateButton.flex().relative(toolbar).x(0.5F, 2).y(0).w(0.5F, -2).h(20);
+        toolbar.add(this.addStateButton, this.addExistingStateButton);
+
+        scroll.add(header("mappet.gui.blocks.section_states", header, false));
+        scroll.add(this.note("mappet.gui.blocks.states.warning"));
+        scroll.add(this.note("mappet.gui.blocks.states.warning2"));
+        scroll.add(toolbar.marginTop(3));
+        scroll.add(this.stateCombinations.marginTop(1));
+        scroll.add(this.statesList.marginTop(1));
+    }
+
+    private void buildEntityTab(int header)
+    {
+        GuiScrollElement scroll = this.tabScrolls[TAB_ENTITY];
+
+        scroll.add(header("mappet.gui.blocks.section_entity", header, false));
+        scroll.add(this.note("mappet.gui.blocks.entity.hint"));
+        scroll.add(this.entityEnabledToggle.marginTop(2));
+        scroll.add(this.entityInventoryToggle.marginTop(3));
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.entity.slots")).marginTop(4));
+        scroll.add(this.entitySlots);
+        scroll.add(this.entityComparatorToggle.marginTop(3));
+        scroll.add(this.entityDropToggle.marginTop(1));
+        scroll.add(this.note("mappet.gui.blocks.entity.note").marginTop(3));
+    }
+
     private void buildPropertiesTab(int header)
     {
         GuiScrollElement scroll = this.tabScrolls[TAB_PROPERTIES];
@@ -553,6 +663,258 @@ public class GuiCustomBlockEditor extends GuiElement
             scroll.add(Elements.label(IKey.lang(TRIGGER_LABELS[i])).marginTop(i == 0 ? 3 : 5));
             scroll.add(this.triggerElements[i]);
         }
+    }
+
+    private int stateCombinationCount()
+    {
+        int result = 1;
+
+        if (this.data != null)
+        {
+            for (StatePropertyData state : this.data.states)
+            {
+                result *= Math.max(1, state.getValueCount());
+
+                if (result > StatePropertyData.MAX_COMBINATIONS)
+                {
+                    return result;
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private boolean canAddState(StatePropertyData property)
+    {
+        if (this.data == null || this.data.states.size() >= StatePropertyData.MAX_PROPERTIES)
+        {
+            return false;
+        }
+
+        return this.stateCombinationCount() <= StatePropertyData.MAX_COMBINATIONS / Math.max(1, property.getValueCount());
+    }
+
+    private void rebuildStatesList()
+    {
+        if (this.statesList == null)
+        {
+            return;
+        }
+
+        this.statesList.removeAll();
+
+        if (this.data == null || this.data.states.isEmpty())
+        {
+            GuiLabel empty = Elements.label(IKey.lang("mappet.gui.blocks.states.empty")).color(0x888888);
+
+            empty.marginTop(3);
+            empty.marginBottom(3);
+            this.statesList.add(empty);
+            this.stateCombinations.label = IKey.str("");
+        }
+        else
+        {
+            for (StatePropertyData state : this.data.states)
+            {
+                state.normalize();
+                this.statesList.add(this.createStateCard(state));
+            }
+
+            int combinations = this.stateCombinationCount();
+
+            this.stateCombinations.label = IKey.format("mappet.gui.blocks.states.combinations", combinations);
+        }
+
+        this.resize();
+    }
+
+    private GuiElement createStateCard(StatePropertyData state)
+    {
+        GuiPanel card = new GuiPanel(this.mc, 0xFF0B0E12, 0xFF30363D);
+        String title = state.getDisplayName();
+
+        if (!title.equalsIgnoreCase(state.name))
+        {
+            title += " (" + state.name + ")";
+        }
+
+        title += " · " + state.type;
+        title = this.mc.textRenderer.trimToWidth(title, 300);
+
+        GuiLabel titleLabel = Elements.label(IKey.str(title)).color(0xffffff);
+        String summaryText = I18n.translate("mappet.gui.blocks.states.values") + ": " + state.describeValues();
+        GuiLabel summaryLabel = Elements.label(IKey.str(this.mc.textRenderer.trimToWidth(summaryText, 420)))
+            .color(0x999999);
+        GuiLabel defaultLabel = Elements.label(IKey.lang("mappet.gui.blocks.states.default")).color(0xcccccc);
+        GuiIconElement remove = new GuiIconElement(this.mc, Icons.REMOVE, b ->
+        {
+            if (this.data != null)
+            {
+                this.data.states.remove(state);
+                this.rebuildStatesList();
+            }
+        });
+
+        remove.tooltip(IKey.lang("mappet.gui.blocks.states.remove"));
+        card.flex().h(50);
+        titleLabel.flex().relative(card).xy(6, 4).w(1F, -30).h(9);
+        summaryLabel.flex().relative(card).xy(6, 14).w(1F, -12).h(9);
+        defaultLabel.flex().relative(card).xy(6, 31).w(68, 9);
+        remove.flex().relative(card).x(1F, -20).y(4).wh(16, 16);
+        card.add(titleLabel, summaryLabel, defaultLabel, remove);
+
+        if ("logic".equals(state.type))
+        {
+            GuiToggleElement toggle = new GuiToggleElement(this.mc,
+                IKey.lang("mappet.gui.blocks.states.default_on"), b ->
+            {
+                state.defaultValue = b.isToggled() ? "true" : "false";
+            });
+
+            toggle.toggled("true".equals(state.defaultValue));
+            toggle.flex().relative(card).x(74).y(24).w(1F, -80).h(20);
+            card.add(toggle);
+        }
+        else if ("integer".equals(state.type))
+        {
+            GuiTrackpadElement pad = new GuiTrackpadElement(this.mc, v ->
+            {
+                state.defaultValue = String.valueOf(clampInt(v, state.min, state.max));
+            });
+
+            pad.limit(state.min, state.max).integer();
+
+            try
+            {
+                pad.setValue(Integer.parseInt(state.defaultValue));
+            }
+            catch (Exception ignored)
+            {
+                pad.setValue(state.min);
+            }
+
+            pad.flex().relative(card).x(74).y(24).w(1F, -80).h(20);
+            card.add(pad);
+        }
+        else
+        {
+            GuiButtonElement button = new GuiButtonElement(this.mc,
+                IKey.str(I18n.translate("mappet.gui.blocks.states.default_value", state.defaultValue)), b ->
+            {
+                List<String> values = state.getEnumValues();
+
+                if (!values.isEmpty())
+                {
+                    int index = values.indexOf(state.defaultValue);
+
+                    state.defaultValue = values.get((index + 1) % values.size());
+                    b.label = IKey.str(I18n.translate("mappet.gui.blocks.states.default_value",
+                        state.defaultValue));
+                }
+            });
+
+            button.flex().relative(card).x(74).y(24).w(1F, -80).h(20);
+            card.add(button);
+        }
+
+        return card;
+    }
+
+    private void openStatePropertyOverlay()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        GuiStatePropertyOverlay overlay = new GuiStatePropertyOverlay(this.mc, this.data.states, property ->
+        {
+            if (this.data != null && this.canAddState(property))
+            {
+                this.data.states.add(property);
+                this.rebuildStatesList();
+            }
+        });
+
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.55F, 0.72F);
+    }
+
+    private void openExistingStatePicker()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        Map<String, StatePropertyData> options = new LinkedHashMap<String, StatePropertyData>();
+
+        for (StatePropertyData preset : StatePropertyPresets.get())
+        {
+            boolean used = false;
+
+            for (StatePropertyData current : this.data.states)
+            {
+                if (current.name.equals(preset.name))
+                {
+                    used = true;
+                    break;
+                }
+            }
+
+            if (used || !this.canAddState(preset))
+            {
+                continue;
+            }
+
+            String key = preset.getDisplayName();
+
+            if (!key.equalsIgnoreCase(preset.name))
+            {
+                key += " (" + preset.name + ")";
+            }
+
+            options.putIfAbsent(key, preset);
+        }
+
+        if (options.isEmpty())
+        {
+            return;
+        }
+
+        final GuiStringOverlayPanel[] holder = new GuiStringOverlayPanel[1];
+
+        holder[0] = new GuiStringOverlayPanel(this.mc, IKey.lang("mappet.gui.blocks.states.add_existing_title"),
+            false, new ArrayList<String>(options.keySet()), label ->
+        {
+            StatePropertyData preset = options.get(label);
+
+            if (preset != null && this.data != null && this.editable && this.canAddState(preset))
+            {
+                this.data.states.add(preset.copy());
+                this.rebuildStatesList();
+            }
+
+            if (holder[0] != null)
+            {
+                holder[0].close();
+            }
+        });
+
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), holder[0], 0.5F, 0.7F);
+    }
+
+    private void updateEntityControls()
+    {
+        boolean hasData = this.data != null && this.editable;
+        boolean enabled = hasData && this.data.blockEntity;
+        boolean inventory = enabled && this.data.entityInventory;
+
+        this.entityEnabledToggle.setEnabled(hasData);
+        this.entityInventoryToggle.setEnabled(enabled);
+        this.entitySlots.setEnabled(inventory);
+        this.entityComparatorToggle.setEnabled(inventory);
+        this.entityDropToggle.setEnabled(inventory);
     }
 
     private void layoutEqual(GuiElement row, int gap, GuiElement... items)
@@ -619,6 +981,12 @@ public class GuiCustomBlockEditor extends GuiElement
         this.hitboxPos1.set(clamp(data.hitboxPos1));
         this.hitboxPos2.set(clamp(data.hitboxPos2));
 
+        this.entityEnabledToggle.toggled(data.blockEntity);
+        this.entityInventoryToggle.toggled(data.entityInventory);
+        this.entityComparatorToggle.toggled(data.entityComparator);
+        this.entityDropToggle.toggled(data.entityDropInventory);
+        this.entitySlots.setValue(data.entitySlots);
+
         this.triggerElements[0].set(data.triggerPlace);
         this.triggerElements[1].set(data.triggerBreak);
         this.triggerElements[2].set(data.triggerInteract);
@@ -638,7 +1006,9 @@ public class GuiCustomBlockEditor extends GuiElement
 
         this.updateHitboxControls();
         this.updateRedstoneControls();
+        this.updateEntityControls();
         this.updateSourceButtons();
+        this.rebuildStatesList();
 
         if (wasEmpty)
         {
@@ -900,7 +1270,16 @@ public class GuiCustomBlockEditor extends GuiElement
 
         Block block = blockItem.getBlock();
 
-        if (block == Blocks.AIR || block instanceof mchorse.mappet.blocks.IFacadeBlock)
+        if (block == Blocks.AIR)
+        {
+            this.selectedTexture = null;
+            this.selectedState = Blocks.AIR.getDefaultState();
+            this.selectedBlockId = "";
+            this.refreshMaterial();
+            return;
+        }
+
+        if (block instanceof mchorse.mappet.blocks.IFacadeBlock)
         {
             this.refreshMaterial();
             return;
@@ -1161,7 +1540,8 @@ public class GuiCustomBlockEditor extends GuiElement
             return new TileFacade.FaceRenderData(state, null, source);
         }
 
-        return new TileFacade.FaceRenderData(Blocks.STONE.getDefaultState(), null, side);
+        /* Cleared faces and minecraft:air stay transparent in the preview. */
+        return new TileFacade.FaceRenderData(Blocks.AIR.getDefaultState(), null, side);
     }
 
     private void loadTargetFace()
@@ -1392,17 +1772,23 @@ public class GuiCustomBlockEditor extends GuiElement
                 }
 
                 String label = I18n.translate(this.keys[i]);
+                int available = Math.max(1, right - tx - 6);
+                int labelWidth = Math.max(1, this.font.getWidth(label));
+                float scale = Math.min(1F, available / (float) labelWidth);
 
-                if (this.font.getWidth(label) > right - tx - 6)
+                if (scale < 0.72F)
                 {
-                    label = this.font.trimToWidth(label, Math.max(1, right - tx - 6));
+                    label = this.font.trimToWidth(label, Math.max(1, (int) (available / 0.72F)));
+                    labelWidth = Math.max(1, this.font.getWidth(label));
+                    scale = Math.min(1F, available / (float) labelWidth);
                 }
 
-                int textX = tx + (right - tx - this.font.getWidth(label)) / 2;
-                int textY = y + (h - 1 - this.font.fontHeight) / 2 + 1;
+                int textWidth = Math.round(labelWidth * scale);
+                int textX = tx + (right - tx - textWidth) / 2;
+                int textY = y + Math.max(0, Math.round((h - 1 - this.font.fontHeight * scale) / 2F));
                 int color = selected ? 0xFFFFFFFF : (hover ? 0xFFE6E8EB : 0xFF9AA0A6);
 
-                GuiDraw.drawString(this.font, label, textX, textY, color, selected);
+                GuiFacadeUi.drawText(context, this.font, label, textX, textY, color, selected, scale);
             }
         }
 

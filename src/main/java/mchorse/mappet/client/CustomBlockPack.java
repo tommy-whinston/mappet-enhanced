@@ -1,17 +1,21 @@
 package mchorse.mappet.client;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import mchorse.mappet.CommonProxy;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.blocks.CustomBlockData;
 import mchorse.mappet.api.blocks.CustomContentHelper;
+import mchorse.mappet.blocks.BlockCustom;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.resource.InputSupplier;
 import net.minecraft.resource.ResourcePack;
 import net.minecraft.resource.ResourceType;
 import net.minecraft.resource.metadata.ResourceMetadataReader;
+import net.minecraft.state.property.Property;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Direction;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -20,8 +24,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -141,15 +147,73 @@ public class CustomBlockPack implements ResourcePack
 
     private JsonObject blockstateJson(String registryId)
     {
+        CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
         JsonObject root = new JsonObject();
         JsonObject variants = new JsonObject();
-        JsonObject variant = new JsonObject();
+        List<String> keys = new ArrayList<String>();
 
-        variant.addProperty("model", "mappet:block/custom/" + registryId);
-        variants.add("", variant);
+        keys.add("");
+
+        if (data != null)
+        {
+            List<Property<?>> properties = new ArrayList<Property<?>>();
+            BlockCustom block = Mappet.customBlocks == null ? null : Mappet.customBlocks.getBlockInstance(registryId);
+
+            if (block != null)
+            {
+                properties.addAll(block.getStateManager().getProperties());
+            }
+            else
+            {
+                properties.addAll(BlockCustom.createStateProperties(data));
+            }
+
+            if (!properties.isEmpty())
+            {
+                properties.sort((a, b) -> a.getName().compareTo(b.getName()));
+                keys.clear();
+                this.collectVariantKeys(properties, 0, "", keys);
+            }
+        }
+
+        for (String key : keys)
+        {
+            JsonObject variant = new JsonObject();
+
+            variant.addProperty("model", "mappet:block/custom/" + registryId);
+            variants.add(key, variant);
+        }
+
         root.add("variants", variants);
 
         return root;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private void collectVariantKeys(List<Property<?>> properties, int index, String prefix, List<String> output)
+    {
+        if (index >= properties.size())
+        {
+            output.add(prefix);
+            return;
+        }
+
+        Property property = properties.get(index);
+        String propertyName = property.getName();
+
+        for (Object object : property.getValues())
+        {
+            String value = property.name((Comparable) object);
+            String part = propertyName + "=" + value;
+            String next = prefix.isEmpty() ? part : prefix + "," + part;
+
+            if (output.size() > mchorse.mappet.api.blocks.StatePropertyData.MAX_COMBINATIONS)
+            {
+                return;
+            }
+
+            this.collectVariantKeys(properties, index + 1, next, output);
+        }
     }
 
     private JsonObject itemModelJson(String registryId)
@@ -186,23 +250,20 @@ public class CustomBlockPack implements ResourcePack
 
         JsonObject root = new JsonObject();
         JsonObject textures = new JsonObject();
-
-        root.addProperty("parent", "minecraft:block/cube");
-
         String[] refs = new String[6];
         String fallback = null;
 
-        for (net.minecraft.util.math.Direction side : net.minecraft.util.math.Direction.values())
+        for (Direction side : Direction.values())
         {
-            String ref = null;
             String texture = data.getTexture(side);
             String block = data.getBlockMaterial(side);
+            String ref = null;
 
-            if (texture != null && !texture.isEmpty())
+            if (isUsableTexture(texture))
             {
                 ref = modelTextureReference(texture);
             }
-            else if (block != null && !block.isEmpty())
+            else if (block != null && !block.isEmpty() && !isAirId(block))
             {
                 ref = resolveBlockTexture(block, data.getSourceFace(side));
             }
@@ -217,19 +278,77 @@ public class CustomBlockPack implements ResourcePack
 
         if (fallback == null)
         {
-            fallback = "minecraft:block/stone";
+            fallback = "mappet:block/facade";
         }
 
         textures.addProperty("particle", fallback);
 
-        for (net.minecraft.util.math.Direction side : net.minecraft.util.math.Direction.values())
+        JsonObject faces = new JsonObject();
+
+        for (Direction side : Direction.values())
         {
-            textures.addProperty(side.getName(), refs[side.getId()] == null ? fallback : refs[side.getId()]);
+            String ref = refs[side.getId()];
+
+            if (ref == null)
+            {
+                /*
+                 * A cleared face (or minecraft:air as its material) is simply
+                 * omitted from the model, making that side transparent.
+                 */
+                continue;
+            }
+
+            textures.addProperty(side.getName(), ref);
+
+            JsonObject face = new JsonObject();
+            JsonArray uv = new JsonArray();
+
+            uv.add(0);
+            uv.add(0);
+            uv.add(16);
+            uv.add(16);
+            face.add("uv", uv);
+            face.addProperty("texture", "#" + side.getName());
+            face.addProperty("cullface", side.getName());
+            faces.add(side.getName(), face);
         }
 
         root.add("textures", textures);
 
+        if (faces.size() > 0)
+        {
+            JsonObject element = new JsonObject();
+            JsonArray from = new JsonArray();
+            JsonArray to = new JsonArray();
+
+            from.add(0);
+            from.add(0);
+            from.add(0);
+            to.add(16);
+            to.add(16);
+            to.add(16);
+            element.add("from", from);
+            element.add("to", to);
+            element.add("faces", faces);
+
+            JsonArray elements = new JsonArray();
+
+            elements.add(element);
+            root.add("elements", elements);
+        }
+
         return () -> this.jsonStream(root);
+    }
+
+    private static boolean isUsableTexture(String texture)
+    {
+        return texture != null && !texture.isEmpty() && !isAirId(texture);
+    }
+
+    private static boolean isAirId(String id)
+    {
+        return "air".equals(id) || "minecraft:air".equals(id)
+            || "minecraft:block/air".equals(id) || "minecraft:textures/block/air.png".equals(id);
     }
 
     /** Resolves a block's actual face sprite id (e.g. {@code minecraft:block/oak_planks}). */

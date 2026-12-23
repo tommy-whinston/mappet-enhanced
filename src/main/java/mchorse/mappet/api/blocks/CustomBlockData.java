@@ -5,12 +5,18 @@ import mchorse.mappet.api.utils.AbstractData;
 import mchorse.mappet.utils.NBTUtils;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtList;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Configuration of one custom block stored in config/mappet/blocks. */
 public class CustomBlockData extends AbstractData
 {
+    public static final String DEFAULT_TEXTURE = "mappet:textures/block/facade.png";
+
     /** Stable registry slug assigned when the definition is created. */
     public String registryId = "";
     public String name = "Custom block";
@@ -18,6 +24,7 @@ public class CustomBlockData extends AbstractData
     public final String[] textures = new String[6];
     public final String[] blocks = new String[6];
     public final int[] sourceFaces = new int[6];
+    public boolean facesInitialized = false;
     public String form = "full";
     public boolean locked = false;
     public boolean rotateByView = false;
@@ -36,6 +43,12 @@ public class CustomBlockData extends AbstractData
     public boolean customHitbox = false;
     public Vec3d hitboxPos1 = Vec3d.ZERO;
     public Vec3d hitboxPos2 = new Vec3d(1, 1, 1);
+    public final List<StatePropertyData> states = new ArrayList<StatePropertyData>();
+    public boolean blockEntity = false;
+    public boolean entityInventory = false;
+    public int entitySlots = 27;
+    public boolean entityComparator = false;
+    public boolean entityDropInventory = true;
     public final Trigger triggerPlace = new Trigger();
     public final Trigger triggerBreak = new Trigger();
     public final Trigger triggerInteract = new Trigger();
@@ -46,10 +59,12 @@ public class CustomBlockData extends AbstractData
     {
         for (int i = 0; i < this.textures.length; i++)
         {
-            this.textures[i] = "";
+            this.textures[i] = DEFAULT_TEXTURE;
             this.blocks[i] = "";
             this.sourceFaces[i] = i;
         }
+
+        this.facesInitialized = true;
     }
 
     public String getTexture(Direction side)
@@ -102,26 +117,17 @@ public class CustomBlockData extends AbstractData
 
         for (Direction side : Direction.values())
         {
-            String texture = this.getTexture(side);
-
-            if (!texture.isEmpty())
-            {
-                texturesTag.putString(side.getName(), texture);
-            }
+            texturesTag.putString(side.getName(), this.getTexture(side));
         }
 
         tag.put("Textures", texturesTag);
+        tag.putBoolean("FacesInitialized", true);
 
         NbtCompound blocksTag = new NbtCompound();
 
         for (Direction side : Direction.values())
         {
-            String block = this.getBlockMaterial(side);
-
-            if (!block.isEmpty())
-            {
-                blocksTag.putString(side.getName(), block);
-            }
+            blocksTag.putString(side.getName(), this.getBlockMaterial(side));
         }
 
         tag.put("Blocks", blocksTag);
@@ -157,6 +163,20 @@ public class CustomBlockData extends AbstractData
         tag.putBoolean("CustomHitbox", this.customHitbox);
         tag.put("HitboxPos1", NBTUtils.vec3dTo(this.hitboxPos1));
         tag.put("HitboxPos2", NBTUtils.vec3dTo(this.hitboxPos2));
+
+        NbtList statesTag = new NbtList();
+
+        for (StatePropertyData property : this.states)
+        {
+            statesTag.add(property.serializeNBT());
+        }
+
+        tag.put("States", statesTag);
+        tag.putBoolean("BlockEntity", this.blockEntity);
+        tag.putBoolean("EntityInventory", this.entityInventory);
+        tag.putInt("EntitySlots", this.entitySlots);
+        tag.putBoolean("EntityComparator", this.entityComparator);
+        tag.putBoolean("EntityDropInventory", this.entityDropInventory);
         tag.put("TriggerPlace", this.triggerPlace.serializeNBT());
         tag.put("TriggerBreak", this.triggerBreak.serializeNBT());
         tag.put("TriggerInteract", this.triggerInteract.serializeNBT());
@@ -174,18 +194,54 @@ public class CustomBlockData extends AbstractData
         this.model = tag.getString("Model");
 
         NbtCompound texturesTag = tag.getCompound("Textures");
-
-        for (Direction side : Direction.values())
-        {
-            this.textures[side.getId()] = texturesTag.getString(side.getName());
-        }
-
         NbtCompound blocksTag = tag.getCompound("Blocks");
         NbtCompound sourcesTag = tag.getCompound("SourceFaces");
+        boolean initialized = tag.getBoolean("FacesInitialized");
+        Direction legacyFallback = null;
+
+        /*
+         * Older configs saved before faces had a default stored only non-empty
+         * entries and filled missing sides from the first present material.
+         * Recover that behavior for legacy configs; an all-empty legacy block
+         * gets the texture block's default texture. New configs always store
+         * all six sides explicitly, so "" there means a cleared transparent side.
+         */
+        if (!initialized)
+        {
+            for (Direction side : Direction.values())
+            {
+                if (!texturesTag.getString(side.getName()).isEmpty()
+                    || !blocksTag.getString(side.getName()).isEmpty())
+                {
+                    legacyFallback = side;
+                    break;
+                }
+            }
+        }
+
+        this.facesInitialized = true;
 
         for (Direction side : Direction.values())
         {
-            this.blocks[side.getId()] = blocksTag.getString(side.getName());
+            String texture = texturesTag.getString(side.getName());
+            String block = blocksTag.getString(side.getName());
+
+            if (!initialized && texture.isEmpty() && block.isEmpty())
+            {
+                if (legacyFallback != null)
+                {
+                    texture = texturesTag.getString(legacyFallback.getName());
+                    block = blocksTag.getString(legacyFallback.getName());
+                }
+                else
+                {
+                    texture = DEFAULT_TEXTURE;
+                    block = "";
+                }
+            }
+
+            this.textures[side.getId()] = texture;
+            this.blocks[side.getId()] = block;
             Direction source = Direction.byId(side.getId());
 
             if (sourcesTag.contains(side.getName()))
@@ -226,6 +282,38 @@ public class CustomBlockData extends AbstractData
         this.slipperiness = Math.max(0.01D, Math.min(5.0D, this.slipperiness));
         this.speedFactor = Math.max(-1000D, Math.min(1000D, this.speedFactor));
         this.jumpFactor = Math.max(-1000D, Math.min(1000D, this.jumpFactor));
+
+        this.states.clear();
+
+        NbtList statesTag = tag.getList("States", 10);
+        int combinations = 1;
+
+        for (int i = 0; i < statesTag.size() && this.states.size() < StatePropertyData.MAX_PROPERTIES; i++)
+        {
+            StatePropertyData state = StatePropertyData.deserializeNBT(statesTag.getCompound(i));
+            boolean duplicate = false;
+
+            for (StatePropertyData existing : this.states)
+            {
+                if (existing.name.equals(state.name))
+                {
+                    duplicate = true;
+                    break;
+                }
+            }
+
+            if (!duplicate && combinations * state.getValueCount() <= StatePropertyData.MAX_COMBINATIONS)
+            {
+                this.states.add(state);
+                combinations *= state.getValueCount();
+            }
+        }
+
+        this.blockEntity = tag.getBoolean("BlockEntity");
+        this.entityInventory = tag.getBoolean("EntityInventory");
+        this.entitySlots = tag.contains("EntitySlots") ? Math.max(1, Math.min(54, tag.getInt("EntitySlots"))) : 27;
+        this.entityComparator = tag.getBoolean("EntityComparator");
+        this.entityDropInventory = !tag.contains("EntityDropInventory") || tag.getBoolean("EntityDropInventory");
 
         Vec3d pos1 = tag.contains("HitboxPos1") ? NBTUtils.vec3dFrom(tag.get("HitboxPos1")) : null;
         Vec3d pos2 = tag.contains("HitboxPos2") ? NBTUtils.vec3dFrom(tag.get("HitboxPos2")) : null;

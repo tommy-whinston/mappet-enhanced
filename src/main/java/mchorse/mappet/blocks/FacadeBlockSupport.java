@@ -22,6 +22,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.state.property.Properties;
+import net.minecraft.state.property.Property;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
@@ -31,6 +32,8 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
+
+import java.util.Map;
 
 /** Behaviour shared by the visible and hidden facade blocks. */
 public final class FacadeBlockSupport
@@ -154,6 +157,25 @@ public final class FacadeBlockSupport
                 if (data != null && data.getId() != null)
                 {
                     context.set("custom_id", data.getId());
+                }
+
+                for (Map.Entry<Property<?>, Comparable<?>> entry : state.getEntries().entrySet())
+                {
+                    Object value = entry.getValue();
+                    String key = "state_" + entry.getKey().getName();
+
+                    if (value instanceof Boolean bool)
+                    {
+                        context.set(key, bool ? 1D : 0D);
+                    }
+                    else if (value instanceof Number number)
+                    {
+                        context.set(key, number.doubleValue());
+                    }
+                    else
+                    {
+                        context.set(key, String.valueOf(value));
+                    }
                 }
             }
         }
