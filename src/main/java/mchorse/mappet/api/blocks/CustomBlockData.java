@@ -43,6 +43,7 @@ public class CustomBlockData extends AbstractData
     public String mapColor = "default";
     public String aiPathNodeType = "DEFAULT";
     public String randomOffset = "NONE";
+    public String rotationMode = "none";
     public boolean gravity = false;
     public boolean replaceable = false;
     public boolean unbreakable = false;
@@ -199,6 +200,7 @@ public class CustomBlockData extends AbstractData
         tag.putString("MapColor", this.mapColor == null ? "default" : this.mapColor);
         tag.putString("AiPathNodeType", this.aiPathNodeType == null ? "DEFAULT" : this.aiPathNodeType);
         tag.putString("RandomOffset", this.randomOffset == null ? "NONE" : this.randomOffset);
+        tag.putString("RotationMode", this.rotationMode == null ? "none" : this.rotationMode);
         tag.putBoolean("Gravity", this.gravity);
         tag.putBoolean("Replaceable", this.replaceable);
         tag.putBoolean("Unbreakable", this.unbreakable);
@@ -365,6 +367,7 @@ public class CustomBlockData extends AbstractData
         this.mapColor = tag.contains("MapColor") ? tag.getString("MapColor") : "default";
         this.aiPathNodeType = tag.contains("AiPathNodeType") ? tag.getString("AiPathNodeType") : "DEFAULT";
         this.randomOffset = tag.contains("RandomOffset") ? tag.getString("RandomOffset") : "NONE";
+        this.rotationMode = tag.contains("RotationMode") ? tag.getString("RotationMode") : "none";
         this.gravity = tag.getBoolean("Gravity");
         this.replaceable = tag.getBoolean("Replaceable");
         this.unbreakable = tag.getBoolean("Unbreakable");

@@ -76,6 +76,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
      * registration code puts the property list here for that constructor call.
      */
     public static final ThreadLocal<List<Property<?>>> PENDING_STATE_PROPERTIES = new ThreadLocal<List<Property<?>>>();
+    public static final ThreadLocal<String> PENDING_ROTATION_MODE = new ThreadLocal<String>();
     private static final Map<World, Map<BlockPos, Boolean>> POWERED = Collections.synchronizedMap(new WeakHashMap<World, Map<BlockPos, Boolean>>());
 
     private final String registryId;
@@ -101,6 +102,13 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     protected void appendProperties(StateManager.Builder<Block, BlockState> builder)
     {
         builder.add(Properties.WATERLOGGED);
+
+        String mode = PENDING_ROTATION_MODE.get();
+
+        if ("y_player".equals(mode) || "y_face".equals(mode))
+        {
+            builder.add(Properties.HORIZONTAL_FACING);
+        }
 
         List<Property<?>> pending = PENDING_STATE_PROPERTIES.get();
 
@@ -128,7 +136,18 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         boolean water = data != null && data.waterlogged && fluid.isIn(FluidTags.WATER)
             && fluid.getLevel() == 8;
 
-        return state.with(Properties.WATERLOGGED, water);
+        state = state.with(Properties.WATERLOGGED, water);
+
+        if (data != null && state.contains(Properties.HORIZONTAL_FACING)
+            && ("y_player".equals(data.rotationMode) || "y_face".equals(data.rotationMode)))
+        {
+            Direction facing = "y_face".equals(data.rotationMode) && context.getSide().getAxis().isHorizontal()
+                ? context.getSide() : context.getHorizontalPlayerFacing().getOpposite();
+
+            state = state.with(Properties.HORIZONTAL_FACING, facing);
+        }
+
+        return state;
     }
 
     @Override

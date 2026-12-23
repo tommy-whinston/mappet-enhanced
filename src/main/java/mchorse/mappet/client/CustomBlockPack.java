@@ -181,6 +181,20 @@ public class CustomBlockPack implements ResourcePack
             JsonObject variant = new JsonObject();
 
             variant.addProperty("model", "mappet:block/custom/" + registryId);
+
+            if (key.contains("facing=east"))
+            {
+                variant.addProperty("y", 90);
+            }
+            else if (key.contains("facing=south"))
+            {
+                variant.addProperty("y", 180);
+            }
+            else if (key.contains("facing=west"))
+            {
+                variant.addProperty("y", 270);
+            }
+
             variants.add(key, variant);
         }
 

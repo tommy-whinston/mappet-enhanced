@@ -137,6 +137,7 @@ public class GuiCustomBlockEditor extends GuiElement
     };
     private static final String[] AI_PATH_TYPES = {"DEFAULT", "OPEN", "WALKABLE", "BLOCKED"};
     private static final String[] OFFSET_TYPES = {"NONE", "XZ", "XYZ"};
+    private static final String[] ROTATION_MODES = {"none", "y_player", "y_face"};
 
     private CustomBlockData data;
     private boolean editable;
@@ -181,6 +182,7 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiButtonElement itemTextureButton;
     private final GuiButtonElement particleTextureButton;
     private final GuiToggleElement waterloggedToggle;
+    private final GuiButtonElement rotationButton;
 
     /* Extra property pickers */
     private final GuiSlotElement dropItemSlot;
@@ -328,6 +330,15 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.waterloggedToggle.tooltip(IKey.lang("mappet.gui.blocks.waterlogged_tooltip"));
+        this.rotationButton = new GuiButtonElement(mc, IKey.str(""), b ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.rotationMode = nextOption(ROTATION_MODES, this.data.rotationMode);
+                b.label = this.rotationLabel();
+            }
+        });
+        this.rotationButton.tooltip(IKey.lang("mappet.gui.blocks.rotation_tooltip"));
 
         this.dropItemSlot = new GuiSlotElement(mc, 0, stack ->
         {
@@ -834,6 +845,17 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(this.sourceTop);
         scroll.add(this.sourceBottom);
         scroll.add(this.waterloggedToggle.marginTop(4));
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.rotation_label")).marginTop(4));
+        this.rotationButton.flex().h(20);
+        scroll.add(this.rotationButton.marginTop(1));
+    }
+
+    private IKey rotationLabel()
+    {
+        String value = this.data == null || this.data.rotationMode == null ? "none" : this.data.rotationMode;
+
+        return IKey.str(I18n.translate("mappet.gui.blocks.rotation_button",
+            I18n.translate("mappet.gui.blocks.rotation_" + value)));
     }
 
     private void buildBboxTab(int header)
@@ -1524,6 +1546,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.updateSoundButton();
         this.updateActionSoundButtons();
         this.updateFaceButtons();
+        this.rotationButton.label = this.rotationLabel();
         this.waterloggedToggle.toggled(data.waterlogged);
 
         this.cube.setSelected(this.targetSide);
