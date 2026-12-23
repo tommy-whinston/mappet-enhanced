@@ -64,6 +64,7 @@ public class CustomBlockData extends AbstractData
     public Vec3d hitboxPos1 = Vec3d.ZERO;
     public Vec3d hitboxPos2 = new Vec3d(1, 1, 1);
     public final List<StatePropertyData> states = new ArrayList<StatePropertyData>();
+    public final List<String> extraInfo = new ArrayList<String>();
     public boolean blockEntity = false;
     public boolean entityInventory = false;
     public int entitySlots = 27;
@@ -223,6 +224,14 @@ public class CustomBlockData extends AbstractData
         }
 
         tag.put("States", statesTag);
+        NbtList extraInfoTag = new NbtList();
+
+        for (String line : this.extraInfo)
+        {
+            extraInfoTag.add(net.minecraft.nbt.NbtString.of(line == null ? "" : line));
+        }
+
+        tag.put("ExtraInfo", extraInfoTag);
         tag.putBoolean("BlockEntity", this.blockEntity);
         tag.putBoolean("EntityInventory", this.entityInventory);
         tag.putInt("EntitySlots", this.entitySlots);
@@ -389,6 +398,14 @@ public class CustomBlockData extends AbstractData
                 this.states.add(state);
                 combinations *= state.getValueCount();
             }
+        }
+
+        this.extraInfo.clear();
+        NbtList extraInfoTag = tag.getList("ExtraInfo", 8);
+
+        for (int i = 0; i < extraInfoTag.size(); i++)
+        {
+            this.extraInfo.add(extraInfoTag.getString(i));
         }
 
         this.blockEntity = tag.getBoolean("BlockEntity");

@@ -207,6 +207,8 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiButtonElement soundButton;
     private final GuiIconElement playButton;
     private final GuiButtonElement[] actionSoundButtons = new GuiButtonElement[ACTION_SOUNDS.length];
+    private final GuiElement extraInfoList;
+    private final GuiButtonElement addExtraInfoButton;
 
     /* Advanced tab */
     private final GuiToggleElement emitsRedstoneToggle;
@@ -543,6 +545,17 @@ public class GuiCustomBlockEditor extends GuiElement
             this.actionSoundButtons[i] = new GuiButtonElement(mc, IKey.str(""),
                 b -> this.openActionSoundOverlay(index));
         }
+
+        this.extraInfoList = new GuiElement(mc);
+        this.extraInfoList.flex().column(3).vertical().stretch();
+        this.addExtraInfoButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.add_extra_info"), b ->
+        {
+            if (this.data != null && this.editable)
+            {
+                this.data.extraInfo.add("");
+                this.rebuildExtraInfoList();
+            }
+        });
 
         /* Advanced controls */
         this.emitsRedstoneToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.emits_redstone"), b ->
@@ -888,6 +901,11 @@ public class GuiCustomBlockEditor extends GuiElement
             button.flex().h(20);
             scroll.add(button);
         }
+
+        this.addExtraInfoButton.flex().h(20);
+        scroll.add(header("mappet.gui.blocks.section_extra_info", header, true));
+        scroll.add(this.extraInfoList);
+        scroll.add(this.addExtraInfoButton);
     }
 
     private void buildAdvancedTab(int header)
@@ -946,6 +964,52 @@ public class GuiCustomBlockEditor extends GuiElement
 
             scroll.add(row.marginTop(start == 0 ? 4 : 3));
         }
+    }
+
+    private void rebuildExtraInfoList()
+    {
+        if (this.extraInfoList == null)
+        {
+            return;
+        }
+
+        this.extraInfoList.removeAll();
+
+        if (this.data != null)
+        {
+            for (int i = 0; i < this.data.extraInfo.size(); i++)
+            {
+                final int index = i;
+                GuiElement row = new GuiElement(this.mc);
+                GuiTextElement field = new GuiTextElement(this.mc, 256, text ->
+                {
+                    if (this.data != null && index < this.data.extraInfo.size())
+                    {
+                        this.data.extraInfo.set(index, text);
+                    }
+                });
+
+                row.flex().h(20);
+                field.setText(this.data.extraInfo.get(i) == null ? "" : this.data.extraInfo.get(i));
+                field.flex().relative(row).xy(0, 0).w(1F, -22).h(20);
+
+                GuiIconElement remove = new GuiIconElement(this.mc, Icons.REMOVE, b ->
+                {
+                    if (this.data != null && index < this.data.extraInfo.size())
+                    {
+                        this.data.extraInfo.remove(index);
+                        this.rebuildExtraInfoList();
+                    }
+                });
+
+                remove.tooltip(IKey.lang("mappet.gui.blocks.remove_extra_info"));
+                remove.flex().relative(row).x(1F, -18).y(1).wh(18, 18);
+                row.add(field, remove);
+                this.extraInfoList.add(row);
+            }
+        }
+
+        this.resize();
     }
 
     private int stateCombinationCount()
@@ -1308,6 +1372,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.updateDropControls();
         this.updateSourceButtons();
         this.rebuildStatesList();
+        this.rebuildExtraInfoList();
 
         if (wasEmpty)
         {
