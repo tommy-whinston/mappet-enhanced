@@ -101,6 +101,7 @@ public final class RegisterHandler
                 entries.add(Mappet.triggerBlock);
                 entries.add(Mappet.regionBlock);
                 entries.add(Mappet.conditionModelBlock);
+                entries.add(Mappet.facadeBlock);
                 entries.add(Mappet.facadeTool);
             }).build());
 
@@ -124,6 +125,7 @@ public final class RegisterHandler
                 }
 
                 String path = mchorse.mappet.api.blocks.CustomContentHelper.registryPath(data.registryId);
+                final String registryId = data.registryId;
                 mchorse.mappet.blocks.BlockCustom block;
 
                 mchorse.mappet.blocks.BlockCustom.PENDING_STATE_PROPERTIES.set(
@@ -131,8 +133,15 @@ public final class RegisterHandler
 
                 try
                 {
-                    block = new mchorse.mappet.blocks.BlockCustom(data.registryId,
-                        Block.Settings.create().mapColor(net.minecraft.block.MapColor.STONE_GRAY)
+                    block = new mchorse.mappet.blocks.BlockCustom(registryId,
+                        Block.Settings.create().mapColor(state ->
+                        {
+                            mchorse.mappet.api.blocks.CustomBlockData current =
+                                mchorse.mappet.api.blocks.CustomContentHelper.getBlockByRegistryId(registryId);
+
+                            return mchorse.mappet.blocks.BlockCustom.resolveMapColor(
+                                current == null ? "default" : current.mapColor);
+                        })
                             .strength(1.5F, 6.0F).dynamicBounds().nonOpaque());
                     block.applyStateDefaults(data);
                 }

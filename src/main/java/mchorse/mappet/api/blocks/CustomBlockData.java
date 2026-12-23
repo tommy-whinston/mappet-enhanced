@@ -37,6 +37,12 @@ public class CustomBlockData extends AbstractData
     public int lightOpacity = 15;
     public boolean emitsRedstone = false;
     public int redstonePower = 15;
+    public int tickRate = 0;
+    public boolean randomTick = false;
+    public String mapColor = "default";
+    public boolean gravity = false;
+    public boolean replaceable = false;
+    public boolean unbreakable = false;
     public String sound = "";
     public boolean collidable = true;
     public boolean dropsSelf = true;
@@ -54,6 +60,16 @@ public class CustomBlockData extends AbstractData
     public final Trigger triggerInteract = new Trigger();
     public final Trigger triggerClick = new Trigger();
     public final Trigger triggerEdit = new Trigger();
+    public final Trigger triggerNeighborChanged = new Trigger();
+    public final Trigger triggerTickUpdate = new Trigger();
+    public final Trigger triggerExplosion = new Trigger();
+    public final Trigger triggerEntityCollision = new Trigger();
+    public final Trigger triggerEntityWalk = new Trigger();
+    public final Trigger triggerProjectileHit = new Trigger();
+    public final Trigger triggerPlacedByEntity = new Trigger();
+    public final Trigger triggerRedstoneOn = new Trigger();
+    public final Trigger triggerRedstoneOff = new Trigger();
+    public final Trigger triggerRandomTick = new Trigger();
 
     public CustomBlockData()
     {
@@ -157,6 +173,12 @@ public class CustomBlockData extends AbstractData
         tag.putInt("LightOpacity", this.lightOpacity);
         tag.putBoolean("EmitsRedstone", this.emitsRedstone);
         tag.putInt("RedstonePower", this.redstonePower);
+        tag.putInt("TickRate", this.tickRate);
+        tag.putBoolean("RandomTick", this.randomTick);
+        tag.putString("MapColor", this.mapColor == null ? "default" : this.mapColor);
+        tag.putBoolean("Gravity", this.gravity);
+        tag.putBoolean("Replaceable", this.replaceable);
+        tag.putBoolean("Unbreakable", this.unbreakable);
         tag.putString("Sound", this.sound == null ? "" : this.sound);
         tag.putBoolean("Collidable", this.collidable);
         tag.putBoolean("DropsSelf", this.dropsSelf);
@@ -182,6 +204,16 @@ public class CustomBlockData extends AbstractData
         tag.put("TriggerInteract", this.triggerInteract.serializeNBT());
         tag.put("TriggerClick", this.triggerClick.serializeNBT());
         tag.put("TriggerEdit", this.triggerEdit.serializeNBT());
+        tag.put("TriggerNeighborChanged", this.triggerNeighborChanged.serializeNBT());
+        tag.put("TriggerTickUpdate", this.triggerTickUpdate.serializeNBT());
+        tag.put("TriggerExplosion", this.triggerExplosion.serializeNBT());
+        tag.put("TriggerEntityCollision", this.triggerEntityCollision.serializeNBT());
+        tag.put("TriggerEntityWalk", this.triggerEntityWalk.serializeNBT());
+        tag.put("TriggerProjectileHit", this.triggerProjectileHit.serializeNBT());
+        tag.put("TriggerPlacedByEntity", this.triggerPlacedByEntity.serializeNBT());
+        tag.put("TriggerRedstoneOn", this.triggerRedstoneOn.serializeNBT());
+        tag.put("TriggerRedstoneOff", this.triggerRedstoneOff.serializeNBT());
+        tag.put("TriggerRandomTick", this.triggerRandomTick.serializeNBT());
 
         return tag;
     }
@@ -273,6 +305,12 @@ public class CustomBlockData extends AbstractData
         this.lightOpacity = tag.contains("LightOpacity") ? Math.max(0, Math.min(15, tag.getInt("LightOpacity"))) : 15;
         this.emitsRedstone = tag.getBoolean("EmitsRedstone");
         this.redstonePower = tag.contains("RedstonePower") ? Math.max(0, Math.min(15, tag.getInt("RedstonePower"))) : 15;
+        this.tickRate = tag.contains("TickRate") ? Math.max(0, Math.min(100000, tag.getInt("TickRate"))) : 0;
+        this.randomTick = tag.getBoolean("RandomTick");
+        this.mapColor = tag.contains("MapColor") ? tag.getString("MapColor") : "default";
+        this.gravity = tag.getBoolean("Gravity");
+        this.replaceable = tag.getBoolean("Replaceable");
+        this.unbreakable = tag.getBoolean("Unbreakable");
         this.sound = tag.getString("Sound");
         this.collidable = !tag.contains("Collidable") || tag.getBoolean("Collidable");
         this.dropsSelf = !tag.contains("DropsSelf") || tag.getBoolean("DropsSelf");
@@ -326,6 +364,16 @@ public class CustomBlockData extends AbstractData
         deserializeTrigger(tag, "TriggerInteract", this.triggerInteract);
         deserializeTrigger(tag, "TriggerClick", this.triggerClick);
         deserializeTrigger(tag, "TriggerEdit", this.triggerEdit);
+        deserializeTrigger(tag, "TriggerNeighborChanged", this.triggerNeighborChanged);
+        deserializeTrigger(tag, "TriggerTickUpdate", this.triggerTickUpdate);
+        deserializeTrigger(tag, "TriggerExplosion", this.triggerExplosion);
+        deserializeTrigger(tag, "TriggerEntityCollision", this.triggerEntityCollision);
+        deserializeTrigger(tag, "TriggerEntityWalk", this.triggerEntityWalk);
+        deserializeTrigger(tag, "TriggerProjectileHit", this.triggerProjectileHit);
+        deserializeTrigger(tag, "TriggerPlacedByEntity", this.triggerPlacedByEntity);
+        deserializeTrigger(tag, "TriggerRedstoneOn", this.triggerRedstoneOn);
+        deserializeTrigger(tag, "TriggerRedstoneOff", this.triggerRedstoneOff);
+        deserializeTrigger(tag, "TriggerRandomTick", this.triggerRandomTick);
     }
 
     private static void deserializeTrigger(NbtCompound tag, String key, Trigger trigger)

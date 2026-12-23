@@ -42,7 +42,7 @@ public abstract class CustomBlockLuminanceMixin
 
             if (data != null)
             {
-                cir.setReturnValue((float) data.hardness);
+                cir.setReturnValue(data.unbreakable ? -1F : (float) data.hardness);
             }
         }
     }

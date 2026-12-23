@@ -1,6 +1,7 @@
 package mchorse.mappet.api.blocks;
 
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 
@@ -252,9 +253,9 @@ public class StatePropertyData
         data.min = tag.getInt("Min");
         data.max = tag.contains("Max") ? tag.getInt("Max") : Math.max(data.min, 1);
 
-        if (tag.contains("Values", 8))
+        if (tag.contains("Values", NbtElement.LIST_TYPE))
         {
-            NbtList list = tag.getList("Values", 8);
+            NbtList list = tag.getList("Values", NbtElement.STRING_TYPE);
             List<String> values = new ArrayList<String>();
 
             for (int i = 0; i < list.size(); i++)

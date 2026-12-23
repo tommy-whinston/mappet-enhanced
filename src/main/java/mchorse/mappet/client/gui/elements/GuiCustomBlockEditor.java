@@ -3,6 +3,7 @@ package mchorse.mappet.client.gui.elements;
 import mchorse.mappet.api.blocks.CustomBlockData;
 import mchorse.mappet.api.blocks.StatePropertyData;
 import mchorse.mappet.api.blocks.StatePropertyPresets;
+import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
 import mchorse.mappet.client.gui.utils.GuiVecPosElement;
@@ -88,11 +89,24 @@ public class GuiCustomBlockEditor extends GuiElement
         "mappet.gui.blocks.tab.triggers"
     };
     private static final String[] TRIGGER_LABELS = {
-        "mappet.gui.facade.trigger_place",
-        "mappet.gui.facade.trigger_break",
-        "mappet.gui.facade.trigger_interact",
-        "mappet.gui.facade.trigger_click",
-        "mappet.gui.facade.trigger_edit"
+        "mappet.gui.blocks.trigger.place",
+        "mappet.gui.blocks.trigger.break_block",
+        "mappet.gui.blocks.trigger.interact",
+        "mappet.gui.blocks.trigger.start_destroy",
+        "mappet.gui.blocks.trigger.neighbor",
+        "mappet.gui.blocks.trigger.tick",
+        "mappet.gui.blocks.trigger.explosion",
+        "mappet.gui.blocks.trigger.collision",
+        "mappet.gui.blocks.trigger.walk",
+        "mappet.gui.blocks.trigger.projectile",
+        "mappet.gui.blocks.trigger.placed_by",
+        "mappet.gui.blocks.trigger.redstone_on",
+        "mappet.gui.blocks.trigger.redstone_off",
+        "mappet.gui.blocks.trigger.random"
+    };
+    private static final String[] MAP_COLORS = {
+        "default", "stone_gray", "grass_green", "wood_brown",
+        "sand_yellow", "metal_blue", "red", "black"
     };
 
     private CustomBlockData data;
@@ -110,7 +124,6 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private final GuiElement frame;
     private final GuiLabel titleLabel;
-    private final GuiIconElement closeIcon;
     private final TabStrip tabs;
     private final GuiElement content;
     private final GuiScrollElement[] tabScrolls = new GuiScrollElement[TAB_KEYS.length];
@@ -154,12 +167,18 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiTrackpadElement speedFactor;
     private final GuiTrackpadElement jumpFactor;
     private final GuiToggleElement dropsSelfToggle;
+    private final GuiToggleElement gravityToggle;
+    private final GuiToggleElement replaceableToggle;
+    private final GuiToggleElement unbreakableToggle;
     private final GuiButtonElement soundButton;
     private final GuiIconElement playButton;
 
     /* Advanced tab */
     private final GuiToggleElement emitsRedstoneToggle;
     private final GuiTrackpadElement redstonePower;
+    private final GuiTrackpadElement tickRate;
+    private final GuiToggleElement randomTickToggle;
+    private final GuiButtonElement mapColorButton;
 
     /* Block states tab */
     private final GuiButtonElement addStateButton;
@@ -372,6 +391,30 @@ public class GuiCustomBlockEditor extends GuiElement
                 this.data.dropsSelf = b.isToggled();
             }
         });
+        this.gravityToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.gravity"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.gravity = b.isToggled();
+            }
+        });
+        this.gravityToggle.tooltip(IKey.lang("mappet.gui.blocks.gravity_tooltip"));
+        this.replaceableToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.replaceable"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.replaceable = b.isToggled();
+            }
+        });
+        this.replaceableToggle.tooltip(IKey.lang("mappet.gui.blocks.replaceable_tooltip"));
+        this.unbreakableToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.unbreakable"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.unbreakable = b.isToggled();
+            }
+        });
+        this.unbreakableToggle.tooltip(IKey.lang("mappet.gui.blocks.unbreakable_tooltip"));
 
         this.soundButton = new GuiButtonElement(mc, IKey.str(""), b -> this.openSoundOverlay());
         this.soundButton.tooltip(IKey.lang("mappet.gui.facade.sound_tooltip"));
@@ -398,6 +441,43 @@ public class GuiCustomBlockEditor extends GuiElement
         });
         this.redstonePower.limit(0, 15).integer();
         this.redstonePower.tooltip(IKey.lang("mappet.gui.blocks.redstone_power_tooltip"));
+
+        this.tickRate = new GuiTrackpadElement(mc, v ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.tickRate = clampInt(v, 0, 100000);
+            }
+        });
+        this.tickRate.limit(0, 100000).integer();
+        this.tickRate.tooltip(IKey.lang("mappet.gui.blocks.tick_rate_tooltip"));
+        this.randomTickToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.random_tick"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.randomTick = b.isToggled();
+            }
+        });
+        this.randomTickToggle.tooltip(IKey.lang("mappet.gui.blocks.random_tick_tooltip"));
+        this.mapColorButton = new GuiButtonElement(mc, this.mapColorLabel(), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                int index = 0;
+
+                for (int i = 0; i < MAP_COLORS.length; i++)
+                {
+                    if (MAP_COLORS[i].equals(this.data.mapColor))
+                    {
+                        index = i;
+                        break;
+                    }
+                }
+
+                this.data.mapColor = MAP_COLORS[(index + 1) % MAP_COLORS.length];
+                b.label = this.mapColorLabel();
+            }
+        });
 
         /* Block states controls */
         this.addStateButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.states.add"),
@@ -456,8 +536,6 @@ public class GuiCustomBlockEditor extends GuiElement
 
         /* Frame and tabs */
         this.titleLabel = Elements.label(IKey.lang("mappet.gui.blocks.editor_title")).color(0xffffff);
-        this.closeIcon = new GuiIconElement(mc, Icons.CLOSE, b -> this.closeDashboard());
-        this.closeIcon.tooltip(IKey.lang("mappet.gui.facade.close_tooltip"));
         this.tabs = new TabStrip(mc, TAB_KEYS, this::selectTab);
         this.content = new GuiElement(mc);
 
@@ -477,7 +555,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.buildTriggersTab(headerBackground);
 
         this.frame = new GuiElement(mc);
-        this.frame.add(this.titleLabel, this.closeIcon, this.tabs, this.content);
+        this.frame.add(this.titleLabel, this.tabs, this.content);
         this.add(this.frame);
         this.rebuildStatesList();
         this.setVisible(false);
@@ -636,6 +714,9 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(Elements.row(this.mc, 6, luminanceCol, opacityCol));
         scroll.add(Elements.row(this.mc, 6, slipperinessCol, speedCol, jumpCol));
         scroll.add(this.dropsSelfToggle.marginTop(3));
+        scroll.add(this.gravityToggle);
+        scroll.add(this.replaceableToggle);
+        scroll.add(this.unbreakableToggle);
         scroll.add(header("mappet.gui.blocks.section_sound", header, true));
         scroll.add(soundRow);
     }
@@ -649,6 +730,20 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.redstone_power")).marginTop(4));
         scroll.add(this.redstonePower);
         scroll.add(this.note("mappet.gui.blocks.redstone_hint").marginTop(2));
+        scroll.add(header("mappet.gui.blocks.section_advanced", header, true));
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.tick_rate_label")).marginTop(2));
+        scroll.add(this.tickRate);
+        scroll.add(this.randomTickToggle.marginTop(3));
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.map_color_label")).marginTop(4));
+        scroll.add(this.mapColorButton.marginTop(1));
+    }
+
+    private IKey mapColorLabel()
+    {
+        String color = this.data == null || this.data.mapColor == null ? "default" : this.data.mapColor;
+
+        return IKey.str(I18n.translate("mappet.gui.blocks.map_color_label_value",
+            I18n.translate("mappet.gui.blocks.map_color." + color)));
     }
 
     private void buildTriggersTab(int header)
@@ -975,7 +1070,13 @@ public class GuiCustomBlockEditor extends GuiElement
         this.redstonePower.setValue(data.redstonePower);
 
         this.dropsSelfToggle.toggled(data.dropsSelf);
+        this.gravityToggle.toggled(data.gravity);
+        this.replaceableToggle.toggled(data.replaceable);
+        this.unbreakableToggle.toggled(data.unbreakable);
         this.emitsRedstoneToggle.toggled(data.emitsRedstone);
+        this.tickRate.setValue(data.tickRate);
+        this.randomTickToggle.toggled(data.randomTick);
+        this.mapColorButton.label = this.mapColorLabel();
         this.hitboxToggle.toggled(data.customHitbox);
         this.collidableToggle.toggled(data.collidable);
         this.hitboxPos1.set(clamp(data.hitboxPos1));
@@ -987,11 +1088,10 @@ public class GuiCustomBlockEditor extends GuiElement
         this.entityDropToggle.toggled(data.entityDropInventory);
         this.entitySlots.setValue(data.entitySlots);
 
-        this.triggerElements[0].set(data.triggerPlace);
-        this.triggerElements[1].set(data.triggerBreak);
-        this.triggerElements[2].set(data.triggerInteract);
-        this.triggerElements[3].set(data.triggerClick);
-        this.triggerElements[4].set(data.triggerEdit);
+        for (int i = 0; i < this.triggerElements.length; i++)
+        {
+            this.triggerElements[i].set(this.triggerFor(i));
+        }
 
         this.updateTitle();
         this.updateModelButton();
@@ -1018,6 +1118,33 @@ public class GuiCustomBlockEditor extends GuiElement
         if (this.area.w > 0 && this.area.h > 0)
         {
             this.resize();
+        }
+    }
+
+    private Trigger triggerFor(int index)
+    {
+        if (this.data == null)
+        {
+            return null;
+        }
+
+        switch (index)
+        {
+            case 0: return this.data.triggerPlace;
+            case 1: return this.data.triggerBreak;
+            case 2: return this.data.triggerInteract;
+            case 3: return this.data.triggerClick;
+            case 4: return this.data.triggerNeighborChanged;
+            case 5: return this.data.triggerTickUpdate;
+            case 6: return this.data.triggerExplosion;
+            case 7: return this.data.triggerEntityCollision;
+            case 8: return this.data.triggerEntityWalk;
+            case 9: return this.data.triggerProjectileHit;
+            case 10: return this.data.triggerPlacedByEntity;
+            case 11: return this.data.triggerRedstoneOn;
+            case 12: return this.data.triggerRedstoneOff;
+            case 13: return this.data.triggerRandomTick;
+            default: return null;
         }
     }
 
@@ -1083,18 +1210,6 @@ public class GuiCustomBlockEditor extends GuiElement
             {
                 this.tabScrolls[i].scroll.scrollTo(0);
             }
-        }
-    }
-
-    private void closeDashboard()
-    {
-        if (this.mc.currentScreen instanceof GuiBase base)
-        {
-            base.closeThisScreen();
-        }
-        else if (this.mc.currentScreen != null)
-        {
-            this.mc.currentScreen.close();
         }
     }
 
@@ -1627,8 +1742,7 @@ public class GuiCustomBlockEditor extends GuiElement
     private void layout()
     {
         this.frame.flex().relative(this).xy(0, 0).wh(1F, 1F);
-        this.titleLabel.flex().relative(this.frame).xy(10, 6).w(1F, -44).h(9);
-        this.closeIcon.flex().relative(this.frame).x(1F, -22).y(4).wh(16, 16);
+        this.titleLabel.flex().relative(this.frame).xy(10, 6).w(1F, -20).h(9);
         this.tabs.flex().relative(this.frame).xy(8, 21).w(1F, -16).h(22);
         this.content.flex().relative(this.frame).xy(4, 47).w(1F, -8).h(1F, -51);
     }

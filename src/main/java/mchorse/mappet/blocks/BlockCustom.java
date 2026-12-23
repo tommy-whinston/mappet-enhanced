@@ -5,16 +5,22 @@ import mchorse.mappet.api.blocks.CustomBlockData;
 import mchorse.mappet.api.blocks.CustomContentHelper;
 import mchorse.mappet.api.blocks.StatePropertyData;
 import mchorse.mappet.api.blocks.StringStateProperty;
+import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.tile.TileCustomBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.FallingBlockEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.screen.ScreenHandler;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
@@ -27,18 +33,23 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.random.Random;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
+import net.minecraft.world.explosion.Explosion;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 /** A configured block whose behavior is read from its definition at runtime. */
 public class BlockCustom extends Block implements BlockEntityProvider
@@ -49,6 +60,7 @@ public class BlockCustom extends Block implements BlockEntityProvider
      * registration code puts the property list here for that constructor call.
      */
     public static final ThreadLocal<List<Property<?>>> PENDING_STATE_PROPERTIES = new ThreadLocal<List<Property<?>>>();
+    private static final Map<World, Map<BlockPos, Boolean>> POWERED = Collections.synchronizedMap(new WeakHashMap<World, Map<BlockPos, Boolean>>());
 
     private final String registryId;
     private final Map<String, Property<?>> stateProperties = new LinkedHashMap<String, Property<?>>();
@@ -231,6 +243,246 @@ public class BlockCustom extends Block implements BlockEntityProvider
             ? ScreenHandler.calculateComparatorOutput((net.minecraft.inventory.Inventory) tile) : 0;
     }
 
+    /** Map color preset selected in the advanced properties tab. */
+    public static net.minecraft.block.MapColor resolveMapColor(String key)
+    {
+        if ("stone_gray".equals(key))
+        {
+            return net.minecraft.block.MapColor.STONE_GRAY;
+        }
+
+        if ("grass_green".equals(key))
+        {
+            return net.minecraft.block.MapColor.GREEN;
+        }
+
+        if ("wood_brown".equals(key))
+        {
+            return net.minecraft.block.MapColor.OAK_TAN;
+        }
+
+        if ("sand_yellow".equals(key))
+        {
+            return net.minecraft.block.MapColor.PALE_YELLOW;
+        }
+
+        if ("metal_blue".equals(key))
+        {
+            return net.minecraft.block.MapColor.LIGHT_BLUE_GRAY;
+        }
+
+        if ("red".equals(key))
+        {
+            return net.minecraft.block.MapColor.RED;
+        }
+
+        if ("black".equals(key))
+        {
+            return net.minecraft.block.MapColor.BLACK;
+        }
+
+        return net.minecraft.block.MapColor.STONE_GRAY;
+    }
+
+    @Override
+    public boolean canReplace(BlockState state, ItemPlacementContext context)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        return data != null && data.replaceable ? true : super.canReplace(state, context);
+    }
+
+    @Override
+    public boolean hasRandomTicks(BlockState state)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        return data != null && data.randomTick;
+    }
+
+    @Override
+    public void randomTick(BlockState state, ServerWorld world, BlockPos pos, Random random)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        if (data != null && data.randomTick)
+        {
+            FacadeBlockSupport.fireEvent(data.triggerRandomTick, world, pos, null, null, null, state);
+        }
+    }
+
+    @Override
+    public void onBlockAdded(BlockState state, World world, BlockPos pos, BlockState oldState, boolean notify)
+    {
+        super.onBlockAdded(state, world, pos, oldState, notify);
+
+        if (!world.isClient)
+        {
+            CustomBlockData data = this.getDefinition();
+
+            if (data != null)
+            {
+                this.scheduleNext(world, pos, data);
+            }
+        }
+    }
+
+    private void scheduleNext(World world, BlockPos pos, CustomBlockData data)
+    {
+        if (data.tickRate <= 0 && !data.gravity)
+        {
+            return;
+        }
+
+        int delay = data.tickRate > 0 ? data.tickRate : 2;
+
+        if (data.gravity)
+        {
+            delay = Math.min(delay, 2);
+        }
+
+        world.scheduleBlockTick(pos, this, Math.max(1, delay));
+    }
+
+    @Override
+    public void neighborUpdate(BlockState state, World world, BlockPos pos, Block neighborBlock, BlockPos neighborPos,
+        boolean moved)
+    {
+        super.neighborUpdate(state, world, pos, neighborBlock, neighborPos, moved);
+
+        if (world.isClient)
+        {
+            return;
+        }
+
+        CustomBlockData data = this.getDefinition();
+
+        if (data == null)
+        {
+            return;
+        }
+
+        FacadeBlockSupport.fireEvent(data.triggerNeighborChanged, world, pos, null, null, null, state);
+        this.scheduleNext(world, pos, data);
+
+        boolean powered = world.isReceivingRedstonePower(pos);
+        Map<BlockPos, Boolean> positions = POWERED.get(world);
+
+        if (positions == null)
+        {
+            positions = new HashMap<BlockPos, Boolean>();
+            POWERED.put(world, positions);
+        }
+
+        boolean previous = Boolean.TRUE.equals(positions.get(pos));
+
+        if (powered != previous)
+        {
+            positions.put(pos, powered);
+            FacadeBlockSupport.fireEvent(powered ? data.triggerRedstoneOn : data.triggerRedstoneOff,
+                world, pos, null, null, null, state);
+        }
+    }
+
+    @Override
+    public void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        if (data == null || world.getBlockState(pos).getBlock() != this)
+        {
+            return;
+        }
+
+        if (data.gravity && world.getBlockState(pos.down()).isAir())
+        {
+            if (data.blockEntity && data.entityInventory && data.entityDropInventory
+                && world.getBlockEntity(pos) instanceof TileCustomBlock tile)
+            {
+                tile.dropInventory(world, pos);
+            }
+
+            FallingBlockEntity.spawnFromBlock(world, pos, state);
+            return;
+        }
+
+        if (data.tickRate > 0)
+        {
+            FacadeBlockSupport.fireEvent(data.triggerTickUpdate, world, pos, null, null, null, state);
+        }
+
+        this.scheduleNext(world, pos, data);
+    }
+
+    @Override
+    public void onSteppedOn(World world, BlockPos pos, BlockState state, Entity entity)
+    {
+        super.onSteppedOn(world, pos, state, entity);
+
+        if (!world.isClient)
+        {
+            CustomBlockData data = this.getDefinition();
+
+            if (data != null)
+            {
+                PlayerEntity player = entity instanceof PlayerEntity found ? found : null;
+
+                FacadeBlockSupport.fireEvent(data.triggerEntityWalk, world, pos, player, null, null, state);
+            }
+        }
+    }
+
+    @Override
+    public void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity)
+    {
+        super.onEntityCollision(state, world, pos, entity);
+
+        if (!world.isClient)
+        {
+            CustomBlockData data = this.getDefinition();
+
+            if (data != null)
+            {
+                PlayerEntity player = entity instanceof PlayerEntity found ? found : null;
+
+                FacadeBlockSupport.fireEvent(data.triggerEntityCollision, world, pos, player, null, null, state);
+            }
+        }
+    }
+
+    @Override
+    public void onProjectileHit(World world, BlockState state, BlockHitResult hit, ProjectileEntity projectile)
+    {
+        if (!world.isClient && hit != null)
+        {
+            CustomBlockData data = this.getDefinition();
+
+            if (data != null)
+            {
+                PlayerEntity player = projectile != null && projectile.getOwner() instanceof PlayerEntity found
+                    ? found : null;
+
+                FacadeBlockSupport.fireEvent(data.triggerProjectileHit, world, hit.getBlockPos(), player,
+                    null, hit.getSide(), state);
+            }
+        }
+    }
+
+    @Override
+    public void onDestroyedByExplosion(World world, BlockPos pos, Explosion explosion)
+    {
+        if (!world.isClient)
+        {
+            CustomBlockData data = this.getDefinition();
+
+            if (data != null)
+            {
+                FacadeBlockSupport.fireEvent(data.triggerExplosion, world, pos, null, null, null,
+                    world.getBlockState(pos));
+            }
+        }
+    }
+
     @Override
     public MutableText getName()
     {
@@ -244,7 +496,12 @@ public class BlockCustom extends Block implements BlockEntityProvider
     {
         CustomBlockData data = this.getDefinition();
 
-        return data != null ? (float) data.hardness : super.getHardness();
+        if (data == null)
+        {
+            return super.getHardness();
+        }
+
+        return data.unbreakable ? -1F : (float) data.hardness;
     }
 
     @Override
@@ -252,7 +509,12 @@ public class BlockCustom extends Block implements BlockEntityProvider
     {
         CustomBlockData data = this.getDefinition();
 
-        return data != null ? (float) data.resistance : super.getBlastResistance();
+        if (data == null)
+        {
+            return super.getBlastResistance();
+        }
+
+        return data.unbreakable ? 3600000F : (float) data.resistance;
     }
 
     @Override
@@ -370,6 +632,11 @@ public class BlockCustom extends Block implements BlockEntityProvider
             PlayerEntity player = placer instanceof PlayerEntity found ? found : null;
 
             CustomContentHelper.fireEvent(data, true, false, false, false, world, pos, player, null, null, state);
+
+            if (data != null)
+            {
+                FacadeBlockSupport.fireEvent(data.triggerPlacedByEntity, world, pos, player, null, null, state);
+            }
         }
     }
 
@@ -393,6 +660,16 @@ public class BlockCustom extends Block implements BlockEntityProvider
 
             CustomContentHelper.fireEvent(data, false, true, false, false, world, pos, player,
                 Hand.MAIN_HAND, null, state);
+
+            synchronized (POWERED)
+            {
+                Map<BlockPos, Boolean> positions = POWERED.get(world);
+
+                if (positions != null)
+                {
+                    positions.remove(pos);
+                }
+            }
         }
 
         super.onBreak(world, pos, state, player);
