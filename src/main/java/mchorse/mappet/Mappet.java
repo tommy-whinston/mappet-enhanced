@@ -113,8 +113,6 @@ public final class Mappet implements ModInitializer
     public static BlockFacadePressurePlate facadePressurePlateBlock;
     public static BlockFacadeButton facadeButtonBlock;
     public static BlockFacadeDoor facadeDoorBlock;
-    public static BlockCustom[] customBlockPool;
-    public static BlockItemCustom[] customBlockItemPool;
     public static BlockTrigger triggerBlock;
     public static BlockRegion regionBlock;
     public static BlockConditionModel conditionModelBlock;
@@ -209,6 +207,15 @@ public final class Mappet implements ModInitializer
         instance = this;
         proxy = new CommonProxy();
         registerConfig();
+
+        CommonProxy.configFolder = new File(
+            net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().toFile().getAbsolutePath(), MOD_ID);
+        CommonProxy.configFolder.mkdirs();
+        customBlocks = new CustomBlockManager(new File(CommonProxy.configFolder, "blocks"));
+        creativeTabs = new CreativeTabManager(new File(CommonProxy.configFolder, "creative_tabs"));
+        customBlocks.reloadCatalog();
+        creativeTabs.reloadCatalog();
+
         RegisterHandler.registerContent();
         proxy.preInit();
         proxy.init();
@@ -258,16 +265,6 @@ public final class Mappet implements ModInitializer
         scripts = new ScriptManager(new File(root, "scripts_server"));
         clientScripts = new ScriptManager(new File(root, "scripts_client"), false, false);
         huds = new HUDManager(new File(root, "huds"));
-
-        if (customBlocks != null)
-        {
-            customBlocks.reloadCatalog();
-        }
-
-        if (creativeTabs != null)
-        {
-            creativeTabs.reloadCatalog();
-        }
 
         ScriptUtils.initiateScriptEngine();
         scripts.initiateAllScripts();

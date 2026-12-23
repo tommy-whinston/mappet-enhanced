@@ -11,16 +11,16 @@ import java.util.List;
 /** Tab title that always reflects the current creative tab config entry. */
 public class CustomTabText implements Text
 {
-    private final int slot;
+    private final String registryId;
 
-    public CustomTabText(int slot)
+    public CustomTabText(String registryId)
     {
-        this.slot = slot;
+        this.registryId = registryId;
     }
 
     private Text current()
     {
-        CreativeTabData data = CustomContentHelper.getTab(this.slot);
+        CreativeTabData data = CustomContentHelper.getTabByRegistryId(this.registryId);
 
         return Text.literal(data == null || data.title == null ? "" : data.title);
     }

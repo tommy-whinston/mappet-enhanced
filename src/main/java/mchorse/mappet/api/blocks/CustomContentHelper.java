@@ -1,9 +1,7 @@
 package mchorse.mappet.api.blocks;
 
 import mchorse.mappet.Mappet;
-import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.api.utils.DataContext;
-import mchorse.mappet.blocks.BlockCustom;
 import mchorse.mappet.blocks.FacadeBlockSupport;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -11,11 +9,9 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -27,51 +23,55 @@ import net.minecraft.world.World;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Runtime glue between config definitions, the registered block pool and creative tabs. */
+/** Runtime glue between config definitions, registered blocks/items and creative tabs. */
 public final class CustomContentHelper
 {
     private static final Map<String, BlockSoundGroup> SOUND_GROUPS = new HashMap<String, BlockSoundGroup>();
 
     private CustomContentHelper() {}
 
-    public static CustomBlockData getBlock(int slot)
-    {
-        if (Mappet.customBlocks == null || slot < 0 || slot >= CustomBlockManager.POOL_SIZE)
-        {
-            return null;
-        }
-
-        return Mappet.customBlocks.getDefinition(slot);
-    }
-
     public static CustomBlockData getBlock(String id)
     {
         return Mappet.customBlocks == null ? null : Mappet.customBlocks.getDefinition(id);
     }
 
-    public static CreativeTabData getTab(int slot)
+    public static CustomBlockData getBlockByRegistryId(String registryId)
     {
-        if (Mappet.creativeTabs == null || slot < 0 || slot >= CreativeTabManager.POOL_SIZE)
-        {
-            return null;
-        }
-
-        return Mappet.creativeTabs.getTab(slot);
+        return Mappet.customBlocks == null ? null : Mappet.customBlocks.getByRegistryId(registryId);
     }
 
-    public static Item itemFor(int slot)
+    public static CreativeTabData getTab(String id)
     {
-        if (Mappet.customBlockItemPool == null || slot < 0 || slot >= Mappet.customBlockItemPool.length)
-        {
-            return Items.STONE;
-        }
-
-        return Mappet.customBlockItemPool[slot] == null ? Items.STONE : Mappet.customBlockItemPool[slot];
+        return Mappet.creativeTabs == null ? null : Mappet.creativeTabs.getTab(id);
     }
 
-    public static ItemStack stackFor(int slot)
+    public static CreativeTabData getTabByRegistryId(String registryId)
     {
-        return new ItemStack(itemFor(slot));
+        return Mappet.creativeTabs == null ? null : Mappet.creativeTabs.getByRegistryId(registryId);
+    }
+
+    /** Registry identifier of a custom block/item, e.g. {@code mappet:custom/foo}. */
+    public static Identifier registryIdentifier(String registryId)
+    {
+        return new Identifier(Mappet.MOD_ID, "custom/" + registryId);
+    }
+
+    /** Model/blockstate path suffix of a custom block, e.g. {@code custom/foo}. */
+    public static String registryPath(String registryId)
+    {
+        return "custom/" + registryId;
+    }
+
+    public static Item itemFor(String registryId)
+    {
+        Item item = Mappet.customBlocks == null ? null : Mappet.customBlocks.getItemInstance(registryId);
+
+        return item == null ? Items.STONE : item;
+    }
+
+    public static ItemStack stackFor(String registryId)
+    {
+        return new ItemStack(itemFor(registryId));
     }
 
     public static BlockSoundGroup soundGroup(String id)
@@ -119,9 +119,9 @@ public final class CustomContentHelper
         return VoxelShapes.cuboid(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
-    public static ItemStack getTabIcon(int slot)
+    public static ItemStack getTabIcon(String registryId)
     {
-        CreativeTabData tab = getTab(slot);
+        CreativeTabData tab = getTabByRegistryId(registryId);
 
         if (tab != null)
         {
@@ -131,7 +131,7 @@ public final class CustomContentHelper
 
                 if (block != null)
                 {
-                    return stackFor(block.slot);
+                    return stackFor(block.registryId);
                 }
 
                 Identifier itemId = Identifier.tryParse(tab.icon);
@@ -153,7 +153,7 @@ public final class CustomContentHelper
 
                 if (block != null)
                 {
-                    return stackFor(block.slot);
+                    return stackFor(block.registryId);
                 }
             }
         }
@@ -161,9 +161,9 @@ public final class CustomContentHelper
         return new ItemStack(Blocks.STONE);
     }
 
-    public static void addTabEntries(int slot, ItemGroup.Entries entries)
+    public static void addTabEntries(String registryId, ItemGroup.Entries entries)
     {
-        CreativeTabData tab = getTab(slot);
+        CreativeTabData tab = getTabByRegistryId(registryId);
 
         if (tab == null)
         {
@@ -176,7 +176,7 @@ public final class CustomContentHelper
 
             if (block != null)
             {
-                entries.add(stackFor(block.slot));
+                entries.add(stackFor(block.registryId));
             }
         }
     }

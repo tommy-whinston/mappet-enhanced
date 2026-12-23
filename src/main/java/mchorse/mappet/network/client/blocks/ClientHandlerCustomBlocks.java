@@ -29,10 +29,7 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
 
         MinecraftClient client = MinecraftClient.getInstance();
 
-        client.execute(() -> {
-            refreshCreativeTabs(client);
-            client.reloadResources();
-        });
+        client.execute(() -> refreshCreativeTabs(client));
     }
 
     /** Rebuilds creative tab entries/icons from the refreshed definitions. */

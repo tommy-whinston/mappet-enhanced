@@ -1,25 +1,39 @@
 package mchorse.mappet.api.blocks;
 
-import mchorse.mappet.Mappet;
 import mchorse.mappet.api.utils.manager.BaseManager;
+import mchorse.mappet.blocks.BlockCustom;
+import net.minecraft.item.Item;
 import net.minecraft.nbt.NbtCompound;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
-/** Loads custom block definitions from config/mappet/blocks and assigns pool slots. */
+/**
+ * Loads custom block definitions from config/mappet/blocks. Each definition
+ * has a stable registry id; actual blocks are registered once from this
+ * catalog during mod initialization (Minecraft's block/item registries are
+ * frozen before a world starts and cannot accept new entries in-game).
+ */
 public class CustomBlockManager extends BaseManager<CustomBlockData>
 {
-    public static final int POOL_SIZE = 256;
+    private static final Pattern REGISTRY_ID = Pattern.compile("[a-z0-9_]+");
 
     private final Map<String, CustomBlockData> byId = new HashMap<String, CustomBlockData>();
-    private final Map<Integer, CustomBlockData> bySlot = new HashMap<Integer, CustomBlockData>();
+    private final Map<String, CustomBlockData> byRegistryId = new HashMap<String, CustomBlockData>();
+
+    /* Runtime instances registered during mod initialization. */
+    private final Map<String, BlockCustom> runtimeBlocks = new LinkedHashMap<String, BlockCustom>();
+    private final Map<String, Item> runtimeItems = new LinkedHashMap<String, Item>();
 
     public CustomBlockManager(File folder)
     {
@@ -44,11 +58,6 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
         return data;
     }
 
-    public CustomBlockData getDefinition(int slot)
-    {
-        return this.bySlot.get(slot);
-    }
-
     @Override
     public CustomBlockData load(String id)
     {
@@ -57,25 +66,6 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
         if (data != null)
         {
             data.setId(id);
-
-            CustomBlockData occupant = data.slot >= 0 && data.slot < POOL_SIZE ? this.bySlot.get(data.slot) : null;
-
-            if (data.slot < 0 || data.slot >= POOL_SIZE || (occupant != null && !id.equals(occupant.getId())))
-            {
-                int slot = this.findFreeSlot(data.slot);
-
-                if (slot >= 0)
-                {
-                    data.slot = slot;
-                    super.save(id, data.serializeNBT());
-                }
-            }
-
-            if (data.slot >= 0 && data.slot < POOL_SIZE && (this.bySlot.get(data.slot) == null
-                || id.equals(this.bySlot.get(data.slot).getId())))
-            {
-                this.registerCatalog(data);
-            }
         }
 
         return data;
@@ -92,15 +82,27 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
 
         if (data == null && this.exists(id))
         {
-            data = this.load(id);
+            data = super.load(id);
 
             if (data != null)
             {
-                this.registerCatalog(data);
+                data.setId(id);
+                this.catalog(data);
             }
         }
 
         return data;
+    }
+
+    /** Looks up a definition by its stable registry slug (used at runtime). */
+    public CustomBlockData getByRegistryId(String registryId)
+    {
+        if (registryId == null || registryId.isEmpty())
+        {
+            return null;
+        }
+
+        return this.byRegistryId.get(registryId);
     }
 
     public List<CustomBlockData> getDefinitions()
@@ -121,7 +123,7 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
     {
         this.cache.clear();
         this.byId.clear();
-        this.bySlot.clear();
+        this.byRegistryId.clear();
 
         if (this.folder == null)
         {
@@ -150,24 +152,129 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
             }
 
             data.setId(id);
+            this.catalog(data);
+        }
+    }
 
-            int slot = data.slot;
+    /** Assigns/validates the stable registry id and puts the data into catalogs. */
+    private void catalog(CustomBlockData data)
+    {
+        String id = data.getId();
+        String oldRegistry = data.registryId == null ? "" : data.registryId;
+        CustomBlockData occupant = this.byRegistryId.get(oldRegistry);
+        String registry = oldRegistry;
+        boolean save = false;
 
-            if (slot < 0 || slot >= POOL_SIZE || this.bySlot.containsKey(slot))
+        if (!this.isValidRegistryId(registry) || (occupant != null && !id.equals(occupant.getId())))
+        {
+            registry = this.uniqueRegistryId(this.isValidRegistryId(registry) ? registry : id, id);
+            save = true;
+        }
+
+        if (occupant != null && occupant != data && !registry.equals(oldRegistry))
+        {
+            /* occupant keeps its id */
+        }
+        else if (occupant != null && occupant != data && oldRegistry.equals(registry))
+        {
+            registry = this.uniqueRegistryId(registry, id);
+            save = true;
+        }
+
+        CustomBlockData existing = this.byId.get(id);
+
+        if (existing != null && existing != data && existing.registryId != null && !existing.registryId.equals(registry))
+        {
+            CustomBlockData mapped = this.byRegistryId.get(existing.registryId);
+
+            if (mapped == existing)
             {
-                slot = this.findFreeSlot();
-
-                if (slot < 0)
-                {
-                    continue;
-                }
-
-                data.slot = slot;
-                super.save(id, data.serializeNBT());
+                this.byRegistryId.remove(existing.registryId);
             }
+        }
 
-            this.byId.put(id, data);
-            this.bySlot.put(slot, data);
+        data.registryId = registry;
+        this.byId.put(id, data);
+        this.byRegistryId.put(registry, data);
+
+        if (save)
+        {
+            this.persist(id, data);
+        }
+    }
+
+    private boolean isValidRegistryId(String registry)
+    {
+        return registry != null && !registry.isEmpty() && REGISTRY_ID.matcher(registry).matches();
+    }
+
+    public static String sanitizeRegistryId(String source)
+    {
+        if (source == null)
+        {
+            return "block";
+        }
+
+        String value = source;
+        int slash = value.lastIndexOf('/');
+
+        if (slash >= 0)
+        {
+            value = value.substring(slash + 1);
+        }
+
+        value = value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "_").replaceAll("_+", "_");
+
+        while (value.startsWith("_"))
+        {
+            value = value.substring(1);
+        }
+
+        while (value.endsWith("_"))
+        {
+            value = value.substring(0, value.length() - 1);
+        }
+
+        return value.isEmpty() ? "block" : value;
+    }
+
+    private String uniqueRegistryId(String source, String selfId)
+    {
+        String base = sanitizeRegistryId(source);
+        String result = base;
+        int index = 2;
+
+        while (this.runtimeOrCatalogOccupied(result, selfId))
+        {
+            result = base + "_" + index;
+            index += 1;
+        }
+
+        return result;
+    }
+
+    private boolean runtimeOrCatalogOccupied(String registry, String selfId)
+    {
+        if (this.runtimeBlocks.containsKey(registry))
+        {
+            return true;
+        }
+
+        CustomBlockData occupant = this.byRegistryId.get(registry);
+
+        return occupant != null && !occupant.getId().equals(selfId);
+    }
+
+    private void persist(String name, CustomBlockData data)
+    {
+        try
+        {
+            mchorse.mappet.utils.NBTToJsonLike.write(this.getFile(name), data.serializeNBT());
+            this.cache.remove(name);
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
         }
     }
 
@@ -179,46 +286,63 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
         data.deserializeNBT(tag);
         data.setId(name);
 
-        int desired = data.slot;
         CustomBlockData existing = this.byId.get(name);
-        int slot = desired;
+        String requested = data.registryId == null ? "" : data.registryId;
+        String registry;
 
-        if (slot < 0 || slot >= POOL_SIZE)
+        if (existing != null && this.isValidRegistryId(existing.registryId))
         {
-            slot = existing != null && existing.slot >= 0 && existing.slot < POOL_SIZE
-                ? existing.slot : this.findFreeSlot(desired);
+            registry = existing.registryId;
+        }
+        else if (this.isValidRegistryId(requested))
+        {
+            CustomBlockData occupant = this.byRegistryId.get(requested);
+            registry = occupant != null && !name.equals(occupant.getId())
+                ? this.uniqueRegistryId(requested, name) : requested;
         }
         else
         {
-            CustomBlockData occupant = this.bySlot.get(slot);
-
-            if (occupant != null && occupant != existing && !occupant.getId().equals(name))
-            {
-                slot = existing != null && existing.slot >= 0 && existing.slot < POOL_SIZE
-                    ? existing.slot : this.findFreeSlot(slot);
-            }
+            registry = this.uniqueRegistryId(name, name);
         }
 
-        if (slot < 0)
-        {
-            return false;
-        }
+        data.registryId = registry;
 
-        data.slot = slot;
-        boolean result = super.save(name, data.serializeNBT());
+        boolean result = this.persistChecked(name, data);
 
         if (result)
         {
-            if (existing != null && existing.slot != slot)
+            if (existing != null && existing.registryId != null && !existing.registryId.equals(registry))
             {
-                this.bySlot.remove(existing.slot);
+                CustomBlockData mapped = this.byRegistryId.get(existing.registryId);
+
+                if (mapped == existing)
+                {
+                    this.byRegistryId.remove(existing.registryId);
+                }
             }
 
             this.byId.put(name, data);
-            this.bySlot.put(slot, data);
+            this.byRegistryId.put(registry, data);
         }
 
         return result;
+    }
+
+    private boolean persistChecked(String name, CustomBlockData data)
+    {
+        try
+        {
+            mchorse.mappet.utils.NBTToJsonLike.write(this.getFile(name), data.serializeNBT());
+            this.cache.remove(name);
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+
+        return false;
     }
 
     @Override
@@ -230,7 +354,13 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
         if (result && existing != null)
         {
             this.byId.remove(name);
-            this.bySlot.remove(existing.slot);
+
+            CustomBlockData mapped = this.byRegistryId.get(existing.registryId);
+
+            if (mapped == existing)
+            {
+                this.byRegistryId.remove(existing.registryId);
+            }
         }
 
         return result;
@@ -253,7 +383,7 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
 
     public void renameTabReferences(String oldId, String newId, boolean folder)
     {
-        if (Mappet.creativeTabs == null)
+        if (mchorse.mappet.Mappet.creativeTabs == null)
         {
             return;
         }
@@ -261,7 +391,7 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
         String oldPrefix = folder ? oldId + "/" : oldId;
         String newPrefix = folder ? newId + "/" : newId;
 
-        for (CreativeTabData tab : Mappet.creativeTabs.getTabs())
+        for (CreativeTabData tab : mchorse.mappet.Mappet.creativeTabs.getTabs())
         {
             boolean changed = false;
 
@@ -284,68 +414,64 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
 
             if (changed)
             {
-                Mappet.creativeTabs.save(tab.getId(), tab.serializeNBT());
+                mchorse.mappet.Mappet.creativeTabs.save(tab.getId(), tab.serializeNBT());
             }
         }
     }
 
-    private int findFreeSlot()
+    /* Runtime registrations (common side, populated during mod init). */
+
+    public void registerRuntime(CustomBlockData data, BlockCustom block, Item item)
     {
-        return this.findFreeSlot(-1);
-    }
-
-    private int findFreeSlot(int preferred)
-    {
-        Set<Integer> used = new HashSet<Integer>(this.bySlot.keySet());
-
-        if (preferred >= 0 && preferred < POOL_SIZE && !used.contains(preferred))
-        {
-            return preferred;
-        }
-
-        for (int i = 0; i < POOL_SIZE; i++)
-        {
-            if (!used.contains(i))
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    public void registerCatalog(CustomBlockData data)
-    {
-        if (data == null || data.getId() == null)
+        if (data == null || block == null || !this.isValidRegistryId(data.registryId))
         {
             return;
         }
 
-        if (data.slot < 0 || data.slot >= POOL_SIZE)
+        this.runtimeBlocks.put(data.registryId, block);
+
+        if (item != null)
         {
-            data.slot = this.findFreeSlot();
-
-            if (data.slot < 0)
-            {
-                return;
-            }
-
-            super.save(data.getId(), data.serializeNBT());
+            this.runtimeItems.put(data.registryId, item);
         }
+    }
 
-        this.byId.put(data.getId(), data);
-        this.bySlot.put(data.slot, data);
+    public boolean isRegistered(String registryId)
+    {
+        return registryId != null && this.runtimeBlocks.containsKey(registryId);
+    }
+
+    public Set<String> getRegisteredRegistryIds()
+    {
+        return Collections.unmodifiableSet(this.runtimeBlocks.keySet());
+    }
+
+    public Collection<BlockCustom> getRegisteredBlocks()
+    {
+        return this.runtimeBlocks.values();
+    }
+
+    public BlockCustom getBlockInstance(String registryId)
+    {
+        return registryId == null ? null : this.runtimeBlocks.get(registryId);
+    }
+
+    public Item getItemInstance(String registryId)
+    {
+        return registryId == null ? null : this.runtimeItems.get(registryId);
     }
 
     public void applySnapshot(NbtCompound snapshot)
     {
         this.byId.clear();
-        this.bySlot.clear();
+        this.byRegistryId.clear();
 
         if (snapshot == null)
         {
             return;
         }
+
+        Set<String> claimed = new HashSet<String>();
 
         for (String id : snapshot.getKeys())
         {
@@ -355,11 +481,16 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
             data.deserializeNBT(tag);
             data.setId(id);
 
-            if (data.slot >= 0 && data.slot < POOL_SIZE)
+            String registry = data.registryId == null ? "" : data.registryId;
+
+            if (!this.isValidRegistryId(registry) || claimed.contains(registry))
             {
-                this.byId.put(id, data);
-                this.bySlot.put(data.slot, data);
+                continue;
             }
+
+            claimed.add(registry);
+            this.byId.put(id, data);
+            this.byRegistryId.put(registry, data);
         }
     }
 

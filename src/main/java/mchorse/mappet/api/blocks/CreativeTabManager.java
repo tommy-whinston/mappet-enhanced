@@ -1,24 +1,30 @@
 package mchorse.mappet.api.blocks;
 
 import mchorse.mappet.api.utils.manager.BaseManager;
+import net.minecraft.item.ItemGroup;
 import net.minecraft.nbt.NbtCompound;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.regex.Pattern;
 
-/** Loads custom creative tab definitions from config/mappet/creative_tabs. */
+/**
+ * Loads custom creative tab definitions from config/mappet/creative_tabs.
+ * Tabs with persisted registry ids are registered once at mod initialization;
+ * editing their title, icon or contents is applied live.
+ */
 public class CreativeTabManager extends BaseManager<CreativeTabData>
 {
-    public static final int POOL_SIZE = 32;
+    private static final Pattern REGISTRY_ID = Pattern.compile("[a-z0-9_]+");
 
     private final Map<String, CreativeTabData> byId = new HashMap<String, CreativeTabData>();
-    private final Map<Integer, CreativeTabData> bySlot = new HashMap<Integer, CreativeTabData>();
+    private final Map<String, CreativeTabData> byRegistryId = new HashMap<String, CreativeTabData>();
+    private final Map<String, ItemGroup> runtimeGroups = new LinkedHashMap<String, ItemGroup>();
 
     public CreativeTabManager(File folder)
     {
@@ -51,55 +57,36 @@ public class CreativeTabManager extends BaseManager<CreativeTabData>
         if (data != null)
         {
             data.setId(id);
-
-            CreativeTabData occupant = data.slot >= 0 && data.slot < POOL_SIZE ? this.bySlot.get(data.slot) : null;
-
-            if (data.slot < 0 || data.slot >= POOL_SIZE || (occupant != null && !id.equals(occupant.getId())))
-            {
-                int slot = this.findFreeSlot(data.slot);
-
-                if (slot >= 0)
-                {
-                    data.slot = slot;
-                    super.save(id, data.serializeNBT());
-                }
-            }
-
-            if (data.slot >= 0 && data.slot < POOL_SIZE && (this.bySlot.get(data.slot) == null
-                || id.equals(this.bySlot.get(data.slot).getId())))
-            {
-                this.registerCatalog(data);
-            }
         }
 
         return data;
     }
 
-    public CreativeTabData getTab(int slot)
-    {
-        return this.bySlot.get(slot);
-    }
-
     public CreativeTabData getTab(String id)
     {
-        if (id == null || id.isEmpty())
-        {
-            return null;
-        }
-
         CreativeTabData data = this.byId.get(id);
 
-        if (data == null && this.exists(id))
+        if (data == null && id != null && this.exists(id))
         {
             data = this.load(id);
 
             if (data != null)
             {
-                this.registerCatalog(data);
+                this.catalog(data);
             }
         }
 
         return data;
+    }
+
+    public CreativeTabData getByRegistryId(String registryId)
+    {
+        if (registryId == null || registryId.isEmpty())
+        {
+            return null;
+        }
+
+        return this.byRegistryId.get(registryId);
     }
 
     public List<CreativeTabData> getTabs()
@@ -107,11 +94,41 @@ public class CreativeTabManager extends BaseManager<CreativeTabData>
         return new ArrayList<CreativeTabData>(this.byId.values());
     }
 
+    public List<CreativeTabData> getTabsSorted()
+    {
+        List<String> ids = new ArrayList<String>(this.byId.keySet());
+
+        Collections.sort(ids);
+
+        List<CreativeTabData> tabs = new ArrayList<CreativeTabData>();
+
+        for (String id : ids)
+        {
+            CreativeTabData tab = this.byId.get(id);
+
+            if (tab != null)
+            {
+                tabs.add(tab);
+            }
+        }
+
+        return tabs;
+    }
+
+    public List<String> getTabIds()
+    {
+        List<String> ids = new ArrayList<String>(this.byId.keySet());
+
+        Collections.sort(ids);
+
+        return ids;
+    }
+
     public void reloadCatalog()
     {
         this.cache.clear();
         this.byId.clear();
-        this.bySlot.clear();
+        this.byRegistryId.clear();
 
         if (this.folder == null)
         {
@@ -140,25 +157,90 @@ public class CreativeTabManager extends BaseManager<CreativeTabData>
             }
 
             data.setId(id);
-
-            int slot = data.slot;
-
-            if (slot < 0 || slot >= POOL_SIZE || this.bySlot.containsKey(slot))
-            {
-                slot = this.findFreeSlot(-1);
-
-                if (slot < 0)
-                {
-                    continue;
-                }
-
-                data.slot = slot;
-                super.save(id, data.serializeNBT());
-            }
-
-            this.byId.put(id, data);
-            this.bySlot.put(slot, data);
+            this.catalog(data);
         }
+    }
+
+    private void catalog(CreativeTabData data)
+    {
+        String id = data.getId();
+        String oldRegistry = data.registryId == null ? "" : data.registryId;
+        CreativeTabData occupant = this.byRegistryId.get(oldRegistry);
+        String registry = oldRegistry;
+        boolean save = false;
+
+        if (!this.isValidRegistryId(registry) || (occupant != null && !id.equals(occupant.getId())))
+        {
+            registry = this.uniqueRegistryId(this.isValidRegistryId(registry) ? registry : id, id);
+            save = true;
+        }
+
+        CreativeTabData existing = this.byId.get(id);
+
+        if (existing != null && existing != data && existing.registryId != null && !existing.registryId.equals(registry))
+        {
+            CreativeTabData mapped = this.byRegistryId.get(existing.registryId);
+
+            if (mapped == existing)
+            {
+                this.byRegistryId.remove(existing.registryId);
+            }
+        }
+
+        data.registryId = registry;
+        this.byId.put(id, data);
+        this.byRegistryId.put(registry, data);
+
+        if (save)
+        {
+            try
+            {
+                mchorse.mappet.utils.NBTToJsonLike.write(this.getFile(id), data.serializeNBT());
+                this.cache.remove(id);
+            }
+            catch (Exception e)
+            {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    private boolean isValidRegistryId(String registry)
+    {
+        return registry != null && !registry.isEmpty() && REGISTRY_ID.matcher(registry).matches();
+    }
+
+    private String uniqueRegistryId(String source, String selfId)
+    {
+        String base = CustomBlockManager.sanitizeRegistryId(source);
+
+        if ("block".equals(base))
+        {
+            base = "tab";
+        }
+
+        String result = base;
+        int index = 2;
+
+        while (this.runtimeOrCatalogOccupied(result, selfId))
+        {
+            result = base + "_" + index;
+            index += 1;
+        }
+
+        return result;
+    }
+
+    private boolean runtimeOrCatalogOccupied(String registry, String selfId)
+    {
+        if (this.runtimeGroups.containsKey(registry))
+        {
+            return true;
+        }
+
+        CreativeTabData occupant = this.byRegistryId.get(registry);
+
+        return occupant != null && !occupant.getId().equals(selfId);
     }
 
     @Override
@@ -170,39 +252,54 @@ public class CreativeTabManager extends BaseManager<CreativeTabData>
         data.setId(name);
 
         CreativeTabData existing = this.byId.get(name);
-        int slot = data.slot;
+        String requested = data.registryId == null ? "" : data.registryId;
+        String registry;
 
-        if (slot < 0 || slot >= POOL_SIZE)
+        if (existing != null && this.isValidRegistryId(existing.registryId))
         {
-            slot = existing != null && existing.slot >= 0 ? existing.slot : this.findFreeSlot(slot);
+            registry = existing.registryId;
+        }
+        else if (this.isValidRegistryId(requested))
+        {
+            CreativeTabData occupant = this.byRegistryId.get(requested);
+            registry = occupant != null && !name.equals(occupant.getId())
+                ? this.uniqueRegistryId(requested, name) : requested;
         }
         else
         {
-            CreativeTabData occupant = this.bySlot.get(slot);
-
-            if (occupant != null && occupant != existing && !occupant.getId().equals(name))
-            {
-                slot = existing != null && existing.slot >= 0 ? existing.slot : this.findFreeSlot(slot);
-            }
+            registry = this.uniqueRegistryId(name, name);
         }
 
-        if (slot < 0)
+        data.registryId = registry;
+
+        boolean result;
+
+        try
         {
-            return false;
+            mchorse.mappet.utils.NBTToJsonLike.write(this.getFile(name), data.serializeNBT());
+            this.cache.remove(name);
+            result = true;
         }
-
-        data.slot = slot;
-        boolean result = super.save(name, data.serializeNBT());
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            result = false;
+        }
 
         if (result)
         {
-            if (existing != null && existing.slot != slot)
+            if (existing != null && existing.registryId != null && !existing.registryId.equals(registry))
             {
-                this.bySlot.remove(existing.slot);
+                CreativeTabData mapped = this.byRegistryId.get(existing.registryId);
+
+                if (mapped == existing)
+                {
+                    this.byRegistryId.remove(existing.registryId);
+                }
             }
 
             this.byId.put(name, data);
-            this.bySlot.put(slot, data);
+            this.byRegistryId.put(registry, data);
         }
 
         return result;
@@ -217,7 +314,13 @@ public class CreativeTabManager extends BaseManager<CreativeTabData>
         if (result && existing != null)
         {
             this.byId.remove(name);
-            this.bySlot.remove(existing.slot);
+
+            CreativeTabData mapped = this.byRegistryId.get(existing.registryId);
+
+            if (mapped == existing)
+            {
+                this.byRegistryId.remove(existing.registryId);
+            }
         }
 
         return result;
@@ -237,58 +340,44 @@ public class CreativeTabManager extends BaseManager<CreativeTabData>
         return result;
     }
 
-    private int findFreeSlot(int preferred)
+    /* Runtime registrations (common side, populated during mod init). */
+
+    public void registerRuntimeTab(CreativeTabData data, ItemGroup group)
     {
-        Set<Integer> used = new HashSet<Integer>(this.bySlot.keySet());
-
-        if (preferred >= 0 && preferred < POOL_SIZE && !used.contains(preferred))
-        {
-            return preferred;
-        }
-
-        for (int i = 0; i < POOL_SIZE; i++)
-        {
-            if (!used.contains(i))
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    public void registerCatalog(CreativeTabData data)
-    {
-        if (data == null || data.getId() == null)
+        if (data == null || group == null || !this.isValidRegistryId(data.registryId))
         {
             return;
         }
 
-        if (data.slot < 0 || data.slot >= POOL_SIZE)
-        {
-            data.slot = this.findFreeSlot(-1);
+        this.runtimeGroups.put(data.registryId, group);
+    }
 
-            if (data.slot < 0)
-            {
-                return;
-            }
+    public boolean isRegisteredTab(String registryId)
+    {
+        return registryId != null && this.runtimeGroups.containsKey(registryId);
+    }
 
-            super.save(data.getId(), data.serializeNBT());
-        }
+    public ItemGroup getRuntimeGroup(String registryId)
+    {
+        return registryId == null ? null : this.runtimeGroups.get(registryId);
+    }
 
-        this.byId.put(data.getId(), data);
-        this.bySlot.put(data.slot, data);
+    public List<ItemGroup> getRuntimeGroups()
+    {
+        return new ArrayList<ItemGroup>(this.runtimeGroups.values());
     }
 
     public void applySnapshot(NbtCompound snapshot)
     {
         this.byId.clear();
-        this.bySlot.clear();
+        this.byRegistryId.clear();
 
         if (snapshot == null)
         {
             return;
         }
+
+        java.util.Set<String> claimed = new java.util.HashSet<String>();
 
         for (String id : snapshot.getKeys())
         {
@@ -298,11 +387,16 @@ public class CreativeTabManager extends BaseManager<CreativeTabData>
             data.deserializeNBT(tag);
             data.setId(id);
 
-            if (data.slot >= 0 && data.slot < POOL_SIZE)
+            String registry = data.registryId == null ? "" : data.registryId;
+
+            if (!this.isValidRegistryId(registry) || claimed.contains(registry))
             {
-                this.byId.put(id, data);
-                this.bySlot.put(data.slot, data);
+                continue;
             }
+
+            claimed.add(registry);
+            this.byId.put(id, data);
+            this.byRegistryId.put(registry, data);
         }
     }
 

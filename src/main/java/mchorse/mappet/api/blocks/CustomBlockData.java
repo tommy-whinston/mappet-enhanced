@@ -11,7 +11,8 @@ import net.minecraft.util.math.Vec3d;
 /** Configuration of one custom block stored in config/mappet/blocks. */
 public class CustomBlockData extends AbstractData
 {
-    public int slot = -1;
+    /** Stable registry slug assigned when the definition is created. */
+    public String registryId = "";
     public String name = "Custom block";
     public String model = "";
     public final String[] textures = new String[6];
@@ -54,7 +55,7 @@ public class CustomBlockData extends AbstractData
     {
         NbtCompound tag = new NbtCompound();
 
-        tag.putInt("Slot", this.slot);
+        tag.putString("RegistryId", this.registryId == null ? "" : this.registryId);
         tag.putString("Name", this.name == null ? "" : this.name);
         tag.putString("Model", this.model == null ? "" : this.model);
 
@@ -91,7 +92,7 @@ public class CustomBlockData extends AbstractData
     @Override
     public void deserializeNBT(NbtCompound tag)
     {
-        this.slot = tag.getInt("Slot");
+        this.registryId = tag.getString("RegistryId");
         this.name = tag.contains("Name") ? tag.getString("Name") : "Custom block";
         this.model = tag.getString("Model");
 

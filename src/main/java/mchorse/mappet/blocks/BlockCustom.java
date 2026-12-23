@@ -8,40 +8,37 @@ import net.minecraft.block.ShapeContext;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
-import net.minecraft.util.ItemScatterer;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
-/** A pool block whose behavior is read from the custom block definition at runtime. */
+/** A configured block whose behavior is read from its definition at runtime. */
 public class BlockCustom extends Block
 {
-    private final int slot;
+    private final String registryId;
 
-    public BlockCustom(int slot, Settings settings)
+    public BlockCustom(String registryId, Settings settings)
     {
         super(settings);
-        this.slot = slot;
+        this.registryId = registryId;
     }
 
-    public int getSlot()
+    public String getRegistryId()
     {
-        return this.slot;
+        return this.registryId;
     }
 
     public CustomBlockData getDefinition()
     {
-        return CustomContentHelper.getBlock(this.slot);
+        return CustomContentHelper.getBlockByRegistryId(this.registryId);
     }
 
     @Override
@@ -113,7 +110,7 @@ public class BlockCustom extends Block
     @Override
     public ItemStack getPickStack(BlockView world, BlockPos pos, BlockState state)
     {
-        return CustomContentHelper.stackFor(this.slot);
+        return new ItemStack(CustomContentHelper.itemFor(this.registryId));
     }
 
     @Override
@@ -139,7 +136,7 @@ public class BlockCustom extends Block
 
             if (data != null && data.dropsSelf && (player == null || !player.isCreative()))
             {
-                Block.dropStack(world, pos, CustomContentHelper.stackFor(this.slot));
+                Block.dropStack(world, pos, new ItemStack(CustomContentHelper.itemFor(this.registryId)));
             }
 
             CustomContentHelper.fireEvent(data, false, true, false, false, world, pos, player,

@@ -106,17 +106,16 @@ public class ItemGroupsMixin
     {
         Identifier id = Registries.ITEM_GROUP.getId(group);
 
-        if (id == null || !"mappet".equals(id.getNamespace()) || !id.getPath().startsWith("custom_tab_"))
+        if (id == null || !"mappet".equals(id.getNamespace()) || !id.getPath().startsWith("tab/"))
         {
             return false;
         }
 
         try
         {
-            int slot = Integer.parseInt(id.getPath().substring("custom_tab_".length())) - 1;
-            CreativeTabData tab = CustomContentHelper.getTab(slot);
+            String registryId = id.getPath().substring("tab/".length());
 
-            return tab == null;
+            return CustomContentHelper.getTabByRegistryId(registryId) == null;
         }
         catch (Exception ignored)
         {

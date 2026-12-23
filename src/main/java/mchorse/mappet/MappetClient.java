@@ -282,12 +282,12 @@ public class MappetClient implements ClientModInitializer
 
     private static void setupCustomBlockLayers()
     {
-        if (Mappet.customBlockPool == null)
+        if (Mappet.customBlocks == null)
         {
             return;
         }
 
-        for (mchorse.mappet.blocks.BlockCustom block : Mappet.customBlockPool)
+        for (mchorse.mappet.blocks.BlockCustom block : Mappet.customBlocks.getRegisteredBlocks())
         {
             if (block != null)
             {

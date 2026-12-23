@@ -11,7 +11,8 @@ import java.util.List;
 /** Configuration of one custom creative tab stored in config/mappet/creative_tabs. */
 public class CreativeTabData extends AbstractData
 {
-    public int slot = -1;
+    /** Stable registry slug assigned when the tab is created. */
+    public String registryId = "";
     public String title = "Creative tab";
     public String icon = "";
     public final List<String> blocks = new ArrayList<String>();
@@ -22,7 +23,7 @@ public class CreativeTabData extends AbstractData
         NbtCompound tag = new NbtCompound();
         NbtList list = new NbtList();
 
-        tag.putInt("Slot", this.slot);
+        tag.putString("RegistryId", this.registryId == null ? "" : this.registryId);
         tag.putString("Title", this.title == null ? "" : this.title);
         tag.putString("Icon", this.icon == null ? "" : this.icon);
 
@@ -42,7 +43,7 @@ public class CreativeTabData extends AbstractData
     @Override
     public void deserializeNBT(NbtCompound tag)
     {
-        this.slot = tag.getInt("Slot");
+        this.registryId = tag.getString("RegistryId");
         this.title = tag.contains("Title") ? tag.getString("Title") : "Creative tab";
         this.icon = tag.getString("Icon");
         this.blocks.clear();

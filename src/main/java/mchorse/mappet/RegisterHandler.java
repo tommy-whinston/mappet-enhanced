@@ -103,29 +103,58 @@ public final class RegisterHandler
                 entries.add(Mappet.facadeTool);
             }).build());
 
-        Mappet.customBlockPool = new mchorse.mappet.blocks.BlockCustom[mchorse.mappet.api.blocks.CustomBlockManager.POOL_SIZE];
-        Mappet.customBlockItemPool = new mchorse.mappet.items.BlockItemCustom[mchorse.mappet.api.blocks.CustomBlockManager.POOL_SIZE];
+        registerCustomContent();
+    }
 
-        for (int i = 0; i < Mappet.customBlockPool.length; i++)
+    /** Registers only the blocks/tabs that actually exist in config. */
+    private static void registerCustomContent()
+    {
+        if (Mappet.customBlocks != null)
         {
-            mchorse.mappet.blocks.BlockCustom block = block("custom_block_" + (i + 1),
-                new mchorse.mappet.blocks.BlockCustom(i, Block.Settings.create()
-                    .mapColor(net.minecraft.block.MapColor.STONE_GRAY).strength(1.5F, 6.0F).dynamicBounds()));
+            for (String configId : Mappet.customBlocks.getDefinitionIds())
+            {
+                mchorse.mappet.api.blocks.CustomBlockData data = Mappet.customBlocks.getDefinition(configId);
 
-            Mappet.customBlockPool[i] = block;
-            Mappet.customBlockItemPool[i] = Registry.register(Registries.ITEM, id("custom_block_" + (i + 1)),
-                new mchorse.mappet.items.BlockItemCustom(block, new Item.Settings()));
+                if (data == null || data.registryId == null || data.registryId.isEmpty())
+                {
+                    continue;
+                }
+
+                String path = mchorse.mappet.api.blocks.CustomContentHelper.registryPath(data.registryId);
+                mchorse.mappet.blocks.BlockCustom block = block(path,
+                    new mchorse.mappet.blocks.BlockCustom(data.registryId,
+                        Block.Settings.create().mapColor(net.minecraft.block.MapColor.STONE_GRAY)
+                            .strength(1.5F, 6.0F).dynamicBounds()));
+                mchorse.mappet.items.BlockItemCustom item = Registry.register(Registries.ITEM, id(path),
+                    new mchorse.mappet.items.BlockItemCustom(block, new Item.Settings()));
+
+                Mappet.customBlocks.registerRuntime(data, block, item);
+            }
         }
 
-        for (int i = 0; i < mchorse.mappet.api.blocks.CreativeTabManager.POOL_SIZE; i++)
+        if (Mappet.creativeTabs != null)
         {
-            final int slot = i;
+            for (String configId : Mappet.creativeTabs.getTabIds())
+            {
+                mchorse.mappet.api.blocks.CreativeTabData data = Mappet.creativeTabs.getTab(configId);
 
-            Registry.register(Registries.ITEM_GROUP, id("custom_tab_" + (i + 1)), FabricItemGroup.builder()
-                .displayName(new mchorse.mappet.api.blocks.CustomTabText(slot))
-                .icon(() -> mchorse.mappet.api.blocks.CustomContentHelper.getTabIcon(slot))
-                .entries((context, entries) -> mchorse.mappet.api.blocks.CustomContentHelper.addTabEntries(slot, entries))
-                .build());
+                if (data == null || data.registryId == null || data.registryId.isEmpty())
+                {
+                    continue;
+                }
+
+                final String registryId = data.registryId;
+                String path = "tab/" + registryId;
+                ItemGroup group = Registry.register(Registries.ITEM_GROUP, id(path),
+                    FabricItemGroup.builder()
+                        .displayName(new mchorse.mappet.api.blocks.CustomTabText(registryId))
+                        .icon(() -> mchorse.mappet.api.blocks.CustomContentHelper.getTabIcon(registryId))
+                        .entries((context, entries) -> mchorse.mappet.api.blocks.CustomContentHelper
+                            .addTabEntries(registryId, entries))
+                        .build());
+
+                Mappet.creativeTabs.registerRuntimeTab(data, group);
+            }
         }
     }
 
