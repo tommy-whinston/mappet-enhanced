@@ -106,6 +106,23 @@ public class GuiCustomBlockEditor extends GuiElement
         "mappet.gui.blocks.trigger.random",
         "mappet.gui.blocks.trigger.bonemeal"
     };
+    private static final String[] TRIGGER_TIP_KEYS = {
+        "mappet.gui.blocks.trigger_tip.place",
+        "mappet.gui.blocks.trigger_tip.break_block",
+        "mappet.gui.blocks.trigger_tip.interact",
+        "mappet.gui.blocks.trigger_tip.start_destroy",
+        "mappet.gui.blocks.trigger_tip.neighbor",
+        "mappet.gui.blocks.trigger_tip.tick",
+        "mappet.gui.blocks.trigger_tip.explosion",
+        "mappet.gui.blocks.trigger_tip.collision",
+        "mappet.gui.blocks.trigger_tip.walk",
+        "mappet.gui.blocks.trigger_tip.projectile",
+        "mappet.gui.blocks.trigger_tip.placed_by",
+        "mappet.gui.blocks.trigger_tip.redstone_on",
+        "mappet.gui.blocks.trigger_tip.redstone_off",
+        "mappet.gui.blocks.trigger_tip.random",
+        "mappet.gui.blocks.trigger_tip.bonemeal"
+    };
     private static final String[] MAP_COLORS = {
         "default", "stone_gray", "grass_green", "wood_brown",
         "sand_yellow", "metal_blue", "red", "black"
@@ -701,7 +718,7 @@ public class GuiCustomBlockEditor extends GuiElement
     {
         GuiScrollElement scroll = new GuiScrollElement(this.mc);
 
-        scroll.flex().relative(this.content).wh(1F, 1F).column(4).vertical().stretch().scroll().padding(7);
+        scroll.flex().relative(this.content).wh(1F, 1F).column(5).vertical().stretch().scroll().padding(10);
         scroll.scroll.scrollSpeed *= 2;
 
         return scroll;
@@ -911,21 +928,23 @@ public class GuiCustomBlockEditor extends GuiElement
             GuiElement row = new GuiElement(this.mc);
             int count = Math.min(3, TRIGGER_LABELS.length - start);
 
-            row.flex().h(31);
+            row.flex().h(30);
 
             for (int col = 0; col < count; col++)
             {
                 int index = start + col;
                 float x = col / 3F;
+                int inset = col == 2 ? -6 : -8;
                 GuiLabel label = Elements.label(IKey.lang(TRIGGER_LABELS[index])).color(0xcccccc);
 
-                label.flex().relative(row).x(x).y(0).w(1F / 3F, col == 2 ? 0 : -4).h(9);
-                this.triggerElements[index].flex().relative(row).x(x).y(11)
-                    .w(1F / 3F, col == 2 ? 0 : -4).h(20);
+                label.tooltip(IKey.lang(TRIGGER_TIP_KEYS[index]));
+                label.flex().relative(row).x(x, 3).y(0).w(1F / 3F, inset).h(9);
+                this.triggerElements[index].flex().relative(row).x(x, 3).y(10)
+                    .w(1F / 3F, inset).h(20);
                 row.add(label, this.triggerElements[index]);
             }
 
-            scroll.add(row.marginTop(start == 0 ? 4 : 2));
+            scroll.add(row.marginTop(start == 0 ? 4 : 3));
         }
     }
 
