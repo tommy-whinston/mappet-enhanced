@@ -13,6 +13,7 @@ import mchorse.mappet.utils.FacadeForm;
 import mchorse.mclib.McLib;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
+import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiSlotElement;
@@ -24,6 +25,7 @@ import mchorse.mclib.client.gui.framework.elements.utils.GuiInventoryElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
 import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.Icons;
+import mchorse.mclib.client.gui.utils.ScrollDirection;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -49,7 +51,7 @@ import java.util.List;
  * left, material/form/sound/lock controls in the middle, events and hitbox on
  * the right, apply/apply-all/done buttons at the bottom.
  */
-public class GuiCustomBlockEditor extends GuiElement
+public class GuiCustomBlockEditor extends GuiScrollElement
 {
     private static final Direction[] TOP_SIDES = {Direction.UP, Direction.DOWN, Direction.NORTH};
     private static final Direction[] BOTTOM_SIDES = {Direction.SOUTH, Direction.WEST, Direction.EAST};
@@ -72,15 +74,6 @@ public class GuiCustomBlockEditor extends GuiElement
     private boolean initialized;
     private boolean selectionPinned;
     private int contentWidth;
-    private int scrollOffset;
-    private boolean draggingScrollbar;
-    private int scrollGrabOffset;
-    private int scrollbarX;
-    private int scrollbarY;
-    private int scrollbarW;
-    private int scrollbarH;
-    private int scrollbarThumbW;
-    private int scrollbarThumbX;
     private Direction targetSide = Direction.NORTH;
     private Direction sourceFace = Direction.NORTH;
     private Identifier selectedTexture;
@@ -135,7 +128,9 @@ public class GuiCustomBlockEditor extends GuiElement
 
     public GuiCustomBlockEditor(MinecraftClient mc)
     {
-        super(mc);
+        super(mc, ScrollDirection.HORIZONTAL);
+
+        this.scroll.scrollSpeed *= 2;
 
         int headerBackground = 0x88000000 | (McLib.primaryColor.get() & 0xffffff);
 
@@ -303,8 +298,7 @@ public class GuiCustomBlockEditor extends GuiElement
         }
 
         this.loading = true;
-        this.scrollOffset = 0;
-        this.draggingScrollbar = false;
+        this.scroll.scrollTo(0);
         this.initialized = false;
         this.selectionPinned = false;
         this.targetSide = Direction.NORTH;
@@ -889,22 +883,13 @@ public class GuiCustomBlockEditor extends GuiElement
             group.getPitch(), group.getVolume() * 0.6F));
     }
 
-    private int maxScroll()
-    {
-        return Math.max(0, this.contentWidth - this.area.w);
-    }
-
-    private void clampScroll()
-    {
-        this.scrollOffset = Math.max(0, Math.min(this.maxScroll(), this.scrollOffset));
-    }
-
     @Override
     public void resize()
     {
         super.resize();
         this.contentWidth = Math.max(this.area.w, MIN_CONTENT_WIDTH);
-        this.clampScroll();
+        this.scroll.scrollSize = this.contentWidth;
+        this.scroll.clamp();
 
         if (this.frame != null)
         {
@@ -917,7 +902,8 @@ public class GuiCustomBlockEditor extends GuiElement
     private void layout()
     {
         this.contentWidth = Math.max(this.area.w, MIN_CONTENT_WIDTH);
-        this.clampScroll();
+        this.scroll.scrollSize = this.contentWidth;
+        this.scroll.clamp();
 
         int panelW = this.contentWidth;
         int panelH = Math.max(220, this.area.h);
@@ -932,7 +918,7 @@ public class GuiCustomBlockEditor extends GuiElement
         int rightW = Math.max(150, Math.round(columnsW * 0.32F));
         int eventsW = Math.max(140, columnsW - leftW - rightW);
 
-        this.frame.flex().relative(this).xy(-this.scrollOffset, 0).wh(panelW, panelH);
+        this.frame.flex().relative(this).xy(0, 0).wh(panelW, panelH);
 
         this.titleLabel.flex().relative(this.frame).xy(pad, 7).w(panelW - 60).h(9);
         this.closeIcon.flex().relative(this.frame).x(1F, -pad - 16).y(5).wh(16, 16);
@@ -1006,95 +992,11 @@ public class GuiCustomBlockEditor extends GuiElement
     }
 
     @Override
-    public boolean mouseClicked(GuiContext context)
-    {
-        if (this.data == null || !this.area.isInside(context))
-        {
-            return false;
-        }
-
-        this.updateScrollbarMetrics();
-
-        if (this.maxScroll() > 0 && this.isOverScrollbar(context.mouseX, context.mouseY))
-        {
-            this.draggingScrollbar = true;
-
-            if (context.mouseX >= this.scrollbarThumbX
-                && context.mouseX <= this.scrollbarThumbX + this.scrollbarThumbW)
-            {
-                this.scrollGrabOffset = context.mouseX - this.scrollbarThumbX;
-            }
-            else
-            {
-                this.scrollGrabOffset = this.scrollbarThumbW / 2;
-                this.updateScrollbarDrag(context.mouseX);
-            }
-
-            return true;
-        }
-
-        return super.mouseClicked(context);
-    }
-
-    @Override
-    public void mouseReleased(GuiContext context)
-    {
-        if (this.draggingScrollbar)
-        {
-            this.draggingScrollbar = false;
-            return;
-        }
-
-        super.mouseReleased(context);
-    }
-
-    @Override
-    public boolean mouseScrolled(GuiContext context)
-    {
-        if (this.data == null || !this.area.isInside(context))
-        {
-            return false;
-        }
-
-        if (super.mouseScrolled(context))
-        {
-            return true;
-        }
-
-        if (this.maxScroll() > 0 && context.mouseWheel != 0)
-        {
-            this.scrollOffset -= context.mouseWheel * 40;
-            this.clampScroll();
-            this.layout();
-            this.frame.resize();
-
-            return true;
-        }
-
-        return false;
-    }
-
-    @Override
     public void draw(GuiContext context)
     {
         if (this.data == null)
         {
             return;
-        }
-
-        if (this.draggingScrollbar)
-        {
-            int mouseX = GuiBase.getCurrent() != null ? GuiBase.getCurrent().mouseX : context.mouseX;
-
-            if (org.lwjgl.glfw.GLFW.glfwGetMouseButton(this.mc.getWindow().getHandle(),
-                org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS)
-            {
-                this.updateScrollbarDrag(mouseX);
-            }
-            else
-            {
-                this.draggingScrollbar = false;
-            }
         }
 
         if (this.cube.isDragging())
@@ -1107,69 +1009,16 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         }
 
-        this.updateScrollbarMetrics();
-        context.drawContext.enableScissor(this.area.x, this.area.y,
-            this.area.x + this.area.w, this.area.y + this.area.h);
-        this.drawPanel(context);
         super.draw(context);
-        context.drawContext.disableScissor();
-        this.drawScrollbar(context);
     }
 
-    private void updateScrollbarMetrics()
+    @Override
+    protected void preDraw(GuiContext context)
     {
-        int max = this.maxScroll();
-
-        this.scrollbarX = this.area.x;
-        this.scrollbarY = this.area.y + this.area.h - 7;
-        this.scrollbarW = this.area.w;
-        this.scrollbarH = 6;
-        this.scrollbarThumbW = max <= 0 ? this.area.w
-            : Math.max(28, Math.round(this.area.w * (this.area.w / (float) this.contentWidth)));
-        this.scrollbarThumbX = max <= 0 ? this.area.x
-            : this.area.x + Math.round((this.area.w - this.scrollbarThumbW) * (this.scrollOffset / (float) max));
-    }
-
-    private boolean isOverScrollbar(int mouseX, int mouseY)
-    {
-        return mouseX >= this.scrollbarX && mouseX <= this.scrollbarX + this.scrollbarW
-            && mouseY >= this.scrollbarY && mouseY <= this.scrollbarY + this.scrollbarH + 2;
-    }
-
-    private void updateScrollbarDrag(int mouseX)
-    {
-        int max = this.maxScroll();
-        int thumbMax = this.area.w - this.scrollbarThumbW;
-
-        if (max <= 0 || thumbMax <= 0)
+        if (this.data != null)
         {
-            this.draggingScrollbar = false;
-            return;
+            this.drawPanel(context);
         }
-
-        int thumb = Math.max(0, Math.min(thumbMax, mouseX - this.scrollGrabOffset - this.area.x));
-        int newOffset = (int) Math.round((double) thumb / thumbMax * max);
-
-        if (newOffset != this.scrollOffset)
-        {
-            this.scrollOffset = newOffset;
-            this.layout();
-            this.frame.resize();
-        }
-    }
-
-    private void drawScrollbar(GuiContext context)
-    {
-        if (this.maxScroll() <= 0)
-        {
-            return;
-        }
-
-        context.drawContext.fill(this.scrollbarX, this.scrollbarY,
-            this.scrollbarX + this.scrollbarW, this.scrollbarY + this.scrollbarH, 0x99101010);
-        context.drawContext.fill(this.scrollbarThumbX, this.scrollbarY,
-            this.scrollbarThumbX + this.scrollbarThumbW, this.scrollbarY + this.scrollbarH,
-            0xff000000 | (McLib.primaryColor.get() & 0xffffff));
     }
 
     private void drawPanel(GuiContext context)
