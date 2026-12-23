@@ -254,6 +254,12 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiTrackpadElement entitySlots;
     private final GuiToggleElement entityComparatorToggle;
     private final GuiToggleElement entityDropToggle;
+    private final GuiToggleElement entityEnergyToggle;
+    private final GuiTrackpadElement entityEnergyCapacity;
+    private final GuiTrackpadElement entityEnergyStored;
+    private final GuiToggleElement entityFluidToggle;
+    private final GuiTrackpadElement entityFluidCapacity;
+    private final GuiTrackpadElement entityFluidStored;
 
     /* Triggers tab */
     private final GuiTriggerElement[] triggerElements = new GuiTriggerElement[TRIGGER_LABELS.length];
@@ -743,6 +749,17 @@ public class GuiCustomBlockEditor extends GuiElement
         });
         this.offsetButton.tooltip(IKey.lang("mappet.gui.blocks.offset_tooltip"));
 
+        this.entityEnergyToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.entity.energy"), b -> { if (this.data != null && !this.loading && this.editable) { this.data.entityEnergy = b.isToggled(); this.updateEntityControls(); } });
+        this.entityEnergyCapacity = new GuiTrackpadElement(mc, v -> { if (this.data != null && !this.loading && this.editable) this.data.energyCapacity = clampInt(v, 0, 100000000); });
+        this.entityEnergyCapacity.limit(0, 100000000).integer();
+        this.entityEnergyStored = new GuiTrackpadElement(mc, v -> { if (this.data != null && !this.loading && this.editable) this.data.energyStored = clampInt(v, 0, this.data.energyCapacity); });
+        this.entityEnergyStored.limit(0, 100000000).integer();
+        this.entityFluidToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.entity.fluid"), b -> { if (this.data != null && !this.loading && this.editable) { this.data.entityFluid = b.isToggled(); this.updateEntityControls(); } });
+        this.entityFluidCapacity = new GuiTrackpadElement(mc, v -> { if (this.data != null && !this.loading && this.editable) this.data.fluidCapacity = clampInt(v, 0, 1000000); });
+        this.entityFluidCapacity.limit(0, 1000000).integer();
+        this.entityFluidStored = new GuiTrackpadElement(mc, v -> { if (this.data != null && !this.loading && this.editable) this.data.fluidStored = clampInt(v, 0, this.data.fluidCapacity); });
+        this.entityFluidStored.limit(0, 1000000).integer();
+
         /* Block states controls */
         this.addStateButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.states.add"),
             b -> this.openStatePropertyOverlay());
@@ -983,6 +1000,16 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(this.entitySlots);
         scroll.add(this.entityComparatorToggle.marginTop(3));
         scroll.add(this.entityDropToggle.marginTop(1));
+        scroll.add(this.entityEnergyToggle.marginTop(3));
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.entity.energy_capacity")).marginTop(2));
+        scroll.add(this.entityEnergyCapacity);
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.entity.energy_stored")).marginTop(2));
+        scroll.add(this.entityEnergyStored);
+        scroll.add(this.entityFluidToggle.marginTop(3));
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.entity.fluid_capacity")).marginTop(2));
+        scroll.add(this.entityFluidCapacity);
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.entity.fluid_stored")).marginTop(2));
+        scroll.add(this.entityFluidStored);
         scroll.add(this.note("mappet.gui.blocks.entity.note").marginTop(3));
     }
 
@@ -1521,6 +1548,14 @@ public class GuiCustomBlockEditor extends GuiElement
         this.entitySlots.setEnabled(inventory);
         this.entityComparatorToggle.setEnabled(inventory);
         this.entityDropToggle.setEnabled(inventory);
+        boolean energy = enabled && this.data.entityEnergy;
+        boolean fluid = enabled && this.data.entityFluid;
+        this.entityEnergyToggle.setEnabled(enabled);
+        this.entityEnergyCapacity.setEnabled(energy);
+        this.entityEnergyStored.setEnabled(energy);
+        this.entityFluidToggle.setEnabled(enabled);
+        this.entityFluidCapacity.setEnabled(fluid);
+        this.entityFluidStored.setEnabled(fluid);
     }
 
     private void layoutEqual(GuiElement row, int gap, GuiElement... items)
@@ -1608,6 +1643,12 @@ public class GuiCustomBlockEditor extends GuiElement
         this.entityInventoryToggle.toggled(data.entityInventory);
         this.entityComparatorToggle.toggled(data.entityComparator);
         this.entityDropToggle.toggled(data.entityDropInventory);
+        this.entityEnergyToggle.toggled(data.entityEnergy);
+        this.entityEnergyCapacity.setValue(data.energyCapacity);
+        this.entityEnergyStored.setValue(Math.min(data.energyStored, data.energyCapacity));
+        this.entityFluidToggle.toggled(data.entityFluid);
+        this.entityFluidCapacity.setValue(data.fluidCapacity);
+        this.entityFluidStored.setValue(Math.min(data.fluidStored, data.fluidCapacity));
         this.entitySlots.setValue(data.entitySlots);
 
         for (int i = 0; i < this.triggerElements.length; i++)
