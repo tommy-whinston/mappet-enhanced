@@ -10,6 +10,7 @@ import mchorse.mappet.tile.TileCustomBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Fertilizable;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.Entity;
@@ -46,6 +47,7 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldView;
 import net.minecraft.world.explosion.Explosion;
 
 import java.util.ArrayList;
@@ -60,7 +62,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /** A configured block whose behavior is read from its definition at runtime. */
-public class BlockCustom extends Block implements BlockEntityProvider
+public class BlockCustom extends Block implements BlockEntityProvider, Fertilizable
 {
     /**
      * Block states are selected while the block is constructed (inside the
@@ -301,6 +303,33 @@ public class BlockCustom extends Block implements BlockEntityProvider
     }
 
     @Override
+    public boolean isFertilizable(WorldView world, BlockPos pos, BlockState state, boolean isClient)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        return data != null && data.boneMeal;
+    }
+
+    @Override
+    public boolean canGrow(World world, Random random, BlockPos pos, BlockState state)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        return data != null && data.boneMeal;
+    }
+
+    @Override
+    public void grow(ServerWorld world, Random random, BlockPos pos, BlockState state)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        if (data != null && data.boneMeal)
+        {
+            FacadeBlockSupport.fireEvent(data.triggerBonemeal, world, pos, null, null, null, state);
+        }
+    }
+
+    @Override
     public boolean hasRandomTicks(BlockState state)
     {
         CustomBlockData data = this.getDefinition();
@@ -530,12 +559,49 @@ public class BlockCustom extends Block implements BlockEntityProvider
     {
         CustomBlockData data = this.getDefinition();
 
-        if (data != null && data.sound != null && !data.sound.isEmpty())
+        if (data != null)
         {
-            return CustomContentHelper.soundGroup(data.sound);
+            BlockSoundGroup fallback = super.getSoundGroup(state);
+            BlockSoundGroup base = fallback;
+
+            if (data.sound != null && !data.sound.isEmpty())
+            {
+                base = CustomContentHelper.soundGroup(data.sound);
+            }
+
+            boolean custom = data.sound != null && !data.sound.isEmpty()
+                || hasSound(data.soundBreak) || hasSound(data.soundStep) || hasSound(data.soundPlace)
+                || hasSound(data.soundHit) || hasSound(data.soundFall);
+
+            if (custom)
+            {
+                return new BlockSoundGroup(1F, 1F,
+                    resolveSound(data.soundBreak, base.getBreakSound()),
+                    resolveSound(data.soundStep, base.getStepSound()),
+                    resolveSound(data.soundPlace, base.getPlaceSound()),
+                    resolveSound(data.soundHit, base.getHitSound()),
+                    resolveSound(data.soundFall, base.getFallSound()));
+            }
         }
 
         return super.getSoundGroup(state);
+    }
+
+    private static boolean hasSound(String id)
+    {
+        return id != null && !id.isEmpty();
+    }
+
+    private static net.minecraft.sound.SoundEvent resolveSound(String id, net.minecraft.sound.SoundEvent fallback)
+    {
+        if (id == null || id.isEmpty())
+        {
+            return fallback;
+        }
+
+        Identifier identifier = Identifier.tryParse(id);
+
+        return identifier == null ? fallback : net.minecraft.sound.SoundEvent.of(identifier);
     }
 
     @Override

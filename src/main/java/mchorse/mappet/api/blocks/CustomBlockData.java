@@ -39,6 +39,7 @@ public class CustomBlockData extends AbstractData
     public int redstonePower = 15;
     public int tickRate = 0;
     public boolean randomTick = false;
+    public boolean boneMeal = false;
     public String mapColor = "default";
     public boolean gravity = false;
     public boolean replaceable = false;
@@ -52,6 +53,11 @@ public class CustomBlockData extends AbstractData
     public String tool = "Not specified";
     public String toolTier = "NONE";
     public String sound = "";
+    public String soundBreak = "";
+    public String soundStep = "";
+    public String soundPlace = "";
+    public String soundHit = "";
+    public String soundFall = "";
     public boolean collidable = true;
     public boolean dropsSelf = true;
     public boolean customHitbox = false;
@@ -78,6 +84,7 @@ public class CustomBlockData extends AbstractData
     public final Trigger triggerRedstoneOn = new Trigger();
     public final Trigger triggerRedstoneOff = new Trigger();
     public final Trigger triggerRandomTick = new Trigger();
+    public final Trigger triggerBonemeal = new Trigger();
 
     public CustomBlockData()
     {
@@ -183,6 +190,7 @@ public class CustomBlockData extends AbstractData
         tag.putInt("RedstonePower", this.redstonePower);
         tag.putInt("TickRate", this.tickRate);
         tag.putBoolean("RandomTick", this.randomTick);
+        tag.putBoolean("BoneMeal", this.boneMeal);
         tag.putString("MapColor", this.mapColor == null ? "default" : this.mapColor);
         tag.putBoolean("Gravity", this.gravity);
         tag.putBoolean("Replaceable", this.replaceable);
@@ -196,6 +204,11 @@ public class CustomBlockData extends AbstractData
         tag.putString("Tool", this.tool == null ? "Not specified" : this.tool);
         tag.putString("ToolTier", this.toolTier == null ? "NONE" : this.toolTier);
         tag.putString("Sound", this.sound == null ? "" : this.sound);
+        tag.putString("SoundBreak", this.soundBreak == null ? "" : this.soundBreak);
+        tag.putString("SoundStep", this.soundStep == null ? "" : this.soundStep);
+        tag.putString("SoundPlace", this.soundPlace == null ? "" : this.soundPlace);
+        tag.putString("SoundHit", this.soundHit == null ? "" : this.soundHit);
+        tag.putString("SoundFall", this.soundFall == null ? "" : this.soundFall);
         tag.putBoolean("Collidable", this.collidable);
         tag.putBoolean("DropsSelf", this.dropsSelf);
         tag.putBoolean("CustomHitbox", this.customHitbox);
@@ -230,6 +243,7 @@ public class CustomBlockData extends AbstractData
         tag.put("TriggerRedstoneOn", this.triggerRedstoneOn.serializeNBT());
         tag.put("TriggerRedstoneOff", this.triggerRedstoneOff.serializeNBT());
         tag.put("TriggerRandomTick", this.triggerRandomTick.serializeNBT());
+        tag.put("TriggerBonemeal", this.triggerBonemeal.serializeNBT());
 
         return tag;
     }
@@ -323,6 +337,7 @@ public class CustomBlockData extends AbstractData
         this.redstonePower = tag.contains("RedstonePower") ? Math.max(0, Math.min(15, tag.getInt("RedstonePower"))) : 15;
         this.tickRate = tag.contains("TickRate") ? Math.max(0, Math.min(100000, tag.getInt("TickRate"))) : 0;
         this.randomTick = tag.getBoolean("RandomTick");
+        this.boneMeal = tag.getBoolean("BoneMeal");
         this.mapColor = tag.contains("MapColor") ? tag.getString("MapColor") : "default";
         this.gravity = tag.getBoolean("Gravity");
         this.replaceable = tag.getBoolean("Replaceable");
@@ -336,6 +351,11 @@ public class CustomBlockData extends AbstractData
         this.tool = tag.contains("Tool") ? tag.getString("Tool") : "Not specified";
         this.toolTier = tag.contains("ToolTier") ? tag.getString("ToolTier") : "NONE";
         this.sound = tag.getString("Sound");
+        this.soundBreak = tag.getString("SoundBreak");
+        this.soundStep = tag.getString("SoundStep");
+        this.soundPlace = tag.getString("SoundPlace");
+        this.soundHit = tag.getString("SoundHit");
+        this.soundFall = tag.getString("SoundFall");
         this.collidable = !tag.contains("Collidable") || tag.getBoolean("Collidable");
         this.dropsSelf = !tag.contains("DropsSelf") || tag.getBoolean("DropsSelf");
         this.customHitbox = tag.getBoolean("CustomHitbox");
@@ -398,6 +418,7 @@ public class CustomBlockData extends AbstractData
         deserializeTrigger(tag, "TriggerRedstoneOn", this.triggerRedstoneOn);
         deserializeTrigger(tag, "TriggerRedstoneOff", this.triggerRedstoneOff);
         deserializeTrigger(tag, "TriggerRandomTick", this.triggerRandomTick);
+        deserializeTrigger(tag, "TriggerBonemeal", this.triggerBonemeal);
     }
 
     private static void deserializeTrigger(NbtCompound tag, String key, Trigger trigger)

@@ -103,7 +103,8 @@ public class GuiCustomBlockEditor extends GuiElement
         "mappet.gui.blocks.trigger.placed_by",
         "mappet.gui.blocks.trigger.redstone_on",
         "mappet.gui.blocks.trigger.redstone_off",
-        "mappet.gui.blocks.trigger.random"
+        "mappet.gui.blocks.trigger.random",
+        "mappet.gui.blocks.trigger.bonemeal"
     };
     private static final String[] MAP_COLORS = {
         "default", "stone_gray", "grass_green", "wood_brown",
@@ -111,6 +112,7 @@ public class GuiCustomBlockEditor extends GuiElement
     };
     private static final String[] TOOL_OPTIONS = {"Not specified", "pickaxe", "axe", "shovel", "hoe"};
     private static final String[] TIER_OPTIONS = {"NONE", "STONE", "IRON", "DIAMOND"};
+    private static final String[] ACTION_SOUNDS = {"break", "step", "place", "hit", "fall"};
 
     private CustomBlockData data;
     private boolean editable;
@@ -187,12 +189,14 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiToggleElement unbreakableToggle;
     private final GuiButtonElement soundButton;
     private final GuiIconElement playButton;
+    private final GuiButtonElement[] actionSoundButtons = new GuiButtonElement[ACTION_SOUNDS.length];
 
     /* Advanced tab */
     private final GuiToggleElement emitsRedstoneToggle;
     private final GuiTrackpadElement redstonePower;
     private final GuiTrackpadElement tickRate;
     private final GuiToggleElement randomTickToggle;
+    private final GuiToggleElement boneMealToggle;
     private final GuiButtonElement mapColorButton;
 
     /* Block states tab */
@@ -515,6 +519,14 @@ public class GuiCustomBlockEditor extends GuiElement
         this.playButton = new GuiIconElement(mc, Icons.PLAY, b -> this.playSelectedSound());
         this.playButton.tooltip(IKey.lang("mappet.gui.facade.sound_play_tooltip"));
 
+        for (int i = 0; i < ACTION_SOUNDS.length; i++)
+        {
+            final int index = i;
+
+            this.actionSoundButtons[i] = new GuiButtonElement(mc, IKey.str(""),
+                b -> this.openActionSoundOverlay(index));
+        }
+
         /* Advanced controls */
         this.emitsRedstoneToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.emits_redstone"), b ->
         {
@@ -553,6 +565,14 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.randomTickToggle.tooltip(IKey.lang("mappet.gui.blocks.random_tick_tooltip"));
+        this.boneMealToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.bone_meal"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.boneMeal = b.isToggled();
+            }
+        });
+        this.boneMealToggle.tooltip(IKey.lang("mappet.gui.blocks.bone_meal_tooltip"));
         this.mapColorButton = new GuiButtonElement(mc, this.mapColorLabel(), b ->
         {
             if (this.data != null && !this.loading)
@@ -844,6 +864,13 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(this.unbreakableToggle);
         scroll.add(header("mappet.gui.blocks.section_sound", header, true));
         scroll.add(soundRow);
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.section_action_sounds")).marginTop(4));
+
+        for (GuiButtonElement button : this.actionSoundButtons)
+        {
+            button.flex().h(20);
+            scroll.add(button);
+        }
     }
 
     private void buildAdvancedTab(int header)
@@ -859,6 +886,7 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.tick_rate_label")).marginTop(2));
         scroll.add(this.tickRate);
         scroll.add(this.randomTickToggle.marginTop(3));
+        scroll.add(this.boneMealToggle.marginTop(1));
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.map_color_label")).marginTop(4));
         scroll.add(this.mapColorButton.marginTop(1));
     }
@@ -1223,6 +1251,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.emitsRedstoneToggle.toggled(data.emitsRedstone);
         this.tickRate.setValue(data.tickRate);
         this.randomTickToggle.toggled(data.randomTick);
+        this.boneMealToggle.toggled(data.boneMeal);
         this.mapColorButton.label = this.mapColorLabel();
         this.hitboxToggle.toggled(data.customHitbox);
         this.collidableToggle.toggled(data.collidable);
@@ -1245,6 +1274,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.updateAuxTextureButtons();
         this.updateDropLabels();
         this.updateSoundButton();
+        this.updateActionSoundButtons();
         this.updateFaceButtons();
 
         this.cube.setSelected(this.targetSide);
@@ -1294,6 +1324,7 @@ public class GuiCustomBlockEditor extends GuiElement
             case 11: return this.data.triggerRedstoneOn;
             case 12: return this.data.triggerRedstoneOff;
             case 13: return this.data.triggerRandomTick;
+            case 14: return this.data.triggerBonemeal;
             default: return null;
         }
     }
@@ -1454,6 +1485,70 @@ public class GuiCustomBlockEditor extends GuiElement
         this.soundButton.label = IKey.format("mappet.gui.blocks.sound_button",
             this.selectedSound == null ? I18n.translate("mappet.gui.blocks.sound_auto")
                 : this.selectedSound.toString());
+    }
+
+    private String actionSound(int index)
+    {
+        if (this.data == null)
+        {
+            return "";
+        }
+
+        switch (index)
+        {
+            case 0: return this.data.soundBreak;
+            case 1: return this.data.soundStep;
+            case 2: return this.data.soundPlace;
+            case 3: return this.data.soundHit;
+            default: return this.data.soundFall;
+        }
+    }
+
+    private void setActionSound(int index, String value)
+    {
+        if (this.data == null)
+        {
+            return;
+        }
+
+        switch (index)
+        {
+            case 0: this.data.soundBreak = value; break;
+            case 1: this.data.soundStep = value; break;
+            case 2: this.data.soundPlace = value; break;
+            case 3: this.data.soundHit = value; break;
+            default: this.data.soundFall = value; break;
+        }
+    }
+
+    private void updateActionSoundButtons()
+    {
+        for (int i = 0; i < ACTION_SOUNDS.length; i++)
+        {
+            String value = this.actionSound(i);
+
+            this.actionSoundButtons[i].label = IKey.str(I18n.translate("mappet.gui.blocks.action_sound_button",
+                I18n.translate("mappet.gui.blocks.action_sound." + ACTION_SOUNDS[i]),
+                value == null || value.isEmpty() ? I18n.translate("mappet.gui.blocks.sound_auto") : value));
+        }
+    }
+
+    private void openActionSoundOverlay(int index)
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        Identifier current = Identifier.tryParse(this.actionSound(index));
+        GuiSoundOverlayPanel overlay = new GuiSoundOverlayPanel(this.mc, sound ->
+        {
+            this.setActionSound(index, sound == null ? "" : sound.toString());
+            this.updateActionSoundButtons();
+        });
+
+        overlay.set(current);
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.85F);
     }
 
     private void updateHitboxControls()
