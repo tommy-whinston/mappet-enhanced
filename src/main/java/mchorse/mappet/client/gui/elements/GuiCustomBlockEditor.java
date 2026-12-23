@@ -182,6 +182,7 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiButtonElement itemTextureButton;
     private final GuiButtonElement particleTextureButton;
     private final GuiToggleElement waterloggedToggle;
+    private final GuiToggleElement bothSidesToggle;
     private final GuiButtonElement rotationButton;
 
     /* Extra property pickers */
@@ -330,6 +331,14 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.waterloggedToggle.tooltip(IKey.lang("mappet.gui.blocks.waterlogged_tooltip"));
+        this.bothSidesToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.both_sides"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.bothSides = b.isToggled();
+            }
+        });
+        this.bothSidesToggle.tooltip(IKey.lang("mappet.gui.blocks.both_sides_tooltip"));
         this.rotationButton = new GuiButtonElement(mc, IKey.str(""), b ->
         {
             if (this.data != null && !this.loading && this.editable)
@@ -845,6 +854,7 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(this.sourceTop);
         scroll.add(this.sourceBottom);
         scroll.add(this.waterloggedToggle.marginTop(4));
+        scroll.add(this.bothSidesToggle);
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.rotation_label")).marginTop(4));
         this.rotationButton.flex().h(20);
         scroll.add(this.rotationButton.marginTop(1));
@@ -1548,6 +1558,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.updateFaceButtons();
         this.rotationButton.label = this.rotationLabel();
         this.waterloggedToggle.toggled(data.waterlogged);
+        this.bothSidesToggle.toggled(data.bothSides);
 
         this.cube.setSelected(this.targetSide);
         this.cube.invalidate();

@@ -336,7 +336,10 @@ public class CustomBlockPack implements ResourcePack
             uv.add(16);
             face.add("uv", uv);
             face.addProperty("texture", "#" + side.getName());
-            face.addProperty("cullface", side.getName());
+            if (data == null || !data.bothSides)
+            {
+                face.addProperty("cullface", side.getName());
+            }
             faces.add(side.getName(), face);
         }
 

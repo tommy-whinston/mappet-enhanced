@@ -360,6 +360,8 @@
     "mappet.gui.blocks.rotation_none":  "No rotation",
     "mappet.gui.blocks.rotation_y_player":  "Y axis (player)",
     "mappet.gui.blocks.rotation_y_face":  "Y axis (block face)",
+    "mappet.gui.blocks.both_sides":  "Совмещённые стороны (без отсечения соседями)",
+    "mappet.gui.blocks.both_sides_tooltip":  "Не отсекать грани модели у соседних блоков; полезно для прозрачных блоков",
     "mappet.gui.panels.modals.add":  "Впишите название:",
     "mappet.gui.panels.modals.dupe":  "Впишите новое название для дубликата:",
     "mappet.gui.panels.modals.rename":  "Впишите новое название:",

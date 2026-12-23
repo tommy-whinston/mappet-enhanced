@@ -62,6 +62,7 @@ public class CustomBlockData extends AbstractData
     public String soundHit = "";
     public String soundFall = "";
     public boolean waterlogged = false;
+    public boolean bothSides = false;
     public boolean collidable = true;
     public boolean dropsSelf = true;
     public boolean customHitbox = false;
@@ -219,6 +220,7 @@ public class CustomBlockData extends AbstractData
         tag.putString("SoundHit", this.soundHit == null ? "" : this.soundHit);
         tag.putString("SoundFall", this.soundFall == null ? "" : this.soundFall);
         tag.putBoolean("Waterlogged", this.waterlogged);
+        tag.putBoolean("BothSides", this.bothSides);
         tag.putBoolean("Collidable", this.collidable);
         tag.putBoolean("DropsSelf", this.dropsSelf);
         tag.putBoolean("CustomHitbox", this.customHitbox);
@@ -386,6 +388,7 @@ public class CustomBlockData extends AbstractData
         this.soundHit = tag.getString("SoundHit");
         this.soundFall = tag.getString("SoundFall");
         this.waterlogged = tag.getBoolean("Waterlogged");
+        this.bothSides = tag.getBoolean("BothSides");
         this.collidable = !tag.contains("Collidable") || tag.getBoolean("Collidable");
         this.dropsSelf = !tag.contains("DropsSelf") || tag.getBoolean("DropsSelf");
         this.customHitbox = tag.getBoolean("CustomHitbox");
