@@ -146,6 +146,16 @@ public final class FacadeBlockSupport
         {
             context.set("block", Registries.BLOCK.getId(state.getBlock()).toString());
             context.set("form", FacadeForm.of(state).asString());
+
+            if (state.getBlock() instanceof BlockCustom custom)
+            {
+                mchorse.mappet.api.blocks.CustomBlockData data = custom.getDefinition();
+
+                if (data != null && data.getId() != null)
+                {
+                    context.set("custom_id", data.getId());
+                }
+            }
         }
 
         if (hand != null)

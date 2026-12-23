@@ -35,6 +35,7 @@ import mchorse.mappet.network.common.blocks.PacketEditConditionModel;
 import mchorse.mappet.network.common.blocks.PacketEditEmitter;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
 import mchorse.mappet.network.common.blocks.PacketEditRegion;
+import mchorse.mappet.network.common.blocks.PacketCustomBlocksSync;
 import mchorse.mappet.network.common.blocks.PacketEditTrigger;
 import mchorse.mappet.network.common.content.PacketClientSettings;
 import mchorse.mappet.network.common.content.PacketClientStatesApply;
@@ -144,7 +145,7 @@ public class Dispatcher
      * Bump this whenever the packet layout changes in an incompatible way.
      * Both sides exchange it right after joining a world.
      */
-    public static final int PROTOCOL_VERSION = 13;
+    public static final int PROTOCOL_VERSION = 14;
 
     public static final AbstractDispatcher DISPATCHER = new AbstractDispatcher(Mappet.MOD_ID)
     {
@@ -161,6 +162,8 @@ public class Dispatcher
 
             this.register(PacketEditFacade.class, "mchorse.mappet.network.client.blocks.ClientHandlerEditFacade", Side.CLIENT);
             this.register(PacketEditFacade.class, ServerHandlerEditFacade.class, Side.SERVER);
+
+            this.register(PacketCustomBlocksSync.class, "mchorse.mappet.network.client.blocks.ClientHandlerCustomBlocks", Side.CLIENT);
 
             this.register(PacketEditTrigger.class, "mchorse.mappet.network.client.blocks.ClientHandlerEditTrigger", Side.CLIENT);
             this.register(PacketEditTrigger.class, ServerHandlerEditTrigger.class, Side.SERVER);

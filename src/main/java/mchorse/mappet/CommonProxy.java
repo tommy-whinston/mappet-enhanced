@@ -95,6 +95,11 @@ public class CommonProxy
         configFolder = new File(path, Mappet.MOD_ID);
         configFolder.mkdir();
 
+        Mappet.customBlocks = new mchorse.mappet.api.blocks.CustomBlockManager(new File(configFolder, "blocks"));
+        Mappet.creativeTabs = new mchorse.mappet.api.blocks.CreativeTabManager(new File(configFolder, "creative_tabs"));
+        Mappet.customBlocks.reloadCatalog();
+        Mappet.creativeTabs.reloadCatalog();
+
         Dispatcher.register();
 
         ServerLoginConnectionEvents.QUERY_START.register((handler, server, sender, synchronizer) ->

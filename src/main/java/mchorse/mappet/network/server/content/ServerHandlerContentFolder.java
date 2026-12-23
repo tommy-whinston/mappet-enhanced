@@ -1,5 +1,8 @@
 package mchorse.mappet.network.server.content;
 
+import mchorse.mappet.api.blocks.CreativeTabManager;
+import mchorse.mappet.api.blocks.CustomBlockManager;
+import mchorse.mappet.api.blocks.CustomBlockSync;
 import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.utils.manager.FolderManager;
 import mchorse.mappet.api.utils.manager.IManager;
@@ -134,6 +137,22 @@ public class ServerHandlerContentFolder extends ServerMessageHandler<PacketConte
         if (HUDSceneSync.isHuds(message.type))
         {
             HUDSceneSync.broadcastAll();
+        }
+
+        if (manager instanceof CustomBlockManager blocks)
+        {
+            if (message.rename != null && newPath != null && !message.path.isEmpty())
+            {
+                blocks.renameTabReferences(message.path, newPath, true);
+            }
+
+            blocks.reloadCatalog();
+            CustomBlockSync.broadcast();
+        }
+        else if (manager instanceof CreativeTabManager tabs)
+        {
+            tabs.reloadCatalog();
+            CustomBlockSync.broadcast();
         }
 
         CurrentSession senderSession = Character.get(player).getCurrentSession();

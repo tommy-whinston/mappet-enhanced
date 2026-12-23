@@ -264,8 +264,15 @@ public class MappetClient implements ClientModInitializer
                 new ResourcePackProfile.Metadata(Text.literal("Mappet custom OGG files"), 15, FeatureSet.empty()),
                 ResourceType.CLIENT_RESOURCES, ResourcePackProfile.InsertionPosition.TOP, true, ResourcePackSource.BUILTIN)
         ));
+        ((ResourcePackManagerAccessor) packs).mappet$getProviders().add(consumer -> consumer.accept(
+            ResourcePackProfile.of("mappet_custom_blocks", Text.literal("Mappet custom blocks"), true,
+                name -> new mchorse.mappet.client.CustomBlockPack(),
+                new ResourcePackProfile.Metadata(Text.literal("Mappet custom block models and textures"), 15, FeatureSet.empty()),
+                ResourceType.CLIENT_RESOURCES, ResourcePackProfile.InsertionPosition.TOP, true, ResourcePackSource.BUILTIN)
+        ));
         packs.scanPacks();
         packs.enable("mappet_custom_sounds");
+        packs.enable("mappet_custom_blocks");
         Themes.initiate();
         Highlighters.initiate();
         MPIcons.register();

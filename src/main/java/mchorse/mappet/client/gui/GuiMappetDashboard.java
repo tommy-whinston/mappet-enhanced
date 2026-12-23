@@ -4,6 +4,8 @@ import mchorse.mappet.client.RenderingHandler;
 import mchorse.mappet.client.gui.panels.GuiClientScriptPanel;
 import mchorse.mappet.client.gui.panels.GuiClientSettingsPanel;
 import mchorse.mappet.client.gui.panels.GuiConditionModelPanel;
+import mchorse.mappet.client.gui.panels.GuiCreativeTabsPanel;
+import mchorse.mappet.client.gui.panels.GuiCustomBlocksPanel;
 import mchorse.mappet.client.gui.panels.GuiFactionPanel;
 import mchorse.mappet.client.gui.panels.GuiHUDScenePanel;
 import mchorse.mappet.client.gui.panels.GuiLogPanel;
@@ -41,6 +43,8 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
     public GuiScriptPanel script;
     public GuiClientScriptPanel clientScript;
     public GuiHUDScenePanel hud;
+    public GuiCustomBlocksPanel customBlocks;
+    public GuiCreativeTabsPanel creativeTabs;
     public GuiLogPanel logs;
 
     public GuiCreativeMorphsMenu morphs;
@@ -104,6 +108,8 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.hud.syncSidebarSide();
         this.script.syncSidebarSide();
         this.clientScript.syncSidebarSide();
+        this.customBlocks.syncSidebarSide();
+        this.creativeTabs.syncSidebarSide();
     }
 
     @Override
@@ -118,6 +124,8 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.script = new GuiScriptPanel(mc, this);
         this.clientScript = new GuiClientScriptPanel(mc, this);
         this.hud = new GuiHUDScenePanel(mc, this);
+        this.customBlocks = new GuiCustomBlocksPanel(mc, this);
+        this.creativeTabs = new GuiCreativeTabsPanel(mc, this);
         this.logs = new GuiLogPanel(mc, this);
 
         this.panels.registerPanel(this.settings, IKey.lang("mappet.gui.panels.settings"), Icons.GEAR);
@@ -129,6 +137,8 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.panels.registerPanel(this.script, IKey.lang("mappet.gui.panels.scripts"), MMIcons.PROPERTIES);
         this.panels.registerPanel(this.clientScript, IKey.lang("mappet.gui.panels.client_scripts"), Icons.CODE);
         this.panels.registerPanel(this.hud, IKey.lang("mappet.gui.panels.huds"), Icons.POSE);
+        this.panels.registerPanel(this.customBlocks, IKey.lang("mappet.gui.panels.blocks"), Icons.BLOCK);
+        this.panels.registerPanel(this.creativeTabs, IKey.lang("mappet.gui.panels.creative_tabs"), Icons.MORE);
         this.panels.registerPanel(this.logs, IKey.lang("mappet.gui.panels.logs"), MPIcons.CONSOLE);
 
         this.panels.setPanel(this.settings);

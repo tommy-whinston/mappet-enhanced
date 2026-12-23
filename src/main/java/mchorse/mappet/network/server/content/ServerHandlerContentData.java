@@ -1,6 +1,8 @@
 package mchorse.mappet.network.server.content;
 
+import mchorse.mappet.api.blocks.CustomBlockSync;
 import mchorse.mappet.api.utils.AbstractData;
+import mchorse.mappet.api.utils.ContentType;
 import mchorse.mappet.api.utils.manager.IManager;
 import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.network.ClientScriptSync;
@@ -104,6 +106,11 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
         if (ClientScriptSync.isClientScripts(message.type))
         {
             ClientScriptSync.broadcast();
+        }
+
+        if (message.type == ContentType.BLOCKS || message.type == ContentType.CREATIVE_TABS)
+        {
+            CustomBlockSync.broadcast();
         }
 
         if (HUDSceneSync.isHuds(message.type))

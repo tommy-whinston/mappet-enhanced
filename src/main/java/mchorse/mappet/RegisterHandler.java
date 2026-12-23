@@ -100,9 +100,33 @@ public final class RegisterHandler
                 entries.add(Mappet.triggerBlock);
                 entries.add(Mappet.regionBlock);
                 entries.add(Mappet.conditionModelBlock);
-                entries.add(Mappet.facadeBlock);
                 entries.add(Mappet.facadeTool);
             }).build());
+
+        Mappet.customBlockPool = new mchorse.mappet.blocks.BlockCustom[mchorse.mappet.api.blocks.CustomBlockManager.POOL_SIZE];
+        Mappet.customBlockItemPool = new mchorse.mappet.items.BlockItemCustom[mchorse.mappet.api.blocks.CustomBlockManager.POOL_SIZE];
+
+        for (int i = 0; i < Mappet.customBlockPool.length; i++)
+        {
+            mchorse.mappet.blocks.BlockCustom block = block("custom_block_" + (i + 1),
+                new mchorse.mappet.blocks.BlockCustom(i, Block.Settings.create()
+                    .mapColor(net.minecraft.block.MapColor.STONE_GRAY).strength(1.5F, 6.0F).dynamicBounds()));
+
+            Mappet.customBlockPool[i] = block;
+            Mappet.customBlockItemPool[i] = Registry.register(Registries.ITEM, id("custom_block_" + (i + 1)),
+                new mchorse.mappet.items.BlockItemCustom(block, new Item.Settings()));
+        }
+
+        for (int i = 0; i < mchorse.mappet.api.blocks.CreativeTabManager.POOL_SIZE; i++)
+        {
+            final int slot = i;
+
+            Registry.register(Registries.ITEM_GROUP, id("custom_tab_" + (i + 1)), FabricItemGroup.builder()
+                .displayName(new mchorse.mappet.api.blocks.CustomTabText(slot))
+                .icon(() -> mchorse.mappet.api.blocks.CustomContentHelper.getTabIcon(slot))
+                .entries((context, entries) -> mchorse.mappet.api.blocks.CustomContentHelper.addTabEntries(slot, entries))
+                .build());
+        }
     }
 
     private static <T extends Block> T block(String name, T block) { return Registry.register(Registries.BLOCK, id(name), block); }

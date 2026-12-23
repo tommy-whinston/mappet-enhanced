@@ -10,6 +10,7 @@ import mchorse.mappet.client.gui.elements.GuiFacadeTextureElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeUi;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
 import mchorse.mappet.client.gui.utils.GuiVecPosElement;
+import mchorse.mappet.client.gui.utils.overlays.GuiBlockTextureOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
 import mchorse.mappet.utils.NBTUtils;
@@ -974,33 +975,15 @@ public class GuiFacadeScreen extends GuiBase
 
     private void openTexturePicker()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        GuiBlockTextureOverlayPanel overlay = new GuiBlockTextureOverlayPanel(MinecraftClient.getInstance(),
+            this::selectTexture);
 
-        if (this.texturePicker == null)
-        {
-            this.texturePicker = new GuiTexturePicker(mc, this::selectTexture);
-            this.texturePicker.flex().relative(this.viewport).xy(0.5F, 0.5F).wh(0.62F, 0.78F).anchor(0.5F, 0.5F);
-        }
-
-        if (!this.texturePicker.hasParent())
-        {
-            this.root.add(this.texturePicker);
-            this.root.resize();
-        }
-
-        this.texturePicker.fill(this.selectedTexture == null ? null : RLUtils.create(this.selectedTexture.toString()));
-        this.texturePicker.resize();
+        overlay.set(this.selectedTexture);
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
     }
 
-    private void selectTexture(mchorse.mclib.utils.resources.ResourceLocation location)
+    private void selectTexture(Identifier texture)
     {
-        if (location == null)
-        {
-            return;
-        }
-
-        Identifier texture = location.toIdentifier();
-
         if (texture == null)
         {
             return;

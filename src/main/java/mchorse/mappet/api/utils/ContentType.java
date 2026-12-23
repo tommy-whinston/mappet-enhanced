@@ -146,5 +146,59 @@ public enum ContentType implements IContentType
         public String getName() {
             return "CLIENT_SCRIPTS";
         }
+    },
+    BLOCKS()
+    {
+        @Override
+        public IManager<? extends AbstractData> getManager()
+        {
+            return Mappet.customBlocks;
+        }
+
+        @Override
+        @Environment(EnvType.CLIENT)
+        public GuiMappetDashboardPanel get(GuiMappetDashboard dashboard)
+        {
+            return dashboard.customBlocks;
+        }
+
+        @Override
+        @Environment(EnvType.CLIENT)
+        public IKey getPickLabel()
+        {
+            return IKey.lang("mappet.gui.overlays.blocks");
+        }
+
+        @Override
+        public String getName() {
+            return "BLOCKS";
+        }
+    },
+    CREATIVE_TABS()
+    {
+        @Override
+        public IManager<? extends AbstractData> getManager()
+        {
+            return Mappet.creativeTabs;
+        }
+
+        @Override
+        @Environment(EnvType.CLIENT)
+        public GuiMappetDashboardPanel get(GuiMappetDashboard dashboard)
+        {
+            return dashboard.creativeTabs;
+        }
+
+        @Override
+        @Environment(EnvType.CLIENT)
+        public IKey getPickLabel()
+        {
+            return IKey.lang("mappet.gui.overlays.creative_tabs");
+        }
+
+        @Override
+        public String getName() {
+            return "CREATIVE_TABS";
+        }
     };
 }

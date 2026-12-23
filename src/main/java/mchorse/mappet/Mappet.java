@@ -1,5 +1,7 @@
 package mchorse.mappet;
 
+import mchorse.mappet.api.blocks.CreativeTabManager;
+import mchorse.mappet.api.blocks.CustomBlockManager;
 import mchorse.mappet.api.data.DataManager;
 import mchorse.mappet.api.expressions.ExpressionManager;
 import mchorse.mappet.api.factions.FactionManager;
@@ -13,6 +15,7 @@ import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.api.utils.logs.MappetLogger;
 import mchorse.mappet.blocks.BlockConditionModel;
+import mchorse.mappet.blocks.BlockCustom;
 import mchorse.mappet.blocks.BlockEmitter;
 import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.blocks.BlockFacadeBars;
@@ -29,6 +32,7 @@ import mchorse.mappet.blocks.BlockFacadeWall;
 import mchorse.mappet.blocks.BlockRegion;
 import mchorse.mappet.blocks.BlockTrigger;
 import mchorse.mappet.commands.CommandMappet;
+import mchorse.mappet.items.BlockItemCustom;
 
 import mchorse.mappet.compat.ClientStatesHolder;
 import mchorse.mappet.network.ClientScriptSync;
@@ -109,6 +113,8 @@ public final class Mappet implements ModInitializer
     public static BlockFacadePressurePlate facadePressurePlateBlock;
     public static BlockFacadeButton facadeButtonBlock;
     public static BlockFacadeDoor facadeDoorBlock;
+    public static BlockCustom[] customBlockPool;
+    public static BlockItemCustom[] customBlockItemPool;
     public static BlockTrigger triggerBlock;
     public static BlockRegion regionBlock;
     public static BlockConditionModel conditionModelBlock;
@@ -130,6 +136,8 @@ public final class Mappet implements ModInitializer
     public static ScriptManager scripts;
     public static ScriptManager clientScripts;
     public static HUDManager huds;
+    public static CustomBlockManager customBlocks;
+    public static CreativeTabManager creativeTabs;
 
     public static ValueBoolean generalDataCaching;
     public static ValueBoolean loadCustomSoundsOnLogin;
@@ -224,6 +232,7 @@ public final class Mappet implements ModInitializer
             ServerPlayerEntity player = handler.player;
 
             Dispatcher.sendTo(new PacketClientStatesApply(((ClientStatesHolder) player).mappet$getClientStates().serializeNBT()), player);
+            mchorse.mappet.api.blocks.CustomBlockSync.sendTo(player);
             MorphVisibilityManager.onViewerChanged(player);
         });
         LOGGER.info("Mappet {} initialized", VERSION);
@@ -249,6 +258,16 @@ public final class Mappet implements ModInitializer
         scripts = new ScriptManager(new File(root, "scripts_server"));
         clientScripts = new ScriptManager(new File(root, "scripts_client"), false, false);
         huds = new HUDManager(new File(root, "huds"));
+
+        if (customBlocks != null)
+        {
+            customBlocks.reloadCatalog();
+        }
+
+        if (creativeTabs != null)
+        {
+            creativeTabs.reloadCatalog();
+        }
 
         ScriptUtils.initiateScriptEngine();
         scripts.initiateAllScripts();
