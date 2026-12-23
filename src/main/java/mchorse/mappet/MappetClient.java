@@ -273,10 +273,28 @@ public class MappetClient implements ClientModInitializer
         packs.scanPacks();
         packs.enable("mappet_custom_sounds");
         packs.enable("mappet_custom_blocks");
+        setupCustomBlockLayers();
         Themes.initiate();
         Highlighters.initiate();
         MPIcons.register();
         MPEIcons.register();
+    }
+
+    private static void setupCustomBlockLayers()
+    {
+        if (Mappet.customBlockPool == null)
+        {
+            return;
+        }
+
+        for (mchorse.mappet.blocks.BlockCustom block : Mappet.customBlockPool)
+        {
+            if (block != null)
+            {
+                net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE
+                    .putBlock(block, net.minecraft.client.render.RenderLayer.getCutout());
+            }
+        }
     }
 
     private static final String[] FACADE_MODEL_NAMES = {

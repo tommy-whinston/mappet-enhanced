@@ -39,7 +39,7 @@ public final class CustomBlockTextures
         File config = CommonProxy.configFolder;
         File models = new File(config, "models/blocks");
 
-        collect(result, models, "");
+        collect(result, models, "models/");
         collect(result, new File(new File(config, "blockbuster"), "models"), "blockbuster/");
         collect(result, new File(new File(config, "chameleon"), "models"), "chameleon/");
 
@@ -87,7 +87,7 @@ public final class CustomBlockTextures
 
                     try
                     {
-                        result.add(new Identifier(CustomBlockPack.MODEL_NS, "textures/" + prefix + relative));
+                        result.add(new Identifier(CustomBlockPack.MODEL_NS, CustomBlockPack.MODEL_TEXTURE_PREFIX + prefix + relative));
                     }
                     catch (Exception ignored)
                     {

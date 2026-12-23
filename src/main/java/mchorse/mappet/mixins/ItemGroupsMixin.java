@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 /** Hides unused pre-registered custom creative tab slots. */
@@ -82,8 +81,7 @@ public class ItemGroupsMixin
             }
         }
 
-        custom.sort(Comparator.comparing(group -> String.valueOf(Registries.ITEM_GROUP.getId(group))));
-
+        /* Keep registry order (vanilla groups plus modded tabs in slot order). */
         for (int i = 0; i < custom.size(); i++)
         {
             ItemGroup group = custom.get(i);

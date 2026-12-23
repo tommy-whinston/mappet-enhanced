@@ -30,6 +30,7 @@ public class CustomBlockPack implements ResourcePack
 {
     public static final String BLOCK_NS = "mappet";
     public static final String MODEL_NS = "mp.models";
+    public static final String MODEL_TEXTURE_PREFIX = "textures/block/mp/";
 
     private final File modelsDir;
     private final File configRoot;
@@ -120,9 +121,9 @@ public class CustomBlockPack implements ResourcePack
                 }
             }
         }
-        else if (MODEL_NS.equals(namespace) && path.startsWith("textures/") && path.endsWith(".png"))
+        else if (MODEL_NS.equals(namespace) && path.startsWith(MODEL_TEXTURE_PREFIX) && path.endsWith(".png"))
         {
-            File file = this.textureFile(path.substring("textures/".length(), path.length() - 4) + ".png");
+            File file = this.textureFile(path.substring(MODEL_TEXTURE_PREFIX.length(), path.length() - 4) + ".png");
 
             if (file != null && file.isFile())
             {
@@ -210,15 +211,16 @@ public class CustomBlockPack implements ResourcePack
             }
         }
 
-        String fallback = modelTexture(firstTexture == null ? "minecraft:textures/block/stone.png" : firstTexture);
+        String fallbackRaw = firstTexture == null ? "minecraft:textures/block/stone.png" : firstTexture;
+        String fallback = modelTextureReference(fallbackRaw);
 
         textures.addProperty("particle", fallback);
-        textures.addProperty("down", modelTexture(textureOr(data.getTexture(net.minecraft.util.math.Direction.DOWN), firstTexture, fallback)));
-        textures.addProperty("up", modelTexture(textureOr(data.getTexture(net.minecraft.util.math.Direction.UP), firstTexture, fallback)));
-        textures.addProperty("north", modelTexture(textureOr(data.getTexture(net.minecraft.util.math.Direction.NORTH), firstTexture, fallback)));
-        textures.addProperty("south", modelTexture(textureOr(data.getTexture(net.minecraft.util.math.Direction.SOUTH), firstTexture, fallback)));
-        textures.addProperty("west", modelTexture(textureOr(data.getTexture(net.minecraft.util.math.Direction.WEST), firstTexture, fallback)));
-        textures.addProperty("east", modelTexture(textureOr(data.getTexture(net.minecraft.util.math.Direction.EAST), firstTexture, fallback)));
+        textures.addProperty("down", modelTextureReference(textureOr(data.getTexture(net.minecraft.util.math.Direction.DOWN), firstTexture, fallbackRaw)));
+        textures.addProperty("up", modelTextureReference(textureOr(data.getTexture(net.minecraft.util.math.Direction.UP), firstTexture, fallbackRaw)));
+        textures.addProperty("north", modelTextureReference(textureOr(data.getTexture(net.minecraft.util.math.Direction.NORTH), firstTexture, fallbackRaw)));
+        textures.addProperty("south", modelTextureReference(textureOr(data.getTexture(net.minecraft.util.math.Direction.SOUTH), firstTexture, fallbackRaw)));
+        textures.addProperty("west", modelTextureReference(textureOr(data.getTexture(net.minecraft.util.math.Direction.WEST), firstTexture, fallbackRaw)));
+        textures.addProperty("east", modelTextureReference(textureOr(data.getTexture(net.minecraft.util.math.Direction.EAST), firstTexture, fallbackRaw)));
         root.add("textures", textures);
 
         return () -> this.jsonStream(root);
@@ -265,6 +267,31 @@ public class CustomBlockPack implements ResourcePack
         return namespace + ":" + path;
     }
 
+    /**
+     * Returns the texture identifier used in baked models for a config file.
+     * Vanilla only stitches resolution/minecraft textures located under
+     * {@code textures/block} (directory atlas sources are namespace-agnostic),
+     * so config images are exposed below that folder with the {@code mp/} prefix.
+     */
+    public static String modelTextureReference(String textureId)
+    {
+        String value = modelTexture(textureId);
+
+        if (value.startsWith(MODEL_NS + ":") && !value.startsWith(MODEL_NS + ":block/mp/"))
+        {
+            String path = value.substring((MODEL_NS + ":").length());
+
+            if (!path.startsWith("models/") && !path.startsWith("blockbuster/") && !path.startsWith("chameleon/"))
+            {
+                path = "models/" + path;
+            }
+
+            value = MODEL_NS + ":block/mp/" + path;
+        }
+
+        return value;
+    }
+
     private File modelFile(String model)
     {
         String path = model.trim().replace('\\', '/');
@@ -302,6 +329,11 @@ public class CustomBlockPack implements ResourcePack
             return null;
         }
 
+        if (relative.startsWith("models/"))
+        {
+            return new File(this.modelsDir, relative.substring("models/".length()));
+        }
+
         if (relative.startsWith("blockbuster/"))
         {
             return new File(new File(new File(this.configRoot, "blockbuster"), "models"),
@@ -314,7 +346,7 @@ public class CustomBlockPack implements ResourcePack
                 relative.substring("chameleon/".length()));
         }
 
-        return new File(this.modelsDir, relative);
+        return null;
     }
 
     @Override
@@ -350,10 +382,10 @@ public class CustomBlockPack implements ResourcePack
                 }
             }
 
-            String texturePrefix = prefix.startsWith("textures/") ? prefix : "textures/" + prefix;
+            String texturePrefix = modelTexturePrefix(prefix);
             Set<String> seen = new HashSet<String>();
 
-            this.collectTextureFiles(this.modelsDir, "", texturePrefix, consumer, seen);
+            this.collectTextureFiles(this.modelsDir, "", "textures/", texturePrefix, consumer, seen);
         }
 
         if (!MODEL_NS.equals(namespace))
@@ -361,19 +393,32 @@ public class CustomBlockPack implements ResourcePack
             return;
         }
 
-        String texturePrefix = prefix.startsWith("textures/") ? prefix : "textures/" + prefix;
+        String texturePrefix = modelTexturePrefix(prefix);
         Set<String> seen = new HashSet<String>();
 
-        this.collectTextureFiles(this.modelsDir, "", texturePrefix, consumer, seen);
-
-        File blockbuster = new File(new File(this.configRoot, "blockbuster"), "models");
-        File chameleon = new File(new File(this.configRoot, "chameleon"), "models");
-
-        this.collectTextureFiles(blockbuster, "blockbuster/", texturePrefix, consumer, seen);
-        this.collectTextureFiles(chameleon, "chameleon/", texturePrefix, consumer, seen);
+        this.collectTextureFiles(this.modelsDir, "models/", MODEL_TEXTURE_PREFIX, texturePrefix, consumer, seen);
+        this.collectTextureFiles(new File(new File(this.configRoot, "blockbuster"), "models"), "blockbuster/",
+            MODEL_TEXTURE_PREFIX, texturePrefix, consumer, seen);
+        this.collectTextureFiles(new File(new File(this.configRoot, "chameleon"), "models"), "chameleon/",
+            MODEL_TEXTURE_PREFIX, texturePrefix, consumer, seen);
     }
 
-    private void collectTextureFiles(File folder, String idPrefix, String prefix,
+    private static String modelTexturePrefix(String prefix)
+    {
+        if (prefix == null || prefix.isEmpty())
+        {
+            return "textures/";
+        }
+
+        if (prefix.equals("textures") || prefix.startsWith("textures/"))
+        {
+            return prefix;
+        }
+
+        return "textures/" + prefix;
+    }
+
+    private void collectTextureFiles(File folder, String idPrefix, String resourceRoot, String prefix,
         ResultConsumer consumer, Set<String> seen)
     {
         if (folder == null || !folder.isDirectory())
@@ -387,7 +432,7 @@ public class CustomBlockPack implements ResourcePack
                 .filter(path -> path.toString().toLowerCase().endsWith(".png"))
                 .forEach(path -> {
                     String relative = folder.toPath().relativize(path).toString().replace('\\', '/');
-                    String resourcePath = "textures/" + idPrefix + relative;
+                    String resourcePath = resourceRoot + idPrefix + relative;
 
                     if (!resourcePath.startsWith(prefix))
                     {
