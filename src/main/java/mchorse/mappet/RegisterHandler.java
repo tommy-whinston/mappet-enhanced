@@ -131,6 +131,7 @@ public final class RegisterHandler
                 mchorse.mappet.blocks.BlockCustom.PENDING_STATE_PROPERTIES.set(
                     mchorse.mappet.blocks.BlockCustom.createStateProperties(data));
                 mchorse.mappet.blocks.BlockCustom.PENDING_ROTATION_MODE.set(data.rotationMode == null ? "none" : data.rotationMode);
+                mchorse.mappet.blocks.BlockCustom.PENDING_CAN_TILT.set(data.canTilt);
 
                 try
                 {
@@ -159,6 +160,7 @@ public final class RegisterHandler
                 {
                     mchorse.mappet.blocks.BlockCustom.PENDING_STATE_PROPERTIES.remove();
                     mchorse.mappet.blocks.BlockCustom.PENDING_ROTATION_MODE.remove();
+                    mchorse.mappet.blocks.BlockCustom.PENDING_CAN_TILT.remove();
                 }
 
                 block = block(path, block);

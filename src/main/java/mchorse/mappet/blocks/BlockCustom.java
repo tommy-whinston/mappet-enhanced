@@ -77,6 +77,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
      */
     public static final ThreadLocal<List<Property<?>>> PENDING_STATE_PROPERTIES = new ThreadLocal<List<Property<?>>>();
     public static final ThreadLocal<String> PENDING_ROTATION_MODE = new ThreadLocal<String>();
+    public static final ThreadLocal<Boolean> PENDING_CAN_TILT = new ThreadLocal<Boolean>();
     private static final Map<World, Map<BlockPos, Boolean>> POWERED = Collections.synchronizedMap(new WeakHashMap<World, Map<BlockPos, Boolean>>());
 
     private final String registryId;
@@ -107,7 +108,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         if ("y_player".equals(mode) || "y_face".equals(mode))
         {
-            builder.add(Properties.HORIZONTAL_FACING);
+            builder.add(Boolean.TRUE.equals(PENDING_CAN_TILT.get()) ? Properties.FACING : Properties.HORIZONTAL_FACING);
         }
         else if ("du_player".equals(mode) || "du_face".equals(mode))
         {
@@ -148,7 +149,29 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         if (data != null)
         {
-            if (state.contains(Properties.HORIZONTAL_FACING)
+            if (data.canTilt && state.contains(Properties.FACING)
+                && ("y_player".equals(data.rotationMode) || "y_face".equals(data.rotationMode)))
+            {
+                Direction facing;
+
+                if ("y_face".equals(data.rotationMode))
+                {
+                    facing = context.getSide();
+                }
+                else
+                {
+                    facing = context.getHorizontalPlayerFacing().getOpposite();
+
+                    if (context.getPlayer() != null)
+                    {
+                        if (context.getPlayer().getPitch() < -45F) facing = Direction.UP;
+                        else if (context.getPlayer().getPitch() > 45F) facing = Direction.DOWN;
+                    }
+                }
+
+                state = state.with(Properties.FACING, facing);
+            }
+            else if (state.contains(Properties.HORIZONTAL_FACING)
                 && ("y_player".equals(data.rotationMode) || "y_face".equals(data.rotationMode)))
             {
                 Direction facing = "y_face".equals(data.rotationMode) && context.getSide().getAxis().isHorizontal()
