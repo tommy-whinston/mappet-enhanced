@@ -79,6 +79,62 @@ public class BlockCustom extends Block
     }
 
     @Override
+    public float getSlipperiness()
+    {
+        CustomBlockData data = this.getDefinition();
+
+        return data != null ? (float) data.slipperiness : super.getSlipperiness();
+    }
+
+    @Override
+    public float getVelocityMultiplier()
+    {
+        CustomBlockData data = this.getDefinition();
+
+        return data != null ? (float) data.speedFactor : super.getVelocityMultiplier();
+    }
+
+    @Override
+    public float getJumpVelocityMultiplier()
+    {
+        CustomBlockData data = this.getDefinition();
+
+        return data != null ? (float) data.jumpFactor : super.getJumpVelocityMultiplier();
+    }
+
+    @Override
+    public int getOpacity(BlockState state, BlockView world, BlockPos pos)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        return data != null ? Math.max(0, Math.min(15, data.lightOpacity)) : super.getOpacity(state, world, pos);
+    }
+
+    @Override
+    public boolean emitsRedstonePower(BlockState state)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        return data != null && data.emitsRedstone;
+    }
+
+    @Override
+    public int getWeakRedstonePower(BlockState state, BlockView world, BlockPos pos, net.minecraft.util.math.Direction direction)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        return data != null && data.emitsRedstone ? Math.max(0, Math.min(15, data.redstonePower)) : 0;
+    }
+
+    @Override
+    public int getStrongRedstonePower(BlockState state, BlockView world, BlockPos pos, net.minecraft.util.math.Direction direction)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        return data != null && data.emitsRedstone ? Math.max(0, Math.min(15, data.redstonePower)) : 0;
+    }
+
+    @Override
     public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
     {
         CustomBlockData data = this.getDefinition();
