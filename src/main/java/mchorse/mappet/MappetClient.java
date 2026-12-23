@@ -280,6 +280,19 @@ public class MappetClient implements ClientModInitializer
         MPEIcons.register();
     }
 
+    private static int tintColor(String type)
+    {
+        if ("Grass".equals(type)) return 0x91BD59;
+        if ("Foliage".equals(type) || "Default foliage".equals(type)) return 0x77AB2F;
+        if ("Birch foliage".equals(type)) return 0x80A755;
+        if ("Spruce foliage".equals(type)) return 0x619961;
+        if ("Water".equals(type)) return 0x3F76E4;
+        if ("Sky".equals(type)) return 0x78A7FF;
+        if ("Fog".equals(type)) return 0xC0D8FF;
+        if ("Water fog".equals(type)) return 0x050533;
+        return -1;
+    }
+
     private static void setupCustomBlockLayers()
     {
         if (Mappet.customBlocks == null)
@@ -293,6 +306,16 @@ public class MappetClient implements ClientModInitializer
             {
                 net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE
                     .putBlock(block, net.minecraft.client.render.RenderLayer.getCutout());
+                net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.BLOCK.register((state, world, pos, index) ->
+                {
+                    mchorse.mappet.api.blocks.CustomBlockData data = block.getDefinition();
+                    return data == null ? -1 : tintColor(data.tintType);
+                }, block);
+                net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register((stack, index) ->
+                {
+                    mchorse.mappet.api.blocks.CustomBlockData data = block.getDefinition();
+                    return data != null && data.itemTint ? tintColor(data.tintType) : -1;
+                }, mchorse.mappet.api.blocks.CustomContentHelper.itemFor(block.getRegistryId()));
             }
         }
     }

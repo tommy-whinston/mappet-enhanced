@@ -340,6 +340,11 @@ public class CustomBlockPack implements ResourcePack
             {
                 face.addProperty("cullface", side.getName());
             }
+            if (data.tintType != null && !"No tint".equals(data.tintType))
+            {
+                face.addProperty("tintindex", 0);
+            }
+
             faces.add(side.getName(), face);
         }
 

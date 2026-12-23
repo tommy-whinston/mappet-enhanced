@@ -138,6 +138,10 @@ public class GuiCustomBlockEditor extends GuiElement
     private static final String[] AI_PATH_TYPES = {"DEFAULT", "OPEN", "WALKABLE", "BLOCKED"};
     private static final String[] OFFSET_TYPES = {"NONE", "XZ", "XYZ"};
     private static final String[] ROTATION_MODES = {"none", "y_player", "y_face"};
+    private static final String[] TINT_TYPES = {
+        "No tint", "Grass", "Foliage", "Birch foliage", "Spruce foliage", "Default foliage",
+        "Water", "Sky", "Fog", "Water fog"
+    };
 
     private CustomBlockData data;
     private boolean editable;
@@ -184,6 +188,8 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiToggleElement waterloggedToggle;
     private final GuiToggleElement bothSidesToggle;
     private final GuiButtonElement rotationButton;
+    private final GuiButtonElement tintButton;
+    private final GuiToggleElement itemTintToggle;
 
     /* Extra property pickers */
     private final GuiSlotElement dropItemSlot;
@@ -349,6 +355,23 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.rotationButton.tooltip(IKey.lang("mappet.gui.blocks.rotation_tooltip"));
+        this.tintButton = new GuiButtonElement(mc, IKey.str(""), b ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.tintType = nextOption(TINT_TYPES, this.data.tintType);
+                b.label = this.tintLabel();
+            }
+        });
+        this.tintButton.tooltip(IKey.lang("mappet.gui.blocks.tint_tooltip"));
+        this.itemTintToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.item_tint"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.itemTint = b.isToggled();
+            }
+        });
+        this.itemTintToggle.tooltip(IKey.lang("mappet.gui.blocks.item_tint_tooltip"));
 
         this.dropItemSlot = new GuiSlotElement(mc, 0, stack ->
         {
@@ -867,6 +890,17 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.rotation_label")).marginTop(4));
         this.rotationButton.flex().h(20);
         scroll.add(this.rotationButton.marginTop(1));
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.tint_label")).marginTop(4));
+        this.tintButton.flex().h(20);
+        scroll.add(this.tintButton.marginTop(1));
+        scroll.add(this.itemTintToggle.marginTop(2));
+    }
+
+    private IKey tintLabel()
+    {
+        String value = this.data == null || this.data.tintType == null ? "No tint" : this.data.tintType;
+        String key = value.toLowerCase().replace(' ', '_');
+        return IKey.str(I18n.translate("mappet.gui.blocks.tint_button", I18n.translate("mappet.gui.blocks.tint." + key)));
     }
 
     private IKey rotationLabel()
@@ -1567,6 +1601,8 @@ public class GuiCustomBlockEditor extends GuiElement
         this.updateSoundButton();
         this.updateActionSoundButtons();
         this.updateFaceButtons();
+        this.tintButton.label = this.tintLabel();
+        this.itemTintToggle.toggled(data.itemTint);
         this.rotationButton.label = this.rotationLabel();
         this.waterloggedToggle.toggled(data.waterlogged);
         this.bothSidesToggle.toggled(data.bothSides);
