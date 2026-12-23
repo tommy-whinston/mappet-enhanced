@@ -81,6 +81,12 @@ public class CustomBlockData extends AbstractData
     public int entitySlots = 27;
     public boolean entityComparator = false;
     public boolean entityDropInventory = true;
+    public boolean entityEnergy = false;
+    public int energyCapacity = 10000;
+    public int energyStored = 0;
+    public boolean entityFluid = false;
+    public int fluidCapacity = 8000;
+    public int fluidStored = 0;
     public final Trigger triggerPlace = new Trigger();
     public final Trigger triggerBreak = new Trigger();
     public final Trigger triggerInteract = new Trigger();
@@ -266,6 +272,12 @@ public class CustomBlockData extends AbstractData
         tag.putInt("EntitySlots", this.entitySlots);
         tag.putBoolean("EntityComparator", this.entityComparator);
         tag.putBoolean("EntityDropInventory", this.entityDropInventory);
+        tag.putBoolean("EntityEnergy", this.entityEnergy);
+        tag.putInt("EnergyCapacity", this.energyCapacity);
+        tag.putInt("EnergyStored", this.energyStored);
+        tag.putBoolean("EntityFluid", this.entityFluid);
+        tag.putInt("FluidCapacity", this.fluidCapacity);
+        tag.putInt("FluidStored", this.fluidStored);
         tag.put("TriggerPlace", this.triggerPlace.serializeNBT());
         tag.put("TriggerBreak", this.triggerBreak.serializeNBT());
         tag.put("TriggerInteract", this.triggerInteract.serializeNBT());
@@ -453,6 +465,12 @@ public class CustomBlockData extends AbstractData
         this.entitySlots = tag.contains("EntitySlots") ? Math.max(1, Math.min(54, tag.getInt("EntitySlots"))) : 27;
         this.entityComparator = tag.getBoolean("EntityComparator");
         this.entityDropInventory = !tag.contains("EntityDropInventory") || tag.getBoolean("EntityDropInventory");
+        this.entityEnergy = tag.getBoolean("EntityEnergy");
+        this.energyCapacity = tag.contains("EnergyCapacity") ? Math.max(0, tag.getInt("EnergyCapacity")) : 10000;
+        this.energyStored = Math.max(0, Math.min(this.energyCapacity, tag.getInt("EnergyStored")));
+        this.entityFluid = tag.getBoolean("EntityFluid");
+        this.fluidCapacity = tag.contains("FluidCapacity") ? Math.max(0, tag.getInt("FluidCapacity")) : 8000;
+        this.fluidStored = Math.max(0, Math.min(this.fluidCapacity, tag.getInt("FluidStored")));
 
         this.boxes.clear();
         NbtList boxesTag = tag.getList("Boxes", 10);

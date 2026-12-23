@@ -348,13 +348,30 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     {
         CustomBlockData data = this.getDefinition();
 
-        if (data == null || !data.blockEntity || !data.entityInventory || !data.entityComparator)
+        if (data == null || !data.blockEntity || !data.entityComparator)
         {
             return 0;
         }
 
-        return world != null && world.getBlockEntity(pos) instanceof TileCustomBlock tile
+        if (world == null || !(world.getBlockEntity(pos) instanceof TileCustomBlock tile))
+        {
+            return 0;
+        }
+
+        int result = data.entityInventory
             ? ScreenHandler.calculateComparatorOutput((net.minecraft.inventory.Inventory) tile) : 0;
+
+        if (data.entityEnergy && data.energyCapacity > 0)
+        {
+            result = Math.max(result, (int) Math.floor(15D * Math.min(tile.getEnergy(), data.energyCapacity) / data.energyCapacity));
+        }
+
+        if (data.entityFluid && data.fluidCapacity > 0)
+        {
+            result = Math.max(result, (int) Math.floor(15D * Math.min(tile.getFluid(), data.fluidCapacity) / data.fluidCapacity));
+        }
+
+        return result;
     }
 
     /** Map color preset selected in the advanced properties tab. */
