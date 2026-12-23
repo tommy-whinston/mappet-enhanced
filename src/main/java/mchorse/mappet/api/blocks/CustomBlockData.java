@@ -41,6 +41,7 @@ public class CustomBlockData extends AbstractData
     public boolean randomTick = false;
     public boolean boneMeal = false;
     public String mapColor = "default";
+    public String aiPathNodeType = "DEFAULT";
     public boolean gravity = false;
     public boolean replaceable = false;
     public boolean unbreakable = false;
@@ -195,6 +196,7 @@ public class CustomBlockData extends AbstractData
         tag.putBoolean("RandomTick", this.randomTick);
         tag.putBoolean("BoneMeal", this.boneMeal);
         tag.putString("MapColor", this.mapColor == null ? "default" : this.mapColor);
+        tag.putString("AiPathNodeType", this.aiPathNodeType == null ? "DEFAULT" : this.aiPathNodeType);
         tag.putBoolean("Gravity", this.gravity);
         tag.putBoolean("Replaceable", this.replaceable);
         tag.putBoolean("Unbreakable", this.unbreakable);
@@ -359,6 +361,7 @@ public class CustomBlockData extends AbstractData
         this.randomTick = tag.getBoolean("RandomTick");
         this.boneMeal = tag.getBoolean("BoneMeal");
         this.mapColor = tag.contains("MapColor") ? tag.getString("MapColor") : "default";
+        this.aiPathNodeType = tag.contains("AiPathNodeType") ? tag.getString("AiPathNodeType") : "DEFAULT";
         this.gravity = tag.getBoolean("Gravity");
         this.replaceable = tag.getBoolean("Replaceable");
         this.unbreakable = tag.getBoolean("Unbreakable");
