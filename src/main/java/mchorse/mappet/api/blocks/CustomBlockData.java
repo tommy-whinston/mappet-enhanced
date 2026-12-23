@@ -16,6 +16,7 @@ public class CustomBlockData extends AbstractData
     public String name = "Custom block";
     public String model = "";
     public final String[] textures = new String[6];
+    public final String[] blocks = new String[6];
     public double hardness = 1.5D;
     public double resistance = 6.0D;
     public int luminance = 0;
@@ -35,6 +36,7 @@ public class CustomBlockData extends AbstractData
         for (int i = 0; i < this.textures.length; i++)
         {
             this.textures[i] = "";
+            this.blocks[i] = "";
         }
     }
 
@@ -48,6 +50,19 @@ public class CustomBlockData extends AbstractData
     public void setTexture(Direction side, String texture)
     {
         this.textures[side.getId()] = texture == null ? "" : texture;
+    }
+
+    /** Block id used as face material (when no direct texture is set). */
+    public String getBlockMaterial(Direction side)
+    {
+        String block = this.blocks[side.getId()];
+
+        return block == null ? "" : block;
+    }
+
+    public void setBlockMaterial(Direction side, String block)
+    {
+        this.blocks[side.getId()] = block == null ? "" : block;
     }
 
     @Override
@@ -72,6 +87,20 @@ public class CustomBlockData extends AbstractData
         }
 
         tag.put("Textures", texturesTag);
+
+        NbtCompound blocksTag = new NbtCompound();
+
+        for (Direction side : Direction.values())
+        {
+            String block = this.getBlockMaterial(side);
+
+            if (!block.isEmpty())
+            {
+                blocksTag.putString(side.getName(), block);
+            }
+        }
+
+        tag.put("Blocks", blocksTag);
         tag.putDouble("Hardness", this.hardness);
         tag.putDouble("Resistance", this.resistance);
         tag.putInt("Luminance", this.luminance);
@@ -101,6 +130,13 @@ public class CustomBlockData extends AbstractData
         for (Direction side : Direction.values())
         {
             this.textures[side.getId()] = texturesTag.getString(side.getName());
+        }
+
+        NbtCompound blocksTag = tag.getCompound("Blocks");
+
+        for (Direction side : Direction.values())
+        {
+            this.blocks[side.getId()] = blocksTag.getString(side.getName());
         }
 
         this.hardness = tag.contains("Hardness") ? tag.getDouble("Hardness") : 1.5D;

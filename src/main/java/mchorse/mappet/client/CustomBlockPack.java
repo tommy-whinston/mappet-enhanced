@@ -189,42 +189,90 @@ public class CustomBlockPack implements ResourcePack
 
         root.addProperty("parent", "minecraft:block/cube");
 
-        String firstTexture = null;
+        String[] refs = new String[6];
+        String fallback = null;
 
         for (net.minecraft.util.math.Direction side : net.minecraft.util.math.Direction.values())
         {
+            String ref = null;
             String texture = data.getTexture(side);
+            String block = data.getBlockMaterial(side);
 
             if (texture != null && !texture.isEmpty())
             {
-                firstTexture = texture;
-                break;
+                ref = modelTextureReference(texture);
+            }
+            else if (block != null && !block.isEmpty())
+            {
+                ref = resolveBlockTexture(block, side);
+            }
+
+            refs[side.getId()] = ref;
+
+            if (fallback == null && ref != null)
+            {
+                fallback = ref;
             }
         }
 
-        String fallbackRaw = firstTexture == null ? "minecraft:textures/block/stone.png" : firstTexture;
-        String fallback = modelTextureReference(fallbackRaw);
+        if (fallback == null)
+        {
+            fallback = "minecraft:block/stone";
+        }
 
         textures.addProperty("particle", fallback);
-        textures.addProperty("down", modelTextureReference(textureOr(data.getTexture(net.minecraft.util.math.Direction.DOWN), firstTexture, fallbackRaw)));
-        textures.addProperty("up", modelTextureReference(textureOr(data.getTexture(net.minecraft.util.math.Direction.UP), firstTexture, fallbackRaw)));
-        textures.addProperty("north", modelTextureReference(textureOr(data.getTexture(net.minecraft.util.math.Direction.NORTH), firstTexture, fallbackRaw)));
-        textures.addProperty("south", modelTextureReference(textureOr(data.getTexture(net.minecraft.util.math.Direction.SOUTH), firstTexture, fallbackRaw)));
-        textures.addProperty("west", modelTextureReference(textureOr(data.getTexture(net.minecraft.util.math.Direction.WEST), firstTexture, fallbackRaw)));
-        textures.addProperty("east", modelTextureReference(textureOr(data.getTexture(net.minecraft.util.math.Direction.EAST), firstTexture, fallbackRaw)));
+
+        for (net.minecraft.util.math.Direction side : net.minecraft.util.math.Direction.values())
+        {
+            textures.addProperty(side.getName(), refs[side.getId()] == null ? fallback : refs[side.getId()]);
+        }
+
         root.add("textures", textures);
 
         return () -> this.jsonStream(root);
     }
 
-    private static String textureOr(String value, String first, String fallback)
+    /** Resolves a block's actual face sprite id (e.g. {@code minecraft:block/oak_planks}). */
+    private static String resolveBlockTexture(String blockId, net.minecraft.util.math.Direction side)
     {
-        if (value != null && !value.isEmpty())
+        if (blockId == null || blockId.isEmpty())
         {
-            return value;
+            return null;
         }
 
-        return first == null || first.isEmpty() ? fallback : first;
+        try
+        {
+            Identifier id = Identifier.tryParse(blockId);
+
+            if (id == null)
+            {
+                return null;
+            }
+
+            net.minecraft.block.Block block = net.minecraft.registry.Registries.BLOCK.get(id);
+
+            if (block == null || block == net.minecraft.block.Blocks.AIR
+                || block instanceof mchorse.mappet.blocks.BlockCustom)
+            {
+                return null;
+            }
+
+            mchorse.mappet.client.renders.block.FacadeBakedModel.FaceTexture faceTexture =
+                mchorse.mappet.client.renders.block.FacadeBakedModel.resolveFaceTexture(
+                    block.getDefaultState(), side, net.minecraft.util.math.random.Random.create(42L));
+
+            if (faceTexture != null && faceTexture.sprite() != null
+                && faceTexture.sprite().getContents() != null
+                && faceTexture.sprite().getContents().getId() != null)
+            {
+                return faceTexture.sprite().getContents().getId().toString();
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+
+        return null;
     }
 
     /** Converts a resourcepack texture identifier to the model texture reference format. */
