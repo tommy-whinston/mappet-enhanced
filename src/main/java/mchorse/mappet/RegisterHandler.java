@@ -142,6 +142,9 @@ public final class RegisterHandler
                             return mchorse.mappet.blocks.BlockCustom.resolveMapColor(
                                 current == null ? "default" : current.mapColor);
                         })
+                            .offset("XZ".equals(data.randomOffset) ? net.minecraft.block.AbstractBlock.OffsetType.XZ
+                                : "XYZ".equals(data.randomOffset) ? net.minecraft.block.AbstractBlock.OffsetType.XYZ
+                                : net.minecraft.block.AbstractBlock.OffsetType.NONE)
                             .strength(1.5F, 6.0F).dynamicBounds().nonOpaque());
                     block.applyStateDefaults(data);
                 }
