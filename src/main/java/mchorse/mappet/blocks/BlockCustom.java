@@ -109,6 +109,14 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         {
             builder.add(Properties.HORIZONTAL_FACING);
         }
+        else if ("du_player".equals(mode) || "du_face".equals(mode))
+        {
+            builder.add(Properties.FACING);
+        }
+        else if ("log".equals(mode))
+        {
+            builder.add(Properties.AXIS);
+        }
 
         List<Property<?>> pending = PENDING_STATE_PROPERTIES.get();
 
@@ -138,13 +146,25 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         state = state.with(Properties.WATERLOGGED, water);
 
-        if (data != null && state.contains(Properties.HORIZONTAL_FACING)
-            && ("y_player".equals(data.rotationMode) || "y_face".equals(data.rotationMode)))
+        if (data != null)
         {
-            Direction facing = "y_face".equals(data.rotationMode) && context.getSide().getAxis().isHorizontal()
-                ? context.getSide() : context.getHorizontalPlayerFacing().getOpposite();
+            if (state.contains(Properties.HORIZONTAL_FACING)
+                && ("y_player".equals(data.rotationMode) || "y_face".equals(data.rotationMode)))
+            {
+                Direction facing = "y_face".equals(data.rotationMode) && context.getSide().getAxis().isHorizontal()
+                    ? context.getSide() : context.getHorizontalPlayerFacing().getOpposite();
 
-            state = state.with(Properties.HORIZONTAL_FACING, facing);
+                state = state.with(Properties.HORIZONTAL_FACING, facing);
+            }
+            else if (state.contains(Properties.FACING)
+                && ("du_player".equals(data.rotationMode) || "du_face".equals(data.rotationMode)))
+            {
+                state = state.with(Properties.FACING, context.getSide());
+            }
+            else if (state.contains(Properties.AXIS) && "log".equals(data.rotationMode))
+            {
+                state = state.with(Properties.AXIS, context.getSide().getAxis());
+            }
         }
 
         return state;

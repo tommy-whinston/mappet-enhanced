@@ -137,7 +137,7 @@ public class GuiCustomBlockEditor extends GuiElement
     };
     private static final String[] AI_PATH_TYPES = {"DEFAULT", "OPEN", "WALKABLE", "BLOCKED"};
     private static final String[] OFFSET_TYPES = {"NONE", "XZ", "XYZ"};
-    private static final String[] ROTATION_MODES = {"none", "y_player", "y_face"};
+    private static final String[] ROTATION_MODES = {"none", "y_player", "y_face", "du_player", "du_face", "log"};
     private static final String[] TINT_TYPES = {
         "No tint", "Grass", "Foliage", "Birch foliage", "Spruce foliage", "Default foliage",
         "Water", "Sky", "Fog", "Water fog"
@@ -188,6 +188,7 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiToggleElement waterloggedToggle;
     private final GuiToggleElement bothSidesToggle;
     private final GuiButtonElement rotationButton;
+    private final GuiToggleElement tiltToggle;
     private final GuiButtonElement tintButton;
     private final GuiToggleElement itemTintToggle;
 
@@ -355,6 +356,14 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.rotationButton.tooltip(IKey.lang("mappet.gui.blocks.rotation_tooltip"));
+        this.tiltToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.tilt"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.canTilt = b.isToggled();
+            }
+        });
+        this.tiltToggle.tooltip(IKey.lang("mappet.gui.blocks.tilt_tooltip"));
         this.tintButton = new GuiButtonElement(mc, IKey.str(""), b ->
         {
             if (this.data != null && !this.loading && this.editable)
@@ -890,6 +899,7 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.rotation_label")).marginTop(4));
         this.rotationButton.flex().h(20);
         scroll.add(this.rotationButton.marginTop(1));
+        scroll.add(this.tiltToggle.marginTop(2));
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.tint_label")).marginTop(4));
         this.tintButton.flex().h(20);
         scroll.add(this.tintButton.marginTop(1));
@@ -1603,6 +1613,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.updateFaceButtons();
         this.tintButton.label = this.tintLabel();
         this.itemTintToggle.toggled(data.itemTint);
+        this.tiltToggle.toggled(data.canTilt);
         this.rotationButton.label = this.rotationLabel();
         this.waterloggedToggle.toggled(data.waterlogged);
         this.bothSidesToggle.toggled(data.bothSides);

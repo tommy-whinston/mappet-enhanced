@@ -194,6 +194,23 @@ public class CustomBlockPack implements ResourcePack
             {
                 variant.addProperty("y", 270);
             }
+            else if (key.contains("facing=up"))
+            {
+                variant.addProperty("x", 270);
+            }
+            else if (key.contains("facing=down"))
+            {
+                variant.addProperty("x", 90);
+            }
+            else if (key.contains("axis=x"))
+            {
+                variant.addProperty("x", 90);
+                variant.addProperty("y", 90);
+            }
+            else if (key.contains("axis=z"))
+            {
+                variant.addProperty("x", 90);
+            }
 
             variants.add(key, variant);
         }
