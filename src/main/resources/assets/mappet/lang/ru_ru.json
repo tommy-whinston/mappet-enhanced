@@ -337,6 +337,8 @@
     "mappet.gui.blocks.section_extra_info":  "Дополнительная информация",
     "mappet.gui.blocks.add_extra_info":  "Добавить строку описания",
     "mappet.gui.blocks.remove_extra_info":  "Удалить строку",
+    "mappet.gui.blocks.waterlogged":  "Блок можно залить водой?",
+    "mappet.gui.blocks.waterlogged_tooltip":  "Позволяет заполнять блок водой ведром; вода сохраняется в состоянии waterlogged",
     "mappet.gui.panels.modals.add":  "Впишите название:",
     "mappet.gui.panels.modals.dupe":  "Впишите новое название для дубликата:",
     "mappet.gui.panels.modals.rename":  "Впишите новое название:",

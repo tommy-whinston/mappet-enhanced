@@ -133,7 +133,7 @@ public class GuiStatePropertyOverlay extends GuiOverlayPanel
     {
         String rawName = this.name.field.getText().trim().toLowerCase(Locale.ROOT);
 
-        if (!StatePropertyData.isValidName(rawName))
+        if (!StatePropertyData.isValidName(rawName) || "waterlogged".equals(rawName))
         {
             this.error.label = IKey.lang("mappet.gui.blocks.states.error_name");
             return;

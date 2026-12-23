@@ -173,6 +173,7 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiButtonElement modelButton;
     private final GuiButtonElement itemTextureButton;
     private final GuiButtonElement particleTextureButton;
+    private final GuiToggleElement waterloggedToggle;
 
     /* Extra property pickers */
     private final GuiSlotElement dropItemSlot;
@@ -308,6 +309,14 @@ public class GuiCustomBlockEditor extends GuiElement
         this.itemTextureButton.tooltip(IKey.lang("mappet.gui.blocks.item_texture_tooltip"));
         this.particleTextureButton = new GuiButtonElement(mc, IKey.str(""), b -> this.openAuxTexturePicker("particle"));
         this.particleTextureButton.tooltip(IKey.lang("mappet.gui.blocks.particle_texture_tooltip"));
+        this.waterloggedToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.waterlogged"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.waterlogged = b.isToggled();
+            }
+        });
+        this.waterloggedToggle.tooltip(IKey.lang("mappet.gui.blocks.waterlogged_tooltip"));
 
         this.dropItemSlot = new GuiSlotElement(mc, 0, stack ->
         {
@@ -783,6 +792,7 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(header("mappet.gui.blocks.section_texture_side", header, true));
         scroll.add(this.sourceTop);
         scroll.add(this.sourceBottom);
+        scroll.add(this.waterloggedToggle.marginTop(4));
     }
 
     private void buildBboxTab(int header)
@@ -1034,7 +1044,8 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private boolean canAddState(StatePropertyData property)
     {
-        if (this.data == null || this.data.states.size() >= StatePropertyData.MAX_PROPERTIES)
+        if (this.data == null || this.data.states.size() >= StatePropertyData.MAX_PROPERTIES
+            || "waterlogged".equals(property.name))
         {
             return false;
         }
@@ -1209,7 +1220,7 @@ public class GuiCustomBlockEditor extends GuiElement
                 }
             }
 
-            if (used || !this.canAddState(preset))
+            if (used || "waterlogged".equals(preset.name) || !this.canAddState(preset))
             {
                 continue;
             }
@@ -1359,6 +1370,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.updateSoundButton();
         this.updateActionSoundButtons();
         this.updateFaceButtons();
+        this.waterloggedToggle.toggled(data.waterlogged);
 
         this.cube.setSelected(this.targetSide);
         this.cube.invalidate();

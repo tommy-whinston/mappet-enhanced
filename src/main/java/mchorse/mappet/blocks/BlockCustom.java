@@ -12,6 +12,7 @@ import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Fertilizable;
 import net.minecraft.block.ShapeContext;
+import net.minecraft.block.Waterloggable;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.FallingBlockEntity;
@@ -26,13 +27,18 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.item.PickaxeItem;
 import net.minecraft.item.ShovelItem;
+import net.minecraft.fluid.Fluid;
+import net.minecraft.fluid.FluidState;
+import net.minecraft.fluid.Fluids;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.IntProperty;
+import net.minecraft.state.property.Properties;
 import net.minecraft.state.property.Property;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
@@ -62,7 +68,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /** A configured block whose behavior is read from its definition at runtime. */
-public class BlockCustom extends Block implements BlockEntityProvider, Fertilizable
+public class BlockCustom extends Block implements BlockEntityProvider, Fertilizable, Waterloggable
 {
     /**
      * Block states are selected while the block is constructed (inside the
@@ -94,6 +100,8 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     @Override
     protected void appendProperties(StateManager.Builder<Block, BlockState> builder)
     {
+        builder.add(Properties.WATERLOGGED);
+
         List<Property<?>> pending = PENDING_STATE_PROPERTIES.get();
 
         if (pending != null)
@@ -103,6 +111,39 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 builder.add(property);
             }
         }
+    }
+
+    @Override
+    public BlockState getPlacementState(ItemPlacementContext context)
+    {
+        BlockState state = super.getPlacementState(context);
+
+        if (state == null)
+        {
+            state = this.getDefaultState();
+        }
+
+        CustomBlockData data = this.getDefinition();
+        FluidState fluid = context.getWorld().getFluidState(context.getBlockPos());
+        boolean water = data != null && data.waterlogged && fluid.isIn(FluidTags.WATER)
+            && fluid.getLevel() == 8;
+
+        return state.with(Properties.WATERLOGGED, water);
+    }
+
+    @Override
+    public FluidState getFluidState(BlockState state)
+    {
+        return state.get(Properties.WATERLOGGED) ? Fluids.WATER.getStill(false) : super.getFluidState(state);
+    }
+
+    @Override
+    public boolean canFillWithFluid(BlockView world, BlockPos pos, BlockState state, Fluid fluid)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        return data != null && data.waterlogged && !state.get(Properties.WATERLOGGED)
+            && fluid.isIn(FluidTags.WATER);
     }
 
     /** Builds Minecraft state properties from the definition, safely ignoring invalid entries. */
@@ -122,7 +163,8 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         {
             state.normalize();
 
-            if (result.size() >= StatePropertyData.MAX_PROPERTIES || !names.add(state.name))
+            if (result.size() >= StatePropertyData.MAX_PROPERTIES || "waterlogged".equals(state.name)
+                || !names.add(state.name))
             {
                 continue;
             }
