@@ -1,7 +1,9 @@
 package mchorse.mappet.tile;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.utils.FacadeSyncQueue;
+import mchorse.mappet.utils.NBTUtils;
 import net.fabricmc.fabric.api.blockview.v2.RenderDataBlockEntity;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -15,6 +17,9 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.util.shape.VoxelShapes;
 
 import java.util.Objects;
 
@@ -33,8 +38,19 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     private Direction facing = Direction.NORTH;
     private boolean locked;
     private boolean rotateByView;
+    private boolean customHitbox;
+    private boolean collidable = true;
+    private Vec3d hitboxPos1 = Vec3d.ZERO;
+    private Vec3d hitboxPos2 = new Vec3d(1, 1, 1);
+    private VoxelShape hitboxShape;
     private boolean customTextures;
     private volatile FacadeRenderData renderData;
+
+    public final Trigger triggerPlace = new Trigger();
+    public final Trigger triggerBreak = new Trigger();
+    public final Trigger triggerInteract = new Trigger();
+    public final Trigger triggerClick = new Trigger();
+    public final Trigger triggerEdit = new Trigger();
 
     public TileFacade(BlockPos pos, BlockState state)
     {
@@ -118,6 +134,37 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     public boolean isLocked()
     {
         return this.locked;
+    }
+
+    /** Whether the block uses a custom outline and collision box. */
+    public boolean hasCustomHitbox()
+    {
+        return this.customHitbox;
+    }
+
+    /** Whether the block has collision when its custom hitbox is enabled. */
+    public boolean isCollidable()
+    {
+        return this.collidable;
+    }
+
+    /** Custom hitbox shape in block-local coordinates, normalized to 0..1. */
+    public VoxelShape getHitboxShape()
+    {
+        if (this.hitboxShape == null)
+        {
+            double minX = Math.min(this.hitboxPos1.x, this.hitboxPos2.x);
+            double minY = Math.min(this.hitboxPos1.y, this.hitboxPos2.y);
+            double minZ = Math.min(this.hitboxPos1.z, this.hitboxPos2.z);
+            double maxX = Math.max(this.hitboxPos1.x, this.hitboxPos2.x);
+            double maxY = Math.max(this.hitboxPos1.y, this.hitboxPos2.y);
+            double maxZ = Math.max(this.hitboxPos1.z, this.hitboxPos2.z);
+
+            this.hitboxShape = minX >= maxX || minY >= maxY || minZ >= maxZ
+                ? VoxelShapes.empty() : VoxelShapes.cuboid(minX, minY, minZ, maxX, maxY, maxZ);
+        }
+
+        return this.hitboxShape;
     }
 
     /** Whether any face uses a direct texture that needs the block entity renderer. */
@@ -224,7 +271,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         }
     }
 
-    /** Face data is edited per door half; only the opening lock and sound are shared. */
+    /** Face data is edited per door half; settings, hitbox and triggers are shared. */
     private void syncDoorShared()
     {
         if (this.world == null)
@@ -265,11 +312,64 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
                 changed = true;
             }
 
+            changed |= this.syncTrigger(this.triggerPlace, partner.triggerPlace);
+            changed |= this.syncTrigger(this.triggerBreak, partner.triggerBreak);
+            changed |= this.syncTrigger(this.triggerInteract, partner.triggerInteract);
+            changed |= this.syncTrigger(this.triggerClick, partner.triggerClick);
+            changed |= this.syncTrigger(this.triggerEdit, partner.triggerEdit);
+
+            boolean hitboxChanged = partner.customHitbox != this.customHitbox
+                || partner.collidable != this.collidable
+                || !partner.hitboxPos1.equals(this.hitboxPos1)
+                || !partner.hitboxPos2.equals(this.hitboxPos2);
+
+            if (hitboxChanged)
+            {
+                partner.customHitbox = this.customHitbox;
+                partner.collidable = this.collidable;
+                partner.hitboxPos1 = this.hitboxPos1;
+                partner.hitboxPos2 = this.hitboxPos2;
+                partner.hitboxShape = null;
+                changed = true;
+            }
+
             if (changed)
             {
                 partner.markDirtyAndUpdate();
             }
         }
+    }
+
+    private boolean syncTrigger(Trigger source, Trigger target)
+    {
+        if (source.serializeNBT().equals(target.serializeNBT()))
+        {
+            return false;
+        }
+
+        target.copy(source);
+
+        return true;
+    }
+
+    private static void readTrigger(NbtCompound tag, String key, Trigger trigger)
+    {
+        trigger.deserializeNBT(tag.contains(key) ? tag.getCompound(key) : new NbtCompound());
+    }
+
+    private static Vec3d sanitizeHitboxPoint(Vec3d point, double fallback)
+    {
+        if (point == null)
+        {
+            return new Vec3d(fallback, fallback, fallback);
+        }
+
+        return new Vec3d(clamp01(point.x), clamp01(point.y), clamp01(point.z));
+    }
+
+    private static double clamp01(double value)
+    {
+        return Math.max(0D, Math.min(1D, value));
     }
 
     private BlockState sanitize(BlockState state)
@@ -331,6 +431,15 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
         tag.putString("Facing", this.facing.getName());
         tag.putBoolean("RotateByView", this.rotateByView);
+        tag.putBoolean("CustomHitbox", this.customHitbox);
+        tag.putBoolean("Collidable", this.collidable);
+        tag.put("HitboxPos1", NBTUtils.vec3dTo(this.hitboxPos1));
+        tag.put("HitboxPos2", NBTUtils.vec3dTo(this.hitboxPos2));
+        tag.put("TriggerPlace", this.triggerPlace.serializeNBT());
+        tag.put("TriggerBreak", this.triggerBreak.serializeNBT());
+        tag.put("TriggerInteract", this.triggerInteract.serializeNBT());
+        tag.put("TriggerClick", this.triggerClick.serializeNBT());
+        tag.put("TriggerEdit", this.triggerEdit.serializeNBT());
 
         return tag;
     }
@@ -339,6 +448,16 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     {
         this.locked = tag.getBoolean("Locked");
         this.rotateByView = tag.getBoolean("RotateByView");
+        this.customHitbox = tag.getBoolean("CustomHitbox");
+        this.collidable = !tag.contains("Collidable") || tag.getBoolean("Collidable");
+        this.hitboxPos1 = sanitizeHitboxPoint(tag.contains("HitboxPos1") ? NBTUtils.vec3dFrom(tag.get("HitboxPos1")) : null, 0D);
+        this.hitboxPos2 = sanitizeHitboxPoint(tag.contains("HitboxPos2") ? NBTUtils.vec3dFrom(tag.get("HitboxPos2")) : null, 1D);
+        this.hitboxShape = null;
+        readTrigger(tag, "TriggerPlace", this.triggerPlace);
+        readTrigger(tag, "TriggerBreak", this.triggerBreak);
+        readTrigger(tag, "TriggerInteract", this.triggerInteract);
+        readTrigger(tag, "TriggerClick", this.triggerClick);
+        readTrigger(tag, "TriggerEdit", this.triggerEdit);
 
         String sound = tag.getString("Sound");
 

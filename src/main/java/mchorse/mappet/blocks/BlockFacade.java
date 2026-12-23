@@ -17,6 +17,7 @@ import net.minecraft.block.HorizontalFacingBlock;
 import net.minecraft.block.MapColor;
 import net.minecraft.block.PillarBlock;
 import net.minecraft.block.PressurePlateBlock;
+import net.minecraft.block.ShapeContext;
 import net.minecraft.block.SlabBlock;
 import net.minecraft.block.StairsBlock;
 import net.minecraft.block.TrapdoorBlock;
@@ -106,6 +107,15 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
         for (Direction side : Direction.values())
         {
             if (!held.getCompound(side.getName()).equals(existing.getCompound(side.getName())))
+            {
+                return false;
+            }
+        }
+
+        for (String key : new String[] {"TriggerPlace", "TriggerBreak", "TriggerInteract", "TriggerClick", "TriggerEdit",
+            "CustomHitbox", "Collidable", "HitboxPos1", "HitboxPos2"})
+        {
+            if (!Objects.equals(held.get(key), existing.get(key)))
             {
                 return false;
             }
@@ -349,6 +359,22 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
             default:
                 return Blocks.STONE.getDefaultState();
         }
+    }
+
+    @Override
+    public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    {
+        VoxelShape shape = FacadeBlockSupport.customOutlineShape(world, pos);
+
+        return shape != null ? shape : super.getOutlineShape(state, world, pos, context);
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    {
+        VoxelShape shape = FacadeBlockSupport.customCollisionShape(world, pos);
+
+        return shape != null ? shape : super.getCollisionShape(state, world, pos, context);
     }
 
     @Override

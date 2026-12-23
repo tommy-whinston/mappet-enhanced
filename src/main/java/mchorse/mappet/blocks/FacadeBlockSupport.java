@@ -1,6 +1,8 @@
 package mchorse.mappet.blocks;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.triggers.Trigger;
+import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.items.ItemFacadeTool;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
@@ -17,6 +19,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.ActionResult;
@@ -24,6 +27,8 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
@@ -68,6 +73,11 @@ public final class FacadeBlockSupport
 
     public static ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit)
     {
+        if (!world.isClient && hand == Hand.MAIN_HAND && world.getBlockEntity(pos) instanceof TileFacade tile)
+        {
+            fireEvent(tile.triggerInteract, world, pos, player, hand, hit == null ? null : hit.getSide(), state);
+        }
+
         if (player.getStackInHand(hand).getItem() != Mappet.facadeTool)
         {
             return ActionResult.PASS;
@@ -92,6 +102,73 @@ public final class FacadeBlockSupport
     public static boolean isLocked(World world, BlockPos pos)
     {
         return world != null && world.getBlockEntity(pos) instanceof TileFacade tile && tile.isLocked();
+    }
+
+    /** Custom outline shape when the block has a custom hitbox, or null to use its form. */
+    public static VoxelShape customOutlineShape(BlockView world, BlockPos pos)
+    {
+        if (world != null && pos != null && world.getBlockEntity(pos) instanceof TileFacade tile && tile.hasCustomHitbox())
+        {
+            return tile.getHitboxShape();
+        }
+
+        return null;
+    }
+
+    /** Custom collision shape, or null when the form's own collision shape should be used. */
+    public static VoxelShape customCollisionShape(BlockView world, BlockPos pos)
+    {
+        if (world != null && pos != null && world.getBlockEntity(pos) instanceof TileFacade tile)
+        {
+            if (!tile.isCollidable())
+            {
+                return VoxelShapes.empty();
+            }
+
+            if (tile.hasCustomHitbox())
+            {
+                return tile.getHitboxShape();
+            }
+        }
+
+        return null;
+    }
+
+    public static DataContext createEventContext(World world, BlockPos pos, PlayerEntity player, Hand hand, Direction face, BlockState state)
+    {
+        DataContext context = player == null ? new DataContext(world) : new DataContext(player);
+
+        context.world = world;
+        context.pos = pos;
+        context.set("x", pos.getX()).set("y", pos.getY()).set("z", pos.getZ());
+
+        if (state != null)
+        {
+            context.set("block", Registries.BLOCK.getId(state.getBlock()).toString());
+            context.set("form", FacadeForm.of(state).asString());
+        }
+
+        if (hand != null)
+        {
+            context.set("hand", hand == Hand.MAIN_HAND ? "main" : "off");
+        }
+
+        if (face != null)
+        {
+            context.set("face", face.getName());
+        }
+
+        return context;
+    }
+
+    public static void fireEvent(Trigger trigger, World world, BlockPos pos, PlayerEntity player, Hand hand, Direction face, BlockState state)
+    {
+        if (trigger == null || trigger.isEmpty() || world == null || world.isClient || pos == null)
+        {
+            return;
+        }
+
+        trigger.trigger(createEventContext(world, pos, player, hand, face, state));
     }
 
     /** Closes a locked trapdoor, gate or door if it was left open. */
@@ -232,7 +309,7 @@ public final class FacadeBlockSupport
         }
     }
 
-    /** Copies initial face data onto the other half when a door pair is created. */
+    /** Copies initial facade data onto the other half when a door pair is created. */
     public static void copyFacadeDataToPartner(World world, BlockPos pos, NbtCompound tag)
     {
         if (world == null || pos == null || tag == null)

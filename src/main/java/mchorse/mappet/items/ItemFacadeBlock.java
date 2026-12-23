@@ -2,6 +2,7 @@ package mchorse.mappet.items;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.blocks.BlockFacade;
+import mchorse.mappet.blocks.FacadeBlockSupport;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.utils.FacadeForm;
 import net.minecraft.block.Block;
@@ -83,6 +84,7 @@ public class ItemFacadeBlock extends BlockItem
             {
                 this.finishDoorPlacement(context);
                 this.finishViewPlacement(context);
+                this.firePlaceEvent(context);
             }
 
             return result;
@@ -96,6 +98,37 @@ public class ItemFacadeBlock extends BlockItem
     }
 
     private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+
+    private void firePlaceEvent(ItemPlacementContext context)
+    {
+        World world = context.getWorld();
+
+        if (world.isClient)
+        {
+            return;
+        }
+
+        BlockPos pos = this.placementPos.get();
+
+        if (pos == null)
+        {
+            return;
+        }
+
+        BlockState state = world.getBlockState(pos);
+
+        if (state.getBlock() == Mappet.facadeDoorBlock && state.get(DoorBlock.HALF) == DoubleBlockHalf.UPPER)
+        {
+            pos = pos.down();
+            state = world.getBlockState(pos);
+        }
+
+        if (world.getBlockEntity(pos) instanceof TileFacade tile)
+        {
+            FacadeBlockSupport.fireEvent(tile.triggerPlace, world, pos, context.getPlayer(), context.getHand(),
+                context.getSide(), state);
+        }
+    }
 
     /** Rotates face materials of forms without a facing state to match the player's view on placement. */
     private void finishViewPlacement(ItemPlacementContext context)

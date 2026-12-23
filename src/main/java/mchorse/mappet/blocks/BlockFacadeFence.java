@@ -2,6 +2,8 @@ package mchorse.mappet.blocks;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.tile.TileFacade;
+import net.minecraft.block.ShapeContext;
+import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.FenceBlock;
@@ -47,6 +49,22 @@ public class BlockFacadeFence extends FenceBlock implements net.minecraft.block.
         ActionResult result = FacadeBlockSupport.onUse(state, world, pos, player, hand, hit);
 
         return result != ActionResult.PASS ? result : super.onUse(state, world, pos, player, hand, hit);
+    }
+
+    @Override
+    public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    {
+        VoxelShape shape = FacadeBlockSupport.customOutlineShape(world, pos);
+
+        return shape != null ? shape : super.getOutlineShape(state, world, pos, context);
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    {
+        VoxelShape shape = FacadeBlockSupport.customCollisionShape(world, pos);
+
+        return shape != null ? shape : super.getCollisionShape(state, world, pos, context);
     }
 
     @Override

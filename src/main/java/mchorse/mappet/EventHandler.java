@@ -19,6 +19,9 @@ import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.api.utils.IExecutable;
+import mchorse.mappet.blocks.FacadeBlockSupport;
+import mchorse.mappet.blocks.IFacadeBlock;
+import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.capabilities.character.CharacterProvider;
 import mchorse.mappet.capabilities.character.ICharacter;
@@ -279,9 +282,10 @@ public class EventHandler
     @SubscribeEvent
     public void onPlayerBreakBlock(BlockEvent.BreakEvent event)
     {
+        BlockState state = event.getState();
+
         if (!Mappet.settings.blockBreak.isEmpty())
         {
-            BlockState state = event.getState();
             DataContext context = new DataContext(event.getPlayer())
                     .set("block", net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).toString())
                     .set("meta", state.getBlock().getStateManager().getStates().indexOf(state))
@@ -300,6 +304,13 @@ public class EventHandler
             }
 
             this.trigger(event, Mappet.settings.blockBreak, context);
+        }
+
+        if (!event.isCanceled() && state.getBlock() instanceof IFacadeBlock
+            && event.getBlockEntity() instanceof TileFacade tile)
+        {
+            FacadeBlockSupport.fireEvent(tile.triggerBreak, event.getWorld(), event.getPos(), event.getPlayer(),
+                Hand.MAIN_HAND, null, state);
         }
     }
 
@@ -448,7 +459,21 @@ public class EventHandler
     {
         PlayerEntity player = event.getPlayerEntity();
 
-        if (player.getWorld().isClient || Mappet.settings.blockClick.isEmpty())
+        if (player.getWorld().isClient)
+        {
+            return;
+        }
+
+        BlockState clicked = player.getWorld().getBlockState(event.getPos());
+
+        if (event.getHand() == Hand.MAIN_HAND && clicked.getBlock() instanceof IFacadeBlock
+            && player.getWorld().getBlockEntity(event.getPos()) instanceof TileFacade tile)
+        {
+            FacadeBlockSupport.fireEvent(tile.triggerClick, player.getWorld(), event.getPos(), player,
+                event.getHand(), null, clicked);
+        }
+
+        if (Mappet.settings.blockClick.isEmpty())
         {
             return;
         }

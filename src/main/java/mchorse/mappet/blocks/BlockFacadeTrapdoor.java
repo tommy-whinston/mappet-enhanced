@@ -2,6 +2,8 @@ package mchorse.mappet.blocks;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.tile.TileFacade;
+import net.minecraft.block.ShapeContext;
+import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockSetType;
@@ -76,6 +78,22 @@ public class BlockFacadeTrapdoor extends TrapdoorBlock implements net.minecraft.
         }
 
         super.neighborUpdate(state, world, pos, block, fromPos, notify);
+    }
+
+    @Override
+    public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    {
+        VoxelShape shape = FacadeBlockSupport.customOutlineShape(world, pos);
+
+        return shape != null ? shape : super.getOutlineShape(state, world, pos, context);
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    {
+        VoxelShape shape = FacadeBlockSupport.customCollisionShape(world, pos);
+
+        return shape != null ? shape : super.getCollisionShape(state, world, pos, context);
     }
 
     @Override

@@ -49,7 +49,17 @@ public class BlockFacadePressurePlate extends PressurePlateBlock implements net.
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
     {
-        return VoxelShapes.empty();
+        VoxelShape shape = FacadeBlockSupport.customCollisionShape(world, pos);
+
+        return shape != null ? shape : VoxelShapes.empty();
+    }
+
+    @Override
+    public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    {
+        VoxelShape shape = FacadeBlockSupport.customOutlineShape(world, pos);
+
+        return shape != null ? shape : super.getOutlineShape(state, world, pos, context);
     }
 
     @Override

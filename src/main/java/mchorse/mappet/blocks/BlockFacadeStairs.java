@@ -2,6 +2,8 @@ package mchorse.mappet.blocks;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.tile.TileFacade;
+import net.minecraft.block.ShapeContext;
+import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockRenderType;
@@ -157,6 +159,22 @@ public class BlockFacadeStairs extends StairsBlock implements BlockEntityProvide
     public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit)
     {
         return FacadeBlockSupport.onUse(state, world, pos, player, hand, hit);
+    }
+
+    @Override
+    public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    {
+        VoxelShape shape = FacadeBlockSupport.customOutlineShape(world, pos);
+
+        return shape != null ? shape : super.getOutlineShape(state, world, pos, context);
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    {
+        VoxelShape shape = FacadeBlockSupport.customCollisionShape(world, pos);
+
+        return shape != null ? shape : super.getCollisionShape(state, world, pos, context);
     }
 
     @Override

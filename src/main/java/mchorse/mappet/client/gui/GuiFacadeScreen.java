@@ -1,14 +1,18 @@
 package mchorse.mappet.client.gui;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.blocks.FacadeBlockSupport;
 import mchorse.mappet.blocks.IFacadeBlock;
 import mchorse.mappet.client.gui.elements.GuiFacadeCubeElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeTextureElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeUi;
+import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
+import mchorse.mappet.client.gui.utils.GuiVecPosElement;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
+import mchorse.mappet.utils.NBTUtils;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
 import mchorse.mappet.tile.TileFacade;
@@ -50,6 +54,7 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.List;
 
@@ -68,6 +73,14 @@ public class GuiFacadeScreen extends GuiBase
         FacadeForm.FENCE, FacadeForm.FENCE_GATE, FacadeForm.WALL,
         FacadeForm.CHAIN, FacadeForm.BARS, FacadeForm.TRAPDOOR,
         FacadeForm.PRESSURE_PLATE, FacadeForm.BUTTON, FacadeForm.DOOR
+    };
+    private static final String[] TRIGGER_KEYS = {
+        "TriggerPlace", "TriggerBreak", "TriggerInteract", "TriggerClick", "TriggerEdit"
+    };
+    private static final String[] TRIGGER_LABELS = {
+        "mappet.gui.facade.trigger_place", "mappet.gui.facade.trigger_break",
+        "mappet.gui.facade.trigger_interact", "mappet.gui.facade.trigger_click",
+        "mappet.gui.facade.trigger_edit"
     };
 
     private final PacketEditFacade message;
@@ -89,6 +102,7 @@ public class GuiFacadeScreen extends GuiBase
     private final GuiElement frame;
     private final GuiElement leftBox;
     private final GuiElement right;
+    private final GuiElement eventsBox;
     private final GuiElement materialRow;
     private final GuiElement materialButtonsRow;
     private final GuiElement sourceTop;
@@ -100,6 +114,15 @@ public class GuiFacadeScreen extends GuiBase
     private final GuiLabel materialIdLabel;
     private final GuiLabel sourceHeader;
     private final GuiLabel soundHeader;
+    private final GuiLabel eventsHeader;
+    private final GuiLabel hitboxHeader;
+    private final GuiLabel hitboxPos1Label;
+    private final GuiLabel hitboxPos2Label;
+    private final GuiLabel[] triggerLabels = new GuiLabel[TRIGGER_KEYS.length];
+    private final GuiTriggerElement[] triggerElements = new GuiTriggerElement[TRIGGER_KEYS.length];
+    private final Trigger[] facadeTriggers = {
+        new Trigger(), new Trigger(), new Trigger(), new Trigger(), new Trigger()
+    };
 
     private final GuiIconElement closeIcon;
     private final GuiIconElement playButton;
@@ -113,8 +136,13 @@ public class GuiFacadeScreen extends GuiBase
     private final GuiButtonElement[] sourceButtons = new GuiButtonElement[6];
     private final GuiToggleElement lockToggle;
     private final GuiToggleElement rotateToggle;
+    private final GuiToggleElement hitboxToggle;
+    private final GuiToggleElement collidableToggle;
+    private final GuiVecPosElement hitboxPos1;
+    private final GuiVecPosElement hitboxPos2;
 
     private boolean loading;
+    private boolean loadingSettings;
     private boolean initialized;
     private boolean selectionPinned;
 
@@ -168,6 +196,17 @@ public class GuiFacadeScreen extends GuiBase
         this.rotateToggle.tooltip(IKey.lang("mappet.gui.facade.rotate_by_view_tooltip"));
         this.rotateToggle.toggled(this.message.tag.getBoolean("RotateByView"));
 
+        this.hitboxToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.facade.hitbox_custom"),
+            button -> this.onSettingsChanged());
+        this.hitboxToggle.tooltip(IKey.lang("mappet.gui.facade.hitbox_custom_tooltip"));
+        this.collidableToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.facade.collidable"),
+            button -> this.onSettingsChanged());
+        this.collidableToggle.tooltip(IKey.lang("mappet.gui.facade.collidable_tooltip"));
+        this.hitboxPos1 = new GuiVecPosElement(mc, pos -> this.onSettingsChanged());
+        this.hitboxPos2 = new GuiVecPosElement(mc, pos -> this.onSettingsChanged());
+        this.sanitizeHitbox(this.hitboxPos1);
+        this.sanitizeHitbox(this.hitboxPos2);
+
         this.soundButton = new GuiButtonElement(mc, this.soundSectionLabel(), button -> this.openSoundOverlay());
         this.soundButton.tooltip(IKey.lang("mappet.gui.facade.sound_tooltip"));
 
@@ -191,6 +230,19 @@ public class GuiFacadeScreen extends GuiBase
         this.soundHeader.background(headerBackground);
         this.materialNameLabel = Elements.label(IKey.str("")).color(0xffffff);
         this.materialIdLabel = Elements.label(IKey.str("")).color(0x999999);
+        this.eventsHeader = Elements.label(IKey.lang("mappet.gui.facade.events_section"));
+        this.eventsHeader.background(headerBackground);
+        this.hitboxHeader = Elements.label(IKey.lang("mappet.gui.facade.hitbox_section"));
+        this.hitboxHeader.background(headerBackground);
+        this.hitboxPos1Label = Elements.label(IKey.lang("mappet.gui.facade.hitbox_pos1")).color(0xcccccc);
+        this.hitboxPos2Label = Elements.label(IKey.lang("mappet.gui.facade.hitbox_pos2")).color(0xcccccc);
+
+        for (int i = 0; i < TRIGGER_KEYS.length; i++)
+        {
+            this.triggerLabels[i] = Elements.label(IKey.lang(TRIGGER_LABELS[i])).color(0xcccccc);
+            this.triggerElements[i] = new GuiTriggerElement(mc, this.facadeTriggers[i]);
+            this.triggerElements[i].onClose(this::onSettingsChanged);
+        }
 
         this.closeIcon = new GuiIconElement(mc, Icons.CLOSE, button -> this.closeScreen());
         this.closeIcon.tooltip(IKey.lang("mappet.gui.facade.close_tooltip"));
@@ -198,6 +250,7 @@ public class GuiFacadeScreen extends GuiBase
         this.frame = new GuiElement(mc);
         this.leftBox = new GuiElement(mc);
         this.right = new GuiElement(mc);
+        this.eventsBox = new GuiElement(mc);
         this.materialRow = new GuiElement(mc);
         this.materialButtonsRow = new GuiElement(mc);
         this.sourceTop = new GuiElement(mc);
@@ -219,14 +272,36 @@ public class GuiFacadeScreen extends GuiBase
         this.right.add(this.formButton, this.materialHeader, this.materialRow, this.materialButtonsRow,
             this.sourceHeader, this.sourceTop, this.sourceBottom, this.soundHeader, this.soundButton,
             this.playButton, this.lockToggle, this.rotateToggle);
+        this.eventsBox.add(this.eventsHeader);
+
+        for (int i = 0; i < TRIGGER_KEYS.length; i++)
+        {
+            this.eventsBox.add(this.triggerLabels[i], this.triggerElements[i]);
+        }
+
+        this.eventsBox.add(this.hitboxHeader, this.hitboxToggle, this.collidableToggle,
+            this.hitboxPos1Label, this.hitboxPos1, this.hitboxPos2Label, this.hitboxPos2);
         this.leftBox.add(this.cube);
-        this.frame.add(this.titleLabel, this.closeIcon, this.leftBox, this.right,
+        this.frame.add(this.titleLabel, this.closeIcon, this.leftBox, this.right, this.eventsBox,
             this.applyButton, this.applyAllButton, this.doneButton);
         this.root.add(this.frame);
 
         this.loadShape();
         this.loadTargetFace();
+        this.loadSettingsFromTag();
         this.layout();
+    }
+
+    private void sanitizeHitbox(GuiVecPosElement element)
+    {
+        element.clamp(Vec3d.ZERO, new Vec3d(1, 1, 1));
+        element.x.normal = 0.05;
+        element.x.increment = 0.05;
+        element.y.normal = 0.05;
+        element.y.increment = 0.05;
+        element.z.normal = 0.05;
+        element.z.increment = 0.05;
+        element.context(null);
     }
 
     private GuiButtonElement createSourceButton(Direction side)
@@ -258,6 +333,65 @@ public class GuiFacadeScreen extends GuiBase
         this.message.facing = this.selectedFacing;
         this.updateFormButton();
         this.updateRotateToggle();
+    }
+
+    private void loadSettingsFromTag()
+    {
+        this.loadingSettings = true;
+
+        NbtCompound tag = this.message.tag;
+        Vec3d pos1 = NBTUtils.vec3dFrom(tag.get("HitboxPos1"));
+        Vec3d pos2 = NBTUtils.vec3dFrom(tag.get("HitboxPos2"));
+
+        this.hitboxToggle.toggled(tag.getBoolean("CustomHitbox"));
+        this.collidableToggle.toggled(!tag.contains("Collidable") || tag.getBoolean("Collidable"));
+        this.hitboxPos1.set(this.sanitizeHitboxPoint(pos1, 0D));
+        this.hitboxPos2.set(this.sanitizeHitboxPoint(pos2, 1D));
+
+        for (int i = 0; i < TRIGGER_KEYS.length; i++)
+        {
+            this.facadeTriggers[i].deserializeNBT(tag.getCompound(TRIGGER_KEYS[i]));
+            this.triggerElements[i].set(this.facadeTriggers[i]);
+        }
+
+        this.loadingSettings = false;
+    }
+
+    private Vec3d sanitizeHitboxPoint(Vec3d point, double fallback)
+    {
+        if (point == null)
+        {
+            return new Vec3d(fallback, fallback, fallback);
+        }
+
+        return new Vec3d(Math.max(0D, Math.min(1D, point.x)),
+            Math.max(0D, Math.min(1D, point.y)),
+            Math.max(0D, Math.min(1D, point.z)));
+    }
+
+    private void writeSettingsToTag()
+    {
+        NbtCompound tag = this.message.tag;
+
+        tag.putBoolean("CustomHitbox", this.hitboxToggle.isToggled());
+        tag.putBoolean("Collidable", this.collidableToggle.isToggled());
+        tag.put("HitboxPos1", NBTUtils.vec3dTo(this.hitboxPos1.get()));
+        tag.put("HitboxPos2", NBTUtils.vec3dTo(this.hitboxPos2.get()));
+
+        for (int i = 0; i < TRIGGER_KEYS.length; i++)
+        {
+            tag.put(TRIGGER_KEYS[i], this.facadeTriggers[i].serializeNBT());
+        }
+    }
+
+    private void onSettingsChanged()
+    {
+        if (this.loadingSettings)
+        {
+            return;
+        }
+
+        this.syncPreview();
     }
 
     private Direction horizontalByName(String name)
@@ -774,6 +908,7 @@ public class GuiFacadeScreen extends GuiBase
 
         this.selectedSound = sound.isEmpty() ? null : Identifier.tryParse(sound);
         this.soundButton.label = this.soundSectionLabel();
+        this.loadSettingsFromTag();
 
         return true;
     }
@@ -954,6 +1089,7 @@ public class GuiFacadeScreen extends GuiBase
 
     private void syncPreview()
     {
+        this.writeSettingsToTag();
         Dispatcher.sendToServer(new PacketEditFacade(this.message.pos, this.message.tag,
             this.message.form, this.message.facing, this.message.half, false));
 
@@ -1080,31 +1216,32 @@ public class GuiFacadeScreen extends GuiBase
         this.layout();
     }
 
-    /** Positions the compact Mappet-style window and its rows for the current viewport. */
+    /** Uses the whole viewport so all block settings, events and hitbox fields fit. */
     private void layout()
     {
         float vw = this.viewport.w > 0 ? this.viewport.w : 960F;
         float vh = this.viewport.h > 0 ? this.viewport.h : 540F;
-        int panelW = Math.min(Math.max(360, Math.round(vw) - 24), 760);
-        int panelH = Math.min(Math.max(240, Math.round(vh) - 16), 310);
-        int panelX = Math.round((vw - panelW) * 0.5F);
-        int panelY = Math.round((vh - panelH) * 0.5F);
+        int panelW = Math.max(320, Math.round(vw));
+        int panelH = Math.max(220, Math.round(vh));
         int pad = 10;
-        int gap = 12;
+        int gap = 10;
         int bodyY = 24;
-        int footerY = panelH - 26;
-        int bodyH = panelH - 56;
+        int footerY = panelH - 27;
+        int bodyH = Math.max(120, footerY - bodyY - 6);
         int innerW = panelW - pad * 2;
-        int leftW = Math.round((innerW - gap) * 0.46F);
-        int rightW = innerW - gap - leftW;
+        int columnsW = innerW - gap * 2;
+        int leftW = Math.max(120, Math.round(columnsW * 0.35F));
+        int rightW = Math.max(150, Math.round(columnsW * 0.32F));
+        int eventsW = Math.max(140, columnsW - leftW - rightW);
 
-        this.frame.flex().relative(this.viewport).xy(panelX, panelY).wh(panelW, panelH);
+        this.frame.flex().relative(this.viewport).xy(0, 0).wh(panelW, panelH);
 
         this.titleLabel.flex().relative(this.frame).xy(pad, 7).w(panelW - 60).h(9);
         this.closeIcon.flex().relative(this.frame).x(1F, -pad - 16).y(5).wh(16, 16);
 
         this.leftBox.flex().relative(this.frame).xy(pad, bodyY).wh(leftW, bodyH);
         this.right.flex().relative(this.frame).xy(pad + leftW + gap, bodyY).wh(rightW, bodyH);
+        this.eventsBox.flex().relative(this.frame).xy(pad + leftW + rightW + gap * 2, bodyY).wh(eventsW, bodyH);
 
         this.cube.flex().relative(this.leftBox).xy(8, 8).w(1F, -16).h(1F, -16);
 
@@ -1130,6 +1267,26 @@ public class GuiFacadeScreen extends GuiBase
         this.playButton.flex().relative(this.right).x(1F, -20).y(173).wh(20, 20);
         this.lockToggle.flex().relative(this.right).xy(0, 199).w(1F).h(14);
         this.rotateToggle.flex().relative(this.right).xy(0, 219).w(1F).h(14);
+
+        this.eventsHeader.flex().relative(this.eventsBox).xy(0, 0).w(1F).h(10);
+
+        int y = 14;
+
+        for (int i = 0; i < TRIGGER_KEYS.length; i++)
+        {
+            this.triggerLabels[i].flex().relative(this.eventsBox).xy(0, y).w(1F).h(9);
+            this.triggerElements[i].flex().relative(this.eventsBox).xy(0, y + 10).w(1F).h(20);
+            y += 30;
+        }
+
+        y += 2;
+        this.hitboxHeader.flex().relative(this.eventsBox).xy(0, y).w(1F).h(10);
+        this.hitboxToggle.flex().relative(this.eventsBox).xy(0, y + 12).w(1F).h(14);
+        this.collidableToggle.flex().relative(this.eventsBox).xy(0, y + 29).w(1F).h(14);
+        this.hitboxPos1Label.flex().relative(this.eventsBox).xy(0, y + 47).w(1F).h(9);
+        this.hitboxPos1.flex().relative(this.eventsBox).xy(0, y + 58).w(1F).h(20);
+        this.hitboxPos2Label.flex().relative(this.eventsBox).xy(0, y + 81).w(1F).h(9);
+        this.hitboxPos2.flex().relative(this.eventsBox).xy(0, y + 92).w(1F).h(20);
 
         int doneW = Math.max(70, Math.min(100, Math.round(innerW * 0.18F)));
         int footerGap = 6;
@@ -1172,6 +1329,7 @@ public class GuiFacadeScreen extends GuiBase
     @Override
     protected void closeScreen()
     {
+        this.writeSettingsToTag();
         Dispatcher.sendToServer(new PacketEditFacade(this.message.pos, this.message.tag,
             this.message.form, this.message.facing, this.message.half, false));
         super.closeScreen();
