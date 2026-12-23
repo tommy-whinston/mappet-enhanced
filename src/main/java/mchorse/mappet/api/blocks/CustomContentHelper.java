@@ -2,16 +2,21 @@ package mchorse.mappet.api.blocks;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.blocks.BlockCustom;
 import mchorse.mappet.blocks.FacadeBlockSupport;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.EnchantingTableBlock;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.state.property.Property;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -203,6 +208,102 @@ public final class CustomContentHelper
                 entries.add(stackFor(block.registryId));
             }
         }
+    }
+
+    /**
+     * Builds a Mappet data context for conditions and triggers attached to a
+     * custom block. Exposes position, block id, form, custom id and the current
+     * state properties as {@code state_<name>} variables.
+     */
+    public static DataContext createContext(World world, BlockPos pos, PlayerEntity player, BlockState state,
+        CustomBlockData data)
+    {
+        DataContext context = player != null ? new DataContext(player) : new DataContext(world);
+
+        context.world = world;
+        context.pos = pos;
+        context.set("x", pos.getX()).set("y", pos.getY()).set("z", pos.getZ());
+
+        if (data != null)
+        {
+            context.set("form", data.form == null ? "full" : data.form);
+
+            if (data.getId() != null)
+            {
+                context.set("custom_id", data.getId());
+            }
+        }
+
+        if (state != null)
+        {
+            context.set("block", Registries.BLOCK.getId(state.getBlock()).toString());
+
+            for (Map.Entry<Property<?>, Comparable<?>> entry : state.getEntries().entrySet())
+            {
+                Object value = entry.getValue();
+                String key = "state_" + entry.getKey().getName();
+
+                if (value instanceof Boolean bool)
+                {
+                    context.set(key, bool ? 1D : 0D);
+                }
+                else if (value instanceof Number number)
+                {
+                    context.set(key, number.doubleValue());
+                }
+                else
+                {
+                    context.set(key, String.valueOf(value));
+                }
+            }
+        }
+        else if (data != null && data.registryId != null)
+        {
+            context.set("block", Mappet.MOD_ID + ":custom/" + data.registryId);
+        }
+
+        return context;
+    }
+
+    /**
+     * Extra enchanting power supplied by nearby custom blocks on top of the
+     * single bookshelf count already granted by the power provider check.
+     */
+    public static int enchantmentBonus(World world, BlockPos tablePos)
+    {
+        if (world == null || tablePos == null)
+        {
+            return 0;
+        }
+
+        int extra = 0;
+
+        for (BlockPos offset : EnchantingTableBlock.POWER_PROVIDER_OFFSETS)
+        {
+            BlockPos pos = tablePos.add(offset);
+            BlockState state = world.getBlockState(pos);
+
+            if (!(state.getBlock() instanceof BlockCustom custom))
+            {
+                continue;
+            }
+
+            CustomBlockData data = custom.getDefinition();
+
+            if (data == null || data.enchantmentPower <= 1)
+            {
+                continue;
+            }
+
+            BlockPos between = tablePos.add(offset.getX() / 2, offset.getY(), offset.getZ() / 2);
+
+            if (world.getBlockState(between).isIn(BlockTags.ENCHANTMENT_POWER_TRANSMITTER))
+            {
+                extra += Math.min(15, data.enchantmentPower) - 1;
+            }
+        }
+
+        return extra;
     }
 
     public static void fireEvent(CustomBlockData data, boolean place, boolean breakEvent, boolean interact,

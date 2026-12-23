@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import mchorse.mappet.CommonProxy;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.blocks.CustomBlockData;
+import mchorse.mappet.api.blocks.CustomBlockForm;
 import mchorse.mappet.api.blocks.CustomContentHelper;
 import mchorse.mappet.blocks.BlockCustom;
 import net.fabricmc.api.EnvType;
@@ -40,6 +41,7 @@ public class CustomBlockPack implements ResourcePack
     public static final String BLOCK_NS = "mappet";
     public static final String MODEL_NS = "mp.models";
     public static final String MODEL_TEXTURE_PREFIX = "textures/block/mp/";
+    private static final String[] MODEL_SUFFIXES = {"_inventory", "_post", "_side", "_top"};
 
     private final File modelsDir;
     private final File configRoot;
@@ -102,11 +104,14 @@ public class CustomBlockPack implements ResourcePack
 
             if (path.startsWith("models/block/custom/") && path.endsWith(".json"))
             {
-                String registryId = this.parseRegisteredId(path, "models/block/custom/", ".json");
+                String[] parsed = this.parseCustomModelPath(path);
 
-                if (registryId != null)
+                if (parsed != null)
                 {
-                    return this.blockModel(registryId);
+                    String registryId = parsed[0];
+                    String suffix = parsed[1];
+
+                    return this.blockModel(registryId, suffix);
                 }
             }
 
@@ -145,9 +150,51 @@ public class CustomBlockPack implements ResourcePack
         return Mappet.customBlocks != null && Mappet.customBlocks.isRegistered(registryId) ? registryId : null;
     }
 
+    /** Parses {@code models/block/custom/<id><suffix>.json} into registry id and model suffix. */
+    private String[] parseCustomModelPath(String path)
+    {
+        String rest = path.substring("models/block/custom/".length(), path.length() - ".json".length());
+
+        if (rest.isEmpty() || rest.contains("/") || rest.contains("..") || Mappet.customBlocks == null)
+        {
+            return null;
+        }
+
+        if (Mappet.customBlocks.isRegistered(rest))
+        {
+            return new String[] {rest, ""};
+        }
+
+        for (String suffix : MODEL_SUFFIXES)
+        {
+            if (rest.endsWith(suffix))
+            {
+                String registryId = rest.substring(0, rest.length() - suffix.length());
+
+                if (Mappet.customBlocks.isRegistered(registryId))
+                {
+                    return new String[] {registryId, suffix};
+                }
+            }
+        }
+
+        return null;
+    }
+
     private JsonObject blockstateJson(String registryId)
     {
         CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
+        CustomBlockForm form = data == null ? CustomBlockForm.FULL : CustomBlockForm.byName(data.form);
+        boolean customModel = data != null && data.model != null && !data.model.isEmpty();
+        BlockCustom block = Mappet.customBlocks == null ? null : Mappet.customBlocks.getBlockInstance(registryId);
+
+        if (!customModel && form.usesConnections())
+        {
+            boolean connected = block != null && block.getStateManager().getProperty("north") != null;
+
+            return this.multipartBlockstate(registryId, form, connected);
+        }
+
         JsonObject root = new JsonObject();
         JsonObject variants = new JsonObject();
         List<String> keys = new ArrayList<String>();
@@ -157,7 +204,6 @@ public class CustomBlockPack implements ResourcePack
         if (data != null)
         {
             List<Property<?>> properties = new ArrayList<Property<?>>();
-            BlockCustom block = Mappet.customBlocks == null ? null : Mappet.customBlocks.getBlockInstance(registryId);
 
             if (block != null)
             {
@@ -179,37 +225,34 @@ public class CustomBlockPack implements ResourcePack
         for (String key : keys)
         {
             JsonObject variant = new JsonObject();
+            String model = "mappet:block/custom/" + registryId;
 
-            variant.addProperty("model", "mappet:block/custom/" + registryId);
+            if (!customModel && form == CustomBlockForm.STAIRS && key.contains("half=top"))
+            {
+                model += "_top";
+            }
 
-            if (key.contains("facing=east"))
+            variant.addProperty("model", model);
+
+            if (!customModel && form == CustomBlockForm.DOOR)
             {
-                variant.addProperty("y", 90);
+                int y = facingY(key);
+
+                if (key.contains("open=true"))
+                {
+                    y += key.contains("hinge=right") ? 270 : 90;
+                }
+
+                y %= 360;
+
+                if (y != 0)
+                {
+                    variant.addProperty("y", y);
+                }
             }
-            else if (key.contains("facing=south"))
+            else
             {
-                variant.addProperty("y", 180);
-            }
-            else if (key.contains("facing=west"))
-            {
-                variant.addProperty("y", 270);
-            }
-            else if (key.contains("facing=up"))
-            {
-                variant.addProperty("x", 270);
-            }
-            else if (key.contains("facing=down"))
-            {
-                variant.addProperty("x", 90);
-            }
-            else if (key.contains("axis=x"))
-            {
-                variant.addProperty("x", 90);
-                variant.addProperty("y", 90);
-            }
-            else if (key.contains("axis=z"))
-            {
-                variant.addProperty("x", 90);
+                this.applyLegacyRotation(variant, key);
             }
 
             variants.add(key, variant);
@@ -218,6 +261,102 @@ public class CustomBlockPack implements ResourcePack
         root.add("variants", variants);
 
         return root;
+    }
+
+    private JsonObject multipartBlockstate(String registryId, CustomBlockForm form, boolean connected)
+    {
+        JsonObject root = new JsonObject();
+        JsonArray multipart = new JsonArray();
+        JsonObject post = new JsonObject();
+        JsonObject postApply = new JsonObject();
+
+        postApply.addProperty("model", "mappet:block/custom/" + registryId + "_post");
+        post.add("apply", postApply);
+        multipart.add(post);
+
+        if (connected)
+        {
+            String[][] sides = {
+                {"north", "0"}, {"east", "90"}, {"south", "180"}, {"west", "270"}
+            };
+
+            for (String[] side : sides)
+            {
+                JsonObject part = new JsonObject();
+                JsonObject when = new JsonObject();
+                when.addProperty(side[0], "true");
+                part.add("when", when);
+
+                JsonObject apply = new JsonObject();
+                apply.addProperty("model", "mappet:block/custom/" + registryId + "_side");
+                apply.addProperty("uvlock", true);
+
+                if (!"0".equals(side[1]))
+                {
+                    apply.addProperty("y", Integer.parseInt(side[1]));
+                }
+
+                part.add("apply", apply);
+                multipart.add(part);
+            }
+        }
+
+        root.add("multipart", multipart);
+
+        return root;
+    }
+
+    private static int facingY(String key)
+    {
+        if (key.contains("facing=east"))
+        {
+            return 90;
+        }
+
+        if (key.contains("facing=south"))
+        {
+            return 180;
+        }
+
+        if (key.contains("facing=west"))
+        {
+            return 270;
+        }
+
+        return 0;
+    }
+
+    private void applyLegacyRotation(JsonObject variant, String key)
+    {
+        if (key.contains("facing=east"))
+        {
+            variant.addProperty("y", 90);
+        }
+        else if (key.contains("facing=south"))
+        {
+            variant.addProperty("y", 180);
+        }
+        else if (key.contains("facing=west"))
+        {
+            variant.addProperty("y", 270);
+        }
+        else if (key.contains("facing=up"))
+        {
+            variant.addProperty("x", 270);
+        }
+        else if (key.contains("facing=down"))
+        {
+            variant.addProperty("x", 90);
+        }
+        else if (key.contains("axis=x"))
+        {
+            variant.addProperty("x", 90);
+            variant.addProperty("y", 90);
+        }
+        else if (key.contains("axis=z"))
+        {
+            variant.addProperty("x", 90);
+        }
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -262,13 +401,22 @@ public class CustomBlockPack implements ResourcePack
         }
         else
         {
-            root.addProperty("parent", "mappet:block/custom/" + registryId);
+            CustomBlockForm form = data == null ? CustomBlockForm.FULL : CustomBlockForm.byName(data.form);
+            boolean customModel = data != null && data.model != null && !data.model.isEmpty();
+            String parent = "mappet:block/custom/" + registryId;
+
+            if (!customModel && form.usesConnections())
+            {
+                parent += "_inventory";
+            }
+
+            root.addProperty("parent", parent);
         }
 
         return root;
     }
 
-    private InputSupplier<InputStream> blockModel(String registryId)
+    private InputSupplier<InputStream> blockModel(String registryId, String suffix)
     {
         CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
 
@@ -327,69 +475,224 @@ public class CustomBlockPack implements ResourcePack
         textures.addProperty("particle", isUsableTexture(data.particleTexture)
             ? modelTextureReference(data.particleTexture) : fallback);
 
-        JsonObject faces = new JsonObject();
-
         for (Direction side : Direction.values())
         {
             String ref = refs[side.getId()];
 
+            if (ref != null)
+            {
+                textures.addProperty(side.getName(), ref);
+            }
+        }
+
+        JsonArray elements = new JsonArray();
+        CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+        this.addFormElements(elements, data, form, suffix, refs);
+        root.add("textures", textures);
+
+        if (elements.size() > 0)
+        {
+            root.add("elements", elements);
+        }
+
+        return () -> this.jsonStream(root);
+    }
+
+    private void addFormElements(JsonArray elements, CustomBlockData data, CustomBlockForm form, String suffix,
+        String[] refs)
+    {
+        if ("_post".equals(suffix))
+        {
+            this.addBox(elements, box(4, 0, 4, 12, 16, 12), data, refs);
+            return;
+        }
+
+        if ("_side".equals(suffix))
+        {
+            if (form == CustomBlockForm.WALL)
+            {
+                this.addBox(elements, box(5, 0, 0, 11, 14, 8), data, refs);
+            }
+            else
+            {
+                this.addBox(elements, box(7, 6, 0, 9, 10, 8), data, refs);
+                this.addBox(elements, box(7, 12, 0, 9, 16, 8), data, refs);
+            }
+
+            return;
+        }
+
+        if ("_inventory".equals(suffix))
+        {
+            this.addConnectionInventory(elements, data, form, refs);
+            return;
+        }
+
+        if ("_top".equals(suffix))
+        {
+            this.addBox(elements, box(0, 8, 0, 16, 16, 16), data, refs);
+            this.addBox(elements, box(0, 0, 8, 16, 8, 16), data, refs);
+            return;
+        }
+
+        switch (form)
+        {
+            case SLAB:
+                this.addBox(elements, box(0, 0, 0, 16, 8, 16), data, refs);
+                break;
+            case SLAB_TOP:
+                this.addBox(elements, box(0, 8, 0, 16, 16, 16), data, refs);
+                break;
+            case STAIRS:
+                this.addBox(elements, box(0, 0, 0, 16, 8, 16), data, refs);
+                this.addBox(elements, box(0, 8, 0, 16, 16, 8), data, refs);
+                break;
+            case DOOR:
+                this.addBox(elements, box(0, 0, 13, 16, 16, 16), data, refs);
+                break;
+            case FENCE:
+            case WALL:
+                this.addConnectionInventory(elements, data, form, refs);
+                break;
+            default:
+                this.addBox(elements, box(0, 0, 0, 16, 16, 16), data, refs);
+                break;
+        }
+    }
+
+    private void addConnectionInventory(JsonArray elements, CustomBlockData data, CustomBlockForm form, String[] refs)
+    {
+        if (form == CustomBlockForm.WALL)
+        {
+            this.addBox(elements, box(4, 0, 4, 12, 16, 12), data, refs);
+            this.addBox(elements, box(5, 0, 0, 11, 14, 8), data, refs);
+            this.addBox(elements, box(5, 0, 8, 11, 14, 16), data, refs);
+            this.addBox(elements, box(0, 0, 5, 8, 14, 11), data, refs);
+            this.addBox(elements, box(8, 0, 5, 16, 14, 11), data, refs);
+        }
+        else
+        {
+            this.addBox(elements, box(4, 0, 4, 12, 16, 12), data, refs);
+            this.addBox(elements, box(7, 6, 0, 9, 10, 8), data, refs);
+            this.addBox(elements, box(7, 12, 0, 9, 16, 8), data, refs);
+            this.addBox(elements, box(7, 6, 8, 9, 10, 16), data, refs);
+            this.addBox(elements, box(7, 12, 8, 9, 16, 16), data, refs);
+            this.addBox(elements, box(0, 6, 7, 8, 10, 9), data, refs);
+            this.addBox(elements, box(0, 12, 7, 8, 16, 9), data, refs);
+            this.addBox(elements, box(8, 6, 7, 16, 10, 9), data, refs);
+            this.addBox(elements, box(8, 12, 7, 16, 16, 9), data, refs);
+        }
+    }
+
+    private static double[][] box(double x1, double y1, double z1, double x2, double y2, double z2)
+    {
+        return new double[][] {{x1, y1, z1}, {x2, y2, z2}};
+    }
+
+    private void addBox(JsonArray elements, double[][] bounds, CustomBlockData data, String[] refs)
+    {
+        double[] from = bounds[0];
+        double[] to = bounds[1];
+        JsonObject faces = new JsonObject();
+        String[] faceNames = {"down", "up", "north", "south", "west", "east"};
+
+        for (String faceName : faceNames)
+        {
+            Direction side = faceDirection(faceName);
+            String ref = refs[side.getId()];
+
             if (ref == null)
             {
-                /*
-                 * A cleared face (or minecraft:air as its material) is simply
-                 * omitted from the model, making that side transparent.
-                 */
                 continue;
             }
 
-            textures.addProperty(side.getName(), ref);
-
             JsonObject face = new JsonObject();
             JsonArray uv = new JsonArray();
+            double[] uvValues = faceUv(faceName, from, to);
 
-            uv.add(0);
-            uv.add(0);
-            uv.add(16);
-            uv.add(16);
-            face.add("uv", uv);
-            face.addProperty("texture", "#" + side.getName());
-            if (data == null || !data.bothSides)
+            for (double value : uvValues)
             {
-                face.addProperty("cullface", side.getName());
+                uv.add((int) Math.round(value));
             }
+
+            face.add("uv", uv);
+            face.addProperty("texture", "#" + faceName);
+
+            if (!data.bothSides && isOuterFace(faceName, from, to))
+            {
+                face.addProperty("cullface", faceName);
+            }
+
             if (data.tintType != null && !"No tint".equals(data.tintType))
             {
                 face.addProperty("tintindex", 0);
             }
 
-            faces.add(side.getName(), face);
+            faces.add(faceName, face);
         }
 
-        root.add("textures", textures);
-
-        if (faces.size() > 0)
+        if (faces.size() == 0)
         {
-            JsonObject element = new JsonObject();
-            JsonArray from = new JsonArray();
-            JsonArray to = new JsonArray();
-
-            from.add(0);
-            from.add(0);
-            from.add(0);
-            to.add(16);
-            to.add(16);
-            to.add(16);
-            element.add("from", from);
-            element.add("to", to);
-            element.add("faces", faces);
-
-            JsonArray elements = new JsonArray();
-
-            elements.add(element);
-            root.add("elements", elements);
+            return;
         }
 
-        return () -> this.jsonStream(root);
+        JsonObject element = new JsonObject();
+        JsonArray fromArray = new JsonArray();
+        JsonArray toArray = new JsonArray();
+
+        for (int i = 0; i < 3; i++)
+        {
+            fromArray.add((int) Math.round(from[i]));
+            toArray.add((int) Math.round(to[i]));
+        }
+
+        element.add("from", fromArray);
+        element.add("to", toArray);
+        element.add("faces", faces);
+        elements.add(element);
+    }
+
+    private static Direction faceDirection(String face)
+    {
+        return switch (face)
+        {
+            case "down" -> Direction.DOWN;
+            case "up" -> Direction.UP;
+            case "north" -> Direction.NORTH;
+            case "south" -> Direction.SOUTH;
+            case "west" -> Direction.WEST;
+            default -> Direction.EAST;
+        };
+    }
+
+    private static boolean isOuterFace(String face, double[] from, double[] to)
+    {
+        return switch (face)
+        {
+            case "down" -> from[1] <= 0D;
+            case "up" -> to[1] >= 16D;
+            case "north" -> from[2] <= 0D;
+            case "south" -> to[2] >= 16D;
+            case "west" -> from[0] <= 0D;
+            default -> to[0] >= 16D;
+        };
+    }
+
+    private static double[] faceUv(String face, double[] from, double[] to)
+    {
+        double x1 = from[0], y1 = from[1], z1 = from[2];
+        double x2 = to[0], y2 = to[1], z2 = to[2];
+
+        return switch (face)
+        {
+            case "down" -> new double[] {x1, 16D - z2, x2, 16D - z1};
+            case "up" -> new double[] {x1, z1, x2, z2};
+            case "north" -> new double[] {x1, 16D - y2, x2, 16D - y1};
+            case "south" -> new double[] {16D - x2, 16D - y2, 16D - x1, 16D - y1};
+            case "west" -> new double[] {z1, 16D - y2, z2, 16D - y1};
+            default -> new double[] {16D - z2, 16D - y2, 16D - z1, 16D - y1};
+        };
     }
 
     private static boolean isUsableTexture(String texture)
@@ -571,11 +874,29 @@ public class CustomBlockPack implements ResourcePack
         {
             for (String registryId : Mappet.customBlocks.getRegisteredRegistryIds())
             {
-                String[] paths = {
-                    "blockstates/custom/" + registryId + ".json",
-                    "models/block/custom/" + registryId + ".json",
-                    "models/item/custom/" + registryId + ".json"
-                };
+                List<String> paths = new ArrayList<String>();
+
+                paths.add("blockstates/custom/" + registryId + ".json");
+                paths.add("models/block/custom/" + registryId + ".json");
+                paths.add("models/item/custom/" + registryId + ".json");
+
+                CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
+
+                if (data != null && (data.model == null || data.model.isEmpty()))
+                {
+                    CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+                    if (form == CustomBlockForm.STAIRS)
+                    {
+                        paths.add("models/block/custom/" + registryId + "_top.json");
+                    }
+                    else if (form.usesConnections())
+                    {
+                        paths.add("models/block/custom/" + registryId + "_post.json");
+                        paths.add("models/block/custom/" + registryId + "_side.json");
+                        paths.add("models/block/custom/" + registryId + "_inventory.json");
+                    }
+                }
 
                 for (String path : paths)
                 {

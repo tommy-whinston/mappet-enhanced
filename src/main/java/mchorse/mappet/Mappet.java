@@ -219,6 +219,7 @@ public final class Mappet implements ModInitializer
         creativeTabs.reloadCatalog();
 
         RegisterHandler.registerContent();
+        mchorse.mappet.api.blocks.CustomBlockLootTables.register();
         proxy.preInit();
         proxy.init();
         proxy.postInit();

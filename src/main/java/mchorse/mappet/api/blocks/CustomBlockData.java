@@ -1,16 +1,19 @@
 package mchorse.mappet.api.blocks;
 
+import mchorse.mappet.api.conditions.Condition;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.api.utils.AbstractData;
 import mchorse.mappet.utils.NBTUtils;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.util.DyeColor;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Configuration of one custom block stored in config/mappet/blocks. */
 public class CustomBlockData extends AbstractData
@@ -70,6 +73,14 @@ public class CustomBlockData extends AbstractData
     public boolean itemTint = false;
     public boolean collidable = true;
     public boolean dropsSelf = true;
+    public boolean useLootTable = false;
+    public boolean climbable = false;
+    public int fireSpreadSpeed = 20;
+    public int enchantmentPower = 0;
+    public String beaconColor = "none";
+    public final Condition placeCondition = new Condition(true);
+    public final Condition boneMealCondition = new Condition(true);
+    public final Condition dropCondition = new Condition(true);
     public boolean customHitbox = false;
     public Vec3d hitboxPos1 = Vec3d.ZERO;
     public Vec3d hitboxPos2 = new Vec3d(1, 1, 1);
@@ -239,6 +250,14 @@ public class CustomBlockData extends AbstractData
         tag.putBoolean("ItemTint", this.itemTint);
         tag.putBoolean("Collidable", this.collidable);
         tag.putBoolean("DropsSelf", this.dropsSelf);
+        tag.putBoolean("UseLootTable", this.useLootTable);
+        tag.putBoolean("Climbable", this.climbable);
+        tag.putInt("FireSpreadSpeed", this.fireSpreadSpeed);
+        tag.putInt("EnchantmentPower", this.enchantmentPower);
+        tag.putString("BeaconColor", this.beaconColor == null ? "none" : this.beaconColor);
+        tag.put("ConditionPlace", this.placeCondition.serializeNBT());
+        tag.put("ConditionBoneMeal", this.boneMealCondition.serializeNBT());
+        tag.put("ConditionDrop", this.dropCondition.serializeNBT());
         tag.putBoolean("CustomHitbox", this.customHitbox);
         tag.put("HitboxPos1", NBTUtils.vec3dTo(this.hitboxPos1));
         tag.put("HitboxPos2", NBTUtils.vec3dTo(this.hitboxPos2));
@@ -418,6 +437,13 @@ public class CustomBlockData extends AbstractData
         this.itemTint = tag.getBoolean("ItemTint");
         this.collidable = !tag.contains("Collidable") || tag.getBoolean("Collidable");
         this.dropsSelf = !tag.contains("DropsSelf") || tag.getBoolean("DropsSelf");
+        this.useLootTable = tag.getBoolean("UseLootTable");
+        this.climbable = tag.getBoolean("Climbable");
+        this.fireSpreadSpeed = tag.contains("FireSpreadSpeed")
+            ? Math.max(0, Math.min(100, tag.getInt("FireSpreadSpeed"))) : 20;
+        this.enchantmentPower = tag.contains("EnchantmentPower")
+            ? Math.max(0, Math.min(15, tag.getInt("EnchantmentPower"))) : 0;
+        this.beaconColor = tag.contains("BeaconColor") ? tag.getString("BeaconColor") : "none";
         this.customHitbox = tag.getBoolean("CustomHitbox");
         this.hardness = Math.max(0D, this.hardness);
         this.resistance = Math.max(0D, this.resistance);
@@ -502,6 +528,40 @@ public class CustomBlockData extends AbstractData
         deserializeTrigger(tag, "TriggerRedstoneOff", this.triggerRedstoneOff);
         deserializeTrigger(tag, "TriggerRandomTick", this.triggerRandomTick);
         deserializeTrigger(tag, "TriggerBonemeal", this.triggerBonemeal);
+        deserializeCondition(tag, "ConditionPlace", this.placeCondition);
+        deserializeCondition(tag, "ConditionBoneMeal", this.boneMealCondition);
+        deserializeCondition(tag, "ConditionDrop", this.dropCondition);
+    }
+
+    private static void deserializeCondition(NbtCompound tag, String key, Condition condition)
+    {
+        NbtElement element = tag.get(key);
+        condition.deserializeNBT(element instanceof NbtCompound compound ? compound : new NbtCompound());
+    }
+
+    /** Resolves the selected beacon beam tint, or null when the beam is not tinted. */
+    public static DyeColor resolveBeaconColor(String key)
+    {
+        if (key == null)
+        {
+            return null;
+        }
+
+        String value = key.trim().toLowerCase(Locale.ROOT);
+
+        if (value.isEmpty() || "none".equals(value))
+        {
+            return null;
+        }
+
+        try
+        {
+            return DyeColor.valueOf(value.toUpperCase(Locale.ROOT));
+        }
+        catch (IllegalArgumentException ignored)
+        {
+            return null;
+        }
     }
 
     private static void deserializeTrigger(NbtCompound tag, String key, Trigger trigger)

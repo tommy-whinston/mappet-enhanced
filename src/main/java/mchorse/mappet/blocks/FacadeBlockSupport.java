@@ -148,7 +148,15 @@ public final class FacadeBlockSupport
         if (state != null)
         {
             context.set("block", Registries.BLOCK.getId(state.getBlock()).toString());
-            context.set("form", FacadeForm.of(state).asString());
+
+            if (state.getBlock() instanceof BlockCustom custom && custom.getDefinition() != null)
+            {
+                context.set("form", custom.getDefinition().form == null ? "full" : custom.getDefinition().form);
+            }
+            else
+            {
+                context.set("form", FacadeForm.of(state).asString());
+            }
 
             if (state.getBlock() instanceof BlockCustom custom)
             {

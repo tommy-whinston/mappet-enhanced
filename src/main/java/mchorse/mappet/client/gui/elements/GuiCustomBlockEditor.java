@@ -2,10 +2,13 @@ package mchorse.mappet.client.gui.elements;
 
 import mchorse.mappet.api.blocks.BoundingBoxData;
 import mchorse.mappet.api.blocks.CustomBlockData;
+import mchorse.mappet.api.blocks.CustomBlockForm;
 import mchorse.mappet.api.blocks.StatePropertyData;
 import mchorse.mappet.api.blocks.StatePropertyPresets;
+import mchorse.mappet.api.conditions.Condition;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.blocks.BlockFacade;
+import mchorse.mappet.client.gui.conditions.GuiConditionOverlayPanel;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
 import mchorse.mappet.client.gui.utils.GuiVecPosElement;
 import mchorse.mappet.client.gui.utils.overlays.GuiBlockTextureOverlayPanel;
@@ -15,6 +18,7 @@ import mchorse.mappet.client.gui.utils.overlays.GuiStatePropertyOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
 import mchorse.mappet.client.renders.block.CustomBlockTextures;
 import mchorse.mappet.tile.TileFacade;
+import mchorse.mappet.utils.FacadeForm;
 import mchorse.mclib.McLib;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
@@ -142,6 +146,10 @@ public class GuiCustomBlockEditor extends GuiElement
         "No tint", "Grass", "Foliage", "Birch foliage", "Spruce foliage", "Default foliage",
         "Water", "Sky", "Fog", "Water fog"
     };
+    private static final String[] BEACON_COLORS = {
+        "none", "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink",
+        "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"
+    };
 
     private CustomBlockData data;
     private boolean editable;
@@ -191,6 +199,7 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiToggleElement tiltToggle;
     private final GuiButtonElement tintButton;
     private final GuiToggleElement itemTintToggle;
+    private final GuiButtonElement formButton;
 
     /* Extra property pickers */
     private final GuiSlotElement dropItemSlot;
@@ -221,11 +230,14 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiTrackpadElement speedFactor;
     private final GuiTrackpadElement jumpFactor;
     private final GuiToggleElement dropsSelfToggle;
+    private final GuiToggleElement useLootTableToggle;
     private final GuiToggleElement gravityToggle;
     private final GuiToggleElement replaceableToggle;
     private final GuiToggleElement unbreakableToggle;
     private final GuiToggleElement burnableToggle;
+    private final GuiToggleElement climbableToggle;
     private final GuiToggleElement plantsToggle;
+    private final GuiTrackpadElement fireSpreadSpeed;
     private final GuiButtonElement soundButton;
     private final GuiIconElement playButton;
     private final GuiButtonElement[] actionSoundButtons = new GuiButtonElement[ACTION_SOUNDS.length];
@@ -241,6 +253,11 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiButtonElement mapColorButton;
     private final GuiButtonElement aiPathButton;
     private final GuiButtonElement offsetButton;
+    private final GuiTrackpadElement enchantmentPower;
+    private final GuiButtonElement beaconColorButton;
+    private final GuiButtonElement placeConditionButton;
+    private final GuiButtonElement boneMealConditionButton;
+    private final GuiButtonElement dropConditionButton;
 
     /* Block states tab */
     private final GuiButtonElement addStateButton;
@@ -388,6 +405,8 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.itemTintToggle.tooltip(IKey.lang("mappet.gui.blocks.item_tint_tooltip"));
+        this.formButton = new GuiButtonElement(mc, this.formLabel(), b -> this.openFormMenu());
+        this.formButton.tooltip(IKey.lang("mappet.gui.blocks.form_tooltip"));
 
         this.dropItemSlot = new GuiSlotElement(mc, 0, stack ->
         {
@@ -600,6 +619,14 @@ public class GuiCustomBlockEditor extends GuiElement
                 this.data.dropsSelf = b.isToggled();
             }
         });
+        this.useLootTableToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.use_loot_table"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.useLootTable = b.isToggled();
+            }
+        });
+        this.useLootTableToggle.tooltip(IKey.lang("mappet.gui.blocks.use_loot_table_tooltip"));
         this.gravityToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.gravity"), b ->
         {
             if (this.data != null && !this.loading)
@@ -632,6 +659,23 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.burnableToggle.tooltip(IKey.lang("mappet.gui.blocks.burnable_tooltip"));
+        this.climbableToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.climbable"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.climbable = b.isToggled();
+            }
+        });
+        this.climbableToggle.tooltip(IKey.lang("mappet.gui.blocks.climbable_tooltip"));
+        this.fireSpreadSpeed = new GuiTrackpadElement(mc, v ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.fireSpreadSpeed = clampInt(v, 0, 100);
+            }
+        });
+        this.fireSpreadSpeed.limit(0, 100).integer();
+        this.fireSpreadSpeed.tooltip(IKey.lang("mappet.gui.blocks.fire_spread_tooltip"));
         this.plantsToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.plants"), b ->
         {
             if (this.data != null && !this.loading)
@@ -748,6 +792,26 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.offsetButton.tooltip(IKey.lang("mappet.gui.blocks.offset_tooltip"));
+        this.enchantmentPower = new GuiTrackpadElement(mc, v ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.enchantmentPower = clampInt(v, 0, 15);
+            }
+        });
+        this.enchantmentPower.limit(0, 15).integer();
+        this.enchantmentPower.tooltip(IKey.lang("mappet.gui.blocks.enchantment_power_tooltip"));
+        this.beaconColorButton = new GuiButtonElement(mc, this.beaconColorLabel(), b -> this.openBeaconColorMenu());
+        this.beaconColorButton.tooltip(IKey.lang("mappet.gui.blocks.beacon_color_tooltip"));
+        this.placeConditionButton = new GuiButtonElement(mc, IKey.str(""),
+            b -> this.openConditionEditor(this.data == null ? null : this.data.placeCondition));
+        this.placeConditionButton.tooltip(IKey.lang("mappet.gui.blocks.condition_place_tooltip"));
+        this.boneMealConditionButton = new GuiButtonElement(mc, IKey.str(""),
+            b -> this.openConditionEditor(this.data == null ? null : this.data.boneMealCondition));
+        this.boneMealConditionButton.tooltip(IKey.lang("mappet.gui.blocks.condition_bonemeal_tooltip"));
+        this.dropConditionButton = new GuiButtonElement(mc, IKey.str(""),
+            b -> this.openConditionEditor(this.data == null ? null : this.data.dropCondition));
+        this.dropConditionButton.tooltip(IKey.lang("mappet.gui.blocks.condition_drop_tooltip"));
 
         this.entityEnergyToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.entity.energy"), b -> { if (this.data != null && !this.loading && this.editable) { this.data.entityEnergy = b.isToggled(); this.updateEntityControls(); } });
         this.entityEnergyCapacity = new GuiTrackpadElement(mc, v -> { if (this.data != null && !this.loading && this.editable) this.data.energyCapacity = clampInt(v, 0, 100000000); });
@@ -904,13 +968,16 @@ public class GuiCustomBlockEditor extends GuiElement
         this.layoutRowButtons(BOTTOM_SIDES, this.sourceBottom);
 
         this.modelButton.flex().h(20);
+        this.formButton.flex().h(20);
         this.itemTextureButton.flex().h(20);
         this.particleTextureButton.flex().h(20);
 
         scroll.add(header("mappet.gui.blocks.section_visual", header, false));
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.model")));
         scroll.add(this.modelButton);
-        scroll.add(this.itemTextureButton);
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.form_label")).marginTop(4));
+        scroll.add(this.formButton.marginTop(1));
+        scroll.add(this.itemTextureButton.marginTop(4));
         scroll.add(this.particleTextureButton);
         scroll.add(this.previewBox);
         scroll.add(this.faceRow);
@@ -945,6 +1012,169 @@ public class GuiCustomBlockEditor extends GuiElement
 
         return IKey.str(I18n.translate("mappet.gui.blocks.rotation_button",
             I18n.translate("mappet.gui.blocks.rotation_" + value)));
+    }
+
+    private IKey formLabel()
+    {
+        String value = this.data == null || this.data.form == null ? "full" : CustomBlockForm.byName(this.data.form).id;
+
+        return IKey.str(I18n.translate("mappet.gui.blocks.form_button",
+            I18n.translate("mappet.gui.blocks.form." + value)));
+    }
+
+    private void openFormMenu()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        GuiSimpleContextMenu menu = new GuiSimpleContextMenu(this.mc).shadow();
+        CustomBlockForm current = CustomBlockForm.byName(this.data.form);
+
+        for (CustomBlockForm form : CustomBlockForm.values())
+        {
+            IKey label = IKey.lang("mappet.gui.blocks.form." + form.id);
+            Runnable action = () -> this.setForm(form);
+
+            if (form == current)
+            {
+                menu.action(Icons.SAVED, label, action);
+            }
+            else
+            {
+                menu.action(label, action);
+            }
+        }
+
+        GuiContext context = GuiBase.getCurrent();
+
+        if (context != null && !context.hasContextMenu())
+        {
+            context.setContextMenu(menu);
+        }
+    }
+
+    private void setForm(CustomBlockForm form)
+    {
+        if (this.data == null || !this.editable || form == null)
+        {
+            return;
+        }
+
+        this.data.form = form.id;
+        this.formButton.label = this.formLabel();
+        this.cube.invalidate();
+    }
+
+    private IKey beaconColorLabel()
+    {
+        String value = this.data == null || this.data.beaconColor == null
+            ? "none" : this.data.beaconColor.toLowerCase(Locale.ROOT);
+
+        if (!this.isBeaconColor(value))
+        {
+            value = "none";
+        }
+
+        return IKey.str(I18n.translate("mappet.gui.blocks.beacon_color_button",
+            I18n.translate("mappet.gui.blocks.beacon_color." + value)));
+    }
+
+    private boolean isBeaconColor(String value)
+    {
+        for (String color : BEACON_COLORS)
+        {
+            if (color.equals(value))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void openBeaconColorMenu()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        GuiSimpleContextMenu menu = new GuiSimpleContextMenu(this.mc).shadow();
+        String current = this.data.beaconColor == null ? "none" : this.data.beaconColor.toLowerCase(Locale.ROOT);
+
+        for (String key : BEACON_COLORS)
+        {
+            IKey label = IKey.lang("mappet.gui.blocks.beacon_color." + key);
+            Runnable action = () -> this.setBeaconColor(key);
+
+            if (key.equals(current))
+            {
+                menu.action(Icons.SAVED, label, action);
+            }
+            else
+            {
+                menu.action(label, action);
+            }
+        }
+
+        GuiContext context = GuiBase.getCurrent();
+
+        if (context != null && !context.hasContextMenu())
+        {
+            context.setContextMenu(menu);
+        }
+    }
+
+    private void setBeaconColor(String key)
+    {
+        if (this.data == null || !this.editable || key == null)
+        {
+            return;
+        }
+
+        this.data.beaconColor = key;
+        this.beaconColorButton.label = this.beaconColorLabel();
+    }
+
+    private IKey conditionButtonLabel(String key, Condition condition)
+    {
+        String value = condition == null || condition.blocks.isEmpty()
+            ? I18n.translate("mappet.gui.blocks.condition_default")
+            : I18n.translate("mappet.gui.blocks.condition_count", condition.blocks.size());
+
+        return IKey.str(I18n.translate(key, value));
+    }
+
+    private void updateConditionButtons()
+    {
+        this.placeConditionButton.label = this.conditionButtonLabel("mappet.gui.blocks.condition_place",
+            this.data == null ? null : this.data.placeCondition);
+        this.boneMealConditionButton.label = this.conditionButtonLabel("mappet.gui.blocks.condition_bonemeal",
+            this.data == null ? null : this.data.boneMealCondition);
+        this.dropConditionButton.label = this.conditionButtonLabel("mappet.gui.blocks.condition_drop",
+            this.data == null ? null : this.data.dropCondition);
+    }
+
+    private void openConditionEditor(Condition condition)
+    {
+        if (this.data == null || !this.editable || condition == null)
+        {
+            return;
+        }
+
+        GuiConditionOverlayPanel overlay = new GuiConditionOverlayPanel(this.mc, condition)
+        {
+            @Override
+            public void onClose()
+            {
+                super.onClose();
+                GuiCustomBlockEditor.this.updateConditionButtons();
+            }
+        };
+
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.55F, 0.72F);
     }
 
     private void buildBboxTab(int header)
@@ -1017,6 +1247,8 @@ public class GuiCustomBlockEditor extends GuiElement
     {
         GuiScrollElement scroll = this.tabScrolls[TAB_PROPERTIES];
 
+        this.fireSpreadSpeed.flex().h(20);
+
         GuiElement hardnessCol = this.column("mappet.gui.blocks.hardness_label", this.hardness);
         GuiElement resistanceCol = this.column("mappet.gui.blocks.resistance_label", this.resistance);
         GuiElement luminanceCol = this.column("mappet.gui.blocks.luminance_label", this.luminance);
@@ -1062,6 +1294,7 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.vanilla_tool_tier")).marginTop(3));
         scroll.add(this.toolTierButton);
         scroll.add(this.dropsSelfToggle.marginTop(3));
+        scroll.add(this.useLootTableToggle);
         scroll.add(Elements.row(this.mc, 6, hardnessCol, resistanceCol).marginTop(3));
         scroll.add(Elements.row(this.mc, 6, luminanceCol, opacityCol));
         scroll.add(Elements.row(this.mc, 6, slipperinessCol, speedCol, jumpCol));
@@ -1069,6 +1302,9 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(this.replaceableToggle);
         scroll.add(this.unbreakableToggle);
         scroll.add(this.burnableToggle);
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.fire_spread_label")).marginTop(3));
+        scroll.add(this.fireSpreadSpeed);
+        scroll.add(this.climbableToggle.marginTop(2));
         scroll.add(this.plantsToggle);
         scroll.add(header("mappet.gui.blocks.section_sound", header, true));
         scroll.add(soundRow);
@@ -1106,6 +1342,17 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(this.aiPathButton.marginTop(1));
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.offset_label")).marginTop(4));
         scroll.add(this.offsetButton.marginTop(1));
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.enchantment_power_label")).marginTop(4));
+        scroll.add(this.enchantmentPower.marginTop(1));
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.beacon_color_label")).marginTop(4));
+        scroll.add(this.beaconColorButton.marginTop(1));
+        scroll.add(header("mappet.gui.blocks.section_conditions", header, true));
+        this.placeConditionButton.flex().h(20);
+        this.boneMealConditionButton.flex().h(20);
+        this.dropConditionButton.flex().h(20);
+        scroll.add(this.placeConditionButton);
+        scroll.add(this.boneMealConditionButton.marginTop(2));
+        scroll.add(this.dropConditionButton.marginTop(2));
     }
 
     private IKey offsetLabel()
@@ -1622,10 +1869,13 @@ public class GuiCustomBlockEditor extends GuiElement
         this.redstonePower.setValue(data.redstonePower);
 
         this.dropsSelfToggle.toggled(data.dropsSelf);
+        this.useLootTableToggle.toggled(data.useLootTable);
         this.gravityToggle.toggled(data.gravity);
         this.replaceableToggle.toggled(data.replaceable);
         this.unbreakableToggle.toggled(data.unbreakable);
         this.burnableToggle.toggled(data.burnable);
+        this.climbableToggle.toggled(data.climbable);
+        this.fireSpreadSpeed.setValue(data.fireSpreadSpeed);
         this.plantsToggle.toggled(data.plantsCanStay);
         this.emitsRedstoneToggle.toggled(data.emitsRedstone);
         this.tickRate.setValue(data.tickRate);
@@ -1634,6 +1884,8 @@ public class GuiCustomBlockEditor extends GuiElement
         this.mapColorButton.label = this.mapColorLabel();
         this.aiPathButton.label = this.aiPathLabel();
         this.offsetButton.label = this.offsetLabel();
+        this.enchantmentPower.setValue(data.enchantmentPower);
+        this.beaconColorButton.label = this.beaconColorLabel();
         this.hitboxToggle.toggled(data.customHitbox);
         this.collidableToggle.toggled(data.collidable);
         this.hitboxPos1.set(clamp(data.hitboxPos1));
@@ -1667,8 +1919,10 @@ public class GuiCustomBlockEditor extends GuiElement
         this.itemTintToggle.toggled(data.itemTint);
         this.tiltToggle.toggled(data.canTilt);
         this.rotationButton.label = this.rotationLabel();
+        this.formButton.label = this.formLabel();
         this.waterloggedToggle.toggled(data.waterlogged);
         this.bothSidesToggle.toggled(data.bothSides);
+        this.updateConditionButtons();
 
         this.cube.setSelected(this.targetSide);
         this.cube.invalidate();
@@ -2398,13 +2652,30 @@ public class GuiCustomBlockEditor extends GuiElement
     {
         try
         {
-            return BlockFacade.template(BlockFacade.buildState(mchorse.mappet.utils.FacadeForm.FULL,
+            return BlockFacade.template(BlockFacade.buildState(this.previewFacadeForm(),
                 Direction.NORTH, BlockHalf.BOTTOM));
         }
         catch (Exception ignored)
         {
             return Blocks.STONE.getDefaultState();
         }
+    }
+
+    private FacadeForm previewFacadeForm()
+    {
+        CustomBlockForm form = this.data == null ? CustomBlockForm.FULL : CustomBlockForm.byName(this.data.form);
+
+        return switch (form)
+        {
+            case SLAB -> FacadeForm.SLAB;
+            case SLAB_TOP -> FacadeForm.SLAB_TOP;
+            case SLAB_DOUBLE -> FacadeForm.SLAB_DOUBLE;
+            case STAIRS -> FacadeForm.STAIRS;
+            case FENCE -> FacadeForm.FENCE;
+            case WALL -> FacadeForm.WALL;
+            case DOOR -> FacadeForm.DOOR;
+            default -> FacadeForm.FULL;
+        };
     }
 
     private List<GuiFacadeCubeElement.PreviewPart> previewParts()
