@@ -1,5 +1,6 @@
 package mchorse.mappet.client.gui.elements;
 
+import mchorse.mappet.api.blocks.BoundingBoxData;
 import mchorse.mappet.api.blocks.CustomBlockData;
 import mchorse.mappet.api.blocks.StatePropertyData;
 import mchorse.mappet.api.blocks.StatePropertyPresets;
@@ -130,6 +131,10 @@ public class GuiCustomBlockEditor extends GuiElement
     private static final String[] TOOL_OPTIONS = {"Not specified", "pickaxe", "axe", "shovel", "hoe"};
     private static final String[] TIER_OPTIONS = {"NONE", "STONE", "IRON", "DIAMOND"};
     private static final String[] ACTION_SOUNDS = {"break", "step", "place", "hit", "fall"};
+    private static final String[] BOX_TIPS = {
+        "mappet.gui.blocks.box_tip.min_x", "mappet.gui.blocks.box_tip.min_y", "mappet.gui.blocks.box_tip.min_z",
+        "mappet.gui.blocks.box_tip.max_x", "mappet.gui.blocks.box_tip.max_y", "mappet.gui.blocks.box_tip.max_z"
+    };
 
     private CustomBlockData data;
     private boolean editable;
@@ -191,6 +196,8 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiVecPosElement hitboxPos1;
     private final GuiVecPosElement hitboxPos2;
     private final GuiButtonElement hitboxReset;
+    private final GuiElement boxesList;
+    private final GuiButtonElement addBoxButton;
 
     /* Properties tab */
     private final GuiTextElement name;
@@ -432,6 +439,18 @@ public class GuiCustomBlockEditor extends GuiElement
 
         this.hitboxReset = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.hitbox_reset"),
             b -> this.resetHitbox());
+        this.boxesList = new GuiElement(mc);
+        this.boxesList.flex().column(3).vertical().stretch();
+        this.addBoxButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.box_add"), b ->
+        {
+            if (this.data != null && this.editable)
+            {
+                this.data.boxes.add(new BoundingBoxData());
+                this.data.customHitbox = true;
+                this.hitboxToggle.toggled(true);
+                this.rebuildBoxesList();
+            }
+        });
 
         /* Properties controls */
         this.name = new GuiTextElement(mc, 1000, text ->
@@ -811,6 +830,10 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(pos1Row);
         scroll.add(Elements.label(IKey.lang("mappet.gui.facade.hitbox_pos2")).marginTop(3));
         scroll.add(pos2Row);
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.boxes_label")).marginTop(5));
+        scroll.add(this.boxesList);
+        this.addBoxButton.flex().h(20);
+        scroll.add(this.addBoxButton.marginTop(2));
         scroll.add(this.hitboxReset.marginTop(5));
     }
 
@@ -974,6 +997,95 @@ public class GuiCustomBlockEditor extends GuiElement
 
             scroll.add(row.marginTop(start == 0 ? 4 : 3));
         }
+    }
+
+    private GuiTrackpadElement boxPad(BoundingBoxData box, int field)
+    {
+        double value = 0D;
+
+        switch (field)
+        {
+            case 0: value = box.minX; break;
+            case 1: value = box.minY; break;
+            case 2: value = box.minZ; break;
+            case 3: value = box.maxX; break;
+            case 4: value = box.maxY; break;
+            case 5: value = box.maxZ; break;
+        }
+
+        GuiTrackpadElement pad = new GuiTrackpadElement(this.mc, v ->
+        {
+            if (this.data == null || !this.editable)
+            {
+                return;
+            }
+
+            double clamped = Math.max(0D, Math.min(1D, v));
+
+            switch (field)
+            {
+                case 0: box.minX = clamped; break;
+                case 1: box.minY = clamped; break;
+                case 2: box.minZ = clamped; break;
+                case 3: box.maxX = clamped; break;
+                case 4: box.maxY = clamped; break;
+                case 5: box.maxZ = clamped; break;
+            }
+        });
+
+        pad.limit(0, 1);
+        pad.increment(0.05);
+        pad.setValue(value);
+
+        return pad;
+    }
+
+    private void rebuildBoxesList()
+    {
+        if (this.boxesList == null)
+        {
+            return;
+        }
+
+        this.boxesList.removeAll();
+
+        if (this.data != null)
+        {
+            for (int i = 0; i < this.data.boxes.size(); i++)
+            {
+                final int index = i;
+                final BoundingBoxData box = this.data.boxes.get(i);
+                GuiElement row = new GuiElement(this.mc);
+                GuiElement pads = new GuiElement(this.mc);
+                GuiIconElement remove = new GuiIconElement(this.mc, Icons.REMOVE, b ->
+                {
+                    if (this.data != null && index < this.data.boxes.size())
+                    {
+                        this.data.boxes.remove(index);
+                        this.rebuildBoxesList();
+                    }
+                });
+
+                row.flex().h(20);
+                pads.flex().relative(row).xy(0, 0).w(1F, -22).h(20);
+
+                for (int f = 0; f < 6; f++)
+                {
+                    GuiTrackpadElement pad = this.boxPad(box, f);
+
+                    pad.tooltip(IKey.lang(BOX_TIPS[f]));
+                    pad.flex().relative(pads).x(f / 6F).y(0).w(1F / 6F, f == 5 ? 0 : -2).h(20);
+                    pads.add(pad);
+                }
+
+                remove.tooltip(IKey.lang("mappet.gui.blocks.box_remove"));
+                remove.flex().relative(row).x(1F, -18).y(1).wh(18, 18);
+                row.add(pads, remove);
+                this.boxesList.add(row);
+            }
+        }
+
+        this.resize();
     }
 
     private void rebuildExtraInfoList()
@@ -1385,6 +1497,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.updateSourceButtons();
         this.rebuildStatesList();
         this.rebuildExtraInfoList();
+        this.rebuildBoxesList();
 
         if (wasEmpty)
         {

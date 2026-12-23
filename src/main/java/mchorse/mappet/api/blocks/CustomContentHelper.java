@@ -102,6 +102,30 @@ public final class CustomContentHelper
             return VoxelShapes.fullCube();
         }
 
+        if (!data.boxes.isEmpty())
+        {
+            VoxelShape shape = VoxelShapes.empty();
+
+            for (mchorse.mappet.api.blocks.BoundingBoxData box : data.boxes)
+            {
+                box.normalize();
+
+                double minX = Math.min(box.minX, box.maxX);
+                double minY = Math.min(box.minY, box.maxY);
+                double minZ = Math.min(box.minZ, box.maxZ);
+                double maxX = Math.max(box.minX, box.maxX);
+                double maxY = Math.max(box.minY, box.maxY);
+                double maxZ = Math.max(box.minZ, box.maxZ);
+
+                if (maxX > minX && maxY > minY && maxZ > minZ)
+                {
+                    shape = VoxelShapes.union(shape, VoxelShapes.cuboid(minX, minY, minZ, maxX, maxY, maxZ));
+                }
+            }
+
+            return shape;
+        }
+
         Vec3d a = data.hitboxPos1;
         Vec3d b = data.hitboxPos2;
         double minX = Math.min(a.x, b.x);

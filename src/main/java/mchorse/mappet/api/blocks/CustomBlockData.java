@@ -64,6 +64,7 @@ public class CustomBlockData extends AbstractData
     public boolean customHitbox = false;
     public Vec3d hitboxPos1 = Vec3d.ZERO;
     public Vec3d hitboxPos2 = new Vec3d(1, 1, 1);
+    public final List<BoundingBoxData> boxes = new ArrayList<BoundingBoxData>();
     public final List<StatePropertyData> states = new ArrayList<StatePropertyData>();
     public final List<String> extraInfo = new ArrayList<String>();
     public boolean blockEntity = false;
@@ -217,6 +218,14 @@ public class CustomBlockData extends AbstractData
         tag.putBoolean("CustomHitbox", this.customHitbox);
         tag.put("HitboxPos1", NBTUtils.vec3dTo(this.hitboxPos1));
         tag.put("HitboxPos2", NBTUtils.vec3dTo(this.hitboxPos2));
+        NbtList boxesTag = new NbtList();
+
+        for (BoundingBoxData box : this.boxes)
+        {
+            boxesTag.add(box.serializeNBT());
+        }
+
+        tag.put("Boxes", boxesTag);
 
         NbtList statesTag = new NbtList();
 
@@ -417,6 +426,14 @@ public class CustomBlockData extends AbstractData
         this.entitySlots = tag.contains("EntitySlots") ? Math.max(1, Math.min(54, tag.getInt("EntitySlots"))) : 27;
         this.entityComparator = tag.getBoolean("EntityComparator");
         this.entityDropInventory = !tag.contains("EntityDropInventory") || tag.getBoolean("EntityDropInventory");
+
+        this.boxes.clear();
+        NbtList boxesTag = tag.getList("Boxes", 10);
+
+        for (int i = 0; i < boxesTag.size() && i < 32; i++)
+        {
+            this.boxes.add(BoundingBoxData.deserializeNBT(boxesTag.getCompound(i)));
+        }
 
         Vec3d pos1 = tag.contains("HitboxPos1") ? NBTUtils.vec3dFrom(tag.get("HitboxPos1")) : null;
         Vec3d pos2 = tag.contains("HitboxPos2") ? NBTUtils.vec3dFrom(tag.get("HitboxPos2")) : null;
