@@ -22,6 +22,7 @@ import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiSlotElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
+import mchorse.mclib.client.gui.framework.elements.context.GuiSimpleContextMenu;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
@@ -108,6 +109,8 @@ public class GuiCustomBlockEditor extends GuiElement
         "default", "stone_gray", "grass_green", "wood_brown",
         "sand_yellow", "metal_blue", "red", "black"
     };
+    private static final String[] TOOL_OPTIONS = {"Not specified", "pickaxe", "axe", "shovel", "hoe"};
+    private static final String[] TIER_OPTIONS = {"NONE", "STONE", "IRON", "DIAMOND"};
 
     private CustomBlockData data;
     private boolean editable;
@@ -149,6 +152,18 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiButtonElement applyButton;
     private final GuiButtonElement applyAllButton;
     private final GuiButtonElement modelButton;
+    private final GuiButtonElement itemTextureButton;
+    private final GuiButtonElement particleTextureButton;
+
+    /* Extra property pickers */
+    private final GuiSlotElement dropItemSlot;
+    private final GuiSlotElement creativePickSlot;
+    private final GuiLabel dropItemLabel;
+    private final GuiLabel creativePickLabel;
+    private final GuiTrackpadElement dropCount;
+    private final GuiToggleElement requiresToolToggle;
+    private final GuiButtonElement toolButton;
+    private final GuiButtonElement toolTierButton;
 
     /* Bounding box tab */
     private final GuiToggleElement hitboxToggle;
@@ -266,6 +281,85 @@ public class GuiCustomBlockEditor extends GuiElement
 
         this.modelButton = new GuiButtonElement(mc, IKey.str(""), b -> this.openModelPicker());
         this.modelButton.tooltip(IKey.lang("mappet.gui.blocks.model_tooltip"));
+        this.itemTextureButton = new GuiButtonElement(mc, IKey.str(""), b -> this.openAuxTexturePicker("item"));
+        this.itemTextureButton.tooltip(IKey.lang("mappet.gui.blocks.item_texture_tooltip"));
+        this.particleTextureButton = new GuiButtonElement(mc, IKey.str(""), b -> this.openAuxTexturePicker("particle"));
+        this.particleTextureButton.tooltip(IKey.lang("mappet.gui.blocks.particle_texture_tooltip"));
+
+        this.dropItemSlot = new GuiSlotElement(mc, 0, stack ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.dropItem = stack == null || stack.isEmpty() ? ""
+                    : Registries.ITEM.getId(stack.getItem()).toString();
+                this.updateDropLabels();
+            }
+        });
+        this.dropItemSlot.inventory.flex().wh(220, 150);
+        this.dropItemSlot.context(() -> new GuiSimpleContextMenu(this.mc).action(Icons.REMOVE,
+            IKey.lang("mappet.gui.blocks.reset_item"), () ->
+        {
+            if (this.data != null && this.editable)
+            {
+                this.data.dropItem = "";
+                this.dropItemSlot.setStack(ItemStack.EMPTY);
+                this.updateDropLabels();
+            }
+        }));
+        this.creativePickSlot = new GuiSlotElement(mc, 0, stack ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.creativePickItem = stack == null || stack.isEmpty() ? ""
+                    : Registries.ITEM.getId(stack.getItem()).toString();
+                this.updateDropLabels();
+            }
+        });
+        this.creativePickSlot.inventory.flex().wh(220, 150);
+        this.creativePickSlot.context(() -> new GuiSimpleContextMenu(this.mc).action(Icons.REMOVE,
+            IKey.lang("mappet.gui.blocks.reset_item"), () ->
+        {
+            if (this.data != null && this.editable)
+            {
+                this.data.creativePickItem = "";
+                this.creativePickSlot.setStack(ItemStack.EMPTY);
+                this.updateDropLabels();
+            }
+        }));
+        this.dropItemLabel = Elements.label(IKey.str("")).color(0xffffff);
+        this.creativePickLabel = Elements.label(IKey.str("")).color(0xffffff);
+        this.dropCount = new GuiTrackpadElement(mc, v ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.dropCount = clampInt(v, 0, 64);
+            }
+        });
+        this.dropCount.limit(0, 64).integer();
+        this.requiresToolToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.requires_tool"), b ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.requiresTool = b.isToggled();
+                this.updateDropControls();
+            }
+        });
+        this.toolButton = new GuiButtonElement(mc, IKey.str(""), b ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.tool = nextOption(TOOL_OPTIONS, this.data.tool);
+                b.label = this.toolLabel();
+            }
+        });
+        this.toolTierButton = new GuiButtonElement(mc, IKey.str(""), b ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.toolTier = nextOption(TIER_OPTIONS, this.data.toolTier);
+                b.label = this.tierLabel();
+            }
+        });
 
         /* Bounding box controls */
         this.collidableToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.collidable"), b ->
@@ -623,10 +717,14 @@ public class GuiCustomBlockEditor extends GuiElement
         this.layoutRowButtons(BOTTOM_SIDES, this.sourceBottom);
 
         this.modelButton.flex().h(20);
+        this.itemTextureButton.flex().h(20);
+        this.particleTextureButton.flex().h(20);
 
         scroll.add(header("mappet.gui.blocks.section_visual", header, false));
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.model")));
         scroll.add(this.modelButton);
+        scroll.add(this.itemTextureButton);
+        scroll.add(this.particleTextureButton);
         scroll.add(this.previewBox);
         scroll.add(this.faceRow);
         scroll.add(this.selectedFaceLabel);
@@ -707,14 +805,41 @@ public class GuiCustomBlockEditor extends GuiElement
         this.playButton.flex().relative(soundRow).x(1F, -20).y(0).wh(20, 20);
         soundRow.add(this.soundButton, this.playButton);
 
+        GuiElement dropRow = new GuiElement(this.mc);
+        dropRow.flex().h(24);
+        this.dropItemSlot.flex().relative(dropRow).xy(0, 0).wh(24, 24);
+        this.dropItemLabel.flex().relative(dropRow).xy(30, 7).w(1F, -30).h(9);
+        dropRow.add(this.dropItemSlot, this.dropItemLabel);
+
+        GuiElement pickRow = new GuiElement(this.mc);
+        pickRow.flex().h(24);
+        this.creativePickSlot.flex().relative(pickRow).xy(0, 0).wh(24, 24);
+        this.creativePickLabel.flex().relative(pickRow).xy(30, 7).w(1F, -30).h(9);
+        pickRow.add(this.creativePickSlot, this.creativePickLabel);
+
+        this.dropCount.flex().h(20);
+        this.toolButton.flex().h(20);
+        this.toolTierButton.flex().h(20);
+
         scroll.add(header("mappet.gui.blocks.section_properties", header, false));
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.name_in_game")));
         scroll.add(this.name);
-        scroll.add(Elements.row(this.mc, 6, hardnessCol, resistanceCol));
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.drop_item")).marginTop(3));
+        scroll.add(dropRow);
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.drop_count")).marginTop(2));
+        scroll.add(this.dropCount);
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.creative_pick_item")).marginTop(3));
+        scroll.add(pickRow);
+        scroll.add(this.requiresToolToggle.marginTop(3));
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.harvest_tool")).marginTop(2));
+        scroll.add(this.toolButton);
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.vanilla_tool_tier")).marginTop(3));
+        scroll.add(this.toolTierButton);
+        scroll.add(this.dropsSelfToggle.marginTop(3));
+        scroll.add(Elements.row(this.mc, 6, hardnessCol, resistanceCol).marginTop(3));
         scroll.add(Elements.row(this.mc, 6, luminanceCol, opacityCol));
         scroll.add(Elements.row(this.mc, 6, slipperinessCol, speedCol, jumpCol));
-        scroll.add(this.dropsSelfToggle.marginTop(3));
-        scroll.add(this.gravityToggle);
+        scroll.add(this.gravityToggle.marginTop(3));
         scroll.add(this.replaceableToggle);
         scroll.add(this.unbreakableToggle);
         scroll.add(header("mappet.gui.blocks.section_sound", header, true));
@@ -753,10 +878,26 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(header("mappet.gui.blocks.section_triggers", header, false));
         scroll.add(this.note("mappet.gui.blocks.triggers_hint"));
 
-        for (int i = 0; i < TRIGGER_LABELS.length; i++)
+        for (int start = 0; start < TRIGGER_LABELS.length; start += 3)
         {
-            scroll.add(Elements.label(IKey.lang(TRIGGER_LABELS[i])).marginTop(i == 0 ? 3 : 5));
-            scroll.add(this.triggerElements[i]);
+            GuiElement row = new GuiElement(this.mc);
+            int count = Math.min(3, TRIGGER_LABELS.length - start);
+
+            row.flex().h(31);
+
+            for (int col = 0; col < count; col++)
+            {
+                int index = start + col;
+                float x = col / 3F;
+                GuiLabel label = Elements.label(IKey.lang(TRIGGER_LABELS[index])).color(0xcccccc);
+
+                label.flex().relative(row).x(x).y(0).w(1F / 3F, col == 2 ? 0 : -4).h(9);
+                this.triggerElements[index].flex().relative(row).x(x).y(11)
+                    .w(1F / 3F, col == 2 ? 0 : -4).h(20);
+                row.add(label, this.triggerElements[index]);
+            }
+
+            scroll.add(row.marginTop(start == 0 ? 4 : 2));
         }
     }
 
@@ -1060,6 +1201,12 @@ public class GuiCustomBlockEditor extends GuiElement
         this.selectedSound = data.sound == null || data.sound.isEmpty() ? null : Identifier.tryParse(data.sound);
 
         this.name.setText(data.name == null ? "" : data.name);
+        this.dropCount.setValue(data.dropCount);
+        this.requiresToolToggle.toggled(data.requiresTool);
+        this.toolButton.label = this.toolLabel();
+        this.toolTierButton.label = this.tierLabel();
+        this.dropItemSlot.setStack(itemStackFor(data.dropItem));
+        this.creativePickSlot.setStack(itemStackFor(data.creativePickItem));
         this.hardness.setValue(data.hardness);
         this.resistance.setValue(data.resistance);
         this.luminance.setValue(data.luminance);
@@ -1095,6 +1242,8 @@ public class GuiCustomBlockEditor extends GuiElement
 
         this.updateTitle();
         this.updateModelButton();
+        this.updateAuxTextureButtons();
+        this.updateDropLabels();
         this.updateSoundButton();
         this.updateFaceButtons();
 
@@ -1107,6 +1256,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.updateHitboxControls();
         this.updateRedstoneControls();
         this.updateEntityControls();
+        this.updateDropControls();
         this.updateSourceButtons();
         this.rebuildStatesList();
 
@@ -1162,6 +1312,141 @@ public class GuiCustomBlockEditor extends GuiElement
 
         this.modelButton.label = IKey.format("mappet.gui.blocks.model_button",
             model.isEmpty() ? I18n.translate("mappet.gui.blocks.no_model") : model);
+    }
+
+    private static String nextOption(String[] options, String current)
+    {
+        for (int i = 0; i < options.length; i++)
+        {
+            if (options[i].equals(current))
+            {
+                return options[(i + 1) % options.length];
+            }
+        }
+
+        return options[0];
+    }
+
+    private static ItemStack itemStackFor(String itemId)
+    {
+        if (itemId == null || itemId.isEmpty())
+        {
+            return ItemStack.EMPTY;
+        }
+
+        Identifier id = Identifier.tryParse(itemId);
+
+        if (id == null)
+        {
+            return ItemStack.EMPTY;
+        }
+
+        net.minecraft.item.Item item = Registries.ITEM.get(id);
+
+        return item == null || item == net.minecraft.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
+    }
+
+    private void updateAuxTextureButtons()
+    {
+        String item = this.data == null || this.data.itemTexture == null ? "" : this.data.itemTexture;
+        String particle = this.data == null || this.data.particleTexture == null ? "" : this.data.particleTexture;
+
+        this.itemTextureButton.label = IKey.str(I18n.translate("mappet.gui.blocks.item_texture_label",
+            item.isEmpty() ? I18n.translate("mappet.gui.blocks.texture_none") : item));
+        this.particleTextureButton.label = IKey.str(I18n.translate("mappet.gui.blocks.particle_texture_label",
+            particle.isEmpty() ? I18n.translate("mappet.gui.blocks.texture_none") : particle));
+    }
+
+    private void openAuxTexturePicker(String kind)
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        String current = "item".equals(kind) ? this.data.itemTexture : this.data.particleTexture;
+        GuiBlockTextureOverlayPanel overlay = new GuiBlockTextureOverlayPanel(this.mc, texture ->
+        {
+            if (this.data == null)
+            {
+                return;
+            }
+
+            String value = texture == null ? "" : texture.toString();
+
+            if ("item".equals(kind))
+            {
+                this.data.itemTexture = value;
+            }
+            else
+            {
+                this.data.particleTexture = value;
+            }
+
+            this.updateAuxTextureButtons();
+        });
+
+        overlay.set(current == null || current.isEmpty() ? null : Identifier.tryParse(current));
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
+    }
+
+    private IKey toolLabel()
+    {
+        String tool = this.data == null || this.data.tool == null ? "Not specified" : this.data.tool;
+
+        return IKey.str(I18n.translate("mappet.gui.blocks.tool_button", tool));
+    }
+
+    private IKey tierLabel()
+    {
+        String tier = this.data == null || this.data.toolTier == null ? "NONE" : this.data.toolTier;
+
+        return IKey.str(I18n.translate("mappet.gui.blocks.tier_button", tier));
+    }
+
+    private void updateDropLabels()
+    {
+        this.dropItemLabel.label = IKey.str(I18n.translate("mappet.gui.blocks.drop_item_value",
+            this.dropItemName(this.data == null ? "" : this.data.dropItem)));
+        this.creativePickLabel.label = IKey.str(I18n.translate("mappet.gui.blocks.creative_pick_value",
+            this.dropItemName(this.data == null ? "" : this.data.creativePickItem)));
+    }
+
+    private String dropItemName(String itemId)
+    {
+        if (itemId == null || itemId.isEmpty())
+        {
+            return I18n.translate("mappet.gui.blocks.self_block");
+        }
+
+        Identifier id = Identifier.tryParse(itemId);
+
+        if (id == null)
+        {
+            return itemId;
+        }
+
+        net.minecraft.item.Item item = Registries.ITEM.get(id);
+
+        if (item == null || item == net.minecraft.item.Items.AIR)
+        {
+            return I18n.translate("mappet.gui.blocks.self_block");
+        }
+
+        return new ItemStack(item).getName().getString();
+    }
+
+    private void updateDropControls()
+    {
+        boolean editable = this.data != null && this.editable;
+        boolean tool = editable && this.data.requiresTool;
+
+        this.dropItemSlot.setEnabled(editable);
+        this.dropCount.setEnabled(editable);
+        this.creativePickSlot.setEnabled(editable);
+        this.requiresToolToggle.setEnabled(editable);
+        this.toolButton.setEnabled(tool);
+        this.toolTierButton.setEnabled(tool);
     }
 
     private void updateSoundButton()

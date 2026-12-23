@@ -219,8 +219,20 @@ public class CustomBlockPack implements ResourcePack
     private JsonObject itemModelJson(String registryId)
     {
         JsonObject root = new JsonObject();
+        CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
 
-        root.addProperty("parent", "mappet:block/custom/" + registryId);
+        if (data != null && isUsableTexture(data.itemTexture))
+        {
+            JsonObject textures = new JsonObject();
+
+            root.addProperty("parent", "minecraft:item/generated");
+            textures.addProperty("layer0", modelTextureReference(data.itemTexture));
+            root.add("textures", textures);
+        }
+        else
+        {
+            root.addProperty("parent", "mappet:block/custom/" + registryId);
+        }
 
         return root;
     }
@@ -281,7 +293,8 @@ public class CustomBlockPack implements ResourcePack
             fallback = "mappet:block/facade";
         }
 
-        textures.addProperty("particle", fallback);
+        textures.addProperty("particle", isUsableTexture(data.particleTexture)
+            ? modelTextureReference(data.particleTexture) : fallback);
 
         JsonObject faces = new JsonObject();
 

@@ -17,8 +17,15 @@ import net.minecraft.entity.FallingBlockEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.item.AxeItem;
+import net.minecraft.item.HoeItem;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.item.PickaxeItem;
+import net.minecraft.item.ShovelItem;
+import net.minecraft.registry.Registries;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.BlockSoundGroup;
@@ -30,6 +37,7 @@ import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -618,7 +626,88 @@ public class BlockCustom extends Block implements BlockEntityProvider
     @Override
     public ItemStack getPickStack(BlockView world, BlockPos pos, BlockState state)
     {
+        CustomBlockData data = this.getDefinition();
+
+        if (data != null && data.creativePickItem != null && !data.creativePickItem.isEmpty())
+        {
+            Identifier id = Identifier.tryParse(data.creativePickItem);
+
+            if (id != null)
+            {
+                Item item = Registries.ITEM.get(id);
+
+                if (item != null && item != Items.AIR)
+                {
+                    return new ItemStack(item);
+                }
+            }
+        }
+
         return new ItemStack(CustomContentHelper.itemFor(this.registryId));
+    }
+
+    private static boolean canHarvest(PlayerEntity player, CustomBlockData data)
+    {
+        if (player == null)
+        {
+            return false;
+        }
+
+        ItemStack held = player.getMainHandStack();
+
+        if (held.isEmpty())
+        {
+            return false;
+        }
+
+        Item item = held.getItem();
+        String tool = data.tool == null ? "Not specified" : data.tool;
+
+        if ("pickaxe".equals(tool) && !(item instanceof PickaxeItem))
+        {
+            return false;
+        }
+
+        if ("axe".equals(tool) && !(item instanceof AxeItem))
+        {
+            return false;
+        }
+
+        if ("shovel".equals(tool) && !(item instanceof ShovelItem))
+        {
+            return false;
+        }
+
+        if ("hoe".equals(tool) && !(item instanceof HoeItem))
+        {
+            return false;
+        }
+
+        int required = 0;
+
+        if ("STONE".equals(data.toolTier))
+        {
+            required = 1;
+        }
+        else if ("IRON".equals(data.toolTier))
+        {
+            required = 2;
+        }
+        else if ("DIAMOND".equals(data.toolTier))
+        {
+            required = 3;
+        }
+
+        if (required > 0)
+        {
+            String path = Registries.ITEM.getId(item).getPath();
+            int level = path.contains("netherite") ? 4 : path.contains("diamond") ? 3
+                : path.contains("iron") ? 2 : path.contains("stone") ? 1 : 0;
+
+            return level >= required;
+        }
+
+        return true;
     }
 
     @Override
@@ -653,9 +742,37 @@ public class BlockCustom extends Block implements BlockEntityProvider
                 tile.dropInventory(world, pos);
             }
 
-            if (data != null && data.dropsSelf && (player == null || !player.isCreative()))
+            if (data != null && (player == null || !player.isCreative())
+                && (!data.requiresTool || canHarvest(player, data)))
             {
-                Block.dropStack(world, pos, new ItemStack(CustomContentHelper.itemFor(this.registryId)));
+                boolean dropped = false;
+
+                if (data.dropItem != null && !data.dropItem.isEmpty())
+                {
+                    Identifier itemId = Identifier.tryParse(data.dropItem);
+
+                    if (itemId != null)
+                    {
+                        Item item = Registries.ITEM.get(itemId);
+
+                        if (item != null && item != Items.AIR)
+                        {
+                            int count = Math.max(0, Math.min(64, data.dropCount));
+
+                            if (count > 0)
+                            {
+                                Block.dropStack(world, pos, new ItemStack(item, count));
+                            }
+
+                            dropped = true;
+                        }
+                    }
+                }
+
+                if (!dropped && data.dropsSelf)
+                {
+                    Block.dropStack(world, pos, new ItemStack(CustomContentHelper.itemFor(this.registryId)));
+                }
             }
 
             CustomContentHelper.fireEvent(data, false, true, false, false, world, pos, player,
