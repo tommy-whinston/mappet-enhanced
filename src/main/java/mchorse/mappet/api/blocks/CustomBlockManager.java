@@ -20,9 +20,8 @@ import java.util.regex.Pattern;
 
 /**
  * Loads custom block definitions from config/mappet/blocks. Each definition
- * has a stable registry id; actual blocks are registered once from this
- * catalog during mod initialization (Minecraft's block/item registries are
- * frozen before a world starts and cannot accept new entries in-game).
+ * has a stable registry id; config definitions are registered at startup like
+ * ordinary mod blocks, while newly created blocks are added at runtime.
  */
 public class CustomBlockManager extends BaseManager<CustomBlockData>
 {
@@ -306,11 +305,6 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
         }
 
         data.registryId = registry;
-
-        if ((existing != null && existing.runtimeActive) || this.runtimeBlocks.containsKey(registry))
-        {
-            data.runtimeActive = true;
-        }
 
         boolean result = this.persistChecked(name, data);
 

@@ -20,8 +20,6 @@ public class CustomBlockData extends AbstractData
 
     /** Stable registry slug assigned when the definition is created. */
     public String registryId = "";
-    /** Whether this definition was registered in the live block registry (not only stored on disk). */
-    public boolean runtimeActive = false;
     public String name = "Custom block";
     public String model = "";
     public final String[] textures = new String[6];
@@ -159,7 +157,6 @@ public class CustomBlockData extends AbstractData
         NbtCompound tag = new NbtCompound();
 
         tag.putString("RegistryId", this.registryId == null ? "" : this.registryId);
-        tag.putBoolean("RuntimeActive", this.runtimeActive);
         tag.putString("Name", this.name == null ? "" : this.name);
         tag.putString("Model", this.model == null ? "" : this.model);
 
@@ -300,7 +297,6 @@ public class CustomBlockData extends AbstractData
     public void deserializeNBT(NbtCompound tag)
     {
         this.registryId = tag.getString("RegistryId");
-        this.runtimeActive = tag.getBoolean("RuntimeActive");
         this.name = tag.contains("Name") ? tag.getString("Name") : "Custom block";
         this.model = tag.getString("Model");
 

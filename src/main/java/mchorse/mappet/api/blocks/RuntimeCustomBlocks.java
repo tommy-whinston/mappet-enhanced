@@ -154,7 +154,6 @@ public final class RuntimeCustomBlocks
             if (existing != null && Registries.BLOCK.get(id) == existing)
             {
                 syncSchema(existing, data);
-                data.runtimeActive = true;
                 return existing;
             }
 
@@ -163,7 +162,6 @@ public final class RuntimeCustomBlocks
                 Item item = Registries.ITEM.get(id);
                 Mappet.customBlocks.registerRuntime(data, registered, item);
                 syncSchema(registered, data);
-                data.runtimeActive = true;
                 return registered;
             }
 
@@ -202,7 +200,6 @@ public final class RuntimeCustomBlocks
 
                 addBlockEntitySupport(block);
                 Mappet.customBlocks.registerRuntime(data, block, item);
-                data.runtimeActive = true;
 
                 Mappet.LOGGER.info("Registered custom block {} at runtime", id);
 
@@ -210,7 +207,6 @@ public final class RuntimeCustomBlocks
             }
             catch (Exception e)
             {
-                data.runtimeActive = false;
                 Mappet.LOGGER.error("Failed to register custom block {} at runtime", data.registryId, e);
                 return null;
             }
@@ -562,7 +558,7 @@ public final class RuntimeCustomBlocks
         accessor.mappet$setBlocks(Collections.unmodifiableSet(updated));
     }
 
-    /** Registers every definition marked active that the local registry is missing. */
+    /** Registers every config definition that the local registry is missing. */
     public static List<BlockCustom> ensureActiveBlocks()
     {
         List<BlockCustom> added = new ArrayList<BlockCustom>();
@@ -577,7 +573,7 @@ public final class RuntimeCustomBlocks
 
         for (CustomBlockData data : definitions)
         {
-            if (data == null || !data.runtimeActive)
+            if (data == null)
             {
                 continue;
             }

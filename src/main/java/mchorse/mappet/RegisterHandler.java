@@ -138,7 +138,6 @@ public final class RegisterHandler
                 mchorse.mappet.items.BlockItemCustom item = Registry.register(Registries.ITEM, id(path),
                     mchorse.mappet.api.blocks.RuntimeCustomBlocks.buildItem(block));
 
-                data.runtimeActive = true;
                 customBlocks.add(block);
                 Mappet.customBlocks.registerRuntime(data, block, item);
             }

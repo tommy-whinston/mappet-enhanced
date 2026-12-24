@@ -21,7 +21,7 @@ import java.util.List;
 public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustomBlocksSync>
 {
     private static final String[] VISUAL_BLOCK_KEYS = {
-        "RegistryId", "RuntimeActive", "Form", "Model", "Textures", "Blocks", "SourceFaces",
+        "RegistryId", "Form", "Model", "Textures", "Blocks", "SourceFaces",
         "FacesInitialized", "States", "RotationMode", "CanTilt", "BothSides", "ItemTexture",
         "ParticleTexture", "TintType"
     };

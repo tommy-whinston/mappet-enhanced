@@ -110,29 +110,15 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
 
         if (message.type == ContentType.BLOCKS)
         {
-            /*
-             * Create/update blocks that already existed before this packet.
-             * The very first creation packet is only written to disk so the
-             * user can finish editing the shape/state schema before it is
-             * frozen into the live block registry on the next save.
-             */
-            if (message.data != null && (exists || message.rename != null))
+            if (message.data != null && mchorse.mappet.Mappet.customBlocks != null)
             {
                 String savedId = message.rename != null ? message.rename : message.name;
                 mchorse.mappet.api.blocks.CustomBlockData saved =
-                    mchorse.mappet.Mappet.customBlocks == null ? null
-                        : mchorse.mappet.Mappet.customBlocks.getDefinition(savedId);
+                    mchorse.mappet.Mappet.customBlocks.getDefinition(savedId);
 
                 if (saved != null)
                 {
-                    boolean wasActive = saved.runtimeActive;
-
                     mchorse.mappet.api.blocks.RuntimeCustomBlocks.ensureRegistered(saved);
-
-                    if (!wasActive && saved.runtimeActive && mchorse.mappet.Mappet.customBlocks != null)
-                    {
-                        mchorse.mappet.Mappet.customBlocks.save(saved.getId(), saved.serializeNBT());
-                    }
                 }
             }
 
