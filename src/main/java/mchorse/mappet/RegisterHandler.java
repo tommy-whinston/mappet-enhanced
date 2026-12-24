@@ -126,59 +126,27 @@ public final class RegisterHandler
 
                 String path = mchorse.mappet.api.blocks.CustomContentHelper.registryPath(data.registryId);
                 final String registryId = data.registryId;
-                mchorse.mappet.blocks.BlockCustom block;
+                mchorse.mappet.blocks.BlockCustom block =
+                    mchorse.mappet.api.blocks.RuntimeCustomBlocks.buildBlock(data);
 
-                mchorse.mappet.blocks.BlockCustom.PENDING_STATE_PROPERTIES.set(
-                    mchorse.mappet.blocks.BlockCustom.createStateProperties(data));
-                mchorse.mappet.blocks.BlockCustom.PENDING_ROTATION_MODE.set(data.rotationMode == null ? "none" : data.rotationMode);
-                mchorse.mappet.blocks.BlockCustom.PENDING_CAN_TILT.set(data.canTilt);
-                mchorse.mappet.blocks.BlockCustom.PENDING_FORM.set(data.form == null ? "full" : data.form);
-
-                try
+                if (block == null)
                 {
-                    net.minecraft.block.AbstractBlock.Settings blockSettings = Block.Settings.create().mapColor(state ->
-                        {
-                            mchorse.mappet.api.blocks.CustomBlockData current =
-                                mchorse.mappet.api.blocks.CustomContentHelper.getBlockByRegistryId(registryId);
-
-                            return mchorse.mappet.blocks.BlockCustom.resolveMapColor(
-                                current == null ? "default" : current.mapColor);
-                        })
-                            .offset("XZ".equals(data.randomOffset) ? net.minecraft.block.AbstractBlock.OffsetType.XZ
-                                : "XYZ".equals(data.randomOffset) ? net.minecraft.block.AbstractBlock.OffsetType.XYZ
-                                : net.minecraft.block.AbstractBlock.OffsetType.NONE)
-                            .strength(1.5F, 6.0F).dynamicBounds().nonOpaque();
-
-                    if (data.burnable)
-                    {
-                        blockSettings.burnable();
-                    }
-
-                    block = new mchorse.mappet.blocks.BlockCustom(registryId, blockSettings);
-                    block.applyStateDefaults(data);
-                }
-                finally
-                {
-                    mchorse.mappet.blocks.BlockCustom.PENDING_STATE_PROPERTIES.remove();
-                    mchorse.mappet.blocks.BlockCustom.PENDING_ROTATION_MODE.remove();
-                    mchorse.mappet.blocks.BlockCustom.PENDING_CAN_TILT.remove();
-                    mchorse.mappet.blocks.BlockCustom.PENDING_FORM.remove();
+                    continue;
                 }
 
                 block = block(path, block);
                 mchorse.mappet.items.BlockItemCustom item = Registry.register(Registries.ITEM, id(path),
-                    new mchorse.mappet.items.BlockItemCustom(block, new Item.Settings()));
+                    mchorse.mappet.api.blocks.RuntimeCustomBlocks.buildItem(block));
 
+                data.runtimeActive = true;
                 customBlocks.add(block);
+                Mappet.customBlocks.registerRuntime(data, block, item);
                 Mappet.customBlocks.registerRuntime(data, block, item);
             }
 
-            if (!customBlocks.isEmpty())
-            {
-                Mappet.customBlockTile = tile("custom_block",
-                    FabricBlockEntityTypeBuilder.create(TileCustomBlock::new,
-                        customBlocks.toArray(new mchorse.mappet.blocks.BlockCustom[0])));
-            }
+            Mappet.customBlockTile = tile("custom_block",
+                FabricBlockEntityTypeBuilder.create(TileCustomBlock::new,
+                    customBlocks.toArray(new mchorse.mappet.blocks.BlockCustom[0])));
         }
 
         if (Mappet.creativeTabs != null)

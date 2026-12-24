@@ -1,6 +1,7 @@
 package mchorse.mappet.network.client.blocks;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.MappetClient;
 import mchorse.mappet.network.common.blocks.PacketCustomBlocksSync;
 import mchorse.mclib.network.ClientMessageHandler;
 import net.fabricmc.api.EnvType;
@@ -11,15 +12,31 @@ import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemGroups;
 import net.minecraft.registry.Registries;
 
+import java.util.List;
+
 @Environment(EnvType.CLIENT)
 public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustomBlocksSync>
 {
+    private static String lastSnapshot;
+    private static boolean pendingReload;
+
     @Override
     public void run(ClientPlayerEntity player, PacketCustomBlocksSync message)
     {
+        String snapshot = String.valueOf(message.blocks) + "|" + String.valueOf(message.tabs);
+        boolean changed = lastSnapshot != null && !lastSnapshot.equals(snapshot);
+
+        lastSnapshot = snapshot;
+
+        boolean registered = false;
+
         if (Mappet.customBlocks != null)
         {
             Mappet.customBlocks.applySnapshot(message.blocks);
+            List<mchorse.mappet.blocks.BlockCustom> added =
+                mchorse.mappet.api.blocks.RuntimeCustomBlocks.ensureActiveBlocks();
+
+            registered = !added.isEmpty();
         }
 
         if (Mappet.creativeTabs != null)
@@ -27,9 +44,47 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
             Mappet.creativeTabs.applySnapshot(message.tabs);
         }
 
+        final boolean reload = changed || registered;
         MinecraftClient client = MinecraftClient.getInstance();
 
-        client.execute(() -> refreshCreativeTabs(client));
+        client.execute(() ->
+        {
+            boolean needReload = reload;
+
+            if (Mappet.customBlocks != null)
+            {
+                for (mchorse.mappet.blocks.BlockCustom block : Mappet.customBlocks.getRegisteredBlocks())
+                {
+                    if (MappetClient.registerCustomBlockLayers(block))
+                    {
+                        needReload = true;
+                    }
+                }
+            }
+
+            if (needReload)
+            {
+                if (client.world != null && client.player != null)
+                {
+                    client.reloadResources();
+                }
+                else
+                {
+                    pendingReload = true;
+                }
+            }
+
+            refreshCreativeTabs(client);
+        });
+    }
+
+    public static void tick(MinecraftClient client)
+    {
+        if (pendingReload && client.world != null && client.player != null)
+        {
+            pendingReload = false;
+            client.reloadResources();
+        }
     }
 
     /** Rebuilds creative tab entries/icons from the refreshed definitions. */

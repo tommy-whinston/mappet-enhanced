@@ -108,7 +108,30 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
             ClientScriptSync.broadcast();
         }
 
-        if (message.type == ContentType.BLOCKS || message.type == ContentType.CREATIVE_TABS)
+        if (message.type == ContentType.BLOCKS)
+        {
+            /*
+             * Create/update blocks that already existed before this packet.
+             * The very first creation packet is only written to disk so the
+             * user can finish editing the shape/state schema before it is
+             * frozen into the live block registry on the next save.
+             */
+            if (message.data != null && (exists || message.rename != null))
+            {
+                String savedId = message.rename != null ? message.rename : message.name;
+                mchorse.mappet.api.blocks.CustomBlockData saved =
+                    mchorse.mappet.Mappet.customBlocks == null ? null
+                        : mchorse.mappet.Mappet.customBlocks.getDefinition(savedId);
+
+                if (saved != null)
+                {
+                    mchorse.mappet.api.blocks.RuntimeCustomBlocks.ensureRegistered(saved);
+                }
+            }
+
+            CustomBlockSync.broadcast();
+        }
+        else if (message.type == ContentType.CREATIVE_TABS)
         {
             CustomBlockSync.broadcast();
         }

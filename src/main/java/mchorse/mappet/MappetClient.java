@@ -255,6 +255,8 @@ public class MappetClient implements ClientModInitializer
                     Mappet.LOGGER.warn("Failed to send Mappet handshake to server", e);
                 }
             }
+
+            mchorse.mappet.network.client.blocks.ClientHandlerCustomBlocks.tick(client);
         });
         ClientProxy.sounds = new File(CommonProxy.configFolder, "sounds");
         net.minecraft.resource.ResourcePackManager packs = net.minecraft.client.MinecraftClient.getInstance().getResourcePackManager();
@@ -293,6 +295,9 @@ public class MappetClient implements ClientModInitializer
         return -1;
     }
 
+    private static final java.util.Set<mchorse.mappet.blocks.BlockCustom> REGISTERED_CLIENT_BLOCKS =
+        java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<mchorse.mappet.blocks.BlockCustom, Boolean>());
+
     private static void setupCustomBlockLayers()
     {
         if (Mappet.customBlocks == null)
@@ -302,22 +307,40 @@ public class MappetClient implements ClientModInitializer
 
         for (mchorse.mappet.blocks.BlockCustom block : Mappet.customBlocks.getRegisteredBlocks())
         {
-            if (block != null)
+            registerCustomBlockLayers(block);
+        }
+    }
+
+    /** Registers client render layer and tint providers once for a custom block. */
+    public static boolean registerCustomBlockLayers(mchorse.mappet.blocks.BlockCustom block)
+    {
+        if (block == null)
+        {
+            return false;
+        }
+
+        synchronized (REGISTERED_CLIENT_BLOCKS)
+        {
+            if (!REGISTERED_CLIENT_BLOCKS.add(block))
             {
-                net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE
-                    .putBlock(block, net.minecraft.client.render.RenderLayer.getCutout());
-                net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.BLOCK.register((state, world, pos, index) ->
-                {
-                    mchorse.mappet.api.blocks.CustomBlockData data = block.getDefinition();
-                    return data == null ? -1 : tintColor(data.tintType);
-                }, block);
-                net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register((stack, index) ->
-                {
-                    mchorse.mappet.api.blocks.CustomBlockData data = block.getDefinition();
-                    return data != null && data.itemTint ? tintColor(data.tintType) : -1;
-                }, mchorse.mappet.api.blocks.CustomContentHelper.itemFor(block.getRegistryId()));
+                return false;
             }
         }
+
+        net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE
+            .putBlock(block, net.minecraft.client.render.RenderLayer.getCutout());
+        net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.BLOCK.register((state, world, pos, index) ->
+        {
+            mchorse.mappet.api.blocks.CustomBlockData data = block.getDefinition();
+            return data == null ? -1 : tintColor(data.tintType);
+        }, block);
+        net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register((stack, index) ->
+        {
+            mchorse.mappet.api.blocks.CustomBlockData data = block.getDefinition();
+            return data != null && data.itemTint ? tintColor(data.tintType) : -1;
+        }, mchorse.mappet.api.blocks.CustomContentHelper.itemFor(block.getRegistryId()));
+
+        return true;
     }
 
     private static final String[] FACADE_MODEL_NAMES = {
