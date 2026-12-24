@@ -141,7 +141,6 @@ public final class RegisterHandler
                 data.runtimeActive = true;
                 customBlocks.add(block);
                 Mappet.customBlocks.registerRuntime(data, block, item);
-                Mappet.customBlocks.registerRuntime(data, block, item);
             }
 
             Mappet.customBlockTile = tile("custom_block",

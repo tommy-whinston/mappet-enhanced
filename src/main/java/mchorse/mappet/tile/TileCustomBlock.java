@@ -156,9 +156,28 @@ public class TileCustomBlock extends BlockEntity implements Inventory
 
     public void dropInventory(World world, BlockPos pos)
     {
-        if (world != null && !world.isClient && this.getActiveSize() > 0)
+        if (world == null || world.isClient)
         {
-            ItemScatterer.spawn(world, pos, this);
+            return;
+        }
+
+        boolean dropped = false;
+
+        for (int i = 0; i < this.items.size(); i++)
+        {
+            ItemStack stack = this.items.get(i);
+
+            if (!stack.isEmpty())
+            {
+                ItemScatterer.spawn(world, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, stack);
+                this.items.set(i, ItemStack.EMPTY);
+                dropped = true;
+            }
+        }
+
+        if (dropped)
+        {
+            this.markDirty();
         }
     }
 

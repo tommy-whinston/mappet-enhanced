@@ -468,7 +468,7 @@ public class CustomBlockData extends AbstractData
         this.boxes.clear();
         NbtList boxesTag = tag.getList("Boxes", 10);
 
-        for (int i = 0; i < boxesTag.size() && i < 32; i++)
+        for (int i = 0; i < boxesTag.size(); i++)
         {
             this.boxes.add(BoundingBoxData.deserializeNBT(boxesTag.getCompound(i)));
         }

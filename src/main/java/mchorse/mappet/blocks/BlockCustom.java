@@ -993,6 +993,11 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
             if (data != null)
             {
+                if (data.entityDropInventory && world.getBlockEntity(pos) instanceof TileCustomBlock tile)
+                {
+                    tile.dropInventory(world, pos);
+                }
+
                 FacadeBlockSupport.fireEvent(data.triggerExplosion, world, pos, null, null, null,
                     world.getBlockState(pos));
             }
@@ -1460,6 +1465,35 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     }
 
     @Override
+    public void onStateReplaced(BlockState state, World world, BlockPos pos, BlockState newState, boolean moved)
+    {
+        if (!world.isClient && !state.isOf(newState.getBlock()))
+        {
+            if (world.getBlockEntity(pos) instanceof TileCustomBlock tile)
+            {
+                CustomBlockData data = this.getDefinition();
+
+                if (data == null || data.entityDropInventory)
+                {
+                    tile.dropInventory(world, pos);
+                }
+            }
+
+            synchronized (POWERED)
+            {
+                Map<BlockPos, Boolean> positions = POWERED.get(world);
+
+                if (positions != null)
+                {
+                    positions.remove(pos);
+                }
+            }
+        }
+
+        super.onStateReplaced(state, world, pos, newState, moved);
+    }
+
+    @Override
     public void onBreak(World world, BlockPos pos, BlockState state, PlayerEntity player)
     {
         if (!world.isClient)
@@ -1481,7 +1515,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 }
             }
 
-            if (data != null && data.blockEntity && data.entityInventory && data.entityDropInventory)
+            if (data != null && data.entityDropInventory)
             {
                 if (world.getBlockEntity(pos) instanceof TileCustomBlock tile)
                 {

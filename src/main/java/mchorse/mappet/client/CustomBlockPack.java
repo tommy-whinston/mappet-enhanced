@@ -377,11 +377,6 @@ public class CustomBlockPack implements ResourcePack
             String part = propertyName + "=" + value;
             String next = prefix.isEmpty() ? part : prefix + "," + part;
 
-            if (output.size() > mchorse.mappet.api.blocks.StatePropertyData.MAX_COMBINATIONS)
-            {
-                return;
-            }
-
             this.collectVariantKeys(properties, index + 1, next, output);
         }
     }
