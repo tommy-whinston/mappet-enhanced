@@ -138,7 +138,6 @@ public class GuiCustomBlockEditor extends GuiElement
         "mappet.gui.blocks.box_tip.min_x", "mappet.gui.blocks.box_tip.min_y", "mappet.gui.blocks.box_tip.min_z",
         "mappet.gui.blocks.box_tip.max_x", "mappet.gui.blocks.box_tip.max_y", "mappet.gui.blocks.box_tip.max_z"
     };
-    private static final String[] AI_PATH_TYPES = {"DEFAULT", "OPEN", "WALKABLE", "BLOCKED"};
     private static final String[] OFFSET_TYPES = {"NONE", "XZ", "XYZ"};
     private static final String[] ROTATION_MODES = {"none", "y_player", "y_face", "du_player", "du_face", "log"};
     private static final String[] TINT_TYPES = {
@@ -244,7 +243,6 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiToggleElement randomTickToggle;
     private final GuiToggleElement boneMealToggle;
     private final GuiButtonElement mapColorButton;
-    private final GuiButtonElement aiPathButton;
     private final GuiButtonElement offsetButton;
     private final GuiButtonElement placeConditionButton;
     private final GuiButtonElement boneMealConditionButton;
@@ -742,15 +740,6 @@ public class GuiCustomBlockEditor extends GuiElement
                 b.label = this.mapColorLabel();
             }
         });
-        this.aiPathButton = new GuiButtonElement(mc, IKey.str(""), b ->
-        {
-            if (this.data != null && !this.loading && this.editable)
-            {
-                this.data.aiPathNodeType = nextOption(AI_PATH_TYPES, this.data.aiPathNodeType);
-                b.label = this.aiPathLabel();
-            }
-        });
-        this.aiPathButton.tooltip(IKey.lang("mappet.gui.blocks.ai_path_tooltip"));
         this.offsetButton = new GuiButtonElement(mc, IKey.str(""), b ->
         {
             if (this.data != null && !this.loading && this.editable)
@@ -1198,8 +1187,6 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(this.boneMealToggle.marginTop(1));
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.map_color_label")).marginTop(4));
         scroll.add(this.mapColorButton.marginTop(1));
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.ai_path_label")).marginTop(4));
-        scroll.add(this.aiPathButton.marginTop(1));
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.offset_label")).marginTop(4));
         scroll.add(this.offsetButton.marginTop(1));
         scroll.add(header("mappet.gui.blocks.section_conditions", header, true));
@@ -1216,13 +1203,6 @@ public class GuiCustomBlockEditor extends GuiElement
         String value = this.data == null || this.data.randomOffset == null ? "NONE" : this.data.randomOffset;
 
         return IKey.str(I18n.translate("mappet.gui.blocks.offset_button", value));
-    }
-
-    private IKey aiPathLabel()
-    {
-        String value = this.data == null || this.data.aiPathNodeType == null ? "DEFAULT" : this.data.aiPathNodeType;
-
-        return IKey.str(I18n.translate("mappet.gui.blocks.ai_path_button", value));
     }
 
     private IKey mapColorLabel()
@@ -1728,7 +1708,6 @@ public class GuiCustomBlockEditor extends GuiElement
         this.randomTickToggle.toggled(data.randomTick);
         this.boneMealToggle.toggled(data.boneMeal);
         this.mapColorButton.label = this.mapColorLabel();
-        this.aiPathButton.label = this.aiPathLabel();
         this.offsetButton.label = this.offsetLabel();
         this.hitboxToggle.toggled(data.customHitbox);
         this.collidableToggle.toggled(data.collidable);

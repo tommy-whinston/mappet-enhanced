@@ -649,28 +649,6 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     }
 
     @Override
-    public boolean canPathfindThrough(BlockState state, BlockView world, BlockPos pos,
-        net.minecraft.entity.ai.pathing.NavigationType type)
-    {
-        CustomBlockData data = this.getDefinition();
-
-        if (data != null)
-        {
-            if ("OPEN".equals(data.aiPathNodeType) || "WALKABLE".equals(data.aiPathNodeType))
-            {
-                return true;
-            }
-
-            if ("BLOCKED".equals(data.aiPathNodeType))
-            {
-                return false;
-            }
-        }
-
-        return super.canPathfindThrough(state, world, pos, type);
-    }
-
-    @Override
     public boolean canReplace(BlockState state, ItemPlacementContext context)
     {
         CustomBlockData data = this.getDefinition();

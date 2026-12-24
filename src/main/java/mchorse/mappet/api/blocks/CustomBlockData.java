@@ -42,7 +42,6 @@ public class CustomBlockData extends AbstractData
     public boolean randomTick = false;
     public boolean boneMeal = false;
     public String mapColor = "default";
-    public String aiPathNodeType = "DEFAULT";
     public String randomOffset = "NONE";
     public String rotationMode = "none";
     public boolean canTilt = false;
@@ -209,7 +208,6 @@ public class CustomBlockData extends AbstractData
         tag.putBoolean("RandomTick", this.randomTick);
         tag.putBoolean("BoneMeal", this.boneMeal);
         tag.putString("MapColor", this.mapColor == null ? "default" : this.mapColor);
-        tag.putString("AiPathNodeType", this.aiPathNodeType == null ? "DEFAULT" : this.aiPathNodeType);
         tag.putString("RandomOffset", this.randomOffset == null ? "NONE" : this.randomOffset);
         tag.putString("RotationMode", this.rotationMode == null ? "none" : this.rotationMode);
         tag.putBoolean("CanTilt", this.canTilt);
@@ -386,7 +384,6 @@ public class CustomBlockData extends AbstractData
         this.randomTick = tag.getBoolean("RandomTick");
         this.boneMeal = tag.getBoolean("BoneMeal");
         this.mapColor = tag.contains("MapColor") ? tag.getString("MapColor") : "default";
-        this.aiPathNodeType = tag.contains("AiPathNodeType") ? tag.getString("AiPathNodeType") : "DEFAULT";
         this.randomOffset = tag.contains("RandomOffset") ? tag.getString("RandomOffset") : "NONE";
         this.rotationMode = tag.contains("RotationMode") ? tag.getString("RotationMode") : "none";
         this.canTilt = tag.getBoolean("CanTilt");
