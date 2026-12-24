@@ -230,7 +230,6 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiTrackpadElement speedFactor;
     private final GuiTrackpadElement jumpFactor;
     private final GuiToggleElement dropsSelfToggle;
-    private final GuiToggleElement useLootTableToggle;
     private final GuiToggleElement gravityToggle;
     private final GuiToggleElement replaceableToggle;
     private final GuiToggleElement unbreakableToggle;
@@ -619,14 +618,6 @@ public class GuiCustomBlockEditor extends GuiElement
                 this.data.dropsSelf = b.isToggled();
             }
         });
-        this.useLootTableToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.use_loot_table"), b ->
-        {
-            if (this.data != null && !this.loading)
-            {
-                this.data.useLootTable = b.isToggled();
-            }
-        });
-        this.useLootTableToggle.tooltip(IKey.lang("mappet.gui.blocks.use_loot_table_tooltip"));
         this.gravityToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.gravity"), b ->
         {
             if (this.data != null && !this.loading)
@@ -1294,7 +1285,6 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.vanilla_tool_tier")).marginTop(3));
         scroll.add(this.toolTierButton);
         scroll.add(this.dropsSelfToggle.marginTop(3));
-        scroll.add(this.useLootTableToggle);
         scroll.add(Elements.row(this.mc, 6, hardnessCol, resistanceCol).marginTop(3));
         scroll.add(Elements.row(this.mc, 6, luminanceCol, opacityCol));
         scroll.add(Elements.row(this.mc, 6, slipperinessCol, speedCol, jumpCol));
@@ -1869,7 +1859,6 @@ public class GuiCustomBlockEditor extends GuiElement
         this.redstonePower.setValue(data.redstonePower);
 
         this.dropsSelfToggle.toggled(data.dropsSelf);
-        this.useLootTableToggle.toggled(data.useLootTable);
         this.gravityToggle.toggled(data.gravity);
         this.replaceableToggle.toggled(data.replaceable);
         this.unbreakableToggle.toggled(data.unbreakable);

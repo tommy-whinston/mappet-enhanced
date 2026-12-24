@@ -403,8 +403,6 @@
     "mappet.gui.blocks.form.fence":  "Забор",
     "mappet.gui.blocks.form.wall":  "Стена",
     "mappet.gui.blocks.form.door":  "Дверь (два блока в высоту)",
-    "mappet.gui.blocks.use_loot_table":  "Использовать таблицу добычи блока?",
-    "mappet.gui.blocks.use_loot_table_tooltip":  "Выпадение предметов через таблицу добычи блока mappet:blocks/custom/<id>. По умолчанию таблица использует настройки выпадаемого предмета, количества и выпадения самого блока; датапак может переопределить data/mappet/loot_tables/blocks/custom/<id>.json",
     "mappet.gui.blocks.fire_spread_label":  "Скорость распространения огня (0–100):",
     "mappet.gui.blocks.fire_spread_tooltip":  "Как быстро огонь распространяется с этого блока при включённой горючести. У ванильного дерева 20, листвы 60, ТНТ 100",
     "mappet.gui.blocks.climbable":  "Можно взбираться как по лестнице?",

@@ -3,7 +3,6 @@ package mchorse.mappet.blocks;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.blocks.CustomBlockData;
 import mchorse.mappet.api.blocks.CustomBlockForm;
-import mchorse.mappet.api.blocks.CustomBlockLootTables;
 import mchorse.mappet.api.blocks.CustomContentHelper;
 import mchorse.mappet.api.blocks.StatePropertyData;
 import mchorse.mappet.api.blocks.StringStateProperty;
@@ -937,11 +936,6 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
             if (data != null)
             {
-                if (data.useLootTable && world.getServer() != null)
-                {
-                    CustomBlockLootTables.ensure(world.getServer(), this.registryId, data);
-                }
-
                 FacadeBlockSupport.fireEvent(data.triggerExplosion, world, pos, null, null, null,
                     world.getBlockState(pos));
             }
@@ -1457,7 +1451,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 world.removeBlock(partnerPos, false);
             }
 
-            if (data != null && !data.useLootTable && (player == null || !player.isCreative())
+            if (data != null && (player == null || !player.isCreative())
                 && (!data.requiresTool || canHarvest(player, data)))
             {
                 boolean dropAllowed = data.dropCondition.blocks.isEmpty()
@@ -1511,50 +1505,6 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         }
 
         super.onBreak(world, pos, state, player);
-    }
-
-    @Override
-    public void afterBreak(World world, PlayerEntity player, BlockPos pos, BlockState state, BlockEntity blockEntity,
-        ItemStack stack)
-    {
-        if (world == null || world.isClient)
-        {
-            return;
-        }
-
-        CustomBlockData data = this.getDefinition();
-
-        if (data == null || !data.useLootTable)
-        {
-            return;
-        }
-
-        if (player != null && player.isCreative())
-        {
-            return;
-        }
-
-        if (data.requiresTool && !canHarvest(player, data))
-        {
-            return;
-        }
-
-        if (!data.dropCondition.blocks.isEmpty())
-        {
-            DataContext context = CustomContentHelper.createContext(world, pos, player, state, data);
-
-            if (!data.dropCondition.execute(context))
-            {
-                return;
-            }
-        }
-
-        if (world.getServer() != null)
-        {
-            CustomBlockLootTables.ensure(world.getServer(), this.registryId, data);
-        }
-
-        Block.dropStacks(state, world, pos, blockEntity, player, stack);
     }
 
     @Override

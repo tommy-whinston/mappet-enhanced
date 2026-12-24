@@ -403,8 +403,6 @@
     "mappet.gui.blocks.form.fence":  "Fence",
     "mappet.gui.blocks.form.wall":  "Wall",
     "mappet.gui.blocks.form.door":  "Door (two blocks tall)",
-    "mappet.gui.blocks.use_loot_table":  "Use block loot table?",
-    "mappet.gui.blocks.use_loot_table_tooltip":  "Drops items through the block loot table mappet:blocks/custom/<id>. The default table uses the drop item, count and drops-self settings; a data pack can override data/mappet/loot_tables/blocks/custom/<id>.json",
     "mappet.gui.blocks.fire_spread_label":  "Fire spread speed (0-100):",
     "mappet.gui.blocks.fire_spread_tooltip":  "How quickly fire spreads from this block when burnable is enabled. Vanilla wood is 20, leaves 60, TNT 100",
     "mappet.gui.blocks.climbable":  "Can be climbed like a ladder?",

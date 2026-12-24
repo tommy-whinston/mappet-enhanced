@@ -73,7 +73,6 @@ public class CustomBlockData extends AbstractData
     public boolean itemTint = false;
     public boolean collidable = true;
     public boolean dropsSelf = true;
-    public boolean useLootTable = false;
     public boolean climbable = false;
     public int fireSpreadSpeed = 20;
     public int enchantmentPower = 0;
@@ -250,7 +249,6 @@ public class CustomBlockData extends AbstractData
         tag.putBoolean("ItemTint", this.itemTint);
         tag.putBoolean("Collidable", this.collidable);
         tag.putBoolean("DropsSelf", this.dropsSelf);
-        tag.putBoolean("UseLootTable", this.useLootTable);
         tag.putBoolean("Climbable", this.climbable);
         tag.putInt("FireSpreadSpeed", this.fireSpreadSpeed);
         tag.putInt("EnchantmentPower", this.enchantmentPower);
@@ -437,7 +435,6 @@ public class CustomBlockData extends AbstractData
         this.itemTint = tag.getBoolean("ItemTint");
         this.collidable = !tag.contains("Collidable") || tag.getBoolean("Collidable");
         this.dropsSelf = !tag.contains("DropsSelf") || tag.getBoolean("DropsSelf");
-        this.useLootTable = tag.getBoolean("UseLootTable");
         this.climbable = tag.getBoolean("Climbable");
         this.fireSpreadSpeed = tag.contains("FireSpreadSpeed")
             ? Math.max(0, Math.min(100, tag.getInt("FireSpreadSpeed"))) : 20;
