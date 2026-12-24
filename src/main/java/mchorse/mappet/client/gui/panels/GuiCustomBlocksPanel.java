@@ -21,6 +21,7 @@ public class GuiCustomBlocksPanel extends GuiMappetDashboardPanel<CustomBlockDat
 
         this.namesList.setFileIcon(Icons.BLOCK);
         this.blockEditor = new GuiCustomBlockEditor(mc);
+        this.blockEditor.setSaveCallback(this::save);
         this.blockEditor.flex().relative(this.editor).xy(0, 0).wh(1F, 1F);
         this.editor.add(this.blockEditor);
         this.fill(null);

@@ -10,23 +10,32 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemGroups;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Environment(EnvType.CLIENT)
 public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustomBlocksSync>
 {
-    private static String lastSnapshot;
+    private static final String[] VISUAL_BLOCK_KEYS = {
+        "RegistryId", "RuntimeActive", "Form", "Model", "Textures", "Blocks", "SourceFaces",
+        "FacesInitialized", "States", "RotationMode", "CanTilt", "BothSides", "ItemTexture",
+        "ParticleTexture", "TintType"
+    };
+
+    private static String lastVisualSignature;
     private static boolean pendingReload;
 
     @Override
     public void run(ClientPlayerEntity player, PacketCustomBlocksSync message)
     {
-        String snapshot = String.valueOf(message.blocks) + "|" + String.valueOf(message.tabs);
-        boolean changed = lastSnapshot != null && !lastSnapshot.equals(snapshot);
+        String visualSignature = visualSignature(message.blocks);
+        boolean visualChanged = lastVisualSignature != null && !lastVisualSignature.equals(visualSignature);
 
-        lastSnapshot = snapshot;
+        lastVisualSignature = visualSignature;
 
         boolean registered = false;
 
@@ -44,7 +53,7 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
             Mappet.creativeTabs.applySnapshot(message.tabs);
         }
 
-        final boolean reload = changed || registered;
+        final boolean reload = visualChanged || registered;
         MinecraftClient client = MinecraftClient.getInstance();
 
         client.execute(() ->
@@ -94,6 +103,38 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
         }
 
         mchorse.mappet.client.RuntimeCustomBlocksClient.ensureModels(client);
+    }
+
+    private static String visualSignature(NbtCompound blocks)
+    {
+        if (blocks == null)
+        {
+            return "";
+        }
+
+        List<String> ids = new ArrayList<String>(blocks.getKeys());
+
+        Collections.sort(ids);
+        StringBuilder builder = new StringBuilder();
+
+        for (String id : ids)
+        {
+            NbtCompound block = blocks.getCompound(id);
+
+            builder.append(id).append('{');
+
+            for (String key : VISUAL_BLOCK_KEYS)
+            {
+                if (block.contains(key))
+                {
+                    builder.append(key).append('=').append(block.get(key)).append(';');
+                }
+            }
+
+            builder.append("}|");
+        }
+
+        return builder.toString();
     }
 
     /** Rebuilds creative tab entries/icons from the refreshed definitions. */

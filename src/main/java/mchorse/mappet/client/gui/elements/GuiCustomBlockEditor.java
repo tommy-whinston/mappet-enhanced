@@ -46,6 +46,7 @@ import net.minecraft.client.resource.language.I18n;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundEvent;
@@ -151,6 +152,11 @@ public class GuiCustomBlockEditor extends GuiElement
     private boolean editable;
     private boolean loading;
     private boolean initialized;
+    private Runnable saveCallback;
+    private NbtCompound lastSavedTag;
+    private NbtCompound observedTag;
+    private long lastChangeAt;
+    private long lastCheckAt;
     private boolean selectionPinned;
     private int activeTab = TAB_DISPLAY;
     private Direction targetSide = Direction.NORTH;
@@ -1785,6 +1791,7 @@ public class GuiCustomBlockEditor extends GuiElement
 
         if (data == null)
         {
+            this.resetSaveTracking();
             return;
         }
 
@@ -1879,6 +1886,56 @@ public class GuiCustomBlockEditor extends GuiElement
         if (this.area.w > 0 && this.area.h > 0)
         {
             this.resize();
+        }
+
+        this.resetSaveTracking();
+    }
+
+    public void setSaveCallback(Runnable saveCallback)
+    {
+        this.saveCallback = saveCallback;
+    }
+
+    private void resetSaveTracking()
+    {
+        NbtCompound tag = this.data == null ? null : this.data.serializeNBT();
+
+        this.observedTag = tag;
+        this.lastSavedTag = tag;
+        this.lastChangeAt = 0L;
+        this.lastCheckAt = 0L;
+    }
+
+    /** Persists edits shortly after the user stops changing a field. */
+    private void autoSaveTick()
+    {
+        if (this.data == null || !this.editable || this.saveCallback == null)
+        {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+
+        if (now - this.lastCheckAt < 150L)
+        {
+            return;
+        }
+
+        this.lastCheckAt = now;
+        NbtCompound current = this.data.serializeNBT();
+
+        if (this.observedTag == null || !current.equals(this.observedTag))
+        {
+            this.observedTag = current;
+            this.lastChangeAt = now;
+            return;
+        }
+
+        if (this.lastSavedTag != null && !current.equals(this.lastSavedTag)
+            && now - this.lastChangeAt >= 400L)
+        {
+            this.lastSavedTag = current;
+            this.saveCallback.run();
         }
     }
 
@@ -2719,6 +2776,8 @@ public class GuiCustomBlockEditor extends GuiElement
         {
             return;
         }
+
+        this.autoSaveTick();
 
         if (this.cube.isDragging())
         {
