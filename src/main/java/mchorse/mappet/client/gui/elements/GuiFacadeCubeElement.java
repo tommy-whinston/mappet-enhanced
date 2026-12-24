@@ -542,16 +542,7 @@ public class GuiFacadeCubeElement extends GuiElement
             return;
         }
 
-        GuiFacadeUi.colorQuad(context, projected.points, shadeColor(0xff202020, shade));
-    }
-
-    private static int shadeColor(int argb, float shade)
-    {
-        int red = Math.min(255, Math.round(((argb >> 16) & 255) * shade));
-        int green = Math.min(255, Math.round(((argb >> 8) & 255) * shade));
-        int blue = Math.min(255, Math.round((argb & 255) * shade));
-
-        return (argb & 0xff000000) | (red << 16) | (green << 8) | blue;
+        /* Cleared or untextured faces stay transparent; only the outline marks selection. */
     }
 
     private void refresh()

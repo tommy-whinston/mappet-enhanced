@@ -1,11 +1,15 @@
 package mchorse.mappet.client.gui.utils.overlays;
 
 import mchorse.mappet.api.blocks.StatePropertyData;
+import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
+import mchorse.mclib.client.gui.framework.elements.context.GuiSimpleContextMenu;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
 import mchorse.mclib.client.gui.utils.Elements;
+import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.resource.language.I18n;
@@ -43,12 +47,7 @@ public class GuiStatePropertyOverlay extends GuiOverlayPanel
         this.name = new GuiTextElement(mc, 32, text -> {});
         this.name.tooltip(IKey.lang("mappet.gui.blocks.states.name_tooltip"));
 
-        this.typeButton = new GuiButtonElement(mc, this.typeLabel(), b ->
-        {
-            this.typeIndex = (this.typeIndex + 1) % 3;
-            b.label = this.typeLabel();
-            this.updateFields();
-        });
+        this.typeButton = new GuiButtonElement(mc, this.typeLabel(), b -> this.openTypeMenu());
 
         this.min = new GuiTrackpadElement(mc, value -> {});
         this.min.limit(0, 63).integer().setValue(0);
@@ -99,6 +98,41 @@ public class GuiStatePropertyOverlay extends GuiOverlayPanel
     private String typeName()
     {
         return this.typeIndex == 0 ? "logic" : this.typeIndex == 1 ? "integer" : "enum";
+    }
+
+    private void openTypeMenu()
+    {
+        String[] types = {"logic", "integer", "enum"};
+        String current = this.typeName();
+        GuiSimpleContextMenu menu = new GuiSimpleContextMenu(this.mc).shadow();
+
+        for (int i = 0; i < types.length; i++)
+        {
+            final int index = i;
+            IKey label = IKey.lang("mappet.gui.blocks.states.type." + types[i]);
+            Runnable action = () ->
+            {
+                this.typeIndex = index;
+                this.typeButton.label = this.typeLabel();
+                this.updateFields();
+            };
+
+            if (types[i].equals(current))
+            {
+                menu.action(Icons.SAVED, label, action);
+            }
+            else
+            {
+                menu.action(label, action);
+            }
+        }
+
+        GuiContext context = GuiBase.getCurrent();
+
+        if (context != null && !context.hasContextMenu())
+        {
+            context.setContextMenu(menu);
+        }
     }
 
     private void updateFields()

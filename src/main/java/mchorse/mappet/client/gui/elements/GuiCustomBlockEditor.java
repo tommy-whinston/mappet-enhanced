@@ -57,6 +57,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 
 /**
@@ -77,20 +79,20 @@ public class GuiCustomBlockEditor extends GuiElement
     };
 
     private static final int TAB_DISPLAY = 0;
-    private static final int TAB_BBOX = 1;
+    private static final int TAB_PROPERTIES = 1;
     private static final int TAB_STATES = 2;
-    private static final int TAB_PROPERTIES = 3;
-    private static final int TAB_ADVANCED = 4;
-    private static final int TAB_ENTITY = 5;
+    private static final int TAB_ADVANCED = 3;
+    private static final int TAB_ENTITY = 4;
+    private static final int TAB_BBOX = 5;
     private static final int TAB_TRIGGERS = 6;
 
     private static final String[] TAB_KEYS = {
         "mappet.gui.blocks.tab.display",
-        "mappet.gui.blocks.tab.bbox",
-        "mappet.gui.blocks.tab.states",
         "mappet.gui.blocks.tab.properties",
+        "mappet.gui.blocks.tab.states",
         "mappet.gui.blocks.tab.advanced",
         "mappet.gui.blocks.tab.entity",
+        "mappet.gui.blocks.tab.bbox",
         "mappet.gui.blocks.tab.triggers"
     };
     private static final String[] TRIGGER_LABELS = {
@@ -355,13 +357,15 @@ public class GuiCustomBlockEditor extends GuiElement
         });
         this.bothSidesToggle.tooltip(IKey.lang("mappet.gui.blocks.both_sides_tooltip"));
         this.rotationButton = new GuiButtonElement(mc, IKey.str(""), b ->
-        {
-            if (this.data != null && !this.loading && this.editable)
-            {
-                this.data.rotationMode = nextOption(ROTATION_MODES, this.data.rotationMode);
-                b.label = this.rotationLabel();
-            }
-        });
+            this.openChoiceMenu(this.data == null ? null : this.data.rotationMode, ROTATION_MODES,
+                value -> IKey.lang("mappet.gui.blocks.rotation_" + value), value ->
+                {
+                    if (this.data != null && this.editable)
+                    {
+                        this.data.rotationMode = value;
+                        b.label = this.rotationLabel();
+                    }
+                }));
         this.rotationButton.tooltip(IKey.lang("mappet.gui.blocks.rotation_tooltip"));
         this.tiltToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.tilt"), b ->
         {
@@ -372,13 +376,16 @@ public class GuiCustomBlockEditor extends GuiElement
         });
         this.tiltToggle.tooltip(IKey.lang("mappet.gui.blocks.tilt_tooltip"));
         this.tintButton = new GuiButtonElement(mc, IKey.str(""), b ->
-        {
-            if (this.data != null && !this.loading && this.editable)
-            {
-                this.data.tintType = nextOption(TINT_TYPES, this.data.tintType);
-                b.label = this.tintLabel();
-            }
-        });
+            this.openChoiceMenu(this.data == null ? null : this.data.tintType, TINT_TYPES,
+                value -> IKey.str(I18n.translate("mappet.gui.blocks.tint."
+                    + value.toLowerCase().replace(' ', '_'))), value ->
+                {
+                    if (this.data != null && this.editable)
+                    {
+                        this.data.tintType = value;
+                        b.label = this.tintLabel();
+                    }
+                }));
         this.tintButton.tooltip(IKey.lang("mappet.gui.blocks.tint_tooltip"));
         this.itemTintToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.item_tint"), b ->
         {
@@ -450,21 +457,25 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.toolButton = new GuiButtonElement(mc, IKey.str(""), b ->
-        {
-            if (this.data != null && !this.loading && this.editable)
-            {
-                this.data.tool = nextOption(TOOL_OPTIONS, this.data.tool);
-                b.label = this.toolLabel();
-            }
-        });
+            this.openChoiceMenu(this.data == null ? null : this.data.tool, TOOL_OPTIONS,
+                option -> IKey.str(option), value ->
+                {
+                    if (this.data != null && this.editable)
+                    {
+                        this.data.tool = value;
+                        b.label = this.toolLabel();
+                    }
+                }));
         this.toolTierButton = new GuiButtonElement(mc, IKey.str(""), b ->
-        {
-            if (this.data != null && !this.loading && this.editable)
-            {
-                this.data.toolTier = nextOption(TIER_OPTIONS, this.data.toolTier);
-                b.label = this.tierLabel();
-            }
-        });
+            this.openChoiceMenu(this.data == null ? null : this.data.toolTier, TIER_OPTIONS,
+                option -> IKey.str(option), value ->
+                {
+                    if (this.data != null && this.editable)
+                    {
+                        this.data.toolTier = value;
+                        b.label = this.tierLabel();
+                    }
+                }));
 
         /* Bounding box controls */
         this.collidableToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.collidable"), b ->
@@ -722,32 +733,25 @@ public class GuiCustomBlockEditor extends GuiElement
         });
         this.boneMealToggle.tooltip(IKey.lang("mappet.gui.blocks.bone_meal_tooltip"));
         this.mapColorButton = new GuiButtonElement(mc, this.mapColorLabel(), b ->
-        {
-            if (this.data != null && !this.loading)
-            {
-                int index = 0;
-
-                for (int i = 0; i < MAP_COLORS.length; i++)
+            this.openChoiceMenu(this.data == null ? null : this.data.mapColor, MAP_COLORS,
+                value -> IKey.str(I18n.translate("mappet.gui.blocks.map_color." + value)), value ->
                 {
-                    if (MAP_COLORS[i].equals(this.data.mapColor))
+                    if (this.data != null && this.editable)
                     {
-                        index = i;
-                        break;
+                        this.data.mapColor = value;
+                        b.label = this.mapColorLabel();
                     }
-                }
-
-                this.data.mapColor = MAP_COLORS[(index + 1) % MAP_COLORS.length];
-                b.label = this.mapColorLabel();
-            }
-        });
+                }));
         this.offsetButton = new GuiButtonElement(mc, IKey.str(""), b ->
-        {
-            if (this.data != null && !this.loading && this.editable)
-            {
-                this.data.randomOffset = nextOption(OFFSET_TYPES, this.data.randomOffset);
-                b.label = this.offsetLabel();
-            }
-        });
+            this.openChoiceMenu(this.data == null ? null : this.data.randomOffset, OFFSET_TYPES,
+                option -> IKey.str(option), value ->
+                {
+                    if (this.data != null && this.editable)
+                    {
+                        this.data.randomOffset = value;
+                        b.label = this.offsetLabel();
+                    }
+                }));
         this.offsetButton.tooltip(IKey.lang("mappet.gui.blocks.offset_tooltip"));
         this.placeConditionButton = new GuiButtonElement(mc, IKey.str(""),
             b -> this.openConditionEditor(this.data == null ? null : this.data.placeCondition));
@@ -1030,6 +1034,45 @@ public class GuiCustomBlockEditor extends GuiElement
         this.cube.invalidate();
     }
 
+    private void openChoiceMenu(String current, String[] options,
+        Function<String, IKey> labeler, Consumer<String> callback)
+    {
+        this.openChoiceMenu(current, java.util.Arrays.asList(options), labeler, callback);
+    }
+
+    private void openChoiceMenu(String current, List<String> options,
+        Function<String, IKey> labeler, Consumer<String> callback)
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        GuiSimpleContextMenu menu = new GuiSimpleContextMenu(this.mc).shadow();
+
+        for (String option : options)
+        {
+            IKey label = labeler.apply(option);
+            Runnable action = () -> callback.accept(option);
+
+            if (option.equals(current))
+            {
+                menu.action(Icons.SAVED, label, action);
+            }
+            else
+            {
+                menu.action(label, action);
+            }
+        }
+
+        GuiContext context = GuiBase.getCurrent();
+
+        if (context != null && !context.hasContextMenu())
+        {
+            context.setContextMenu(menu);
+        }
+    }
+
     private IKey conditionButtonLabel(String key, Condition condition)
     {
         String value = condition == null || condition.blocks.isEmpty()
@@ -1108,7 +1151,8 @@ public class GuiCustomBlockEditor extends GuiElement
 
         GuiElement setup = this.columnBox(
             header("mappet.gui.blocks.section_states", header, false),
-            this.note("mappet.gui.blocks.states.warning").marginTop(1),
+            this.note("mappet.gui.blocks.states.purpose").marginTop(1),
+            this.note("mappet.gui.blocks.states.warning").marginTop(2),
             this.note("mappet.gui.blocks.states.warning2").marginTop(2),
             this.addStateButton.marginTop(6),
             this.addExistingStateButton.marginTop(3),
@@ -1594,18 +1638,12 @@ public class GuiCustomBlockEditor extends GuiElement
         {
             GuiButtonElement button = new GuiButtonElement(this.mc,
                 IKey.str(I18n.translate("mappet.gui.blocks.states.default_value", state.defaultValue)), b ->
-            {
-                List<String> values = state.getEnumValues();
-
-                if (!values.isEmpty())
-                {
-                    int index = values.indexOf(state.defaultValue);
-
-                    state.defaultValue = values.get((index + 1) % values.size());
-                    b.label = IKey.str(I18n.translate("mappet.gui.blocks.states.default_value",
-                        state.defaultValue));
-                }
-            });
+                this.openChoiceMenu(state.defaultValue, state.getEnumValues(),
+                    value -> IKey.str(I18n.translate("mappet.gui.blocks.states.default_value", value)), value ->
+                    {
+                        state.defaultValue = value;
+                        b.label = IKey.str(I18n.translate("mappet.gui.blocks.states.default_value", value));
+                    }));
 
             button.flex().relative(card).x(92).y(24).w(1F, -98).h(20);
             card.add(button);
@@ -1886,19 +1924,6 @@ public class GuiCustomBlockEditor extends GuiElement
 
         this.modelButton.label = IKey.format("mappet.gui.blocks.model_button",
             model.isEmpty() ? I18n.translate("mappet.gui.blocks.no_model") : model);
-    }
-
-    private static String nextOption(String[] options, String current)
-    {
-        for (int i = 0; i < options.length; i++)
-        {
-            if (options[i].equals(current))
-            {
-                return options[(i + 1) % options.length];
-            }
-        }
-
-        return options[0];
     }
 
     private static ItemStack itemStackFor(String itemId)
