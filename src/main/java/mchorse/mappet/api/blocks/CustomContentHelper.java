@@ -6,14 +6,12 @@ import mchorse.mappet.blocks.BlockCustom;
 import mchorse.mappet.blocks.FacadeBlockSupport;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.block.EnchantingTableBlock;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
-import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.state.property.Property;
@@ -263,47 +261,6 @@ public final class CustomContentHelper
         }
 
         return context;
-    }
-
-    /**
-     * Extra enchanting power supplied by nearby custom blocks on top of the
-     * single bookshelf count already granted by the power provider check.
-     */
-    public static int enchantmentBonus(World world, BlockPos tablePos)
-    {
-        if (world == null || tablePos == null)
-        {
-            return 0;
-        }
-
-        int extra = 0;
-
-        for (BlockPos offset : EnchantingTableBlock.POWER_PROVIDER_OFFSETS)
-        {
-            BlockPos pos = tablePos.add(offset);
-            BlockState state = world.getBlockState(pos);
-
-            if (!(state.getBlock() instanceof BlockCustom custom))
-            {
-                continue;
-            }
-
-            CustomBlockData data = custom.getDefinition();
-
-            if (data == null || data.enchantmentPower <= 1)
-            {
-                continue;
-            }
-
-            BlockPos between = tablePos.add(offset.getX() / 2, offset.getY(), offset.getZ() / 2);
-
-            if (world.getBlockState(between).isIn(BlockTags.ENCHANTMENT_POWER_TRANSMITTER))
-            {
-                extra += Math.min(15, data.enchantmentPower) - 1;
-            }
-        }
-
-        return extra;
     }
 
     public static void fireEvent(CustomBlockData data, boolean place, boolean breakEvent, boolean interact,

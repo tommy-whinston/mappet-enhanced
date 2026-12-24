@@ -7,13 +7,11 @@ import mchorse.mappet.utils.NBTUtils;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
-import net.minecraft.util.DyeColor;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /** Configuration of one custom block stored in config/mappet/blocks. */
 public class CustomBlockData extends AbstractData
@@ -74,9 +72,6 @@ public class CustomBlockData extends AbstractData
     public boolean collidable = true;
     public boolean dropsSelf = true;
     public boolean climbable = false;
-    public int fireSpreadSpeed = 20;
-    public int enchantmentPower = 0;
-    public String beaconColor = "none";
     public final Condition placeCondition = new Condition(true);
     public final Condition boneMealCondition = new Condition(true);
     public final Condition dropCondition = new Condition(true);
@@ -91,12 +86,6 @@ public class CustomBlockData extends AbstractData
     public int entitySlots = 27;
     public boolean entityComparator = false;
     public boolean entityDropInventory = true;
-    public boolean entityEnergy = false;
-    public int energyCapacity = 10000;
-    public int energyStored = 0;
-    public boolean entityFluid = false;
-    public int fluidCapacity = 8000;
-    public int fluidStored = 0;
     public final Trigger triggerPlace = new Trigger();
     public final Trigger triggerBreak = new Trigger();
     public final Trigger triggerInteract = new Trigger();
@@ -250,9 +239,6 @@ public class CustomBlockData extends AbstractData
         tag.putBoolean("Collidable", this.collidable);
         tag.putBoolean("DropsSelf", this.dropsSelf);
         tag.putBoolean("Climbable", this.climbable);
-        tag.putInt("FireSpreadSpeed", this.fireSpreadSpeed);
-        tag.putInt("EnchantmentPower", this.enchantmentPower);
-        tag.putString("BeaconColor", this.beaconColor == null ? "none" : this.beaconColor);
         tag.put("ConditionPlace", this.placeCondition.serializeNBT());
         tag.put("ConditionBoneMeal", this.boneMealCondition.serializeNBT());
         tag.put("ConditionDrop", this.dropCondition.serializeNBT());
@@ -289,12 +275,6 @@ public class CustomBlockData extends AbstractData
         tag.putInt("EntitySlots", this.entitySlots);
         tag.putBoolean("EntityComparator", this.entityComparator);
         tag.putBoolean("EntityDropInventory", this.entityDropInventory);
-        tag.putBoolean("EntityEnergy", this.entityEnergy);
-        tag.putInt("EnergyCapacity", this.energyCapacity);
-        tag.putInt("EnergyStored", this.energyStored);
-        tag.putBoolean("EntityFluid", this.entityFluid);
-        tag.putInt("FluidCapacity", this.fluidCapacity);
-        tag.putInt("FluidStored", this.fluidStored);
         tag.put("TriggerPlace", this.triggerPlace.serializeNBT());
         tag.put("TriggerBreak", this.triggerBreak.serializeNBT());
         tag.put("TriggerInteract", this.triggerInteract.serializeNBT());
@@ -436,11 +416,6 @@ public class CustomBlockData extends AbstractData
         this.collidable = !tag.contains("Collidable") || tag.getBoolean("Collidable");
         this.dropsSelf = !tag.contains("DropsSelf") || tag.getBoolean("DropsSelf");
         this.climbable = tag.getBoolean("Climbable");
-        this.fireSpreadSpeed = tag.contains("FireSpreadSpeed")
-            ? Math.max(0, Math.min(100, tag.getInt("FireSpreadSpeed"))) : 20;
-        this.enchantmentPower = tag.contains("EnchantmentPower")
-            ? Math.max(0, Math.min(15, tag.getInt("EnchantmentPower"))) : 0;
-        this.beaconColor = tag.contains("BeaconColor") ? tag.getString("BeaconColor") : "none";
         this.customHitbox = tag.getBoolean("CustomHitbox");
         this.hardness = Math.max(0D, this.hardness);
         this.resistance = Math.max(0D, this.resistance);
@@ -488,12 +463,6 @@ public class CustomBlockData extends AbstractData
         this.entitySlots = tag.contains("EntitySlots") ? Math.max(1, Math.min(54, tag.getInt("EntitySlots"))) : 27;
         this.entityComparator = tag.getBoolean("EntityComparator");
         this.entityDropInventory = !tag.contains("EntityDropInventory") || tag.getBoolean("EntityDropInventory");
-        this.entityEnergy = tag.getBoolean("EntityEnergy");
-        this.energyCapacity = tag.contains("EnergyCapacity") ? Math.max(0, tag.getInt("EnergyCapacity")) : 10000;
-        this.energyStored = Math.max(0, Math.min(this.energyCapacity, tag.getInt("EnergyStored")));
-        this.entityFluid = tag.getBoolean("EntityFluid");
-        this.fluidCapacity = tag.contains("FluidCapacity") ? Math.max(0, tag.getInt("FluidCapacity")) : 8000;
-        this.fluidStored = Math.max(0, Math.min(this.fluidCapacity, tag.getInt("FluidStored")));
 
         this.boxes.clear();
         NbtList boxesTag = tag.getList("Boxes", 10);
@@ -534,31 +503,6 @@ public class CustomBlockData extends AbstractData
     {
         NbtElement element = tag.get(key);
         condition.deserializeNBT(element instanceof NbtCompound compound ? compound : new NbtCompound());
-    }
-
-    /** Resolves the selected beacon beam tint, or null when the beam is not tinted. */
-    public static DyeColor resolveBeaconColor(String key)
-    {
-        if (key == null)
-        {
-            return null;
-        }
-
-        String value = key.trim().toLowerCase(Locale.ROOT);
-
-        if (value.isEmpty() || "none".equals(value))
-        {
-            return null;
-        }
-
-        try
-        {
-            return DyeColor.valueOf(value.toUpperCase(Locale.ROOT));
-        }
-        catch (IllegalArgumentException ignored)
-        {
-            return null;
-        }
     }
 
     private static void deserializeTrigger(NbtCompound tag, String key, Trigger trigger)

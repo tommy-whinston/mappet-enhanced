@@ -56,7 +56,6 @@ import net.minecraft.util.math.Vec3d;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.IntConsumer;
 
@@ -146,10 +145,6 @@ public class GuiCustomBlockEditor extends GuiElement
         "No tint", "Grass", "Foliage", "Birch foliage", "Spruce foliage", "Default foliage",
         "Water", "Sky", "Fog", "Water fog"
     };
-    private static final String[] BEACON_COLORS = {
-        "none", "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink",
-        "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"
-    };
 
     private CustomBlockData data;
     private boolean editable;
@@ -236,7 +231,6 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiToggleElement burnableToggle;
     private final GuiToggleElement climbableToggle;
     private final GuiToggleElement plantsToggle;
-    private final GuiTrackpadElement fireSpreadSpeed;
     private final GuiButtonElement soundButton;
     private final GuiIconElement playButton;
     private final GuiButtonElement[] actionSoundButtons = new GuiButtonElement[ACTION_SOUNDS.length];
@@ -252,8 +246,6 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiButtonElement mapColorButton;
     private final GuiButtonElement aiPathButton;
     private final GuiButtonElement offsetButton;
-    private final GuiTrackpadElement enchantmentPower;
-    private final GuiButtonElement beaconColorButton;
     private final GuiButtonElement placeConditionButton;
     private final GuiButtonElement boneMealConditionButton;
     private final GuiButtonElement dropConditionButton;
@@ -270,12 +262,6 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiTrackpadElement entitySlots;
     private final GuiToggleElement entityComparatorToggle;
     private final GuiToggleElement entityDropToggle;
-    private final GuiToggleElement entityEnergyToggle;
-    private final GuiTrackpadElement entityEnergyCapacity;
-    private final GuiTrackpadElement entityEnergyStored;
-    private final GuiToggleElement entityFluidToggle;
-    private final GuiTrackpadElement entityFluidCapacity;
-    private final GuiTrackpadElement entityFluidStored;
 
     /* Triggers tab */
     private final GuiTriggerElement[] triggerElements = new GuiTriggerElement[TRIGGER_LABELS.length];
@@ -658,15 +644,6 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.climbableToggle.tooltip(IKey.lang("mappet.gui.blocks.climbable_tooltip"));
-        this.fireSpreadSpeed = new GuiTrackpadElement(mc, v ->
-        {
-            if (this.data != null && !this.loading)
-            {
-                this.data.fireSpreadSpeed = clampInt(v, 0, 100);
-            }
-        });
-        this.fireSpreadSpeed.limit(0, 100).integer();
-        this.fireSpreadSpeed.tooltip(IKey.lang("mappet.gui.blocks.fire_spread_tooltip"));
         this.plantsToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.plants"), b ->
         {
             if (this.data != null && !this.loading)
@@ -783,17 +760,6 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.offsetButton.tooltip(IKey.lang("mappet.gui.blocks.offset_tooltip"));
-        this.enchantmentPower = new GuiTrackpadElement(mc, v ->
-        {
-            if (this.data != null && !this.loading && this.editable)
-            {
-                this.data.enchantmentPower = clampInt(v, 0, 15);
-            }
-        });
-        this.enchantmentPower.limit(0, 15).integer();
-        this.enchantmentPower.tooltip(IKey.lang("mappet.gui.blocks.enchantment_power_tooltip"));
-        this.beaconColorButton = new GuiButtonElement(mc, this.beaconColorLabel(), b -> this.openBeaconColorMenu());
-        this.beaconColorButton.tooltip(IKey.lang("mappet.gui.blocks.beacon_color_tooltip"));
         this.placeConditionButton = new GuiButtonElement(mc, IKey.str(""),
             b -> this.openConditionEditor(this.data == null ? null : this.data.placeCondition));
         this.placeConditionButton.tooltip(IKey.lang("mappet.gui.blocks.condition_place_tooltip"));
@@ -803,17 +769,6 @@ public class GuiCustomBlockEditor extends GuiElement
         this.dropConditionButton = new GuiButtonElement(mc, IKey.str(""),
             b -> this.openConditionEditor(this.data == null ? null : this.data.dropCondition));
         this.dropConditionButton.tooltip(IKey.lang("mappet.gui.blocks.condition_drop_tooltip"));
-
-        this.entityEnergyToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.entity.energy"), b -> { if (this.data != null && !this.loading && this.editable) { this.data.entityEnergy = b.isToggled(); this.updateEntityControls(); } });
-        this.entityEnergyCapacity = new GuiTrackpadElement(mc, v -> { if (this.data != null && !this.loading && this.editable) this.data.energyCapacity = clampInt(v, 0, 100000000); });
-        this.entityEnergyCapacity.limit(0, 100000000).integer();
-        this.entityEnergyStored = new GuiTrackpadElement(mc, v -> { if (this.data != null && !this.loading && this.editable) this.data.energyStored = clampInt(v, 0, this.data.energyCapacity); });
-        this.entityEnergyStored.limit(0, 100000000).integer();
-        this.entityFluidToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.entity.fluid"), b -> { if (this.data != null && !this.loading && this.editable) { this.data.entityFluid = b.isToggled(); this.updateEntityControls(); } });
-        this.entityFluidCapacity = new GuiTrackpadElement(mc, v -> { if (this.data != null && !this.loading && this.editable) this.data.fluidCapacity = clampInt(v, 0, 1000000); });
-        this.entityFluidCapacity.limit(0, 1000000).integer();
-        this.entityFluidStored = new GuiTrackpadElement(mc, v -> { if (this.data != null && !this.loading && this.editable) this.data.fluidStored = clampInt(v, 0, this.data.fluidCapacity); });
-        this.entityFluidStored.limit(0, 1000000).integer();
 
         /* Block states controls */
         this.addStateButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.states.add"),
@@ -1058,77 +1013,6 @@ public class GuiCustomBlockEditor extends GuiElement
         this.cube.invalidate();
     }
 
-    private IKey beaconColorLabel()
-    {
-        String value = this.data == null || this.data.beaconColor == null
-            ? "none" : this.data.beaconColor.toLowerCase(Locale.ROOT);
-
-        if (!this.isBeaconColor(value))
-        {
-            value = "none";
-        }
-
-        return IKey.str(I18n.translate("mappet.gui.blocks.beacon_color_button",
-            I18n.translate("mappet.gui.blocks.beacon_color." + value)));
-    }
-
-    private boolean isBeaconColor(String value)
-    {
-        for (String color : BEACON_COLORS)
-        {
-            if (color.equals(value))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private void openBeaconColorMenu()
-    {
-        if (this.data == null || !this.editable)
-        {
-            return;
-        }
-
-        GuiSimpleContextMenu menu = new GuiSimpleContextMenu(this.mc).shadow();
-        String current = this.data.beaconColor == null ? "none" : this.data.beaconColor.toLowerCase(Locale.ROOT);
-
-        for (String key : BEACON_COLORS)
-        {
-            IKey label = IKey.lang("mappet.gui.blocks.beacon_color." + key);
-            Runnable action = () -> this.setBeaconColor(key);
-
-            if (key.equals(current))
-            {
-                menu.action(Icons.SAVED, label, action);
-            }
-            else
-            {
-                menu.action(label, action);
-            }
-        }
-
-        GuiContext context = GuiBase.getCurrent();
-
-        if (context != null && !context.hasContextMenu())
-        {
-            context.setContextMenu(menu);
-        }
-    }
-
-    private void setBeaconColor(String key)
-    {
-        if (this.data == null || !this.editable || key == null)
-        {
-            return;
-        }
-
-        this.data.beaconColor = key;
-        this.beaconColorButton.label = this.beaconColorLabel();
-    }
-
     private IKey conditionButtonLabel(String key, Condition condition)
     {
         String value = condition == null || condition.blocks.isEmpty()
@@ -1221,24 +1105,12 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(this.entitySlots);
         scroll.add(this.entityComparatorToggle.marginTop(3));
         scroll.add(this.entityDropToggle.marginTop(1));
-        scroll.add(this.entityEnergyToggle.marginTop(3));
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.entity.energy_capacity")).marginTop(2));
-        scroll.add(this.entityEnergyCapacity);
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.entity.energy_stored")).marginTop(2));
-        scroll.add(this.entityEnergyStored);
-        scroll.add(this.entityFluidToggle.marginTop(3));
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.entity.fluid_capacity")).marginTop(2));
-        scroll.add(this.entityFluidCapacity);
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.entity.fluid_stored")).marginTop(2));
-        scroll.add(this.entityFluidStored);
         scroll.add(this.note("mappet.gui.blocks.entity.note").marginTop(3));
     }
 
     private void buildPropertiesTab(int header)
     {
         GuiScrollElement scroll = this.tabScrolls[TAB_PROPERTIES];
-
-        this.fireSpreadSpeed.flex().h(20);
 
         GuiElement hardnessCol = this.column("mappet.gui.blocks.hardness_label", this.hardness);
         GuiElement resistanceCol = this.column("mappet.gui.blocks.resistance_label", this.resistance);
@@ -1292,8 +1164,6 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(this.replaceableToggle);
         scroll.add(this.unbreakableToggle);
         scroll.add(this.burnableToggle);
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.fire_spread_label")).marginTop(3));
-        scroll.add(this.fireSpreadSpeed);
         scroll.add(this.climbableToggle.marginTop(2));
         scroll.add(this.plantsToggle);
         scroll.add(header("mappet.gui.blocks.section_sound", header, true));
@@ -1332,10 +1202,6 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(this.aiPathButton.marginTop(1));
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.offset_label")).marginTop(4));
         scroll.add(this.offsetButton.marginTop(1));
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.enchantment_power_label")).marginTop(4));
-        scroll.add(this.enchantmentPower.marginTop(1));
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.beacon_color_label")).marginTop(4));
-        scroll.add(this.beaconColorButton.marginTop(1));
         scroll.add(header("mappet.gui.blocks.section_conditions", header, true));
         this.placeConditionButton.flex().h(20);
         this.boneMealConditionButton.flex().h(20);
@@ -1785,14 +1651,6 @@ public class GuiCustomBlockEditor extends GuiElement
         this.entitySlots.setEnabled(inventory);
         this.entityComparatorToggle.setEnabled(inventory);
         this.entityDropToggle.setEnabled(inventory);
-        boolean energy = enabled && this.data.entityEnergy;
-        boolean fluid = enabled && this.data.entityFluid;
-        this.entityEnergyToggle.setEnabled(enabled);
-        this.entityEnergyCapacity.setEnabled(energy);
-        this.entityEnergyStored.setEnabled(energy);
-        this.entityFluidToggle.setEnabled(enabled);
-        this.entityFluidCapacity.setEnabled(fluid);
-        this.entityFluidStored.setEnabled(fluid);
     }
 
     private void layoutEqual(GuiElement row, int gap, GuiElement... items)
@@ -1864,7 +1722,6 @@ public class GuiCustomBlockEditor extends GuiElement
         this.unbreakableToggle.toggled(data.unbreakable);
         this.burnableToggle.toggled(data.burnable);
         this.climbableToggle.toggled(data.climbable);
-        this.fireSpreadSpeed.setValue(data.fireSpreadSpeed);
         this.plantsToggle.toggled(data.plantsCanStay);
         this.emitsRedstoneToggle.toggled(data.emitsRedstone);
         this.tickRate.setValue(data.tickRate);
@@ -1873,8 +1730,6 @@ public class GuiCustomBlockEditor extends GuiElement
         this.mapColorButton.label = this.mapColorLabel();
         this.aiPathButton.label = this.aiPathLabel();
         this.offsetButton.label = this.offsetLabel();
-        this.enchantmentPower.setValue(data.enchantmentPower);
-        this.beaconColorButton.label = this.beaconColorLabel();
         this.hitboxToggle.toggled(data.customHitbox);
         this.collidableToggle.toggled(data.collidable);
         this.hitboxPos1.set(clamp(data.hitboxPos1));
@@ -1884,12 +1739,6 @@ public class GuiCustomBlockEditor extends GuiElement
         this.entityInventoryToggle.toggled(data.entityInventory);
         this.entityComparatorToggle.toggled(data.entityComparator);
         this.entityDropToggle.toggled(data.entityDropInventory);
-        this.entityEnergyToggle.toggled(data.entityEnergy);
-        this.entityEnergyCapacity.setValue(data.energyCapacity);
-        this.entityEnergyStored.setValue(Math.min(data.energyStored, data.energyCapacity));
-        this.entityFluidToggle.toggled(data.entityFluid);
-        this.entityFluidCapacity.setValue(data.fluidCapacity);
-        this.entityFluidStored.setValue(Math.min(data.fluidStored, data.fluidCapacity));
         this.entitySlots.setValue(data.entitySlots);
 
         for (int i = 0; i < this.triggerElements.length; i++)

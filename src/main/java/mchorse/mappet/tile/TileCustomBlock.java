@@ -29,8 +29,6 @@ public class TileCustomBlock extends BlockEntity implements Inventory
     private static final int MAX_SLOTS = 54;
 
     private final DefaultedList<ItemStack> items = DefaultedList.ofSize(MAX_SLOTS, ItemStack.EMPTY);
-    private int energy;
-    private int fluid;
 
     public TileCustomBlock(BlockPos pos, BlockState state)
     {
@@ -164,16 +162,11 @@ public class TileCustomBlock extends BlockEntity implements Inventory
         }
     }
 
-    public int getEnergy() { return this.energy; }
-    public int getFluid() { return this.fluid; }
-
     @Override
     protected void writeNbt(NbtCompound tag)
     {
         super.writeNbt(tag);
         Inventories.writeNbt(tag, this.items);
-        tag.putInt("Energy", this.energy);
-        tag.putInt("Fluid", this.fluid);
     }
 
     @Override
@@ -181,8 +174,6 @@ public class TileCustomBlock extends BlockEntity implements Inventory
     {
         super.readNbt(tag);
         Inventories.readNbt(tag, this.items);
-        this.energy = Math.max(0, tag.getInt("Energy"));
-        this.fluid = Math.max(0, tag.getInt("Fluid"));
     }
 
     @Override

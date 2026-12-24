@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Applies burn chance and configured fire spread speed to custom blocks. */
+/** Applies burn and fire spread chances to burnable custom blocks. */
 @Mixin(FireBlock.class)
 public abstract class FireBlockCustomMixin
 {
@@ -41,8 +41,7 @@ public abstract class FireBlockCustomMixin
             {
                 boolean water = state.contains(Properties.WATERLOGGED) && state.get(Properties.WATERLOGGED);
 
-                cir.setReturnValue(data.burnable && !water
-                    ? Math.max(0, Math.min(100, data.fireSpreadSpeed)) : 0);
+                cir.setReturnValue(data.burnable && !water ? 20 : 0);
             }
         }
     }

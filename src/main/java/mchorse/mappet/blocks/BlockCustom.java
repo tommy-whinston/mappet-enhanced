@@ -17,7 +17,6 @@ import net.minecraft.block.FenceBlock;
 import net.minecraft.block.FenceGateBlock;
 import net.minecraft.block.Fertilizable;
 import net.minecraft.block.ShapeContext;
-import net.minecraft.block.Stainable;
 import net.minecraft.block.WallBlock;
 import net.minecraft.block.Waterloggable;
 import net.minecraft.block.enums.BlockHalf;
@@ -53,7 +52,6 @@ import net.minecraft.state.property.Property;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
-import net.minecraft.util.DyeColor;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
@@ -80,7 +78,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /** A configured block whose behavior is read from its definition at runtime. */
-public class BlockCustom extends Block implements BlockEntityProvider, Fertilizable, Waterloggable, Stainable
+public class BlockCustom extends Block implements BlockEntityProvider, Fertilizable, Waterloggable
 {
     /**
      * Block states are selected while the block is constructed (inside the
@@ -605,20 +603,8 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             return 0;
         }
 
-        int result = data.entityInventory
+        return data.entityInventory
             ? ScreenHandler.calculateComparatorOutput((net.minecraft.inventory.Inventory) tile) : 0;
-
-        if (data.entityEnergy && data.energyCapacity > 0)
-        {
-            result = Math.max(result, (int) Math.floor(15D * Math.min(tile.getEnergy(), data.energyCapacity) / data.energyCapacity));
-        }
-
-        if (data.entityFluid && data.fluidCapacity > 0)
-        {
-            result = Math.max(result, (int) Math.floor(15D * Math.min(tile.getFluid(), data.fluidCapacity) / data.fluidCapacity));
-        }
-
-        return result;
     }
 
     /** Map color preset selected in the advanced properties tab. */
@@ -1281,15 +1267,6 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             default:
                 return VoxelShapes.cuboid(0D, 0D, 13D / 16D, 1D, 1D, 1D);
         }
-    }
-
-    @Override
-    public DyeColor getColor()
-    {
-        CustomBlockData data = this.getDefinition();
-        DyeColor color = data == null ? null : CustomBlockData.resolveBeaconColor(data.beaconColor);
-
-        return color == null ? DyeColor.WHITE : color;
     }
 
     @Override
