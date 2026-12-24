@@ -1,19 +1,32 @@
 package mchorse.mappet.api.blocks;
 
+import it.unimi.dsi.fastutil.longs.LongSet;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.blocks.BlockCustom;
 import mchorse.mappet.items.BlockItemCustom;
 import mchorse.mappet.mixins.BlockEntityTypeAccessor;
 import mchorse.mappet.mixins.SimpleRegistryAccessor;
+import mchorse.mappet.mixins.ThreadedAnvilChunkStorageAccessor;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.item.Item;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtList;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.SimpleRegistry;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.state.StateManager;
+import net.minecraft.state.property.Property;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.chunk.ChunkSection;
+import net.minecraft.world.chunk.WorldChunk;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -22,6 +35,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -215,6 +229,7 @@ public final class RuntimeCustomBlocks
 
         if (expected.equals(actual))
         {
+            block.applyStateDefaults(data);
             return;
         }
 
@@ -230,7 +245,293 @@ public final class RuntimeCustomBlocks
 
         block.rebuildStateManager(data);
         schemaVersion++;
+        migrateLoadedStates(block);
         Mappet.LOGGER.info("Rebuilt live state schema for custom block {}", block.getRegistryId());
+    }
+
+    /** Maps an old block state onto the rebuilt schema. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static BlockState mapState(BlockState oldState, BlockCustom block)
+    {
+        if (block == null)
+        {
+            return oldState;
+        }
+
+        BlockState result = block.getDefaultState();
+        StateManager<Block, BlockState> manager = block.getStateManager();
+
+        if (oldState == null)
+        {
+            return result;
+        }
+
+        for (Map.Entry<Property<?>, Comparable<?>> entry : oldState.getEntries().entrySet())
+        {
+            Property<?> oldProperty = entry.getKey();
+            Property<?> newProperty = manager.getProperty(oldProperty.getName());
+
+            if (newProperty == null)
+            {
+                if ("horizontal_facing".equals(oldProperty.getName()))
+                {
+                    newProperty = manager.getProperty("facing");
+                }
+                else if ("facing".equals(oldProperty.getName()))
+                {
+                    newProperty = manager.getProperty("horizontal_facing");
+                }
+                else if ("door_half".equals(oldProperty.getName()))
+                {
+                    newProperty = manager.getProperty("half");
+                }
+            }
+
+            if (newProperty == null)
+            {
+                continue;
+            }
+
+            String valueName = ((Property) oldProperty).name((Comparable) entry.getValue());
+            Optional<?> parsed = parseMappedValue(newProperty, valueName);
+
+            if (parsed.isPresent())
+            {
+                result = result.with((Property) newProperty, (Comparable) parsed.get());
+            }
+        }
+
+        return result;
+    }
+
+    @SuppressWarnings("rawtypes")
+    private static Optional<?> parseMappedValue(Property property, String valueName)
+    {
+        Optional<?> parsed = property.parse(valueName);
+
+        if (parsed.isPresent())
+        {
+            return parsed;
+        }
+
+        String mapped = alternatePropertyValue(property.getName(), valueName);
+
+        return mapped.equals(valueName) ? Optional.empty() : property.parse(mapped);
+    }
+
+    private static String alternatePropertyValue(String propertyName, String valueName)
+    {
+        if (!"half".equals(propertyName) || valueName == null)
+        {
+            return valueName;
+        }
+
+        return switch (valueName)
+        {
+            case "lower" -> "bottom";
+            case "upper" -> "top";
+            case "bottom" -> "lower";
+            case "top" -> "upper";
+            default -> valueName;
+        };
+    }
+
+    /**
+     * Removes unknown or invalid saved properties from custom block palette entries
+     * before Minecraft decodes a chunk with the current schema.
+     */
+    public static void sanitizeChunkTag(NbtCompound nbt)
+    {
+        if (nbt == null || !nbt.contains("sections", NbtElement.LIST_TYPE))
+        {
+            return;
+        }
+
+        NbtList sections = nbt.getList("sections", NbtElement.COMPOUND_TYPE);
+
+        for (int i = 0; i < sections.size(); i++)
+        {
+            NbtCompound section = sections.getCompound(i);
+
+            if (!section.contains("block_states", NbtElement.COMPOUND_TYPE))
+            {
+                continue;
+            }
+
+            NbtCompound blockStates = section.getCompound("block_states");
+
+            if (!blockStates.contains("palette", NbtElement.LIST_TYPE))
+            {
+                continue;
+            }
+
+            NbtList palette = blockStates.getList("palette", NbtElement.COMPOUND_TYPE);
+
+            for (int j = 0; j < palette.size(); j++)
+            {
+                NbtCompound entry = palette.getCompound(j);
+                Identifier id = Identifier.tryParse(entry.getString("Name"));
+
+                if (id == null)
+                {
+                    continue;
+                }
+
+                Block block = Registries.BLOCK.get(id);
+
+                if (!(block instanceof BlockCustom custom)
+                    || !entry.contains("Properties", NbtElement.COMPOUND_TYPE))
+                {
+                    continue;
+                }
+
+                NbtCompound properties = entry.getCompound("Properties");
+                StateManager<Block, BlockState> manager = custom.getStateManager();
+
+                for (String key : new ArrayList<String>(properties.getKeys()))
+                {
+                    Property<?> property = manager.getProperty(key);
+
+                    if (property == null)
+                    {
+                        properties.remove(key);
+                        continue;
+                    }
+
+                    String value = properties.getString(key);
+                    Optional<?> parsed = parseMappedValue(property, value);
+
+                    if (parsed.isPresent())
+                    {
+                        String mapped = alternatePropertyValue(property.getName(), value);
+
+                        if (!mapped.equals(value) && property.parse(value).isEmpty())
+                        {
+                            properties.putString(key, mapped);
+                        }
+
+                        continue;
+                    }
+
+                    properties.remove(key);
+                }
+
+                if (properties.getKeys().isEmpty())
+                {
+                    entry.remove("Properties");
+                }
+            }
+        }
+    }
+
+    /** Replaces old states of the block in every loaded server chunk so saving stays valid. */
+    private static void migrateLoadedStates(BlockCustom block)
+    {
+        MinecraftServer server = Mappet.server;
+
+        if (server == null || server.getThread() != Thread.currentThread())
+        {
+            return;
+        }
+
+        Map<ServerWorld, List<BlockPos>> changed = new HashMap<ServerWorld, List<BlockPos>>();
+
+        for (ServerWorld world : server.getWorlds())
+        {
+            if (world == null)
+            {
+                continue;
+            }
+
+            ThreadedAnvilChunkStorageAccessor storage =
+                (ThreadedAnvilChunkStorageAccessor) world.getChunkManager().threadedAnvilChunkStorage;
+            LongSet loaded = storage.mappet$getLoadedChunks();
+
+            if (loaded == null)
+            {
+                continue;
+            }
+
+            List<BlockPos> worldChanged = changed.computeIfAbsent(world, key -> new ArrayList<BlockPos>());
+
+            for (long packed : loaded.toLongArray())
+            {
+                int chunkX = ChunkPos.getPackedX(packed);
+                int chunkZ = ChunkPos.getPackedZ(packed);
+                WorldChunk chunk = world.getChunkManager().getWorldChunk(chunkX, chunkZ);
+
+                if (chunk == null)
+                {
+                    continue;
+                }
+
+                ChunkSection[] sections = chunk.getSectionArray();
+
+                for (int index = 0; index < sections.length; index++)
+                {
+                    ChunkSection section = sections[index];
+
+                    if (section == null || section.isEmpty()
+                        || !section.hasAny(state -> state.getBlock() == block))
+                    {
+                        continue;
+                    }
+
+                    int baseY = chunk.getBottomY() + index * 16;
+
+                    for (int y = 0; y < 16; y++)
+                    {
+                        for (int z = 0; z < 16; z++)
+                        {
+                            for (int x = 0; x < 16; x++)
+                            {
+                                BlockState old = section.getBlockState(x, y, z);
+
+                                if (old.getBlock() != block)
+                                {
+                                    continue;
+                                }
+
+                                BlockState mapped = mapState(old, block);
+
+                                if (mapped != old)
+                                {
+                                    BlockPos pos = new BlockPos(chunkX * 16 + x, baseY + y, chunkZ * 16 + z);
+                                    world.setBlockState(pos, mapped,
+                                        Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+                                    worldChanged.add(pos);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        int changedCount = 0;
+
+        /* Update neighbour-dependent states only after every old state is replaced. */
+        for (Map.Entry<ServerWorld, List<BlockPos>> entry : changed.entrySet())
+        {
+            ServerWorld world = entry.getKey();
+
+            for (BlockPos pos : entry.getValue())
+            {
+                BlockState current = world.getBlockState(pos);
+
+                if (current.getBlock() == block)
+                {
+                    current.updateNeighbors(world, pos, Block.NOTIFY_LISTENERS);
+                }
+            }
+
+            changedCount += entry.getValue().size();
+        }
+
+        if (changedCount > 0)
+        {
+            Mappet.LOGGER.info("Migrated {} placed state(s) of custom block {}", changedCount, block.getRegistryId());
+        }
     }
 
     private static void addBlockEntitySupport(Block block)

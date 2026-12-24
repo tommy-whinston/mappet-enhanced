@@ -80,6 +80,7 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
             {
                 if (client.world != null && client.player != null)
                 {
+                    mchorse.mappet.client.CustomBlockPack.allowMaterialRetry();
                     MappetClient.reloadResourcesSeamless(client, () -> refreshCreativeTabs(client));
                 }
                 else

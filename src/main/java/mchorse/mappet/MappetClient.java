@@ -259,6 +259,13 @@ public class MappetClient implements ClientModInitializer
             mchorse.mappet.network.client.blocks.ClientHandlerCustomBlocks.tick(client);
             mchorse.mappet.client.RuntimeCustomBlocksClient.ensureModels(client);
             mappet$tickResourcePackChange(client);
+
+            if (mchorse.mappet.client.CustomBlockPack.needsMaterialRetry()
+                && !(client.getOverlay() instanceof net.minecraft.client.gui.screen.SplashOverlay))
+            {
+                mchorse.mappet.client.CustomBlockPack.beginMaterialRetry();
+                reloadResourcesSeamless(client, null);
+            }
         });
         ClientProxy.sounds = new File(CommonProxy.configFolder, "sounds");
         net.minecraft.resource.ResourcePackManager packs = net.minecraft.client.MinecraftClient.getInstance().getResourcePackManager();
@@ -336,6 +343,7 @@ public class MappetClient implements ClientModInitializer
             && !(client.getOverlay() instanceof net.minecraft.client.gui.screen.SplashOverlay))
         {
             lastResourcePackSignature = signature;
+            mchorse.mappet.client.CustomBlockPack.allowMaterialRetry();
             reloadResourcesSeamless(client, null);
         }
     }
@@ -390,6 +398,7 @@ public class MappetClient implements ClientModInitializer
                     Mappet.LOGGER.error("Failed to reload custom block resources", error);
                 }
 
+                FacadeBakedModel.clearSpriteCache();
                 mchorse.mappet.client.RuntimeCustomBlocksClient.ensureModels(client);
 
                 Runnable run = resourceReloadCallback;

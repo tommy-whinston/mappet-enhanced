@@ -43,8 +43,30 @@ public class CustomBlockPack implements ResourcePack
     public static final String MODEL_TEXTURE_PREFIX = "textures/block/mp/";
     private static final String[] MODEL_SUFFIXES = {"_inventory", "_post", "_side", "_top"};
 
+    private static volatile boolean unresolvedBlockMaterials;
+    private static volatile boolean materialRetryScheduled;
+
     private final File modelsDir;
     private final File configRoot;
+
+    /** True after a material texture could not be resolved while baked models were not ready yet. */
+    public static boolean needsMaterialRetry()
+    {
+        return unresolvedBlockMaterials && !materialRetryScheduled;
+    }
+
+    public static void beginMaterialRetry()
+    {
+        unresolvedBlockMaterials = false;
+        materialRetryScheduled = true;
+    }
+
+    /** Allows another single retry after block definitions or resource packs changed. */
+    public static void allowMaterialRetry()
+    {
+        unresolvedBlockMaterials = false;
+        materialRetryScheduled = false;
+    }
 
     public CustomBlockPack()
     {
@@ -439,6 +461,7 @@ public class CustomBlockPack implements ResourcePack
         root.addProperty("parent", "minecraft:block/block");
         JsonObject textures = new JsonObject();
         String[] refs = new String[6];
+        boolean[] materialFaces = new boolean[6];
         String fallback = null;
 
         for (Direction side : Direction.values())
@@ -453,7 +476,13 @@ public class CustomBlockPack implements ResourcePack
             }
             else if (block != null && !block.isEmpty() && !isAirId(block))
             {
+                materialFaces[side.getId()] = true;
                 ref = resolveBlockTexture(block, data.getSourceFace(side));
+
+                if (ref == null)
+                {
+                    unresolvedBlockMaterials = true;
+                }
             }
 
             refs[side.getId()] = ref;
@@ -467,6 +496,14 @@ public class CustomBlockPack implements ResourcePack
         if (fallback == null)
         {
             fallback = "mappet:block/facade";
+        }
+
+        for (Direction side : Direction.values())
+        {
+            if (refs[side.getId()] == null && materialFaces[side.getId()])
+            {
+                refs[side.getId()] = fallback;
+            }
         }
 
         textures.addProperty("particle", isUsableTexture(data.particleTexture)

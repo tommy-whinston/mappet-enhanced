@@ -11,13 +11,9 @@ import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.block.BlockModels;
 import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.Property;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /** Maps old block states left in existing chunks to the freshly rebuilt models. */
 @Environment(EnvType.CLIENT)
@@ -95,43 +91,8 @@ public final class RuntimeCustomBlocksClient
         }
     }
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
     private static BlockState mapState(BlockState oldState, BlockCustom block)
     {
-        BlockState result = block.getDefaultState();
-        StateManager<Block, BlockState> manager = block.getStateManager();
-
-        for (Map.Entry<Property<?>, Comparable<?>> entry : oldState.getEntries().entrySet())
-        {
-            Property<?> oldProperty = entry.getKey();
-            Property<?> newProperty = manager.getProperty(oldProperty.getName());
-
-            if (newProperty == null)
-            {
-                if ("facing".equals(oldProperty.getName()))
-                {
-                    newProperty = manager.getProperty("horizontal_facing");
-                }
-                else if ("horizontal_facing".equals(oldProperty.getName()))
-                {
-                    newProperty = manager.getProperty("facing");
-                }
-            }
-
-            if (newProperty == null)
-            {
-                continue;
-            }
-
-            String valueName = ((Property) oldProperty).name((Comparable) entry.getValue());
-            Optional<?> parsed = newProperty.parse(valueName);
-
-            if (parsed.isPresent())
-            {
-                result = result.with((Property) newProperty, (Comparable) parsed.get());
-            }
-        }
-
-        return result;
+        return RuntimeCustomBlocks.mapState(oldState, block);
     }
 }

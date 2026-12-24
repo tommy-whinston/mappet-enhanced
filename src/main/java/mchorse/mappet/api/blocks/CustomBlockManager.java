@@ -307,6 +307,11 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
 
         data.registryId = registry;
 
+        if ((existing != null && existing.runtimeActive) || this.runtimeBlocks.containsKey(registry))
+        {
+            data.runtimeActive = true;
+        }
+
         boolean result = this.persistChecked(name, data);
 
         if (result)

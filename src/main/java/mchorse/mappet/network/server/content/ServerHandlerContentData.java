@@ -125,7 +125,14 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
 
                 if (saved != null)
                 {
+                    boolean wasActive = saved.runtimeActive;
+
                     mchorse.mappet.api.blocks.RuntimeCustomBlocks.ensureRegistered(saved);
+
+                    if (!wasActive && saved.runtimeActive && mchorse.mappet.Mappet.customBlocks != null)
+                    {
+                        mchorse.mappet.Mappet.customBlocks.save(saved.getId(), saved.serializeNBT());
+                    }
                 }
             }
 
