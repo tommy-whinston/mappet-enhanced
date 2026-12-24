@@ -440,6 +440,8 @@ public class CustomBlockPack implements ResourcePack
         }
 
         JsonObject root = new JsonObject();
+        /* Inherit vanilla block display transforms for held, ground and GUI item rendering. */
+        root.addProperty("parent", "minecraft:block/block");
         JsonObject textures = new JsonObject();
         String[] refs = new String[6];
         String fallback = null;
