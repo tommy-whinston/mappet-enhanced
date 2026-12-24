@@ -257,6 +257,7 @@ public class MappetClient implements ClientModInitializer
             }
 
             mchorse.mappet.network.client.blocks.ClientHandlerCustomBlocks.tick(client);
+            mchorse.mappet.client.RuntimeCustomBlocksClient.ensureModels(client);
         });
         ClientProxy.sounds = new File(CommonProxy.configFolder, "sounds");
         net.minecraft.resource.ResourcePackManager packs = net.minecraft.client.MinecraftClient.getInstance().getResourcePackManager();
@@ -293,6 +294,84 @@ public class MappetClient implements ClientModInitializer
         if ("Fog".equals(type)) return 0xC0D8FF;
         if ("Water fog".equals(type)) return 0x050533;
         return -1;
+    }
+
+    private static boolean resourceReloadRunning;
+    private static boolean resourceReloadQueued;
+    private static Runnable resourceReloadCallback;
+
+    /**
+     * Reloads resource packs without Minecraft's splash overlay. Models,
+     * textures and blockstates update in place while the world stays visible.
+     */
+    public static void reloadResourcesSeamless(net.minecraft.client.MinecraftClient client, Runnable callback)
+    {
+        if (client == null)
+        {
+            return;
+        }
+
+        if (resourceReloadRunning || client.getOverlay() instanceof net.minecraft.client.gui.screen.SplashOverlay)
+        {
+            resourceReloadQueued = true;
+
+            if (callback != null)
+            {
+                resourceReloadCallback = callback;
+            }
+
+            return;
+        }
+
+        resourceReloadRunning = true;
+
+        if (callback != null)
+        {
+            resourceReloadCallback = callback;
+        }
+
+        try
+        {
+            net.minecraft.resource.ResourcePackManager packs = client.getResourcePackManager();
+            packs.scanPacks();
+            java.util.List<net.minecraft.resource.ResourcePack> list = packs.createResourcePacks();
+            net.minecraft.resource.ReloadableResourceManagerImpl manager =
+                ((mchorse.mappet.mixins.MinecraftClientAccessor) client).mappet$getResourceManager();
+            net.minecraft.resource.ResourceReload reload = manager.reload(
+                net.minecraft.util.Util.getMainWorkerExecutor(), client,
+                java.util.concurrent.CompletableFuture.completedFuture(net.minecraft.util.Unit.INSTANCE), list);
+
+            reload.whenComplete().whenComplete((value, error) -> client.execute(() ->
+            {
+                resourceReloadRunning = false;
+
+                if (error != null)
+                {
+                    Mappet.LOGGER.error("Failed to reload custom block resources", error);
+                }
+
+                mchorse.mappet.client.RuntimeCustomBlocksClient.ensureModels(client);
+
+                Runnable run = resourceReloadCallback;
+                resourceReloadCallback = null;
+
+                if (run != null)
+                {
+                    run.run();
+                }
+
+                if (resourceReloadQueued)
+                {
+                    resourceReloadQueued = false;
+                    reloadResourcesSeamless(client, null);
+                }
+            }));
+        }
+        catch (Exception e)
+        {
+            resourceReloadRunning = false;
+            Mappet.LOGGER.error("Failed to start custom block resource reload", e);
+        }
     }
 
     private static final java.util.Set<mchorse.mappet.blocks.BlockCustom> REGISTERED_CLIENT_BLOCKS =

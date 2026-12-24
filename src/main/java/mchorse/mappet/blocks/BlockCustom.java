@@ -113,14 +113,23 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     @Override
     protected void appendProperties(StateManager.Builder<Block, BlockState> builder)
     {
+        for (Property<?> property : collectProperties(PENDING_ROTATION_MODE.get(), PENDING_CAN_TILT.get(),
+            PENDING_FORM.get(), PENDING_STATE_PROPERTIES.get()).values())
+        {
+            builder.add(property);
+        }
+    }
+
+    private static java.util.LinkedHashMap<String, Property<?>> collectProperties(String mode, Boolean canTilt,
+        String formName, List<Property<?>> pending)
+    {
         java.util.LinkedHashMap<String, Property<?>> properties = new java.util.LinkedHashMap<String, Property<?>>();
-        String mode = PENDING_ROTATION_MODE.get();
 
         addProperty(properties, Properties.WATERLOGGED);
 
         if ("y_player".equals(mode) || "y_face".equals(mode))
         {
-            addProperty(properties, Boolean.TRUE.equals(PENDING_CAN_TILT.get()) ? Properties.FACING : Properties.HORIZONTAL_FACING);
+            addProperty(properties, Boolean.TRUE.equals(canTilt) ? Properties.FACING : Properties.HORIZONTAL_FACING);
         }
         else if ("du_player".equals(mode) || "du_face".equals(mode))
         {
@@ -131,7 +140,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             addProperty(properties, Properties.AXIS);
         }
 
-        CustomBlockForm form = CustomBlockForm.byName(PENDING_FORM.get());
+        CustomBlockForm form = CustomBlockForm.byName(formName);
 
         if (form.usesHorizontalFacing())
         {
@@ -156,8 +165,6 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             addProperty(properties, Properties.WEST);
         }
 
-        List<Property<?>> pending = PENDING_STATE_PROPERTIES.get();
-
         if (pending != null)
         {
             for (Property<?> property : pending)
@@ -166,9 +173,95 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             }
         }
 
-        for (Property<?> property : properties.values())
+        return properties;
+    }
+
+    /** Signature of the Minecraft properties a definition would create. */
+    public static String schemaSignature(CustomBlockData data)
+    {
+        List<Property<?>> custom = createStateProperties(data);
+
+        return signatureOf(collectProperties(data == null ? null : data.rotationMode,
+            data != null && data.canTilt, data == null ? null : data.form, custom).values());
+    }
+
+    /** Signature of the properties currently registered on this block. */
+    public String currentSchemaSignature()
+    {
+        return signatureOf(this.stateManager.getProperties());
+    }
+
+    private static String signatureOf(java.util.Collection<Property<?>> properties)
+    {
+        List<Property<?>> sorted = new ArrayList<Property<?>>(properties);
+        sorted.sort((a, b) -> a.getName().compareTo(b.getName()));
+        StringBuilder builder = new StringBuilder();
+
+        for (Property<?> property : sorted)
+        {
+            if (builder.length() > 0)
+            {
+                builder.append('|');
+            }
+
+            builder.append(propertySignature(property));
+        }
+
+        return builder.toString();
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static String propertySignature(Property<?> property)
+    {
+        List<String> values = new ArrayList<String>();
+
+        for (Object value : property.getValues())
+        {
+            values.add(((Property) property).name((Comparable) value));
+        }
+
+        values.sort(String::compareTo);
+        String combined = String.join(",", values);
+
+        return property.getName() + "=" + combined;
+    }
+
+    /**
+     * Rebuilds this block's state manager in place for a changed form,
+     * rotation mode or custom state list. Old states stay valid for blocks
+     * already present in the world; new states are appended to Block.STATE_IDS.
+     */
+    public void rebuildStateManager(CustomBlockData data)
+    {
+        List<Property<?>> custom = createStateProperties(data);
+        java.util.Map<String, Property<?>> all = collectProperties(data.rotationMode, data.canTilt, data.form, custom);
+        StateManager.Builder<Block, BlockState> builder = new StateManager.Builder<Block, BlockState>(this);
+
+        for (Property<?> property : all.values())
         {
             builder.add(property);
+        }
+
+        StateManager<Block, BlockState> manager = builder.build(Block::getDefaultState, BlockState::new);
+
+        ((mchorse.mappet.mixins.BlockStateManagerAccessor) this).mappet$setStateManager(manager);
+
+        this.stateProperties.clear();
+
+        for (Property<?> property : custom)
+        {
+            this.stateProperties.put(property.getName(), property);
+        }
+
+        this.setDefaultState(manager.getDefaultState());
+        this.applyStateDefaults(data);
+
+        for (BlockState state : manager.getStates())
+        {
+            if (Block.STATE_IDS.getRawId(state) < 0)
+            {
+                Block.STATE_IDS.add(state);
+            }
         }
     }
 

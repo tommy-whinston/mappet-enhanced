@@ -7,6 +7,7 @@ import mchorse.mappet.mixins.BlockEntityTypeAccessor;
 import mchorse.mappet.mixins.SimpleRegistryAccessor;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.item.Item;
 import net.minecraft.registry.Registries;
@@ -17,8 +18,10 @@ import net.minecraft.util.Identifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -32,8 +35,20 @@ import java.util.function.Supplier;
 public final class RuntimeCustomBlocks
 {
     private static final Object LOCK = new Object();
+    private static final Map<String, List<BlockState>> LEGACY_STATES = new HashMap<String, List<BlockState>>();
+    private static volatile int schemaVersion;
 
     private RuntimeCustomBlocks() {}
+
+    public static Map<String, List<BlockState>> getLegacyStates()
+    {
+        return LEGACY_STATES;
+    }
+
+    public static int getSchemaVersion()
+    {
+        return schemaVersion;
+    }
 
     public static BlockCustom buildBlock(CustomBlockData data)
     {
@@ -124,6 +139,7 @@ public final class RuntimeCustomBlocks
 
             if (existing != null && Registries.BLOCK.get(id) == existing)
             {
+                syncSchema(existing, data);
                 data.runtimeActive = true;
                 return existing;
             }
@@ -132,6 +148,7 @@ public final class RuntimeCustomBlocks
             {
                 Item item = Registries.ITEM.get(id);
                 Mappet.customBlocks.registerRuntime(data, registered, item);
+                syncSchema(registered, data);
                 data.runtimeActive = true;
                 return registered;
             }
@@ -184,6 +201,36 @@ public final class RuntimeCustomBlocks
                 return null;
             }
         }
+    }
+
+    private static void syncSchema(BlockCustom block, CustomBlockData data)
+    {
+        if (block == null || data == null)
+        {
+            return;
+        }
+
+        String expected = BlockCustom.schemaSignature(data);
+        String actual = block.currentSchemaSignature();
+
+        if (expected.equals(actual))
+        {
+            return;
+        }
+
+        List<BlockState> legacy = LEGACY_STATES.computeIfAbsent(block.getRegistryId(), key -> new ArrayList<BlockState>());
+
+        for (BlockState oldState : block.getStateManager().getStates())
+        {
+            if (!legacy.contains(oldState))
+            {
+                legacy.add(oldState);
+            }
+        }
+
+        block.rebuildStateManager(data);
+        schemaVersion++;
+        Mappet.LOGGER.info("Rebuilt live state schema for custom block {}", block.getRegistryId());
     }
 
     private static void addBlockEntitySupport(Block block)

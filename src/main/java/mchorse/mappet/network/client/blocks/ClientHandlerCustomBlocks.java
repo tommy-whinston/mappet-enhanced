@@ -62,19 +62,26 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
                 }
             }
 
+            if (Mappet.customBlocks != null)
+            {
+                mchorse.mappet.client.RuntimeCustomBlocksClient.ensureModels(client);
+            }
+
             if (needReload)
             {
                 if (client.world != null && client.player != null)
                 {
-                    client.reloadResources();
+                    MappetClient.reloadResourcesSeamless(client, () -> refreshCreativeTabs(client));
                 }
                 else
                 {
                     pendingReload = true;
                 }
             }
-
-            refreshCreativeTabs(client);
+            else
+            {
+                refreshCreativeTabs(client);
+            }
         });
     }
 
@@ -83,8 +90,10 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
         if (pendingReload && client.world != null && client.player != null)
         {
             pendingReload = false;
-            client.reloadResources();
+            MappetClient.reloadResourcesSeamless(client, () -> refreshCreativeTabs(client));
         }
+
+        mchorse.mappet.client.RuntimeCustomBlocksClient.ensureModels(client);
     }
 
     /** Rebuilds creative tab entries/icons from the refreshed definitions. */
