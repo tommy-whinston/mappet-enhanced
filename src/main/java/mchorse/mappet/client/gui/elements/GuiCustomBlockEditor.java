@@ -873,12 +873,32 @@ public class GuiCustomBlockEditor extends GuiElement
         return scroll;
     }
 
+    private GuiElement columnBox(GuiElement... children)
+    {
+        return Elements.column(this.mc, 4, children);
+    }
+
+    private GuiElement twoColumns(GuiElement left, GuiElement right)
+    {
+        return Elements.row(this.mc, 12, left, right);
+    }
+
+    private GuiElement buttonRow(GuiElement... buttons)
+    {
+        GuiElement row = new GuiElement(this.mc);
+
+        row.flex().h(20);
+        this.layoutEqual(row, 6, buttons);
+        row.add(buttons);
+
+        return row;
+    }
+
     private void buildDisplayTab(int header)
     {
         GuiScrollElement scroll = this.tabScrolls[TAB_DISPLAY];
 
-        /* Layout rows manually to keep the compact Mappet look. */
-        this.previewBox.flex().h(148);
+        this.previewBox.flex().h(170);
         this.cube.flex().relative(this.previewBox).xy(4, 4).w(1F, -8).h(1F, -8);
 
         this.faceRow.flex().h(18);
@@ -906,32 +926,40 @@ public class GuiCustomBlockEditor extends GuiElement
         this.formButton.flex().h(20);
         this.itemTextureButton.flex().h(20);
         this.particleTextureButton.flex().h(20);
-
-        scroll.add(header("mappet.gui.blocks.section_visual", header, false));
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.model")));
-        scroll.add(this.modelButton);
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.form_label")).marginTop(4));
-        scroll.add(this.formButton.marginTop(1));
-        scroll.add(this.itemTextureButton.marginTop(4));
-        scroll.add(this.particleTextureButton);
-        scroll.add(this.previewBox);
-        scroll.add(this.faceRow);
-        scroll.add(this.selectedFaceLabel);
-        scroll.add(this.materialRow);
-        scroll.add(this.materialButtonsRow);
-        scroll.add(header("mappet.gui.blocks.section_texture_side", header, true));
-        scroll.add(this.sourceTop);
-        scroll.add(this.sourceBottom);
-        scroll.add(this.waterloggedToggle.marginTop(4));
-        scroll.add(this.bothSidesToggle);
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.rotation_label")).marginTop(4));
         this.rotationButton.flex().h(20);
-        scroll.add(this.rotationButton.marginTop(1));
-        scroll.add(this.tiltToggle.marginTop(2));
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.tint_label")).marginTop(4));
         this.tintButton.flex().h(20);
-        scroll.add(this.tintButton.marginTop(1));
-        scroll.add(this.itemTintToggle.marginTop(2));
+
+        GuiElement preview = this.columnBox(
+            header("mappet.gui.blocks.section_preview", header, false),
+            this.previewBox.marginTop(2),
+            this.selectedFaceLabel.marginTop(2),
+            this.faceRow.marginTop(1),
+            this.materialRow.marginTop(2),
+            this.materialButtonsRow.marginTop(2),
+            header("mappet.gui.blocks.section_texture_side", header, true),
+            this.sourceTop.marginTop(1),
+            this.sourceBottom.marginTop(2)
+        );
+        GuiElement settings = this.columnBox(
+            header("mappet.gui.blocks.section_visual", header, false),
+            Elements.label(IKey.lang("mappet.gui.blocks.model")),
+            this.modelButton.marginTop(1),
+            Elements.label(IKey.lang("mappet.gui.blocks.form_label")).marginTop(3),
+            this.formButton.marginTop(1),
+            this.itemTextureButton.marginTop(4),
+            this.particleTextureButton.marginTop(2),
+            header("mappet.gui.blocks.section_appearance", header, true),
+            this.waterloggedToggle.marginTop(1),
+            this.bothSidesToggle,
+            Elements.label(IKey.lang("mappet.gui.blocks.rotation_label")).marginTop(3),
+            this.rotationButton.marginTop(1),
+            this.tiltToggle.marginTop(2),
+            Elements.label(IKey.lang("mappet.gui.blocks.tint_label")).marginTop(3),
+            this.tintButton.marginTop(1),
+            this.itemTintToggle.marginTop(2)
+        );
+
+        scroll.add(this.twoColumns(preview, settings));
     }
 
     private IKey tintLabel()
@@ -1048,53 +1076,72 @@ public class GuiCustomBlockEditor extends GuiElement
         GuiElement pos2Row = Elements.row(this.mc, 0, this.hitboxPos2);
 
         this.hitboxReset.flex().h(20);
-
-        scroll.add(header("mappet.gui.blocks.section_hitbox", header, false));
-        scroll.add(this.note("mappet.gui.blocks.hitbox_hint"));
-        scroll.add(this.collidableToggle);
-        scroll.add(this.hitboxToggle);
-        scroll.add(Elements.label(IKey.lang("mappet.gui.facade.hitbox_pos1")).marginTop(5));
-        scroll.add(pos1Row);
-        scroll.add(Elements.label(IKey.lang("mappet.gui.facade.hitbox_pos2")).marginTop(3));
-        scroll.add(pos2Row);
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.boxes_label")).marginTop(5));
-        scroll.add(this.boxesList);
         this.addBoxButton.flex().h(20);
+
+        GuiElement collision = this.columnBox(
+            header("mappet.gui.blocks.section_hitbox", header, false),
+            this.note("mappet.gui.blocks.hitbox_hint").marginTop(1),
+            this.collidableToggle.marginTop(3),
+            this.hitboxToggle.marginTop(1)
+        );
+        GuiElement bounds = this.columnBox(
+            header("mappet.gui.blocks.section_hitbox_bounds", header, false),
+            Elements.label(IKey.lang("mappet.gui.facade.hitbox_pos1")).marginTop(1),
+            pos1Row.marginTop(1),
+            Elements.label(IKey.lang("mappet.gui.facade.hitbox_pos2")).marginTop(3),
+            pos2Row.marginTop(1),
+            this.hitboxReset.marginTop(4)
+        );
+
+        scroll.add(this.twoColumns(collision, bounds));
+        scroll.add(header("mappet.gui.blocks.boxes_label", header, true));
+        scroll.add(this.boxesList.marginTop(1));
         scroll.add(this.addBoxButton.marginTop(2));
-        scroll.add(this.hitboxReset.marginTop(5));
     }
 
     private void buildStatesTab(int header)
     {
         GuiScrollElement scroll = this.tabScrolls[TAB_STATES];
-        GuiElement toolbar = new GuiElement(this.mc);
 
-        toolbar.flex().h(20);
-        this.addStateButton.flex().relative(toolbar).xy(0, 0).w(0.5F, -2).h(20);
-        this.addExistingStateButton.flex().relative(toolbar).x(0.5F, 2).y(0).w(0.5F, -2).h(20);
-        toolbar.add(this.addStateButton, this.addExistingStateButton);
+        this.addStateButton.flex().h(20);
+        this.addExistingStateButton.flex().h(20);
 
-        scroll.add(header("mappet.gui.blocks.section_states", header, false));
-        scroll.add(this.note("mappet.gui.blocks.states.warning"));
-        scroll.add(this.note("mappet.gui.blocks.states.warning2"));
-        scroll.add(toolbar.marginTop(3));
-        scroll.add(this.stateCombinations.marginTop(1));
-        scroll.add(this.statesList.marginTop(1));
+        GuiElement setup = this.columnBox(
+            header("mappet.gui.blocks.section_states", header, false),
+            this.note("mappet.gui.blocks.states.warning").marginTop(1),
+            this.note("mappet.gui.blocks.states.warning2").marginTop(2),
+            this.addStateButton.marginTop(6),
+            this.addExistingStateButton.marginTop(3),
+            this.stateCombinations.marginTop(4)
+        );
+        GuiElement list = this.columnBox(
+            header("mappet.gui.blocks.section_state_list", header, false),
+            this.statesList.marginTop(2)
+        );
+
+        scroll.add(this.twoColumns(setup, list));
     }
 
     private void buildEntityTab(int header)
     {
         GuiScrollElement scroll = this.tabScrolls[TAB_ENTITY];
 
-        scroll.add(header("mappet.gui.blocks.section_entity", header, false));
-        scroll.add(this.note("mappet.gui.blocks.entity.hint"));
-        scroll.add(this.entityEnabledToggle.marginTop(2));
-        scroll.add(this.entityInventoryToggle.marginTop(3));
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.entity.slots")).marginTop(4));
-        scroll.add(this.entitySlots);
-        scroll.add(this.entityComparatorToggle.marginTop(3));
-        scroll.add(this.entityDropToggle.marginTop(1));
-        scroll.add(this.note("mappet.gui.blocks.entity.note").marginTop(3));
+        GuiElement main = this.columnBox(
+            header("mappet.gui.blocks.section_entity", header, false),
+            this.entityEnabledToggle.marginTop(2)
+        );
+        GuiElement inventory = this.columnBox(
+            header("mappet.gui.blocks.section_entity_inventory", header, false),
+            this.entityInventoryToggle.marginTop(1),
+            Elements.label(IKey.lang("mappet.gui.blocks.entity.slots")).marginTop(3),
+            this.entitySlots,
+            this.entityComparatorToggle.marginTop(3),
+            this.entityDropToggle.marginTop(1)
+        );
+
+        scroll.add(this.twoColumns(main, inventory));
+        scroll.add(this.note("mappet.gui.blocks.entity.hint").marginTop(4));
+        scroll.add(this.note("mappet.gui.blocks.entity.note").marginTop(2));
     }
 
     private void buildPropertiesTab(int header)
@@ -1130,72 +1177,102 @@ public class GuiCustomBlockEditor extends GuiElement
         this.dropCount.flex().h(20);
         this.toolButton.flex().h(20);
         this.toolTierButton.flex().h(20);
+        this.addExtraInfoButton.flex().h(20);
+
+        GuiElement drops = this.columnBox(
+            header("mappet.gui.blocks.section_drops", header, false),
+            Elements.label(IKey.lang("mappet.gui.blocks.drop_item")).marginTop(1),
+            dropRow.marginTop(1),
+            Elements.label(IKey.lang("mappet.gui.blocks.drop_count")).marginTop(2),
+            this.dropCount.marginTop(1),
+            Elements.label(IKey.lang("mappet.gui.blocks.creative_pick_item")).marginTop(3),
+            pickRow.marginTop(1),
+            this.requiresToolToggle.marginTop(3),
+            Elements.label(IKey.lang("mappet.gui.blocks.harvest_tool")).marginTop(2),
+            this.toolButton.marginTop(1),
+            Elements.label(IKey.lang("mappet.gui.blocks.vanilla_tool_tier")).marginTop(3),
+            this.toolTierButton.marginTop(1),
+            this.dropsSelfToggle.marginTop(3)
+        );
+        GuiElement characteristics = this.columnBox(
+            header("mappet.gui.blocks.section_characteristics", header, false),
+            Elements.row(this.mc, 6, hardnessCol, resistanceCol).marginTop(1),
+            Elements.row(this.mc, 6, luminanceCol, opacityCol).marginTop(3),
+            Elements.row(this.mc, 6, slipperinessCol, speedCol).marginTop(3),
+            jumpCol.marginTop(3),
+            this.gravityToggle.marginTop(4),
+            this.replaceableToggle,
+            this.unbreakableToggle,
+            this.burnableToggle,
+            this.climbableToggle.marginTop(2),
+            this.plantsToggle
+        );
 
         scroll.add(header("mappet.gui.blocks.section_properties", header, false));
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.name_in_game")));
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.name_in_game")).marginTop(1));
         scroll.add(this.name);
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.drop_item")).marginTop(3));
-        scroll.add(dropRow);
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.drop_count")).marginTop(2));
-        scroll.add(this.dropCount);
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.creative_pick_item")).marginTop(3));
-        scroll.add(pickRow);
-        scroll.add(this.requiresToolToggle.marginTop(3));
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.harvest_tool")).marginTop(2));
-        scroll.add(this.toolButton);
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.vanilla_tool_tier")).marginTop(3));
-        scroll.add(this.toolTierButton);
-        scroll.add(this.dropsSelfToggle.marginTop(3));
-        scroll.add(Elements.row(this.mc, 6, hardnessCol, resistanceCol).marginTop(3));
-        scroll.add(Elements.row(this.mc, 6, luminanceCol, opacityCol));
-        scroll.add(Elements.row(this.mc, 6, slipperinessCol, speedCol, jumpCol));
-        scroll.add(this.gravityToggle.marginTop(3));
-        scroll.add(this.replaceableToggle);
-        scroll.add(this.unbreakableToggle);
-        scroll.add(this.burnableToggle);
-        scroll.add(this.climbableToggle.marginTop(2));
-        scroll.add(this.plantsToggle);
-        scroll.add(header("mappet.gui.blocks.section_sound", header, true));
-        scroll.add(soundRow);
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.section_action_sounds")).marginTop(4));
+        scroll.add(this.twoColumns(drops, characteristics).marginTop(3));
 
-        for (GuiButtonElement button : this.actionSoundButtons)
+        scroll.add(header("mappet.gui.blocks.section_sound", header, true));
+        scroll.add(soundRow.marginTop(1));
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.section_action_sounds")).marginTop(3));
+
+        for (int i = 0; i < this.actionSoundButtons.length; i++)
         {
-            button.flex().h(20);
-            scroll.add(button);
+            this.actionSoundButtons[i].flex().h(20);
         }
 
-        this.addExtraInfoButton.flex().h(20);
+        for (int i = 0; i < this.actionSoundButtons.length; i += 2)
+        {
+            if (i + 1 < this.actionSoundButtons.length)
+            {
+                scroll.add(this.buttonRow(this.actionSoundButtons[i], this.actionSoundButtons[i + 1]).marginTop(2));
+            }
+            else
+            {
+                scroll.add(this.actionSoundButtons[i].marginTop(2));
+            }
+        }
+
         scroll.add(header("mappet.gui.blocks.section_extra_info", header, true));
-        scroll.add(this.extraInfoList);
-        scroll.add(this.addExtraInfoButton);
+        scroll.add(this.extraInfoList.marginTop(1));
+        scroll.add(this.addExtraInfoButton.marginTop(2));
     }
 
     private void buildAdvancedTab(int header)
     {
         GuiScrollElement scroll = this.tabScrolls[TAB_ADVANCED];
 
-        scroll.add(header("mappet.gui.blocks.section_redstone", header, false));
-        scroll.add(this.emitsRedstoneToggle);
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.redstone_power")).marginTop(4));
-        scroll.add(this.redstonePower);
-        scroll.add(this.note("mappet.gui.blocks.redstone_hint").marginTop(2));
-        scroll.add(header("mappet.gui.blocks.section_advanced", header, true));
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.tick_rate_label")).marginTop(2));
-        scroll.add(this.tickRate);
-        scroll.add(this.randomTickToggle.marginTop(3));
-        scroll.add(this.boneMealToggle.marginTop(1));
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.map_color_label")).marginTop(4));
-        scroll.add(this.mapColorButton.marginTop(1));
-        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.offset_label")).marginTop(4));
-        scroll.add(this.offsetButton.marginTop(1));
-        scroll.add(header("mappet.gui.blocks.section_conditions", header, true));
         this.placeConditionButton.flex().h(20);
         this.boneMealConditionButton.flex().h(20);
         this.dropConditionButton.flex().h(20);
-        scroll.add(this.placeConditionButton);
-        scroll.add(this.boneMealConditionButton.marginTop(2));
-        scroll.add(this.dropConditionButton.marginTop(2));
+        this.mapColorButton.flex().h(20);
+        this.offsetButton.flex().h(20);
+
+        GuiElement redstone = this.columnBox(
+            header("mappet.gui.blocks.section_redstone", header, false),
+            this.emitsRedstoneToggle.marginTop(1),
+            Elements.label(IKey.lang("mappet.gui.blocks.redstone_power")).marginTop(3),
+            this.redstonePower,
+            this.note("mappet.gui.blocks.redstone_hint").marginTop(1),
+            header("mappet.gui.blocks.section_conditions", header, true),
+            this.placeConditionButton.marginTop(1),
+            this.boneMealConditionButton.marginTop(2),
+            this.dropConditionButton.marginTop(2)
+        );
+        GuiElement ticks = this.columnBox(
+            header("mappet.gui.blocks.section_advanced", header, false),
+            Elements.label(IKey.lang("mappet.gui.blocks.tick_rate_label")).marginTop(1),
+            this.tickRate,
+            this.randomTickToggle.marginTop(3),
+            this.boneMealToggle.marginTop(1),
+            Elements.label(IKey.lang("mappet.gui.blocks.map_color_label")).marginTop(3),
+            this.mapColorButton.marginTop(1),
+            Elements.label(IKey.lang("mappet.gui.blocks.offset_label")).marginTop(3),
+            this.offsetButton.marginTop(1)
+        );
+
+        scroll.add(this.twoColumns(redstone, ticks));
     }
 
     private IKey offsetLabel()
@@ -1460,7 +1537,7 @@ public class GuiCustomBlockEditor extends GuiElement
 
         GuiLabel titleLabel = Elements.label(IKey.str(title)).color(0xffffff);
         String summaryText = I18n.translate("mappet.gui.blocks.states.values") + ": " + state.describeValues();
-        GuiLabel summaryLabel = Elements.label(IKey.str(this.mc.textRenderer.trimToWidth(summaryText, 420)))
+        GuiLabel summaryLabel = Elements.label(IKey.str(this.mc.textRenderer.trimToWidth(summaryText, 330)))
             .color(0x999999);
         GuiLabel defaultLabel = Elements.label(IKey.lang("mappet.gui.blocks.states.default")).color(0xcccccc);
         GuiIconElement remove = new GuiIconElement(this.mc, Icons.REMOVE, b ->
@@ -1476,7 +1553,7 @@ public class GuiCustomBlockEditor extends GuiElement
         card.flex().h(50);
         titleLabel.flex().relative(card).xy(6, 4).w(1F, -30).h(9);
         summaryLabel.flex().relative(card).xy(6, 14).w(1F, -12).h(9);
-        defaultLabel.flex().relative(card).xy(6, 31).w(68, 9);
+        defaultLabel.flex().relative(card).xy(6, 31).w(84, 9);
         remove.flex().relative(card).x(1F, -20).y(4).wh(16, 16);
         card.add(titleLabel, summaryLabel, defaultLabel, remove);
 
@@ -1489,7 +1566,7 @@ public class GuiCustomBlockEditor extends GuiElement
             });
 
             toggle.toggled("true".equals(state.defaultValue));
-            toggle.flex().relative(card).x(74).y(24).w(1F, -80).h(20);
+            toggle.flex().relative(card).x(92).y(24).w(1F, -98).h(20);
             card.add(toggle);
         }
         else if ("integer".equals(state.type))
@@ -1510,7 +1587,7 @@ public class GuiCustomBlockEditor extends GuiElement
                 pad.setValue(state.min);
             }
 
-            pad.flex().relative(card).x(74).y(24).w(1F, -80).h(20);
+            pad.flex().relative(card).x(92).y(24).w(1F, -98).h(20);
             card.add(pad);
         }
         else
@@ -1530,7 +1607,7 @@ public class GuiCustomBlockEditor extends GuiElement
                 }
             });
 
-            button.flex().relative(card).x(74).y(24).w(1F, -80).h(20);
+            button.flex().relative(card).x(92).y(24).w(1F, -98).h(20);
             card.add(button);
         }
 
