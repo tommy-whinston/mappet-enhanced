@@ -70,10 +70,11 @@ public class GuiFacadeTextureElement extends GuiElement
 
         if (this.textureId != null)
         {
-            FacadeTextures.Dimensions dimensions = FacadeTextures.dimensions(this.textureId);
+            Identifier texture = FacadeTextures.resolve(this.textureId);
+            FacadeTextures.Dimensions dimensions = FacadeTextures.dimensions(texture);
 
-            FacadeTextures.get(this.textureId);
-            context.drawContext.drawTexture(this.textureId, x + 3, y + 3, 0F, 0F, w - 6, h - 6,
+            FacadeTextures.get(texture);
+            context.drawContext.drawTexture(texture, x + 3, y + 3, 0F, 0F, w - 6, h - 6,
                 dimensions.width(), dimensions.height());
 
             return;

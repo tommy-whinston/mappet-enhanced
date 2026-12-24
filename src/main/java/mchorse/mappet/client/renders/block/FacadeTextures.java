@@ -1,8 +1,10 @@
 package mchorse.mappet.client.renders.block;
 
+import mchorse.mappet.Mappet;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.texture.AbstractTexture;
 import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.MissingSprite;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.resource.Resource;
@@ -22,6 +24,8 @@ public final class FacadeTextures
 {
     private static final Map<Identifier, FacadeBakedModel.FaceLayer> LAYER_CACHE = new ConcurrentHashMap<>();
     private static final Map<Identifier, Dimensions> DIMENSION_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Identifier, Boolean> EXISTS_CACHE = new ConcurrentHashMap<>();
+    public static final Identifier FALLBACK_TEXTURE = new Identifier(Mappet.MOD_ID, "textures/block/facade.png");
 
     public record Dimensions(int width, int height) {}
 
@@ -31,6 +35,54 @@ public final class FacadeTextures
     {
         LAYER_CACHE.clear();
         DIMENSION_CACHE.clear();
+        EXISTS_CACHE.clear();
+    }
+
+    /** Whether the image is available from a resource pack or a loaded config texture. */
+    public static boolean exists(Identifier texture)
+    {
+        if (texture == null)
+        {
+            return false;
+        }
+
+        return EXISTS_CACHE.computeIfAbsent(texture, key ->
+        {
+            MinecraftClient mc = MinecraftClient.getInstance();
+
+            try
+            {
+                if (mc.getResourceManager().getResource(key).isPresent())
+                {
+                    return true;
+                }
+            }
+            catch (Exception ignored)
+            {
+            }
+
+            try
+            {
+                AbstractTexture loaded = mc.getTextureManager().getTexture(key);
+
+                return loaded != null && loaded != MissingSprite.getMissingSpriteTexture();
+            }
+            catch (Exception ignored)
+            {
+                return false;
+            }
+        });
+    }
+
+    /** Missing resource-pack textures use the default facade image until the pack returns. */
+    public static Identifier resolve(Identifier texture)
+    {
+        if (texture == null)
+        {
+            return null;
+        }
+
+        return exists(texture) ? texture : FALLBACK_TEXTURE;
     }
 
     public static Dimensions dimensions(Identifier texture)
@@ -40,8 +92,10 @@ public final class FacadeTextures
             return new Dimensions(256, 256);
         }
 
-        return DIMENSION_CACHE.computeIfAbsent(texture, key -> {
-            LoadedImage loaded = readImage(key);
+        texture = resolve(texture);
+
+        return DIMENSION_CACHE.computeIfAbsent(texture, cacheKey -> {
+            LoadedImage loaded = readImage(cacheKey);
 
             if (loaded != null)
             {
@@ -68,7 +122,7 @@ public final class FacadeTextures
 
         try
         {
-            return MinecraftClient.getInstance().getTextureManager().getTexture(texture);
+            return MinecraftClient.getInstance().getTextureManager().getTexture(resolve(texture));
         }
         catch (Exception ignored)
         {
@@ -83,10 +137,12 @@ public final class FacadeTextures
 
     public static RenderLayer layerFor(Identifier texture, boolean cull)
     {
-        return switch (layer(texture))
+        Identifier resolved = resolve(texture);
+
+        return switch (layer(resolved))
         {
-            case OPAQUE, CUTOUT -> RenderLayer.getEntityCutoutNoCull(texture);
-            case TRANSLUCENT -> RenderLayer.getEntityTranslucent(texture);
+            case OPAQUE, CUTOUT -> RenderLayer.getEntityCutoutNoCull(resolved);
+            case TRANSLUCENT -> RenderLayer.getEntityTranslucent(resolved);
         };
     }
 
@@ -96,6 +152,8 @@ public final class FacadeTextures
         {
             return FacadeBakedModel.FaceLayer.CUTOUT;
         }
+
+        texture = resolve(texture);
 
         return LAYER_CACHE.computeIfAbsent(texture, FacadeTextures::scan);
     }

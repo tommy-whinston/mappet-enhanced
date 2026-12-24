@@ -258,6 +258,7 @@ public class MappetClient implements ClientModInitializer
 
             mchorse.mappet.network.client.blocks.ClientHandlerCustomBlocks.tick(client);
             mchorse.mappet.client.RuntimeCustomBlocksClient.ensureModels(client);
+            mappet$tickResourcePackChange(client);
         });
         ClientProxy.sounds = new File(CommonProxy.configFolder, "sounds");
         net.minecraft.resource.ResourcePackManager packs = net.minecraft.client.MinecraftClient.getInstance().getResourcePackManager();
@@ -299,6 +300,45 @@ public class MappetClient implements ClientModInitializer
     private static boolean resourceReloadRunning;
     private static boolean resourceReloadQueued;
     private static Runnable resourceReloadCallback;
+    private static String lastResourcePackSignature;
+
+    private static String mappet$resourcePackSignature(net.minecraft.client.MinecraftClient client)
+    {
+        java.util.List<String> names = new java.util.ArrayList<String>(client.getResourcePackManager().getEnabledNames());
+        java.util.Collections.sort(names);
+
+        return String.join("|", names);
+    }
+
+    /**
+     * After a resource pack is toggled, Minecraft's own reload has already
+     * changed the atlas and block models. One extra in-place pass rebuilds the
+     * generated custom block models against the new resource pack instead of
+     * the models cached from the previous pack.
+     */
+    private static void mappet$tickResourcePackChange(net.minecraft.client.MinecraftClient client)
+    {
+        if (client.world == null || client.player == null)
+        {
+            lastResourcePackSignature = mappet$resourcePackSignature(client);
+            return;
+        }
+
+        String signature = mappet$resourcePackSignature(client);
+
+        if (lastResourcePackSignature == null)
+        {
+            lastResourcePackSignature = signature;
+            return;
+        }
+
+        if (!signature.equals(lastResourcePackSignature)
+            && !(client.getOverlay() instanceof net.minecraft.client.gui.screen.SplashOverlay))
+        {
+            lastResourcePackSignature = signature;
+            reloadResourcesSeamless(client, null);
+        }
+    }
 
     /**
      * Reloads resource packs without Minecraft's splash overlay. Models,

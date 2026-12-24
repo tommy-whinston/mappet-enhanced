@@ -508,10 +508,12 @@ public class GuiFacadeCubeElement extends GuiElement
 
         if (preview != null && preview.texture() != null)
         {
+            Identifier texture = FacadeTextures.resolve(preview.texture());
+
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
-            FacadeTextures.get(preview.texture());
-            GuiFacadeUi.texturedQuad(context, projected.points, projected.quad.uvs, preview.texture(),
+            FacadeTextures.get(texture);
+            GuiFacadeUi.texturedQuad(context, projected.points, projected.quad.uvs, texture,
                 shade, shade, shade, 1F);
             return;
         }

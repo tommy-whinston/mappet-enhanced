@@ -604,7 +604,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
 
         if (directTexture != null)
         {
-            return new FacadeParticle(null, directTexture, -1);
+            return new FacadeParticle(null, FacadeTextures.resolve(directTexture), -1);
         }
 
         BlockState material = tile.getMaterial(side);
