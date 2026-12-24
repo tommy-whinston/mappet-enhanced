@@ -347,7 +347,7 @@
     "mappet.gui.blocks.remove_extra_info":  "Удалить строку",
     "mappet.gui.blocks.waterlogged":  "Блок можно залить водой?",
     "mappet.gui.blocks.waterlogged_tooltip":  "Позволяет заполнять блок водой ведром; вода сохраняется в состоянии waterlogged",
-    "mappet.gui.blocks.boxes_label":  "Дополнительные хитбоксы (если список не пуст, используется он):",
+    "mappet.gui.blocks.boxes_label":  "Дополнительные хитбоксы",
     "mappet.gui.blocks.box_add":  "Добавить хитбокс",
     "mappet.gui.blocks.box_remove":  "Удалить хитбокс",
     "mappet.gui.blocks.box_tip.min_x":  "Минимум X (0–1)",

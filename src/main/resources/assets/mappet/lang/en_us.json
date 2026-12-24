@@ -347,7 +347,7 @@
     "mappet.gui.blocks.remove_extra_info":  "Remove line",
     "mappet.gui.blocks.waterlogged":  "Can block be waterlogged?",
     "mappet.gui.blocks.waterlogged_tooltip":  "Allows filling the block with water using a bucket; water is stored in the waterlogged state",
-    "mappet.gui.blocks.boxes_label":  "Additional hitboxes (used when non-empty):",
+    "mappet.gui.blocks.boxes_label":  "Additional hitboxes",
     "mappet.gui.blocks.box_add":  "Add hitbox",
     "mappet.gui.blocks.box_remove":  "Remove hitbox",
     "mappet.gui.blocks.box_tip.min_x":  "Minimum X (0–1)",

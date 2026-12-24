@@ -388,7 +388,9 @@ public class GuiFacadeCubeElement extends GuiElement
 
         for (ProjectedQuad quad : visible)
         {
-            if (quad.quad.interactive && quad.face == this.selected)
+            if (quad.quad.interactive && quad.face == this.selected
+                && quad.quad.preview != null
+                && (quad.quad.preview.texture() != null || quad.quad.preview.sprite() != null))
             {
                 GuiFacadeUi.colorQuad(context, quad.points, primaryOverlay);
             }

@@ -493,12 +493,65 @@ public class CustomBlockPack implements ResourcePack
         this.addFormElements(elements, data, form, suffix, refs);
         root.add("textures", textures);
 
+        if (form == CustomBlockForm.STAIRS && suffix.isEmpty())
+        {
+            addStairsDisplay(root);
+        }
+        else if ("_inventory".equals(suffix))
+        {
+            addInventoryDisplay(root);
+        }
+
         if (elements.size() > 0)
         {
             root.add("elements", elements);
         }
 
         return () -> this.jsonStream(root);
+    }
+
+    /** Vanilla stairs rotate the GUI preview by 90 degrees compared to a cube. */
+    private static void addStairsDisplay(JsonObject root)
+    {
+        JsonObject display = new JsonObject();
+
+        display.add("gui", displayTransform(30, 135, 0, 0, 0, 0, 0.625));
+        display.add("head", displayTransform(0, -90, 0, 0, 0, 0, 1));
+        display.add("thirdperson_lefthand", displayTransform(75, -135, 0, 0, 2.5, 0, 0.375));
+        root.add("display", display);
+    }
+
+    /** Fence and wall inventory models use the same GUI and item-frame orientation as vanilla. */
+    private static void addInventoryDisplay(JsonObject root)
+    {
+        JsonObject display = new JsonObject();
+
+        display.add("gui", displayTransform(30, 135, 0, 0, 0, 0, 0.625));
+        display.add("fixed", displayTransform(0, 90, 0, 0, 0, 0, 0.5));
+        root.add("display", display);
+    }
+
+    private static JsonObject displayTransform(double rotX, double rotY, double rotZ,
+        double transX, double transY, double transZ, double scale)
+    {
+        JsonObject object = new JsonObject();
+        JsonArray rotation = new JsonArray();
+        JsonArray translation = new JsonArray();
+        JsonArray scales = new JsonArray();
+
+        rotation.add(rotX);
+        rotation.add(rotY);
+        rotation.add(rotZ);
+        translation.add(transX);
+        translation.add(transY);
+        translation.add(transZ);
+        scales.add(scale);
+        scales.add(scale);
+        scales.add(scale);
+        object.add("rotation", rotation);
+        object.add("translation", translation);
+        object.add("scale", scales);
+        return object;
     }
 
     private void addFormElements(JsonArray elements, CustomBlockData data, CustomBlockForm form, String suffix,
