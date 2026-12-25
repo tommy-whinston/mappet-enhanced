@@ -217,6 +217,7 @@ public final class Mappet implements ModInitializer
         creativeTabs = new CreativeTabManager(new File(CommonProxy.configFolder, "creative_tabs"));
         customBlocks.reloadCatalog();
         creativeTabs.reloadCatalog();
+        mchorse.mappet.api.blocks.CustomContentHelper.migrateLegacyCreativeTabMembership();
 
         RegisterHandler.registerContent();
         proxy.preInit();

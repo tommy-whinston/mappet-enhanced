@@ -517,6 +517,14 @@ public final class RuntimeCustomBlocks
 
                 if (current.getBlock() == block)
                 {
+                    BlockState updated = block.updateMigratedState(current, world, pos);
+
+                    if (updated != current)
+                    {
+                        world.setBlockState(pos, updated, Block.NOTIFY_ALL | Block.FORCE_STATE);
+                        current = updated;
+                    }
+
                     current.updateNeighbors(world, pos, Block.NOTIFY_LISTENERS);
                 }
             }

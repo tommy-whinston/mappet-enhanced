@@ -1,7 +1,9 @@
 package mchorse.mappet.client;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import mchorse.mappet.CommonProxy;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.blocks.CustomBlockData;
@@ -10,7 +12,9 @@ import mchorse.mappet.api.blocks.CustomContentHelper;
 import mchorse.mappet.blocks.BlockCustom;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.resource.InputSupplier;
+import net.minecraft.resource.Resource;
 import net.minecraft.resource.ResourcePack;
 import net.minecraft.resource.ResourceType;
 import net.minecraft.resource.metadata.ResourceMetadataReader;
@@ -23,12 +27,14 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -41,7 +47,11 @@ public class CustomBlockPack implements ResourcePack
     public static final String BLOCK_NS = "mappet";
     public static final String MODEL_NS = "mp.models";
     public static final String MODEL_TEXTURE_PREFIX = "textures/block/mp/";
-    private static final String[] MODEL_SUFFIXES = {"_inventory", "_post", "_side", "_top"};
+    private static final String[] MODEL_SUFFIXES = {
+        "_inventory", "_post", "_side",
+        "_top_inner_left", "_top_inner_right", "_top_outer_left", "_top_outer_right",
+        "_inner_left", "_inner_right", "_outer_left", "_outer_right", "_top"
+    };
 
     private static volatile boolean unresolvedBlockMaterials;
     private static volatile boolean materialRetryScheduled;
@@ -249,14 +259,21 @@ public class CustomBlockPack implements ResourcePack
             JsonObject variant = new JsonObject();
             String model = "mappet:block/custom/" + registryId;
 
-            if (!customModel && form == CustomBlockForm.STAIRS && key.contains("half=top"))
+            if (!customModel && form == CustomBlockForm.STAIRS)
             {
-                model += "_top";
+                String suffix = key.contains("half=top") ? "_top" : "";
+
+                if (key.contains("shape=inner_left")) suffix += "_inner_left";
+                else if (key.contains("shape=inner_right")) suffix += "_inner_right";
+                else if (key.contains("shape=outer_left")) suffix += "_outer_left";
+                else if (key.contains("shape=outer_right")) suffix += "_outer_right";
+
+                model += suffix;
             }
 
             variant.addProperty("model", model);
 
-            if (!customModel && form == CustomBlockForm.DOOR)
+            if (form == CustomBlockForm.DOOR)
             {
                 int y = facingY(key);
 
@@ -275,6 +292,15 @@ public class CustomBlockPack implements ResourcePack
             else
             {
                 this.applyLegacyRotation(variant, key);
+
+                /* A user model replaces the generated geometry, so states that
+                   would pick a flipped model keep working through the variant
+                   rotation (top stairs and top slabs are turned upside down). */
+                if (customModel && (form == CustomBlockForm.SLAB_TOP
+                    || form == CustomBlockForm.STAIRS && key.contains("half=top")))
+                {
+                    variant.addProperty("x", 180);
+                }
             }
 
             variants.add(key, variant);
@@ -437,16 +463,6 @@ public class CustomBlockPack implements ResourcePack
     {
         CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
 
-        if (data != null && data.model != null && !data.model.isEmpty())
-        {
-            File file = this.modelFile(data.model);
-
-            if (file != null && file.isFile())
-            {
-                return () -> new FileInputStream(file);
-            }
-        }
-
         if (data == null)
         {
             JsonObject fallback = new JsonObject();
@@ -456,10 +472,7 @@ public class CustomBlockPack implements ResourcePack
             return () -> this.jsonStream(fallback);
         }
 
-        JsonObject root = new JsonObject();
-        /* Inherit vanilla block display transforms for held, ground and GUI item rendering. */
-        root.addProperty("parent", "minecraft:block/block");
-        JsonObject textures = new JsonObject();
+        CustomBlockForm form = CustomBlockForm.byName(data.form);
         String[] refs = new String[6];
         boolean[] materialFaces = new boolean[6];
         String fallback = null;
@@ -506,8 +519,30 @@ public class CustomBlockPack implements ResourcePack
             }
         }
 
-        textures.addProperty("particle", isUsableTexture(data.particleTexture)
-            ? modelTextureReference(data.particleTexture) : fallback);
+        String particleRef = isUsableTexture(data.particleTexture)
+            ? modelTextureReference(data.particleTexture) : fallback;
+
+        if (suffix.isEmpty() && data.model != null && !data.model.isEmpty())
+        {
+            File file = this.modelFile(data.model);
+
+            if (file != null && file.isFile())
+            {
+                JsonObject custom = this.customModelJson(file, refs, particleRef);
+
+                if (custom != null)
+                {
+                    return () -> this.jsonStream(custom);
+                }
+            }
+        }
+
+        JsonObject root = new JsonObject();
+        /* Inherit vanilla block display transforms for held, ground and GUI item rendering. */
+        root.addProperty("parent", "minecraft:block/block");
+        JsonObject textures = new JsonObject();
+
+        textures.addProperty("particle", particleRef);
 
         for (Direction side : Direction.values())
         {
@@ -520,7 +555,6 @@ public class CustomBlockPack implements ResourcePack
         }
 
         JsonArray elements = new JsonArray();
-        CustomBlockForm form = CustomBlockForm.byName(data.form);
 
         this.addFormElements(elements, data, form, suffix, refs);
         root.add("textures", textures);
@@ -540,6 +574,180 @@ public class CustomBlockPack implements ResourcePack
         }
 
         return () -> this.jsonStream(root);
+    }
+
+    /**
+     * Applies the block's face textures to a user supplied JSON model. Faces
+     * are matched by their geometric direction (up/down/north/south/east/west)
+     * so custom models use the same texture slots as generated shapes.
+     */
+    private JsonObject customModelJson(File file, String[] refs, String particleRef)
+    {
+        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8))
+        {
+            JsonElement parsed = new JsonParser().parse(reader);
+
+            if (parsed == null || !parsed.isJsonObject())
+            {
+                return null;
+            }
+
+            JsonObject root = parsed.getAsJsonObject();
+            JsonArray elements = this.findCustomModelElements(root, new HashSet<String>(), 0);
+
+            if (elements == null)
+            {
+                return null;
+            }
+
+            JsonArray patched = new JsonArray();
+
+            for (JsonElement rawElement : elements)
+            {
+                if (!rawElement.isJsonObject())
+                {
+                    continue;
+                }
+
+                JsonObject element = rawElement.getAsJsonObject().deepCopy();
+                JsonElement rawFaces = element.get("faces");
+
+                if (rawFaces == null || !rawFaces.isJsonObject())
+                {
+                    patched.add(element);
+                    continue;
+                }
+
+                JsonObject faces = new JsonObject();
+
+                for (java.util.Map.Entry<String, JsonElement> entry : rawFaces.getAsJsonObject().entrySet())
+                {
+                    Direction side = faceDirection(entry.getKey());
+
+                    if (side == null || refs[side.getId()] == null || !entry.getValue().isJsonObject())
+                    {
+                        continue;
+                    }
+
+                    JsonObject face = entry.getValue().getAsJsonObject().deepCopy();
+                    face.addProperty("texture", "#mappet_" + side.getName());
+                    faces.add(entry.getKey(), face);
+                }
+
+                if (faces.size() > 0)
+                {
+                    element.add("faces", faces);
+                    patched.add(element);
+                }
+            }
+
+            if (patched.size() == 0)
+            {
+                return null;
+            }
+
+            JsonObject result = root.deepCopy();
+            JsonElement rawTextures = root.get("textures");
+            JsonObject textures = rawTextures != null && rawTextures.isJsonObject()
+                ? rawTextures.getAsJsonObject().deepCopy() : new JsonObject();
+
+            for (Direction side : Direction.values())
+            {
+                if (refs[side.getId()] != null)
+                {
+                    textures.addProperty("mappet_" + side.getName(), refs[side.getId()]);
+                }
+            }
+
+            textures.addProperty("particle", particleRef);
+
+            if (!result.has("parent"))
+            {
+                result.addProperty("parent", "minecraft:block/block");
+            }
+
+            result.add("elements", patched);
+            result.add("textures", textures);
+
+            return result;
+        }
+        catch (Exception ignored)
+        {
+            return null;
+        }
+    }
+
+    private JsonArray findCustomModelElements(JsonObject model, Set<String> visited, int depth)
+    {
+        if (model == null || depth > 32)
+        {
+            return null;
+        }
+
+        JsonElement elements = model.get("elements");
+
+        if (elements != null && elements.isJsonArray())
+        {
+            return elements.getAsJsonArray().deepCopy();
+        }
+
+        JsonElement parentElement = model.get("parent");
+
+        if (parentElement == null || !parentElement.isJsonPrimitive())
+        {
+            return null;
+        }
+
+        String parent = parentElement.getAsString();
+
+        if (parent.isEmpty() || !visited.add(parent))
+        {
+            return null;
+        }
+
+        JsonObject parentModel = this.loadCustomParentModel(parent);
+
+        return this.findCustomModelElements(parentModel, visited, depth + 1);
+    }
+
+    private JsonObject loadCustomParentModel(String parent)
+    {
+        try
+        {
+            Identifier id = parent.contains(":") ? Identifier.tryParse(parent)
+                : new Identifier("minecraft", parent);
+
+            if (id == null || (BLOCK_NS.equals(id.getNamespace()) && id.getPath().startsWith("block/custom/")))
+            {
+                return null;
+            }
+
+            Identifier resourceId = new Identifier(id.getNamespace(), "models/" + id.getPath() + ".json");
+            MinecraftClient client = MinecraftClient.getInstance();
+
+            if (client == null || client.getResourceManager() == null)
+            {
+                return null;
+            }
+
+            Optional<Resource> resource = client.getResourceManager().getResource(resourceId);
+
+            if (resource.isEmpty())
+            {
+                return null;
+            }
+
+            try (Reader reader = resource.get().getReader())
+            {
+                JsonElement parsed = new JsonParser().parse(reader);
+
+                return parsed != null && parsed.isJsonObject() ? parsed.getAsJsonObject() : null;
+            }
+        }
+        catch (Exception ignored)
+        {
+            return null;
+        }
     }
 
     /** Vanilla stairs rotate the GUI preview by 90 degrees compared to a cube. */
@@ -591,7 +799,15 @@ public class CustomBlockPack implements ResourcePack
     {
         if ("_post".equals(suffix))
         {
-            this.addBox(elements, box(4, 0, 4, 12, 16, 12), data, refs);
+            if (form == CustomBlockForm.FENCE)
+            {
+                this.addBox(elements, box(6, 0, 6, 10, 16, 10), data, refs);
+            }
+            else
+            {
+                this.addBox(elements, box(4, 0, 4, 12, 16, 12), data, refs);
+            }
+
             return;
         }
 
@@ -603,8 +819,8 @@ public class CustomBlockPack implements ResourcePack
             }
             else
             {
-                this.addBox(elements, box(7, 6, 0, 9, 10, 8), data, refs);
-                this.addBox(elements, box(7, 12, 0, 9, 16, 8), data, refs);
+                this.addBox(elements, box(7, 6, 0, 9, 9, 9), data, refs);
+                this.addBox(elements, box(7, 12, 0, 9, 15, 9), data, refs);
             }
 
             return;
@@ -616,10 +832,10 @@ public class CustomBlockPack implements ResourcePack
             return;
         }
 
-        if ("_top".equals(suffix))
+        if (form == CustomBlockForm.STAIRS && (suffix.isEmpty() || suffix.equals("_top")
+            || suffix.indexOf("_inner_") >= 0 || suffix.indexOf("_outer_") >= 0))
         {
-            this.addBox(elements, box(0, 8, 0, 16, 16, 16), data, refs);
-            this.addBox(elements, box(0, 0, 8, 16, 8, 16), data, refs);
+            this.addStairsElements(elements, data, suffix, refs);
             return;
         }
 
@@ -630,10 +846,6 @@ public class CustomBlockPack implements ResourcePack
                 break;
             case SLAB_TOP:
                 this.addBox(elements, box(0, 8, 0, 16, 16, 16), data, refs);
-                break;
-            case STAIRS:
-                this.addBox(elements, box(0, 0, 0, 16, 8, 16), data, refs);
-                this.addBox(elements, box(0, 8, 0, 16, 16, 8), data, refs);
                 break;
             case DOOR:
                 this.addBox(elements, box(0, 0, 13, 16, 16, 16), data, refs);
@@ -648,27 +860,58 @@ public class CustomBlockPack implements ResourcePack
         }
     }
 
+    private void addStairsElements(JsonArray elements, CustomBlockData data, String suffix, String[] refs)
+    {
+        boolean top = suffix.startsWith("_top");
+        String shape = top ? suffix.substring(4) : suffix;
+        double baseY1 = top ? 8D : 0D;
+        double baseY2 = top ? 16D : 8D;
+        double stepY1 = top ? 0D : 8D;
+        double stepY2 = top ? 8D : 16D;
+
+        this.addBox(elements, box(0, baseY1, 0, 16, baseY2, 16), data, refs);
+
+        switch (shape)
+        {
+            case "_outer_left":
+                this.addBox(elements, box(0, stepY1, 0, 8, stepY2, 8), data, refs);
+                break;
+            case "_outer_right":
+                this.addBox(elements, box(8, stepY1, 0, 16, stepY2, 8), data, refs);
+                break;
+            case "_inner_left":
+                this.addBox(elements, box(0, stepY1, 0, 8, stepY2, 16), data, refs);
+                this.addBox(elements, box(8, stepY1, 0, 16, stepY2, 8), data, refs);
+                break;
+            case "_inner_right":
+                this.addBox(elements, box(0, stepY1, 0, 16, stepY2, 8), data, refs);
+                this.addBox(elements, box(8, stepY1, 8, 16, stepY2, 16), data, refs);
+                break;
+            default:
+                this.addBox(elements, box(0, stepY1, 0, 16, stepY2, 8), data, refs);
+                break;
+        }
+    }
+
     private void addConnectionInventory(JsonArray elements, CustomBlockData data, CustomBlockForm form, String[] refs)
     {
         if (form == CustomBlockForm.WALL)
         {
+            /* Same layout as vanilla block/wall_inventory. */
             this.addBox(elements, box(4, 0, 4, 12, 16, 12), data, refs);
-            this.addBox(elements, box(5, 0, 0, 11, 14, 8), data, refs);
-            this.addBox(elements, box(5, 0, 8, 11, 14, 16), data, refs);
-            this.addBox(elements, box(0, 0, 5, 8, 14, 11), data, refs);
-            this.addBox(elements, box(8, 0, 5, 16, 14, 11), data, refs);
+            this.addBox(elements, box(5, 0, 0, 11, 13, 16), data, refs);
         }
         else
         {
-            this.addBox(elements, box(4, 0, 4, 12, 16, 12), data, refs);
-            this.addBox(elements, box(7, 6, 0, 9, 10, 8), data, refs);
-            this.addBox(elements, box(7, 12, 0, 9, 16, 8), data, refs);
-            this.addBox(elements, box(7, 6, 8, 9, 10, 16), data, refs);
-            this.addBox(elements, box(7, 12, 8, 9, 16, 16), data, refs);
-            this.addBox(elements, box(0, 6, 7, 8, 10, 9), data, refs);
-            this.addBox(elements, box(0, 12, 7, 8, 16, 9), data, refs);
-            this.addBox(elements, box(8, 6, 7, 16, 10, 9), data, refs);
-            this.addBox(elements, box(8, 12, 7, 16, 16, 9), data, refs);
+            /* Same layout as vanilla block/fence_inventory. */
+            this.addBox(elements, box(6, 0, 0, 10, 16, 4), data, refs);
+            this.addBox(elements, box(6, 0, 12, 10, 16, 16), data, refs);
+            this.addBox(elements, box(7, 12, 0, 9, 15, 16), data, refs);
+            this.addBox(elements, box(7, 12, -2, 9, 15, 0), data, refs);
+            this.addBox(elements, box(7, 12, 16, 9, 15, 18), data, refs);
+            this.addBox(elements, box(7, 6, 0, 9, 9, 16), data, refs);
+            this.addBox(elements, box(7, 6, -2, 9, 9, 0), data, refs);
+            this.addBox(elements, box(7, 6, 16, 9, 9, 18), data, refs);
         }
     }
 
@@ -748,8 +991,9 @@ public class CustomBlockPack implements ResourcePack
             case "up" -> Direction.UP;
             case "north" -> Direction.NORTH;
             case "south" -> Direction.SOUTH;
+            case "east" -> Direction.EAST;
             case "west" -> Direction.WEST;
-            default -> Direction.EAST;
+            default -> null;
         };
     }
 
@@ -757,12 +1001,12 @@ public class CustomBlockPack implements ResourcePack
     {
         return switch (face)
         {
-            case "down" -> from[1] <= 0D;
-            case "up" -> to[1] >= 16D;
-            case "north" -> from[2] <= 0D;
-            case "south" -> to[2] >= 16D;
-            case "west" -> from[0] <= 0D;
-            default -> to[0] >= 16D;
+            case "down" -> from[1] == 0D;
+            case "up" -> to[1] == 16D;
+            case "north" -> from[2] == 0D;
+            case "south" -> to[2] == 16D;
+            case "west" -> from[0] == 0D;
+            default -> to[0] == 16D;
         };
     }
 
@@ -975,7 +1219,13 @@ public class CustomBlockPack implements ResourcePack
 
                     if (form == CustomBlockForm.STAIRS)
                     {
-                        paths.add("models/block/custom/" + registryId + "_top.json");
+                        String[] suffixes = {"_top", "_inner_left", "_inner_right", "_outer_left", "_outer_right",
+                            "_top_inner_left", "_top_inner_right", "_top_outer_left", "_top_outer_right"};
+
+                        for (String suffix : suffixes)
+                        {
+                            paths.add("models/block/custom/" + registryId + suffix + ".json");
+                        }
                     }
                     else if (form.usesConnections())
                     {

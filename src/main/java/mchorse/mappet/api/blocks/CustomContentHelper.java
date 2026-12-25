@@ -23,8 +23,12 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.World;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Runtime glue between config definitions, registered blocks/items and creative tabs. */
 public final class CustomContentHelper
@@ -146,6 +150,29 @@ public final class CustomContentHelper
         return VoxelShapes.cuboid(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
+    /** Blocks assigned to a creative tab through the block editor, sorted by config id. */
+    public static List<CustomBlockData> getTabBlocks(String registryId)
+    {
+        List<CustomBlockData> result = new ArrayList<CustomBlockData>();
+
+        if (registryId == null || registryId.isEmpty() || Mappet.customBlocks == null)
+        {
+            return result;
+        }
+
+        for (CustomBlockData block : Mappet.customBlocks.getDefinitions())
+        {
+            if (block != null && registryId.equals(block.creativeTab))
+            {
+                result.add(block);
+            }
+        }
+
+        result.sort((a, b) -> String.valueOf(a.getId()).compareTo(String.valueOf(b.getId())));
+
+        return result;
+    }
+
     public static ItemStack getTabIcon(String registryId)
     {
         CreativeTabData tab = getTabByRegistryId(registryId);
@@ -174,6 +201,13 @@ public final class CustomContentHelper
                 }
             }
 
+            List<CustomBlockData> assigned = getTabBlocks(registryId);
+
+            if (!assigned.isEmpty())
+            {
+                return stackFor(assigned.get(0).registryId);
+            }
+
             for (String id : tab.blocks)
             {
                 CustomBlockData block = getBlock(id);
@@ -197,13 +231,59 @@ public final class CustomContentHelper
             return;
         }
 
+        Set<String> added = new HashSet<String>();
+
+        for (CustomBlockData block : getTabBlocks(registryId))
+        {
+            if (block != null && block.registryId != null && added.add(block.registryId))
+            {
+                entries.add(stackFor(block.registryId));
+            }
+        }
+
+        /* Backwards compatibility for configs saved before membership moved to blocks. */
         for (String id : tab.blocks)
         {
             CustomBlockData block = getBlock(id);
 
-            if (block != null)
+            if (block != null && block.registryId != null && added.add(block.registryId))
             {
                 entries.add(stackFor(block.registryId));
+            }
+        }
+    }
+
+    /** Moves old creative tab block lists into the blocks' creative tab field. */
+    public static void migrateLegacyCreativeTabMembership()
+    {
+        if (Mappet.customBlocks == null || Mappet.creativeTabs == null)
+        {
+            return;
+        }
+
+        for (CreativeTabData tab : Mappet.creativeTabs.getTabs())
+        {
+            if (tab == null || tab.blocks.isEmpty())
+            {
+                continue;
+            }
+
+            for (String blockId : new ArrayList<String>(tab.blocks))
+            {
+                CustomBlockData block = Mappet.customBlocks.getDefinition(blockId);
+
+                if (block != null && (block.creativeTab == null || block.creativeTab.isEmpty()))
+                {
+                    block.creativeTab = tab.registryId;
+                    Mappet.customBlocks.save(blockId, block.serializeNBT());
+                }
+            }
+
+            tab.blocks.clear();
+
+            if (tab.getId() != null)
+            {
+                Mappet.creativeTabs.save(tab.getId(), tab.serializeNBT());
             }
         }
     }

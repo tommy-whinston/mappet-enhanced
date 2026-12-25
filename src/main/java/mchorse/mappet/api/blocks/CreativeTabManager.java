@@ -321,6 +321,19 @@ public class CreativeTabManager extends BaseManager<CreativeTabData>
             {
                 this.byRegistryId.remove(existing.registryId);
             }
+
+            if (existing.registryId != null && !existing.registryId.isEmpty()
+                && mchorse.mappet.Mappet.customBlocks != null)
+            {
+                for (CustomBlockData block : mchorse.mappet.Mappet.customBlocks.getDefinitions())
+                {
+                    if (block != null && existing.registryId.equals(block.creativeTab))
+                    {
+                        block.creativeTab = "";
+                        mchorse.mappet.Mappet.customBlocks.save(block.getId(), block.serializeNBT());
+                    }
+                }
+            }
         }
 
         return result;

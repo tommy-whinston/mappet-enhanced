@@ -21,6 +21,8 @@ public class CustomBlockData extends AbstractData
     /** Stable registry slug assigned when the definition is created. */
     public String registryId = "";
     public String name = "Custom block";
+    /** Registry slug of the creative tab this block belongs to, or empty. */
+    public String creativeTab = "";
     public String model = "";
     public final String[] textures = new String[6];
     public final String[] blocks = new String[6];
@@ -158,6 +160,7 @@ public class CustomBlockData extends AbstractData
 
         tag.putString("RegistryId", this.registryId == null ? "" : this.registryId);
         tag.putString("Name", this.name == null ? "" : this.name);
+        tag.putString("CreativeTab", this.creativeTab == null ? "" : this.creativeTab);
         tag.putString("Model", this.model == null ? "" : this.model);
 
         NbtCompound texturesTag = new NbtCompound();
@@ -298,6 +301,7 @@ public class CustomBlockData extends AbstractData
     {
         this.registryId = tag.getString("RegistryId");
         this.name = tag.contains("Name") ? tag.getString("Name") : "Custom block";
+        this.creativeTab = tag.getString("CreativeTab");
         this.model = tag.getString("Model");
 
         NbtCompound texturesTag = tag.getCompound("Textures");

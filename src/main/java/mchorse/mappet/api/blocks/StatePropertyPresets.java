@@ -111,7 +111,7 @@ public final class StatePropertyPresets
         add("shape", "RAIL_SHAPE_STRAIGHT", "enum", 0, 0, "north_south,east_west,ascending_east,ascending_west,ascending_north,ascending_south");
         add("sculk_sensor_phase", "SCULK_SENSOR_PHASE", "enum", 0, 0, "inactive,active,cooldown");
         add("type", "SLAB_TYPE", "enum", 0, 0, "top,bottom,double");
-        add("shape", "STAIRS_SHAPE", "enum", 0, 0, "straight,inner_left,inner_right,outer_left,outer_right");
+        add("shape", "STAIR_SHAPE", "enum", 0, 0, "straight,inner_left,inner_right,outer_left,outer_right");
         add("mode", "STRUCTUREBLOCK_MODE", "enum", 0, 0, "save,load,corner,data");
         add("tilt", "TILT", "enum", 0, 0, "none,unstable,partial,full");
         add("trial_spawner_state", "TRIAL_SPAWNER_STATE", "enum", 0, 0, "inactive,waiting_for_players,active,waiting_for_reward_ejection,ejecting_reward,cooldown");

@@ -308,6 +308,13 @@ public class MappetClient implements ClientModInitializer
     private static boolean resourceReloadQueued;
     private static Runnable resourceReloadCallback;
     private static String lastResourcePackSignature;
+    private static long resourceReloadVersion;
+
+    /** Increases after every seamless resource reload finished. */
+    public static long getResourceReloadVersion()
+    {
+        return resourceReloadVersion;
+    }
 
     private static String mappet$resourcePackSignature(net.minecraft.client.MinecraftClient client)
     {
@@ -399,6 +406,7 @@ public class MappetClient implements ClientModInitializer
                 }
 
                 FacadeBakedModel.clearSpriteCache();
+                resourceReloadVersion++;
                 mchorse.mappet.client.RuntimeCustomBlocksClient.ensureModels(client);
 
                 Runnable run = resourceReloadCallback;

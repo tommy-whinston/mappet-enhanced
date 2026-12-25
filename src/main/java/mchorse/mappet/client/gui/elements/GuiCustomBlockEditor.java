@@ -1,12 +1,16 @@
 package mchorse.mappet.client.gui.elements;
 
+import mchorse.mappet.Mappet;
+import mchorse.mappet.MappetClient;
 import mchorse.mappet.api.blocks.BoundingBoxData;
+import mchorse.mappet.api.blocks.CreativeTabData;
 import mchorse.mappet.api.blocks.CustomBlockData;
 import mchorse.mappet.api.blocks.CustomBlockForm;
 import mchorse.mappet.api.blocks.StatePropertyData;
 import mchorse.mappet.api.blocks.StatePropertyPresets;
 import mchorse.mappet.api.conditions.Condition;
 import mchorse.mappet.api.triggers.Trigger;
+import mchorse.mappet.blocks.BlockCustom;
 import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.client.gui.conditions.GuiConditionOverlayPanel;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
@@ -14,6 +18,7 @@ import mchorse.mappet.client.gui.utils.GuiVecPosElement;
 import mchorse.mappet.client.gui.utils.overlays.GuiBlockTextureOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
+import mchorse.mappet.mixins.BlockModelsAccessor;
 import mchorse.mappet.client.gui.utils.overlays.GuiStatePropertyOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
 import mchorse.mappet.client.renders.block.CustomBlockTextures;
@@ -157,6 +162,8 @@ public class GuiCustomBlockEditor extends GuiElement
     private NbtCompound observedTag;
     private long lastChangeAt;
     private long lastCheckAt;
+    private long lastReloadVersion;
+    private Object lastPreviewModels;
     private boolean selectionPinned;
     private int activeTab = TAB_DISPLAY;
     private Direction targetSide = Direction.NORTH;
@@ -224,6 +231,7 @@ public class GuiCustomBlockEditor extends GuiElement
 
     /* Properties tab */
     private final GuiTextElement name;
+    private final GuiButtonElement creativeTabButton;
     private final GuiTrackpadElement hardness;
     private final GuiTrackpadElement resistance;
     private final GuiTrackpadElement luminance;
@@ -545,6 +553,8 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.name.tooltip(IKey.lang("mappet.gui.blocks.name_tooltip"));
+        this.creativeTabButton = new GuiButtonElement(mc, this.creativeTabLabel(), b -> this.openCreativeTabMenu());
+        this.creativeTabButton.tooltip(IKey.lang("mappet.gui.blocks.creative_tab_tooltip"));
 
         this.hardness = new GuiTrackpadElement(mc, v ->
         {
@@ -979,6 +989,96 @@ public class GuiCustomBlockEditor extends GuiElement
         return IKey.str(I18n.translate("mappet.gui.blocks.tint_button", I18n.translate("mappet.gui.blocks.tint." + key)));
     }
 
+    private IKey creativeTabLabel()
+    {
+        String id = this.data == null || this.data.creativeTab == null ? "" : this.data.creativeTab;
+        String name = "";
+
+        if (!id.isEmpty() && Mappet.creativeTabs != null)
+        {
+            CreativeTabData tab = Mappet.creativeTabs.getByRegistryId(id);
+
+            if (tab != null)
+            {
+                name = tab.title == null || tab.title.isEmpty() ? tab.getId() : tab.title;
+            }
+            else
+            {
+                name = id;
+            }
+        }
+
+        return IKey.str(I18n.translate("mappet.gui.blocks.creative_tab_button",
+            name.isEmpty() ? I18n.translate("mappet.gui.blocks.creative_tab_none") : name));
+    }
+
+    private void updateCreativeTabButton()
+    {
+        this.creativeTabButton.label = this.creativeTabLabel();
+    }
+
+    private void openCreativeTabMenu()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        GuiSimpleContextMenu menu = new GuiSimpleContextMenu(this.mc).shadow();
+        String current = this.data.creativeTab == null ? "" : this.data.creativeTab;
+        IKey none = IKey.lang("mappet.gui.blocks.creative_tab_none");
+        Runnable clear = () ->
+        {
+            if (this.data != null && this.editable)
+            {
+                this.data.creativeTab = "";
+                this.updateCreativeTabButton();
+            }
+        };
+
+        if (current.isEmpty())
+        {
+            menu.action(Icons.SAVED, none, clear);
+        }
+        else
+        {
+            menu.action(Icons.REMOVE, none, clear);
+        }
+
+        if (Mappet.creativeTabs != null)
+        {
+            for (CreativeTabData tab : Mappet.creativeTabs.getTabsSorted())
+            {
+                String title = tab.title == null || tab.title.isEmpty() ? tab.getId() : tab.title;
+                IKey label = IKey.str(title);
+                Runnable action = () ->
+                {
+                    if (this.data != null && this.editable)
+                    {
+                        this.data.creativeTab = tab.registryId;
+                        this.updateCreativeTabButton();
+                    }
+                };
+
+                if (tab.registryId != null && tab.registryId.equals(current))
+                {
+                    menu.action(Icons.SAVED, label, action);
+                }
+                else
+                {
+                    menu.action(label, action);
+                }
+            }
+        }
+
+        GuiContext context = GuiBase.getCurrent();
+
+        if (context != null && !context.hasContextMenu())
+        {
+            context.setContextMenu(menu);
+        }
+    }
+
     private IKey rotationLabel()
     {
         String value = this.data == null || this.data.rotationMode == null ? "none" : this.data.rotationMode;
@@ -1037,6 +1137,7 @@ public class GuiCustomBlockEditor extends GuiElement
 
         this.data.form = form.id;
         this.formButton.label = this.formLabel();
+        this.updateFormControls();
         this.cube.invalidate();
     }
 
@@ -1261,6 +1362,9 @@ public class GuiCustomBlockEditor extends GuiElement
         scroll.add(header("mappet.gui.blocks.section_properties", header, false));
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.name_in_game")).marginTop(1));
         scroll.add(this.name);
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.creative_tab_label")).marginTop(3));
+        this.creativeTabButton.flex().h(20);
+        scroll.add(this.creativeTabButton.marginTop(1));
         scroll.add(this.twoColumns(drops, characteristics).marginTop(3));
 
         scroll.add(header("mappet.gui.blocks.section_sound", header, true));
@@ -1439,6 +1543,9 @@ public class GuiCustomBlockEditor extends GuiElement
                     }
                 });
 
+                boolean fullShape = this.data != null
+                    && CustomBlockForm.byName(this.data.form) == CustomBlockForm.FULL;
+
                 row.flex().h(20);
                 pads.flex().relative(row).xy(0, 0).w(1F, -22).h(20);
 
@@ -1448,11 +1555,13 @@ public class GuiCustomBlockEditor extends GuiElement
 
                     pad.tooltip(IKey.lang(BOX_TIPS[f]));
                     pad.flex().relative(pads).x(f / 6F).y(0).w(1F / 6F, f == 5 ? 0 : -2).h(20);
+                    pad.setEnabled(this.editable && fullShape);
                     pads.add(pad);
                 }
 
                 remove.tooltip(IKey.lang("mappet.gui.blocks.box_remove"));
                 remove.flex().relative(row).x(1F, -18).y(1).wh(18, 18);
+                remove.setEnabled(this.editable && fullShape);
                 row.add(pads, remove);
                 this.boxesList.add(row);
             }
@@ -1803,6 +1912,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.selectedSound = data.sound == null || data.sound.isEmpty() ? null : Identifier.tryParse(data.sound);
 
         this.name.setText(data.name == null ? "" : data.name);
+        this.creativeTabButton.label = this.creativeTabLabel();
         this.dropCount.setValue(data.dropCount);
         this.requiresToolToggle.toggled(data.requiresTool);
         this.toolButton.label = this.toolLabel();
@@ -1869,7 +1979,7 @@ public class GuiCustomBlockEditor extends GuiElement
 
         this.loading = false;
 
-        this.updateHitboxControls();
+        this.updateFormControls();
         this.updateRedstoneControls();
         this.updateEntityControls();
         this.updateDropControls();
@@ -2176,13 +2286,39 @@ public class GuiCustomBlockEditor extends GuiElement
         GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.85F);
     }
 
+    private void updateFormControls()
+    {
+        CustomBlockForm form = this.data == null ? CustomBlockForm.FULL : CustomBlockForm.byName(this.data.form);
+        boolean full = form == CustomBlockForm.FULL;
+        boolean enabled = this.data != null && this.editable;
+
+        this.rotationButton.setEnabled(enabled && full);
+        this.tiltToggle.setEnabled(enabled && full);
+        this.waterloggedToggle.setEnabled(enabled && full);
+        this.collidableToggle.setEnabled(enabled && full);
+        this.hitboxToggle.setEnabled(enabled && full);
+
+        if (this.data != null)
+        {
+            this.waterloggedToggle.toggled(full ? this.data.waterlogged : true);
+            this.collidableToggle.toggled(full ? this.data.collidable : true);
+            this.hitboxToggle.toggled(full && this.data.customHitbox);
+        }
+
+        this.updateHitboxControls();
+        this.rebuildBoxesList();
+    }
+
     private void updateHitboxControls()
     {
-        boolean enabled = this.editable && this.data != null && this.data.customHitbox;
+        CustomBlockForm form = this.data == null ? CustomBlockForm.FULL : CustomBlockForm.byName(this.data.form);
+        boolean full = form == CustomBlockForm.FULL;
+        boolean enabled = this.editable && this.data != null && full && this.data.customHitbox;
 
         this.setVecEnabled(this.hitboxPos1, enabled);
         this.setVecEnabled(this.hitboxPos2, enabled);
         this.hitboxReset.setEnabled(enabled);
+        this.addBoxButton.setEnabled(this.editable && this.data != null && full);
     }
 
     private void setVecEnabled(GuiVecPosElement vec, boolean enabled)
@@ -2459,6 +2595,7 @@ public class GuiCustomBlockEditor extends GuiElement
             {
                 this.data.model = value == null ? "" : value;
                 this.updateModelButton();
+                this.cube.invalidate();
             }
         });
 
@@ -2626,6 +2763,17 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private BlockState previewTemplateState()
     {
+        if (this.data != null && this.data.model != null && !this.data.model.isEmpty()
+            && this.data.registryId != null && Mappet.customBlocks != null)
+        {
+            BlockCustom block = Mappet.customBlocks.getBlockInstance(this.data.registryId);
+
+            if (block != null)
+            {
+                return block.getDefaultState();
+            }
+        }
+
         try
         {
             return BlockFacade.template(BlockFacade.buildState(this.previewFacadeForm(),
@@ -2778,6 +2926,30 @@ public class GuiCustomBlockEditor extends GuiElement
         }
 
         this.autoSaveTick();
+
+        long reloadVersion = MappetClient.getResourceReloadVersion();
+        Object previewModels = null;
+
+        try
+        {
+            previewModels = ((BlockModelsAccessor) this.mc.getBlockRenderManager().getModels()).mappet$getModels();
+        }
+        catch (Exception ignored)
+        {
+        }
+
+        if (reloadVersion != this.lastReloadVersion
+            || (previewModels != null && previewModels != this.lastPreviewModels))
+        {
+            this.lastReloadVersion = reloadVersion;
+
+            if (previewModels != null)
+            {
+                this.lastPreviewModels = previewModels;
+            }
+
+            this.cube.invalidate();
+        }
 
         if (this.cube.isDragging())
         {
