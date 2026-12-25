@@ -45,7 +45,11 @@ import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.DoorBlock;
 import net.minecraft.block.enums.BlockHalf;
+import net.minecraft.block.enums.DoubleBlockHalf;
+import net.minecraft.block.enums.WallShape;
+import net.minecraft.state.property.Properties;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.client.sound.PositionedSoundInstance;
@@ -432,6 +436,7 @@ public class GuiCustomBlockEditor extends GuiElement
                     {
                         this.data.tintType = value;
                         b.label = this.tintLabel();
+                        this.cube.invalidate();
                     }
                 }));
         this.tintButton.tooltip(IKey.lang("mappet.gui.blocks.tint_tooltip"));
@@ -1175,7 +1180,63 @@ public class GuiCustomBlockEditor extends GuiElement
             return;
         }
 
+        CustomBlockForm previous = CustomBlockForm.byName(this.data.form);
+        boolean changed = previous != form;
+        boolean fresh = changed && this.registeredBlock() == null;
+
         this.data.form = form.id;
+
+        if (changed && form != CustomBlockForm.FULL)
+        {
+            /* MCreator disables/clears rotation for base shapes and forces
+               connected sides off for panes. */
+            this.data.rotationMode = "none";
+            this.rotationButton.label = this.rotationLabel();
+
+            if (form.isPane())
+            {
+                this.data.bothSides = false;
+                this.bothSidesToggle.toggled(false);
+            }
+
+            if (form.isLeaves())
+            {
+                this.data.transparent = false;
+                this.data.renderType = "SOLID";
+            }
+        }
+
+        /* Mirror MCreator's defaults when picking a base shape on a new block:
+           non-full shapes do not attenuate light by default, and the open
+           shapes use the CUTOUT layer. Existing blocks keep their settings. */
+        if (fresh && form != CustomBlockForm.FULL)
+        {
+            this.data.lightOpacity = form.isLeaves() ? 1 : 0;
+
+            if (form.isPane())
+            {
+                this.data.renderType = "CUTOUT_MIPPED";
+            }
+
+            if (form.isWall() || form.isFence() || form.isTrapdoor() || form.isDoor()
+                || form.isFenceGate() || form.isEndRod() || form.isPressurePlate() || form.isButton())
+            {
+                this.data.transparent = true;
+
+                if (this.data.renderType == null || this.data.renderType.isEmpty())
+                {
+                    this.data.renderType = "SOLID";
+                }
+            }
+
+            this.lightOpacity.setValue(this.data.lightOpacity);
+            this.transparentToggle.toggled(this.data.transparent);
+        }
+        else if (changed && form.isLeaves())
+        {
+            this.transparentToggle.toggled(this.data.transparent);
+        }
+
         this.formButton.label = this.formLabel();
         this.updateFormControls();
         this.cube.invalidate();
@@ -2339,11 +2400,10 @@ public class GuiCustomBlockEditor extends GuiElement
     private void updateRenderControls()
     {
         boolean enabled = this.editable && this.data != null;
-        boolean transparent = enabled && this.data.transparent;
 
         this.transparentToggle.setEnabled(enabled);
-        this.transparencyButton.setEnabled(transparent);
-        this.hideFluidToggle.setEnabled(transparent);
+        this.transparencyButton.setEnabled(enabled);
+        this.hideFluidToggle.setEnabled(enabled);
         this.updateTransparencyButton();
     }
 
@@ -2358,6 +2418,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.waterloggedToggle.setEnabled(enabled && full);
         this.collidableToggle.setEnabled(enabled && full);
         this.hitboxToggle.setEnabled(enabled && full);
+        this.bothSidesToggle.setEnabled(enabled && form != CustomBlockForm.PANE);
 
         if (this.data != null)
         {
@@ -2823,29 +2884,80 @@ public class GuiCustomBlockEditor extends GuiElement
         return block == null ? Blocks.AIR.getDefaultState() : block.getDefaultState();
     }
 
+    /** Registry id of the client-side synced definition, resolved by file id. */
+    private String effectiveRegistryId()
+    {
+        if (this.data == null || Mappet.customBlocks == null)
+        {
+            return "";
+        }
+
+        String id = "";
+
+        if (this.data.getId() != null)
+        {
+            CustomBlockData synced = Mappet.customBlocks.getDefinition(this.data.getId());
+
+            if (synced != null && synced.registryId != null)
+            {
+                id = synced.registryId;
+            }
+        }
+        else if (this.data.registryId != null)
+        {
+            id = this.data.registryId;
+        }
+
+        return id;
+    }
+
+    private BlockCustom registeredBlock()
+    {
+        String registryId = this.effectiveRegistryId();
+
+        return registryId.isEmpty() || Mappet.customBlocks == null ? null
+            : Mappet.customBlocks.getBlockInstance(registryId);
+    }
+
     private BlockState previewTemplateState()
     {
-        if (this.data != null && this.data.registryId != null && !this.data.registryId.isEmpty()
-            && Mappet.customBlocks != null)
+        CustomBlockForm form = this.data == null ? CustomBlockForm.FULL : CustomBlockForm.byName(this.data.form);
+        boolean customModel = this.data != null && this.data.model != null && !this.data.model.isEmpty();
+        BlockCustom block = this.registeredBlock();
+
+        if (block != null && (customModel || form.isEndRod()))
         {
-            CustomBlockForm form = CustomBlockForm.byName(this.data.form);
-            boolean customModel = this.data.model != null && !this.data.model.isEmpty();
+            return block.getDefaultState();
+        }
 
-            if (customModel || form.isEndRod())
-            {
-                BlockCustom block = Mappet.customBlocks.getBlockInstance(this.data.registryId);
-
-                if (block != null)
-                {
-                    return block.getDefaultState();
-                }
-            }
+        if (form.isEndRod())
+        {
+            return Blocks.END_ROD.getDefaultState();
         }
 
         try
         {
-            return BlockFacade.template(BlockFacade.buildState(this.previewFacadeForm(),
+            BlockState state = BlockFacade.template(BlockFacade.buildState(this.previewFacadeForm(),
                 Direction.NORTH, BlockHalf.BOTTOM));
+
+            /* Preview connecting shapes with all four arms attached, so posts,
+               arms and their selected-face outlines are visible and connected. */
+            if (form.isFence() || form.isPane())
+            {
+                return state.with(Properties.NORTH, true).with(Properties.EAST, true)
+                    .with(Properties.SOUTH, true).with(Properties.WEST, true);
+            }
+
+            if (form.isWall())
+            {
+                return state.with(Properties.UP, true)
+                    .with(Properties.NORTH_WALL_SHAPE, WallShape.LOW)
+                    .with(Properties.EAST_WALL_SHAPE, WallShape.LOW)
+                    .with(Properties.SOUTH_WALL_SHAPE, WallShape.LOW)
+                    .with(Properties.WEST_WALL_SHAPE, WallShape.LOW);
+            }
+
+            return state;
         }
         catch (Exception ignored)
         {
@@ -2875,8 +2987,28 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private List<GuiFacadeCubeElement.PreviewPart> previewParts()
     {
-        return List.of(new GuiFacadeCubeElement.PreviewPart(this.previewTemplateState(), 0F,
-            this::getPreviewFaceData, false, true));
+        CustomBlockForm form = this.data == null ? CustomBlockForm.FULL : CustomBlockForm.byName(this.data.form);
+        String tintType = this.data == null || this.data.tintType == null || "No tint".equals(this.data.tintType)
+            ? null : this.data.tintType;
+        BlockState state = this.previewTemplateState();
+        boolean customModel = this.data != null && this.data.model != null && !this.data.model.isEmpty();
+
+        /* Doors are two blocks tall: stack the upper and lower halves in the
+           preview for facade template shapes. */
+        if (form.isDoor() && state.contains(DoorBlock.HALF)
+            && !(customModel && this.registeredBlock() != null))
+        {
+            BlockState lower = state.with(DoorBlock.HALF, DoubleBlockHalf.LOWER);
+            BlockState upper = state.with(DoorBlock.HALF, DoubleBlockHalf.UPPER);
+
+            return List.of(
+                new GuiFacadeCubeElement.PreviewPart(lower, -0.5F, this::getPreviewFaceData, false, true, tintType),
+                new GuiFacadeCubeElement.PreviewPart(upper, 0.5F, this::getPreviewFaceData, false, true, tintType)
+            );
+        }
+
+        return List.of(new GuiFacadeCubeElement.PreviewPart(state, 0F,
+            this::getPreviewFaceData, false, true, tintType));
     }
 
     private TileFacade.FaceRenderData getPreviewFaceData(Direction side)

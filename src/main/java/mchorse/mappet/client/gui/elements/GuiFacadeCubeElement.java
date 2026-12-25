@@ -16,6 +16,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
+import net.minecraft.world.BlockRenderView;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -58,7 +59,15 @@ public class GuiFacadeCubeElement extends GuiElement
 
     /** One shape template rendered in the preview. */
     public record PreviewPart(BlockState templateState, float yOffset,
-        Function<Direction, TileFacade.FaceRenderData> faces, boolean fallbackDominant, boolean interactive) {}
+        Function<Direction, TileFacade.FaceRenderData> faces, boolean fallbackDominant, boolean interactive,
+        String tintType)
+    {
+        public PreviewPart(BlockState templateState, float yOffset,
+            Function<Direction, TileFacade.FaceRenderData> faces, boolean fallbackDominant, boolean interactive)
+        {
+            this(templateState, yOffset, faces, fallbackDominant, interactive, null);
+        }
+    }
 
     private record FacePreview(Sprite sprite, Identifier texture, int tint) {}
 
@@ -531,12 +540,16 @@ public class GuiFacadeCubeElement extends GuiElement
         if (preview != null && preview.texture() != null)
         {
             Identifier texture = FacadeTextures.resolve(preview.texture());
+            int tint = preview.tint();
+            float red = Math.min(1F, (((tint >> 16) & 255) / 255F) * shade);
+            float green = Math.min(1F, (((tint >> 8) & 255) / 255F) * shade);
+            float blue = Math.min(1F, ((tint & 255) / 255F) * shade);
 
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             FacadeTextures.get(texture);
             GuiFacadeUi.texturedQuad(context, projected.points, projected.quad.uvs, texture,
-                shade, shade, shade, 1F);
+                red, green, blue, 1F);
             return;
         }
 
@@ -631,6 +644,9 @@ public class GuiFacadeCubeElement extends GuiElement
 
         BlockState dominant = dominantMaterial(data);
         FacePreview[] previews = new FacePreview[6];
+        BlockRenderView view = mc.world;
+        int blockTint = part.tintType() == null ? -1
+            : mchorse.mappet.client.CustomBlockTint.blockTintColor(part.tintType(), view, pos);
 
         for (Direction side : Direction.values())
         {
@@ -654,16 +670,19 @@ public class GuiFacadeCubeElement extends GuiElement
                 {
                     sprite = faceTexture.sprite();
 
-                    if (mc.world != null)
-                    {
-                        int color = FacadeBakedModel.resolveTintColor(state, faceTexture, mc.world, pos);
+                    /* resolveTintColor falls back to the item/map colour when
+                       no world is available (e.g. previews outside a world). */
+                    int color = FacadeBakedModel.resolveTintColor(state, faceTexture, view, view == null ? null : pos);
 
-                        if (color != -1)
-                        {
-                            tint = color & 0xffffff;
-                        }
+                    if (color != -1)
+                    {
+                        tint = color & 0xffffff;
                     }
                 }
+            }
+            else if (texture != null && blockTint != -1)
+            {
+                tint = blockTint;
             }
 
             previews[side.getId()] = new FacePreview(sprite, texture, tint);

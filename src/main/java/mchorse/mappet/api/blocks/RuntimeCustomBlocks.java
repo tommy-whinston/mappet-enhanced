@@ -77,9 +77,11 @@ public final class RuntimeCustomBlocks
         BlockCustom.PENDING_ROTATION_MODE.set(data.rotationMode == null ? "none" : data.rotationMode);
         BlockCustom.PENDING_CAN_TILT.set(data.canTilt);
         BlockCustom.PENDING_FORM.set(data.form == null ? "full" : data.form);
+        BlockCustom.PENDING_WATERLOGGED.set(data.waterlogged);
 
         try
         {
+            CustomBlockForm form = CustomBlockForm.byName(data.form);
             AbstractBlock.Settings settings = Block.Settings.create().mapColor(state ->
                 {
                     CustomBlockData current = CustomContentHelper.getBlockByRegistryId(registryId);
@@ -89,7 +91,24 @@ public final class RuntimeCustomBlocks
                 .offset("XZ".equals(data.randomOffset) ? AbstractBlock.OffsetType.XZ
                     : "XYZ".equals(data.randomOffset) ? AbstractBlock.OffsetType.XYZ
                     : AbstractBlock.OffsetType.NONE)
-                .strength(1.5F, 6.0F).dynamicBounds().nonOpaque();
+                .strength(1.5F, 6.0F).dynamicBounds();
+
+            /* MCreator .noOcclusion(): only when the block has transparent parts
+               (leaves base always gets it). Opaque basic blocks stay solid. */
+            if (data.transparent || form == CustomBlockForm.LEAVES)
+            {
+                settings.nonOpaque();
+            }
+
+            /* MCreator forceSolidOn()/forceSolidOff() for base shapes. */
+            if (form.isFence() || form.isWall() || form.isFenceGate() || form.isPressurePlate())
+            {
+                settings.solid();
+            }
+            else if (form.isEndRod())
+            {
+                settings.notSolid();
+            }
 
             if (data.burnable)
             {
@@ -107,6 +126,7 @@ public final class RuntimeCustomBlocks
             BlockCustom.PENDING_ROTATION_MODE.remove();
             BlockCustom.PENDING_CAN_TILT.remove();
             BlockCustom.PENDING_FORM.remove();
+            BlockCustom.PENDING_WATERLOGGED.remove();
         }
     }
 
@@ -162,6 +182,7 @@ public final class RuntimeCustomBlocks
                 Item item = Registries.ITEM.get(id);
                 Mappet.customBlocks.registerRuntime(data, registered, item);
                 syncSchema(registered, data);
+                registered.initializeStateCaches();
                 return registered;
             }
 
@@ -200,6 +221,7 @@ public final class RuntimeCustomBlocks
 
                 addBlockEntitySupport(block);
                 Mappet.customBlocks.registerRuntime(data, block, item);
+                block.initializeStateCaches();
 
                 Mappet.LOGGER.info("Registered custom block {} at runtime", id);
 
@@ -226,6 +248,7 @@ public final class RuntimeCustomBlocks
         if (expected.equals(actual))
         {
             block.applyStateDefaults(data);
+            block.refreshStateCachesIfChanged(data);
             return;
         }
 

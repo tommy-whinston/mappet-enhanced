@@ -47,10 +47,51 @@ public class CustomBlockPack implements ResourcePack
     public static final String BLOCK_NS = "mappet";
     public static final String MODEL_NS = "mp.models";
     public static final String MODEL_TEXTURE_PREFIX = "textures/block/mp/";
-    private static final String[] MODEL_SUFFIXES = {
-        "_wall_open", "_inventory", "_side_tall", "_double", "_pressed",
-        "_inner", "_outer", "_post", "_side", "_wall", "_open", "_top"
-    };
+    private static final String[] MODEL_SUFFIXES = buildModelSuffixes();
+
+    private static String[] buildModelSuffixes()
+    {
+        java.util.Set<String> set = new java.util.LinkedHashSet<String>();
+
+        set.add("_top_inner_left");
+        set.add("_top_inner_right");
+        set.add("_top_outer_left");
+        set.add("_top_outer_right");
+
+        for (String side : new String[] {"north", "east", "south", "west"})
+        {
+            set.add("_side_tall_" + side);
+            set.add("_noside_" + side);
+            set.add("_side_" + side);
+        }
+
+        set.add("_left_open");
+        set.add("_right_open");
+        set.add("_wall_open");
+        set.add("_outer_left");
+        set.add("_outer_right");
+        set.add("_inner_left");
+        set.add("_inner_right");
+        set.add("_inventory");
+        set.add("_side_tall");
+        set.add("_double");
+        set.add("_pressed");
+        set.add("_inner");
+        set.add("_outer");
+        set.add("_post");
+        set.add("_side");
+        set.add("_wall");
+        set.add("_left");
+        set.add("_right");
+        set.add("_open");
+        set.add("_top");
+
+        String[] suffixes = set.toArray(new String[0]);
+
+        java.util.Arrays.sort(suffixes, (a, b) -> Integer.compare(b.length(), a.length()));
+
+        return suffixes;
+    }
 
     private static volatile boolean unresolvedBlockMaterials;
     private static volatile boolean materialRetryScheduled;
@@ -263,22 +304,52 @@ public class CustomBlockPack implements ResourcePack
                 case STAIRS:
                     if (customModel)
                     {
+                        /* MCreator custom model convention: model faces east. */
                         this.putStairsVariant(variant, base, key, true);
                     }
                     else
                     {
+                        /* Generated stairs models are authored in the default
+                           state orientation (facing north, bottom). */
+                        boolean top = key.contains("half=top");
                         String suffix = "";
+                        String shape = "";
 
-                        if (key.contains("shape=inner_left") || key.contains("shape=inner_right"))
+                        if (key.contains("shape=inner_left"))
                         {
-                            suffix = "_inner";
+                            shape = "_inner_left";
                         }
-                        else if (key.contains("shape=outer_left") || key.contains("shape=outer_right"))
+                        else if (key.contains("shape=inner_right"))
                         {
-                            suffix = "_outer";
+                            shape = "_inner_right";
+                        }
+                        else if (key.contains("shape=outer_left"))
+                        {
+                            shape = "_outer_left";
+                        }
+                        else if (key.contains("shape=outer_right"))
+                        {
+                            shape = "_outer_right";
                         }
 
-                        this.putStairsVariant(variant, base + suffix, key, false);
+                        if (top)
+                        {
+                            suffix = "_top" + shape;
+                        }
+                        else
+                        {
+                            suffix = shape;
+                        }
+
+                        int y = facingDegrees(key);
+
+                        variant.addProperty("model", base + suffix);
+
+                        if (y != 0)
+                        {
+                            variant.addProperty("y", y);
+                            variant.addProperty("uvlock", true);
+                        }
                     }
                     break;
 
@@ -303,45 +374,36 @@ public class CustomBlockPack implements ResourcePack
                     break;
 
                 case DOOR:
-                    variant.addProperty("model", base);
-
-                    int doorY = (facingDegrees(key) + 270) % 360;
-
-                    if (key.contains("open=true"))
-                    {
-                        doorY = (doorY + (key.contains("hinge=right") ? 270 : 90)) % 360;
-                    }
-
-                    if (doorY != 0)
-                    {
-                        variant.addProperty("y", doorY);
-                    }
-                    break;
-
-                case TRAPDOOR:
-                    variant.addProperty("model", base);
-
                     if (customModel)
                     {
+                        /* MCreator custom model convention: panel on the west
+                           edge, vanilla door blockstate rotations. */
+                        variant.addProperty("model", base);
+
+                        int doorY = (facingDegrees(key) + 270) % 360;
+
                         if (key.contains("open=true"))
                         {
-                            variant.addProperty("x", 90);
-
-                            int y = facingDegrees(key);
-
-                            if (y != 0)
-                            {
-                                variant.addProperty("y", y);
-                            }
+                            doorY = (doorY + (key.contains("hinge=right") ? 270 : 90)) % 360;
                         }
-                        else if (key.contains("half=top"))
+
+                        if (doorY != 0)
                         {
-                            variant.addProperty("x", 180);
+                            variant.addProperty("y", doorY);
                         }
                     }
-                    else if (key.contains("open=true"))
+                    else
                     {
-                        variant.addProperty("model", base + "_open");
+                        boolean right = key.contains("hinge=right");
+                        boolean open = key.contains("open=true");
+                        String suffix = right ? "_right" : "_left";
+
+                        if (open)
+                        {
+                            suffix += "_open";
+                        }
+
+                        variant.addProperty("model", base + suffix);
 
                         int y = facingDegrees(key);
 
@@ -350,34 +412,99 @@ public class CustomBlockPack implements ResourcePack
                             variant.addProperty("y", y);
                         }
                     }
-                    else if (key.contains("half=top"))
+                    break;
+
+                case TRAPDOOR:
+                    variant.addProperty("model", base);
+
+                    boolean trapdoorTop = key.contains("half=top");
+                    boolean trapdoorOpen = key.contains("open=true");
+                    int trapdoorYaw = facingDegrees(key);
+
+                    if (customModel)
                     {
-                        variant.addProperty("model", base + "_top");
+                        if (trapdoorOpen)
+                        {
+                            variant.addProperty("x", 90);
+                        }
+                        else if (trapdoorTop)
+                        {
+                            variant.addProperty("x", 180);
+                        }
+
+                        if (trapdoorYaw != 0)
+                        {
+                            variant.addProperty("y", trapdoorYaw);
+                        }
+                    }
+                    else if (trapdoorOpen)
+                    {
+                        variant.addProperty("model", base + "_open");
+
+                        /* MCreator trapdoor states: the open model is hinged at
+                           the south edge; a top-half open trapdoor is flipped
+                           upside down and faces the opposite way. */
+                        if (trapdoorTop)
+                        {
+                            variant.addProperty("x", 180);
+                            trapdoorYaw = (trapdoorYaw + 180) % 360;
+                        }
+
+                        if (trapdoorYaw != 0)
+                        {
+                            variant.addProperty("y", trapdoorYaw);
+                        }
+                    }
+                    else
+                    {
+                        if (trapdoorTop)
+                        {
+                            variant.addProperty("model", base + "_top");
+                        }
+
+                        /* Closed trapdoors also rotate with their facing
+                           (MCreator trapdoor states do the same). */
+                        if (trapdoorYaw != 0)
+                        {
+                            variant.addProperty("y", trapdoorYaw);
+                        }
                     }
                     break;
 
                 case FENCE_GATE:
                     if (!customModel)
                     {
+                        /* Generated gate models are authored in the default
+                           north-facing orientation. */
                         boolean open = key.contains("open=true");
                         boolean inWall = key.contains("in_wall=true");
                         String suffix = open ? (inWall ? "_wall_open" : "_open") : (inWall ? "_wall" : "");
 
                         variant.addProperty("model", base + suffix);
+
+                        int gateY = facingDegrees(key);
+
+                        if (gateY != 0)
+                        {
+                            variant.addProperty("y", gateY);
+                        }
+
+                        variant.addProperty("uvlock", true);
                     }
                     else
                     {
+                        /* MCreator custom model convention: vanilla gate states. */
                         variant.addProperty("model", base);
+
+                        int gateY = (facingDegrees(key) + 180) % 360;
+
+                        if (gateY != 0)
+                        {
+                            variant.addProperty("y", gateY);
+                        }
+
+                        variant.addProperty("uvlock", true);
                     }
-
-                    int gateY = (facingDegrees(key) + 180) % 360;
-
-                    if (gateY != 0)
-                    {
-                        variant.addProperty("y", gateY);
-                    }
-
-                    variant.addProperty("uvlock", true);
                     break;
 
                 case END_ROD:
@@ -514,7 +641,7 @@ public class CustomBlockPack implements ResourcePack
         JsonObject root = new JsonObject();
         JsonArray multipart = new JsonArray();
         String base = "mappet:block/custom/" + registryId;
-        String[][] sides = {{"north", "0"}, {"east", "90"}, {"south", "180"}, {"west", "270"}};
+        String[] sides = {"north", "east", "south", "west"};
 
         if (form == CustomBlockForm.WALL)
         {
@@ -540,16 +667,23 @@ public class CustomBlockPack implements ResourcePack
 
         if (connected)
         {
-            for (String[] side : sides)
+            for (String side : sides)
             {
                 if (form == CustomBlockForm.WALL)
                 {
-                    multipart.add(this.multipartSide(base + "_side", side[0], "low", side[1]));
-                    multipart.add(this.multipartSide(base + "_side_tall", side[0], "tall", side[1]));
+                    multipart.add(this.multipartSide(base + "_side_" + side, side, "low"));
+                    multipart.add(this.multipartSide(base + "_side_tall_" + side, side, "tall"));
+                }
+                else if (form == CustomBlockForm.PANE)
+                {
+                    /* Vanilla glass pane layout: a side arm when connected and
+                       a single face when not connected. */
+                    multipart.add(this.multipartSide(base + "_side_" + side, side, "true"));
+                    multipart.add(this.multipartSide(base + "_noside_" + side, side, "false"));
                 }
                 else
                 {
-                    multipart.add(this.multipartSide(base + "_side", side[0], "true", side[1]));
+                    multipart.add(this.multipartSide(base + "_side_" + side, side, "true"));
                 }
             }
         }
@@ -559,7 +693,7 @@ public class CustomBlockPack implements ResourcePack
         return root;
     }
 
-    private JsonObject multipartSide(String model, String side, String value, String y)
+    private JsonObject multipartSide(String model, String side, String value)
     {
         JsonObject part = new JsonObject();
         JsonObject when = new JsonObject();
@@ -568,13 +702,6 @@ public class CustomBlockPack implements ResourcePack
         when.addProperty(side, value);
         part.add("when", when);
         apply.addProperty("model", model);
-        apply.addProperty("uvlock", true);
-
-        if (!"0".equals(y))
-        {
-            apply.addProperty("y", Integer.parseInt(y));
-        }
-
         part.add("apply", apply);
 
         return part;
@@ -603,19 +730,59 @@ public class CustomBlockPack implements ResourcePack
 
     private void applyLegacyRotation(JsonObject variant, String key)
     {
+        /* MCreator full block rotation blockstates. */
         if (key.contains("facing=east"))
         {
-            variant.addProperty("y", 90);
+            int x = facePitch(key, 90);
+
+            if (x != 0)
+            {
+                variant.addProperty("x", x);
+            }
+
+            variant.addProperty("y", faceYaw(key, 90));
+            return;
         }
-        else if (key.contains("facing=south"))
+
+        if (key.contains("facing=south"))
         {
-            variant.addProperty("y", 180);
+            int x = facePitch(key, 180);
+
+            if (x != 0)
+            {
+                variant.addProperty("x", x);
+            }
+
+            int y = faceYaw(key, 180);
+
+            if (y != 0)
+            {
+                variant.addProperty("y", y);
+            }
+
+            return;
         }
-        else if (key.contains("facing=west"))
+
+        if (key.contains("facing=west"))
         {
-            variant.addProperty("y", 270);
+            int x = facePitch(key, 270);
+
+            if (x != 0)
+            {
+                variant.addProperty("x", x);
+            }
+
+            int y = faceYaw(key, 270);
+
+            if (y != 0)
+            {
+                variant.addProperty("y", y);
+            }
+
+            return;
         }
-        else if (key.contains("facing=up"))
+
+        if (key.contains("facing=up"))
         {
             variant.addProperty("x", 270);
         }
@@ -632,6 +799,35 @@ public class CustomBlockPack implements ResourcePack
         {
             variant.addProperty("x", 90);
         }
+        else if (key.contains("face=wall"))
+        {
+            variant.addProperty("x", 90);
+        }
+        else if (key.contains("face=ceiling"))
+        {
+            variant.addProperty("x", 180);
+            variant.addProperty("y", 180);
+        }
+    }
+
+    private static int facePitch(String key, int yaw)
+    {
+        if (key.contains("face=wall"))
+        {
+            return 90;
+        }
+
+        if (key.contains("face=ceiling"))
+        {
+            return 180;
+        }
+
+        return 0;
+    }
+
+    private static int faceYaw(String key, int yaw)
+    {
+        return key.contains("face=ceiling") ? (yaw + 180) % 360 : yaw;
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -675,7 +871,12 @@ public class CustomBlockPack implements ResourcePack
             boolean customModel = data != null && data.model != null && !data.model.isEmpty();
             String parent = "mappet:block/custom/" + registryId;
 
-            if (!customModel && form.usesConnections())
+            if (!customModel && form.isDoor())
+            {
+                /* Default door model (facing north, left hinge, closed). */
+                parent += "_left";
+            }
+            else if (!customModel && form.usesConnections())
             {
                 parent += "_inventory";
             }
@@ -755,7 +956,8 @@ public class CustomBlockPack implements ResourcePack
 
             if (file != null && file.isFile())
             {
-                JsonObject custom = this.customModelJson(file, refs, particleRef, data.bothSides);
+                JsonObject custom = this.customModelJson(file, refs, particleRef,
+                    customModelDefaultYaw(form));
 
                 if (custom != null)
                 {
@@ -812,7 +1014,23 @@ public class CustomBlockPack implements ResourcePack
      * are matched by their geometric direction (up/down/north/south/east/west)
      * so custom models use the same texture slots as generated shapes.
      */
-    private JsonObject customModelJson(File file, String[] refs, String particleRef, boolean stripCullface)
+    /**
+     * Rotation the blockstate applies to the block's default state. Custom
+     * models follow the same vanilla/MCreator convention as the built-in
+     * generated shapes, so face texture slots are remapped by this yaw to make
+     * the default state's world faces match the editor's face buttons.
+     */
+    private static int customModelDefaultYaw(CustomBlockForm form)
+    {
+        return switch (form)
+        {
+            case STAIRS, DOOR -> 270;
+            case FENCE_GATE -> 180;
+            default -> 0;
+        };
+    }
+
+    private JsonObject customModelJson(File file, String[] refs, String particleRef, int defaultYaw)
     {
         try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8))
         {
@@ -855,19 +1073,20 @@ public class CustomBlockPack implements ResourcePack
                 {
                     Direction side = faceDirection(entry.getKey());
 
-                    if (side == null || refs[side.getId()] == null || !entry.getValue().isJsonObject())
+                    if (side == null || !entry.getValue().isJsonObject())
+                    {
+                        continue;
+                    }
+
+                    Direction slot = faceDirection(rotateFace(entry.getKey(), defaultYaw));
+
+                    if (slot == null || refs[slot.getId()] == null)
                     {
                         continue;
                     }
 
                     JsonObject face = entry.getValue().getAsJsonObject().deepCopy();
-                    face.addProperty("texture", "#mappet_" + side.getName());
-
-                    if (stripCullface)
-                    {
-                        face.remove("cullface");
-                    }
-
+                    face.addProperty("texture", "#mappet_" + slot.getName());
                     faces.add(entry.getKey(), face);
                 }
 
@@ -987,14 +1206,19 @@ public class CustomBlockPack implements ResourcePack
         }
     }
 
-    /** Vanilla stairs rotate the GUI preview by 90 degrees compared to a cube. */
+    /**
+     * Vanilla stairs display transforms, adjusted for the generated model
+     * being authored facing north (vanilla stairs models face east, which is
+     * a 270 degree model yaw difference; display rotations are X then Y, so
+     * the y angles are shifted by +90 to keep the same GUI/held orientation).
+     */
     private static void addStairsDisplay(JsonObject root)
     {
         JsonObject display = new JsonObject();
 
-        display.add("gui", displayTransform(30, 135, 0, 0, 0, 0, 0.625));
-        display.add("head", displayTransform(0, -90, 0, 0, 0, 0, 1));
-        display.add("thirdperson_lefthand", displayTransform(75, -135, 0, 0, 2.5, 0, 0.375));
+        display.add("gui", displayTransform(30, 225, 0, 0, 0, 0, 0.625));
+        display.add("head", displayTransform(0, 0, 0, 0, 0, 0, 1));
+        display.add("thirdperson_lefthand", displayTransform(75, -45, 0, 0, 2.5, 0, 0.375));
         root.add("display", display);
     }
 
@@ -1068,8 +1292,22 @@ public class CustomBlockPack implements ResourcePack
                 this.addConnectionElements(elements, data, form, suffix, refs);
                 break;
             case DOOR:
-                /* Vanilla/MCreator convention: the door panel sits on the west edge. */
-                this.addBox(elements, box(0, 0, 0, 3, 16, 16), data, refs);
+                /* Models are authored in the default door state orientation
+                   (facing north, hinge left, closed): panel on the south edge. */
+                if ("_right_open".equals(suffix))
+                {
+                    this.addBox(elements, box(13, 0, 0, 16, 16, 16), data, refs);
+                }
+                else if ("_left_open".equals(suffix))
+                {
+                    this.addBox(elements, box(0, 0, 0, 3, 16, 16), data, refs);
+                }
+                else
+                {
+                    /* Closed doors (either hinge) lie on the south edge in
+                       the default north-facing orientation. */
+                    this.addBox(elements, box(0, 0, 13, 16, 16, 16), data, refs);
+                }
                 break;
             case TRAPDOOR:
                 if ("_open".equals(suffix))
@@ -1090,7 +1328,7 @@ public class CustomBlockPack implements ResourcePack
                 break;
             case END_ROD:
                 this.addBox(elements, box(6, 0, 6, 10, 1, 10), data, refs);
-                this.addBox(elements, box(7, 1, 7, 9, 16, 9), data, refs);
+                this.addBox(elements, box(7, 1, 7, 9, 16, 9), data, refs, "down");
                 break;
             case PRESSURE_PLATE:
                 if ("_pressed".equals(suffix))
@@ -1105,7 +1343,7 @@ public class CustomBlockPack implements ResourcePack
             case BUTTON:
                 if ("_pressed".equals(suffix))
                 {
-                    this.addBox(elements, box(5, 0, 6, 11, 1, 10), data, refs);
+                    this.addBox(elements, box(5, 0, 6, 11, 1.02D, 10), data, refs);
                 }
                 else
                 {
@@ -1118,23 +1356,43 @@ public class CustomBlockPack implements ResourcePack
         }
     }
 
-    /** Vanilla stairs template models are authored with the high side to the east. */
+    /**
+     * Stairs are authored facing north (high side on the north half) for both
+     * halves and every corner shape, so face textures map to the same world
+     * sides shown in the editor preview. Other facings rotate the model with
+     * the blockstate.
+     */
     private void addStairsElements(JsonArray elements, CustomBlockData data, String suffix, String[] refs)
     {
-        this.addBox(elements, box(0, 0, 0, 16, 8, 16), data, refs);
+        boolean top = suffix.startsWith("_top");
+        String shape = top ? suffix.substring("_top".length()) : suffix;
+        String baseSkip = top ? "up" : "down";
+        double baseMin = top ? 8D : 0D;
+        double baseMax = top ? 16D : 8D;
+        double stepMin = top ? 0D : 8D;
+        double stepMax = top ? 8D : 16D;
 
-        if ("_inner".equals(suffix))
+        this.addBox(elements, box(0, baseMin, 0, 16, baseMax, 16), data, refs);
+
+        switch (shape)
         {
-            this.addBox(elements, box(8, 8, 0, 16, 16, 16), data, refs, "down");
-            this.addBox(elements, box(0, 8, 8, 8, 16, 16), data, refs, "down,east");
-        }
-        else if ("_outer".equals(suffix))
-        {
-            this.addBox(elements, box(8, 8, 8, 16, 16, 16), data, refs, "down");
-        }
-        else
-        {
-            this.addBox(elements, box(8, 8, 0, 16, 16, 16), data, refs, "down");
+            case "_inner_left":
+                this.addBox(elements, box(0, stepMin, 0, 16, stepMax, 8), data, refs, baseSkip);
+                this.addBox(elements, box(0, stepMin, 8, 8, stepMax, 16), data, refs, baseSkip + ",north");
+                break;
+            case "_inner_right":
+                this.addBox(elements, box(0, stepMin, 0, 16, stepMax, 8), data, refs, baseSkip);
+                this.addBox(elements, box(8, stepMin, 8, 16, stepMax, 16), data, refs, baseSkip + ",north");
+                break;
+            case "_outer_left":
+                this.addBox(elements, box(0, stepMin, 0, 8, stepMax, 8), data, refs, baseSkip);
+                break;
+            case "_outer_right":
+                this.addBox(elements, box(8, stepMin, 0, 16, stepMax, 8), data, refs, baseSkip);
+                break;
+            default:
+                this.addBox(elements, box(0, stepMin, 0, 16, stepMax, 8), data, refs, baseSkip);
+                break;
         }
     }
 
@@ -1143,20 +1401,23 @@ public class CustomBlockPack implements ResourcePack
         boolean open = "_open".equals(suffix) || "_wall_open".equals(suffix);
         double yOff = suffix.startsWith("_wall") ? -3D : 0D;
 
-        this.addGateBox(elements, 0, 5, 7, 2, 16, 9, yOff, data, refs);
-        this.addGateBox(elements, 14, 5, 7, 16, 16, 9, yOff, data, refs);
-
         if (open)
         {
-            this.addGateBox(elements, 0, 6, 13, 2, 15, 15, yOff, data, refs);
-            this.addGateBox(elements, 14, 6, 13, 16, 15, 15, yOff, data, refs);
-            this.addGateBox(elements, 0, 6, 9, 2, 9, 13, yOff, data, refs);
-            this.addGateBox(elements, 0, 12, 9, 2, 15, 13, yOff, data, refs);
-            this.addGateBox(elements, 14, 6, 9, 16, 9, 13, yOff, data, refs);
-            this.addGateBox(elements, 14, 12, 9, 16, 15, 13, yOff, data, refs);
+            /* Vanilla open gate template mirrored to the north side so the
+               gate swings north in the default (north facing) state. */
+            this.addYRotatedBox(elements, box(0, 5 + yOff, 7, 2, 16 + yOff, 9), data, refs, 180, "");
+            this.addYRotatedBox(elements, box(14, 5 + yOff, 7, 16, 16 + yOff, 9), data, refs, 180, "");
+            this.addYRotatedBox(elements, box(0, 6 + yOff, 13, 2, 15 + yOff, 15), data, refs, 180, "");
+            this.addYRotatedBox(elements, box(14, 6 + yOff, 13, 16, 15 + yOff, 15), data, refs, 180, "");
+            this.addYRotatedBox(elements, box(0, 6 + yOff, 9, 2, 9 + yOff, 13), data, refs, 180, "");
+            this.addYRotatedBox(elements, box(0, 12 + yOff, 9, 2, 15 + yOff, 13), data, refs, 180, "");
+            this.addYRotatedBox(elements, box(14, 6 + yOff, 9, 16, 9 + yOff, 13), data, refs, 180, "");
+            this.addYRotatedBox(elements, box(14, 12 + yOff, 9, 16, 15 + yOff, 13), data, refs, 180, "");
         }
         else
         {
+            this.addGateBox(elements, 0, 5, 7, 2, 16, 9, yOff, data, refs);
+            this.addGateBox(elements, 14, 5, 7, 16, 16, 9, yOff, data, refs);
             this.addGateBox(elements, 6, 6, 7, 8, 15, 9, yOff, data, refs);
             this.addGateBox(elements, 8, 6, 7, 10, 15, 9, yOff, data, refs);
             this.addGateBox(elements, 2, 6, 7, 6, 9, 9, yOff, data, refs);
@@ -1183,10 +1444,12 @@ public class CustomBlockPack implements ResourcePack
 
         if (form == CustomBlockForm.FENCE)
         {
-            if ("_side".equals(suffix))
+            if (suffix.startsWith("_side_"))
             {
-                this.addBox(elements, box(7, 6, 0, 9, 9, 9), data, refs, "south");
-                this.addBox(elements, box(7, 12, 0, 9, 15, 9), data, refs, "south");
+                int yRot = sideYaw(suffix.substring("_side_".length()));
+
+                this.addYRotatedBox(elements, box(7, 6, 0, 9, 9, 9), data, refs, yRot, "south");
+                this.addYRotatedBox(elements, box(7, 12, 0, 9, 15, 9), data, refs, yRot, "south");
             }
             else
             {
@@ -1195,30 +1458,56 @@ public class CustomBlockPack implements ResourcePack
         }
         else if (form == CustomBlockForm.WALL)
         {
-            if ("_side".equals(suffix))
+            if (suffix.startsWith("_side_tall_"))
             {
-                this.addBox(elements, box(5, 0, 0, 11, 14, 8), data, refs, "south");
+                int yRot = sideYaw(suffix.substring("_side_tall_".length()));
+
+                this.addYRotatedBox(elements, box(5, 0, 0, 11, 16, 8), data, refs, yRot, "south");
             }
-            else if ("_side_tall".equals(suffix))
+            else if (suffix.startsWith("_side_"))
             {
-                this.addBox(elements, box(5, 0, 0, 11, 16, 8), data, refs, "south");
+                int yRot = sideYaw(suffix.substring("_side_".length()));
+
+                this.addYRotatedBox(elements, box(5, 0, 0, 11, 14, 8), data, refs, yRot, "south");
             }
             else
             {
                 this.addBox(elements, box(4, 0, 4, 12, 16, 12), data, refs);
             }
         }
-        else
+        else if (form == CustomBlockForm.PANE)
         {
-            if ("_side".equals(suffix))
+            if (suffix.startsWith("_side_"))
             {
-                this.addBox(elements, box(7, 0, 0, 9, 16, 7), data, refs, "south");
+                int yRot = sideYaw(suffix.substring("_side_".length()));
+
+                this.addYRotatedBox(elements, box(7, 0, 0, 9, 16, 7), data, refs, yRot, "south");
+            }
+            else if (suffix.startsWith("_noside_"))
+            {
+                String direction = suffix.substring("_noside_".length());
+
+                /* Single exposed face of the central bar (vanilla pane noside). */
+                this.addBox(elements, box(7, 0, 7, 9, 16, 9), data, refs, "", direction);
             }
             else
             {
-                this.addBox(elements, box(7, 0, 7, 9, 16, 9), data, refs);
+                /* Central bar: only top and bottom caps; sides come either
+                   from a connecting arm or a noside face. */
+                this.addBox(elements, box(7, 0, 7, 9, 16, 9), data, refs, "", "down,up");
             }
         }
+    }
+
+    private static int sideYaw(String side)
+    {
+        return switch (side)
+        {
+            case "east" -> 90;
+            case "south" -> 180;
+            case "west" -> 270;
+            default -> 0;
+        };
     }
 
     private void addConnectionInventory(JsonArray elements, CustomBlockData data, CustomBlockForm form, String[] refs)
@@ -1254,20 +1543,32 @@ public class CustomBlockPack implements ResourcePack
 
     private void addBox(JsonArray elements, double[][] bounds, CustomBlockData data, String[] refs)
     {
-        this.addBox(elements, bounds, data, refs, "");
+        this.addBox(elements, bounds, data, refs, "", "");
     }
 
     private void addBox(JsonArray elements, double[][] bounds, CustomBlockData data, String[] refs, String skipFaces)
+    {
+        this.addBox(elements, bounds, data, refs, skipFaces, "");
+    }
+
+    private void addBox(JsonArray elements, double[][] bounds, CustomBlockData data, String[] refs, String skipFaces,
+        String onlyFaces)
     {
         double[] from = bounds[0];
         double[] to = bounds[1];
         JsonObject faces = new JsonObject();
         String[] faceNames = {"down", "up", "north", "south", "west", "east"};
         String skip = "," + skipFaces + ",";
+        String only = "," + onlyFaces + ",";
 
         for (String faceName : faceNames)
         {
             if (skip.contains("," + faceName + ","))
+            {
+                continue;
+            }
+
+            if (!onlyFaces.isEmpty() && !only.contains("," + faceName + ","))
             {
                 continue;
             }
@@ -1292,15 +1593,15 @@ public class CustomBlockPack implements ResourcePack
             face.add("uv", uv);
             face.addProperty("texture", "#" + faceName);
 
-            if (!data.bothSides && isOuterFace(faceName, from, to))
+            if (isOuterFace(faceName, from, to))
             {
                 face.addProperty("cullface", faceName);
             }
 
-            if (data.tintType != null && !"No tint".equals(data.tintType))
-            {
-                face.addProperty("tintindex", 0);
-            }
+            /* Per-face tint index 6..11: the block colour provider resolves
+               the tint type for custom textures, or the source block's own
+               tint for block materials on that face. */
+            face.addProperty("tintindex", 6 + side.getId());
 
             faces.add(faceName, face);
         }
@@ -1324,6 +1625,108 @@ public class CustomBlockPack implements ResourcePack
         element.add("to", toArray);
         element.add("faces", faces);
         elements.add(element);
+    }
+
+    /**
+     * Adds a box described in the north-facing orientation, rotated around Y
+     * (0, 90, 180 or 270 degrees) and retextured for the resulting world-facing
+     * sides. Used by fence/wall/pane arms and open fence gate leaves.
+     */
+    private void addYRotatedBox(JsonArray elements, double[][] bounds, CustomBlockData data, String[] refs, int yRot,
+        String baseSkipFaces)
+    {
+        int rotation = ((yRot % 360) + 360) % 360;
+
+        if (rotation == 0)
+        {
+            this.addBox(elements, bounds, data, refs, baseSkipFaces);
+            return;
+        }
+
+        double[] from = bounds[0];
+        double[] to = bounds[1];
+        double x1 = from[0] / 16D;
+        double y1 = from[1] / 16D;
+        double z1 = from[2] / 16D;
+        double x2 = to[0] / 16D;
+        double y2 = to[1] / 16D;
+        double z2 = to[2] / 16D;
+        double nx1;
+        double nx2;
+        double nz1;
+        double nz2;
+
+        if (rotation == 90)
+        {
+            nx1 = 1D - z2;
+            nx2 = 1D - z1;
+            nz1 = x1;
+            nz2 = x2;
+        }
+        else if (rotation == 180)
+        {
+            nx1 = 1D - x2;
+            nx2 = 1D - x1;
+            nz1 = 1D - z2;
+            nz2 = 1D - z1;
+        }
+        else
+        {
+            nx1 = z1;
+            nx2 = z2;
+            nz1 = 1D - x2;
+            nz2 = 1D - x1;
+        }
+
+        this.addBox(elements, box(nx1 * 16D, y1 * 16D, nz1 * 16D, nx2 * 16D, y2 * 16D, nz2 * 16D), data, refs,
+            rotateFaceList(baseSkipFaces, rotation));
+    }
+
+    private static String rotateFaceList(String faces, int yRot)
+    {
+        if (faces == null || faces.isEmpty())
+        {
+            return "";
+        }
+
+        StringBuilder result = new StringBuilder();
+
+        for (String face : faces.split(","))
+        {
+            String trimmed = face.trim();
+
+            if (trimmed.isEmpty())
+            {
+                continue;
+            }
+
+            if (result.length() > 0)
+            {
+                result.append(',');
+            }
+
+            result.append(rotateFace(trimmed, yRot));
+        }
+
+        return result.toString();
+    }
+
+    private static String rotateFace(String face, int yRot)
+    {
+        int steps = (((yRot / 90) % 4) + 4) % 4;
+        String[] horizontal = {"north", "east", "south", "west"};
+        int index = -1;
+
+        for (int i = 0; i < horizontal.length; i++)
+        {
+            if (horizontal[i].equals(face))
+            {
+                index = i;
+                break;
+            }
+        }
+
+        return index < 0 ? face : horizontal[(index + steps) % 4];
     }
 
     private static void addNumber(JsonArray array, double value)
@@ -1573,10 +1976,23 @@ public class CustomBlockPack implements ResourcePack
                     CustomBlockForm form = CustomBlockForm.byName(data.form);
                     String[] suffixes = switch (form)
                     {
-                        case STAIRS -> new String[] {"_inner", "_outer"};
+                        case STAIRS -> new String[] {
+                            "_inner_left", "_inner_right", "_outer_left", "_outer_right",
+                            "_top", "_top_inner_left", "_top_inner_right", "_top_outer_left", "_top_outer_right"
+                        };
                         case SLAB -> new String[] {"_top", "_double"};
-                        case FENCE, PANE -> new String[] {"_post", "_side", "_inventory"};
-                        case WALL -> new String[] {"_post", "_side", "_side_tall", "_inventory"};
+                        case DOOR -> new String[] {"_left", "_right", "_left_open", "_right_open"};
+                        case FENCE -> new String[] {
+                            "_post", "_side_north", "_side_east", "_side_south", "_side_west", "_inventory"
+                        };
+                        case PANE -> new String[] {
+                            "_post", "_side_north", "_side_east", "_side_south", "_side_west",
+                            "_noside_north", "_noside_east", "_noside_south", "_noside_west", "_inventory"
+                        };
+                        case WALL -> new String[] {
+                            "_post", "_side_north", "_side_east", "_side_south", "_side_west",
+                            "_side_tall_north", "_side_tall_east", "_side_tall_south", "_side_tall_west", "_inventory"
+                        };
                         case TRAPDOOR -> new String[] {"_top", "_open"};
                         case FENCE_GATE -> new String[] {"_open", "_wall", "_wall_open"};
                         case PRESSURE_PLATE, BUTTON -> new String[] {"_pressed"};

@@ -67,9 +67,9 @@ public class CustomBlockData extends AbstractData
     public boolean waterlogged = false;
     public boolean bothSides = false;
     /** MCreator "has transparent parts" toggle; false renders with the solid layer. */
-    public boolean transparent = true;
+    public boolean transparent = false;
     /** SOLID, CUTOUT, CUTOUT_MIPPED or TRANSLUCENT (used when transparent is enabled). */
-    public String renderType = "CUTOUT";
+    public String renderType = "SOLID";
     /** Do not display the fluid overlay inside waterlogged/submerged blocks. */
     public boolean hideFluidTexture = false;
     public boolean burnable = false;
@@ -425,8 +425,8 @@ public class CustomBlockData extends AbstractData
         this.soundFall = tag.getString("SoundFall");
         this.waterlogged = tag.getBoolean("Waterlogged");
         this.bothSides = tag.getBoolean("BothSides");
-        this.transparent = !tag.contains("Transparent") || tag.getBoolean("Transparent");
-        this.renderType = tag.contains("RenderType") ? tag.getString("RenderType") : "CUTOUT";
+        this.transparent = tag.contains("Transparent") && tag.getBoolean("Transparent");
+        this.renderType = tag.contains("RenderType") ? tag.getString("RenderType") : "SOLID";
 
         if (!"SOLID".equals(this.renderType) && !"CUTOUT".equals(this.renderType)
             && !"CUTOUT_MIPPED".equals(this.renderType) && !"TRANSLUCENT".equals(this.renderType))

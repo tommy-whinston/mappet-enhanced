@@ -291,37 +291,6 @@ public class MappetClient implements ClientModInitializer
         MPEIcons.register();
     }
 
-    private static int tintColor(String type, net.minecraft.world.BlockView world, net.minecraft.util.math.BlockPos pos)
-    {
-        if (("Grass".equals(type) || "Foliage".equals(type) || "Default foliage".equals(type))
-            && world instanceof net.minecraft.world.BlockRenderView view && pos != null)
-        {
-            try
-            {
-                return "Grass".equals(type) ? net.minecraft.client.color.world.BiomeColors.getGrassColor(view, pos)
-                    : net.minecraft.client.color.world.BiomeColors.getFoliageColor(view, pos);
-            }
-            catch (Exception ignored)
-            {
-            }
-        }
-
-        return tintColor(type);
-    }
-
-    private static int tintColor(String type)
-    {
-        if ("Grass".equals(type)) return 0x91BD59;
-        if ("Foliage".equals(type) || "Default foliage".equals(type)) return 0x77AB2F;
-        if ("Birch foliage".equals(type)) return 0x80A755;
-        if ("Spruce foliage".equals(type)) return 0x619961;
-        if ("Water".equals(type)) return 0x3F76E4;
-        if ("Sky".equals(type)) return 0x78A7FF;
-        if ("Fog".equals(type)) return 0xC0D8FF;
-        if ("Water fog".equals(type)) return 0x050533;
-        return -1;
-    }
-
     private static boolean resourceReloadRunning;
     private static boolean resourceReloadQueued;
     private static Runnable resourceReloadCallback;
@@ -453,6 +422,8 @@ public class MappetClient implements ClientModInitializer
         java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<mchorse.mappet.blocks.BlockCustom, Boolean>());
     private static final java.util.Map<mchorse.mappet.blocks.BlockCustom, String> CLIENT_BLOCK_LAYERS =
         java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<mchorse.mappet.blocks.BlockCustom, String>());
+    private static final java.util.Map<mchorse.mappet.blocks.BlockCustom, Boolean> CLIENT_BLOCK_FLUID_OVERLAYS =
+        java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<mchorse.mappet.blocks.BlockCustom, Boolean>());
 
     private static void setupCustomBlockLayers()
     {
@@ -480,6 +451,7 @@ public class MappetClient implements ClientModInitializer
 
         mchorse.mappet.api.blocks.CustomBlockData definition = block.getDefinition();
         String layerKey = customBlockRenderLayerKey(definition);
+        boolean fluidOverlay = definition != null && definition.hideFluidTexture;
         boolean added;
 
         synchronized (REGISTERED_CLIENT_BLOCKS)
@@ -488,45 +460,74 @@ public class MappetClient implements ClientModInitializer
         }
 
         String previous = CLIENT_BLOCK_LAYERS.put(block, layerKey);
+        Boolean previousOverlay = CLIENT_BLOCK_FLUID_OVERLAYS.put(block, fluidOverlay);
+        boolean layerChanged = added || !layerKey.equals(previous);
+        boolean overlayChanged = added || previousOverlay == null || previousOverlay.booleanValue() != fluidOverlay;
 
-        if (!added && layerKey.equals(previous))
+        if (layerChanged)
         {
-            return false;
+            net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE
+                .putBlock(block, customBlockRenderLayer(layerKey));
         }
 
-        net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE
-            .putBlock(block, customBlockRenderLayer(layerKey));
+        if (overlayChanged)
+        {
+            /* Fabric fluid renderers (and Sodium through the same registry)
+               draw the water overlay sprite over submerged faces of blocks
+               marked transparent. MCreator's "hide fluid texture when
+               submerged" toggle maps exactly to this flag. */
+            net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry.INSTANCE
+                .setBlockTransparency(block, fluidOverlay);
+        }
 
         if (!added)
         {
-            return true;
+            return layerChanged || overlayChanged;
         }
 
         net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.BLOCK.register((state, world, pos, index) ->
         {
             mchorse.mappet.api.blocks.CustomBlockData data = block.getDefinition();
-            return data == null ? -1 : tintColor(data.tintType, world, pos);
+            return mchorse.mappet.client.CustomBlockTint.blockFaceTint(block, data, state, world, pos, index);
         }, block);
         net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register((stack, index) ->
         {
             mchorse.mappet.api.blocks.CustomBlockData data = block.getDefinition();
-            return data != null && data.itemTint ? tintColor(data.tintType) : -1;
+            return mchorse.mappet.client.CustomBlockTint.itemTintColor(data);
         }, mchorse.mappet.api.blocks.CustomContentHelper.itemFor(block.getRegistryId()));
 
         return true;
     }
 
-    /** Effective render layer key: SOLID, CUTOUT, CUTOUT_MIPPED or TRANSLUCENT. */
+    /**
+     * Effective render layer key: SOLID, CUTOUT, CUTOUT_MIPPED or TRANSLUCENT.
+     * Mirrors MCreator: SOLID + "has transparent parts" actually renders as
+     * CUTOUT; the transparency type is used otherwise.
+     */
     public static String customBlockRenderLayerKey(mchorse.mappet.api.blocks.CustomBlockData data)
     {
-        if (data == null || !data.transparent)
+        if (data == null)
         {
             return "SOLID";
         }
 
+        /* MCreator leaves base inherits vanilla block/leaves which is always
+           rendered with the cutout mipped layer (transparency controls are
+           disabled for it in MCreator). */
+        if (mchorse.mappet.api.blocks.CustomBlockForm.byName(data.form)
+            == mchorse.mappet.api.blocks.CustomBlockForm.LEAVES)
+        {
+            return "CUTOUT_MIPPED";
+        }
+
         String type = data.renderType == null ? "CUTOUT" : data.renderType.toUpperCase(java.util.Locale.ROOT);
 
-        if ("SOLID".equals(type) || "CUTOUT_MIPPED".equals(type) || "TRANSLUCENT".equals(type))
+        if ("SOLID".equals(type))
+        {
+            return data.transparent ? "CUTOUT" : "SOLID";
+        }
+
+        if ("CUTOUT".equals(type) || "CUTOUT_MIPPED".equals(type) || "TRANSLUCENT".equals(type))
         {
             return type;
         }

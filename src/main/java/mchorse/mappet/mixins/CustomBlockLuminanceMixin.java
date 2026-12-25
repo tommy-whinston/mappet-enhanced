@@ -42,6 +42,92 @@ public abstract class CustomBlockLuminanceMixin
         }
     }
 
+    @Inject(method = "getOpacity", at = @At("HEAD"), cancellable = true)
+    private void mappet$customOpacity(BlockView world, BlockPos pos, CallbackInfoReturnable<Integer> cir)
+    {
+        BlockState state = (BlockState) (Object) this;
+
+        if (state.getBlock() instanceof BlockCustom custom)
+        {
+            CustomBlockData data = custom.getDefinition();
+
+            if (data != null)
+            {
+                cir.setReturnValue(custom.getOpacity(state, world, pos));
+            }
+        }
+    }
+
+    @Inject(method = "hasRandomTicks", at = @At("HEAD"), cancellable = true)
+    private void mappet$customHasRandomTicks(CallbackInfoReturnable<Boolean> cir)
+    {
+        BlockState state = (BlockState) (Object) this;
+
+        if (state.getBlock() instanceof BlockCustom custom)
+        {
+            CustomBlockData data = custom.getDefinition();
+
+            if (data != null)
+            {
+                cir.setReturnValue(custom.hasRandomTicks(state));
+            }
+        }
+    }
+
+    @Inject(method = "isSolid", at = @At("HEAD"), cancellable = true)
+    private void mappet$customSolid(CallbackInfoReturnable<Boolean> cir)
+    {
+        BlockState state = (BlockState) (Object) this;
+
+        if (state.getBlock() instanceof BlockCustom custom)
+        {
+            CustomBlockData data = custom.getDefinition();
+
+            if (data != null)
+            {
+                cir.setReturnValue(custom.isSolidState(state, data));
+            }
+        }
+    }
+
+    @Inject(method = "isSolidBlock", at = @At("HEAD"), cancellable = true)
+    private void mappet$customRedstoneConductor(BlockView world, BlockPos pos, CallbackInfoReturnable<Boolean> cir)
+    {
+        BlockState state = (BlockState) (Object) this;
+
+        if (state.getBlock() instanceof BlockCustom custom)
+        {
+            CustomBlockData data = custom.getDefinition();
+
+            if (data != null)
+            {
+                /* MCreator: hasTransparency adds .isRedstoneConductor(false);
+                   otherwise vanilla default is a full cube shape. */
+                cir.setReturnValue(!data.transparent && state.isFullCube(world, pos));
+            }
+        }
+    }
+
+    @Inject(method = "isOpaque", at = @At("HEAD"), cancellable = true)
+    private void mappet$customOpaque(CallbackInfoReturnable<Boolean> cir)
+    {
+        BlockState state = (BlockState) (Object) this;
+
+        if (state.getBlock() instanceof BlockCustom custom)
+        {
+            CustomBlockData data = custom.getDefinition();
+
+            if (data != null)
+            {
+                /* Mirrors MCreator's .noOcclusion(): applied when the block has
+                   transparent parts or uses the Leaves base. Read live so the
+                   transparency toggle changes neighbour face culling at once. */
+                cir.setReturnValue(!(data.transparent
+                    || CustomBlockForm.byName(data.form) == CustomBlockForm.LEAVES));
+            }
+        }
+    }
+
     @Inject(method = "getHardness", at = @At("HEAD"), cancellable = true)
     private void mappet$customHardness(BlockView world, BlockPos pos, CallbackInfoReturnable<Float> cir)
     {

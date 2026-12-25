@@ -1,6 +1,7 @@
 package mchorse.mappet.blocks;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.blocks.BoundingBoxData;
 import mchorse.mappet.api.blocks.CustomBlockData;
 import mchorse.mappet.api.blocks.CustomBlockForm;
 import mchorse.mappet.api.blocks.CustomContentHelper;
@@ -44,6 +45,7 @@ import net.minecraft.item.ShovelItem;
 import net.minecraft.fluid.Fluid;
 import net.minecraft.fluid.FluidState;
 import net.minecraft.fluid.Fluids;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.registry.tag.FluidTags;
@@ -100,12 +102,14 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     public static final ThreadLocal<String> PENDING_ROTATION_MODE = new ThreadLocal<String>();
     public static final ThreadLocal<Boolean> PENDING_CAN_TILT = new ThreadLocal<Boolean>();
     public static final ThreadLocal<String> PENDING_FORM = new ThreadLocal<String>();
+    public static final ThreadLocal<Boolean> PENDING_WATERLOGGED = new ThreadLocal<Boolean>();
     private static final Map<World, Map<BlockPos, Boolean>> POWERED = Collections.synchronizedMap(new WeakHashMap<World, Map<BlockPos, Boolean>>());
 
     private final String registryId;
     private final Map<String, Property<?>> stateProperties = new LinkedHashMap<String, Property<?>>();
     private final Map<BlockState, VoxelShape> outlineShapeCache = new ConcurrentHashMap<BlockState, VoxelShape>();
     private final Map<BlockState, VoxelShape> collisionShapeCache = new ConcurrentHashMap<BlockState, VoxelShape>();
+    private volatile String initializedCacheSignature;
 
     private static final int BUTTON_PRESS_TICKS = 20;
 
@@ -129,27 +133,38 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     protected void appendProperties(StateManager.Builder<Block, BlockState> builder)
     {
         for (Property<?> property : collectProperties(PENDING_ROTATION_MODE.get(), PENDING_CAN_TILT.get(),
-            PENDING_FORM.get(), PENDING_STATE_PROPERTIES.get()).values())
+            PENDING_FORM.get(), PENDING_WATERLOGGED.get(), PENDING_STATE_PROPERTIES.get()).values())
         {
             builder.add(property);
         }
     }
 
     private static java.util.LinkedHashMap<String, Property<?>> collectProperties(String mode, Boolean canTilt,
-        String formName, List<Property<?>> pending)
+        String formName, Boolean fullWaterlogged, List<Property<?>> pending)
     {
         java.util.LinkedHashMap<String, Property<?>> properties = new java.util.LinkedHashMap<String, Property<?>>();
-
-        addProperty(properties, Properties.WATERLOGGED);
-
         CustomBlockForm form = CustomBlockForm.byName(formName);
 
-        /* Free rotation is only a property of the basic full block. */
+        /* Like MCreator/vanilla, waterlogged only exists on waterloggable bases. */
+        boolean waterlogged = form == CustomBlockForm.FULL ? Boolean.TRUE.equals(fullWaterlogged)
+            : form.isWaterloggable();
+
+        if (waterlogged)
+        {
+            addProperty(properties, Properties.WATERLOGGED);
+        }
+
+        /* Free rotation is only a property of the basic full block (MCreator). */
         if (form == CustomBlockForm.FULL)
         {
             if ("y_player".equals(mode) || "y_face".equals(mode))
             {
-                addProperty(properties, Boolean.TRUE.equals(canTilt) ? Properties.FACING : Properties.HORIZONTAL_FACING);
+                addProperty(properties, Properties.HORIZONTAL_FACING);
+
+                if (Boolean.TRUE.equals(canTilt))
+                {
+                    addProperty(properties, Properties.WALL_MOUNT_LOCATION);
+                }
             }
             else if ("du_player".equals(mode) || "du_face".equals(mode))
             {
@@ -240,7 +255,8 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         List<Property<?>> custom = createStateProperties(data);
 
         return signatureOf(collectProperties(data == null ? null : data.rotationMode,
-            data != null && data.canTilt, data == null ? null : data.form, custom).values());
+            data != null && data.canTilt, data == null ? null : data.form,
+            data != null && data.waterlogged, custom).values());
     }
 
     /** Signature of the properties currently registered on this block. */
@@ -292,7 +308,8 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     public void rebuildStateManager(CustomBlockData data)
     {
         List<Property<?>> custom = createStateProperties(data);
-        java.util.Map<String, Property<?>> all = collectProperties(data.rotationMode, data.canTilt, data.form, custom);
+        java.util.Map<String, Property<?>> all = collectProperties(data.rotationMode, data.canTilt, data.form,
+            data.waterlogged, custom);
         StateManager.Builder<Block, BlockState> builder = new StateManager.Builder<Block, BlockState>(this);
 
         for (Property<?> property : all.values())
@@ -315,14 +332,69 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         this.applyStateDefaults(data);
         this.outlineShapeCache.clear();
         this.collisionShapeCache.clear();
+        this.initializeStateCaches();
+    }
 
-        for (BlockState state : manager.getStates())
+    /**
+     * Registers missing states in the global state id list and initializes
+     * their shape/fluid/random-tick caches (vanilla does this for built-in
+     * blocks right after registration).
+     */
+    public void initializeStateCaches()
+    {
+        for (BlockState state : this.stateManager.getStates())
         {
             if (Block.STATE_IDS.getRawId(state) < 0)
             {
                 Block.STATE_IDS.add(state);
             }
+
+            state.initShapeCache();
         }
+
+        CustomBlockData data = this.getDefinition();
+        this.initializedCacheSignature = data == null ? null : cacheSignature(data);
+    }
+
+    /** Data fields that affect cached block state properties or visible flags. */
+    public static String cacheSignature(CustomBlockData data)
+    {
+        if (data == null)
+        {
+            return "";
+        }
+
+        StringBuilder builder = new StringBuilder();
+
+        builder.append(data.form).append('|').append(data.transparent).append('|').append(data.lightOpacity)
+            .append('|').append(data.randomTick).append('|').append(data.burnable).append('|')
+            .append(data.replaceable).append('|').append(data.luminance).append('|').append(data.mapColor)
+            .append('|').append(data.randomOffset).append('|').append(data.collidable).append('|')
+            .append(data.customHitbox).append('|').append(data.hitboxPos1).append('|').append(data.hitboxPos2);
+
+        for (BoundingBoxData box : data.boxes)
+        {
+            builder.append('|').append(box.minX).append(',').append(box.minY).append(',').append(box.minZ)
+                .append(',').append(box.maxX).append(',').append(box.maxY).append(',').append(box.maxZ);
+        }
+
+        return builder.toString();
+    }
+
+    public boolean refreshStateCachesIfChanged(CustomBlockData data)
+    {
+        String signature = cacheSignature(data);
+
+        if (signature.equals(this.initializedCacheSignature))
+        {
+            return false;
+        }
+
+        this.outlineShapeCache.clear();
+        this.collisionShapeCache.clear();
+        this.initializeStateCaches();
+
+        return true;
     }
 
     private static void addProperty(java.util.Map<String, Property<?>> properties, Property<?> property)
@@ -349,10 +421,13 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         BlockPos pos = context.getBlockPos();
         Direction side = context.getSide();
         FluidState fluid = world.getFluidState(pos);
-        boolean water = canWaterlog(form, data) && fluid.isIn(FluidTags.WATER) && fluid.getLevel() == 8;
+        boolean water = canWaterlog(form, data) && fluid.getFluid() == Fluids.WATER;
         double hitY = context.getHitPos().y - pos.getY();
 
-        state = state.with(Properties.WATERLOGGED, water);
+        if (state.contains(Properties.WATERLOGGED))
+        {
+            state = state.with(Properties.WATERLOGGED, water);
+        }
 
         switch (form)
         {
@@ -361,8 +436,12 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
                 if (existing.isOf(this) && existing.contains(Properties.SLAB_TYPE))
                 {
-                    state = existing.with(Properties.SLAB_TYPE, SlabType.DOUBLE)
-                        .with(Properties.WATERLOGGED, false);
+                    state = existing.with(Properties.SLAB_TYPE, SlabType.DOUBLE);
+
+                    if (state.contains(Properties.WATERLOGGED))
+                    {
+                        state = state.with(Properties.WATERLOGGED, false);
+                    }
                 }
                 else
                 {
@@ -484,7 +563,18 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 break;
 
             case END_ROD:
-                state = state.with(Properties.FACING, side);
+                /* Vanilla end rods chain end-to-end when placed against one. */
+                BlockState rodNeighbor = world.getBlockState(pos.offset(side.getOpposite()));
+
+                if (rodNeighbor.isOf(this) && rodNeighbor.contains(Properties.FACING)
+                    && rodNeighbor.get(Properties.FACING) == side)
+                {
+                    state = state.with(Properties.FACING, side.getOpposite());
+                }
+                else
+                {
+                    state = state.with(Properties.FACING, side);
+                }
                 break;
 
             case BUTTON:
@@ -524,42 +614,63 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             case FULL:
                 if (data != null)
                 {
-                    if (state.contains(Properties.FACING) && data.canTilt
-                        && ("y_player".equals(data.rotationMode) || "y_face".equals(data.rotationMode)))
+                    String mode = data.rotationMode == null ? "none" : data.rotationMode;
+
+                    if (("y_player".equals(mode) || "y_face".equals(mode))
+                        && state.contains(Properties.HORIZONTAL_FACING))
                     {
                         Direction facing;
 
-                        if ("y_face".equals(data.rotationMode))
+                        if (data.canTilt && state.contains(Properties.WALL_MOUNT_LOCATION))
                         {
-                            facing = context.getSide();
+                            /* MCreator: Y rotation from player side or clicked
+                               block face, plus optional floor/wall/ceiling pitch. */
+                            if ("y_player".equals(mode))
+                            {
+                                Direction look = context.getPlayerLookDirection();
+                                WallMountLocation face = look == Direction.UP ? WallMountLocation.CEILING
+                                    : look == Direction.DOWN ? WallMountLocation.FLOOR : WallMountLocation.WALL;
+
+                                state = state.with(Properties.WALL_MOUNT_LOCATION, face);
+                                facing = context.getHorizontalPlayerFacing().getOpposite();
+                            }
+                            else
+                            {
+                                Direction clickedSide = context.getSide();
+
+                                if (clickedSide.getAxis().isVertical())
+                                {
+                                    state = state.with(Properties.WALL_MOUNT_LOCATION,
+                                        clickedSide == Direction.UP ? WallMountLocation.FLOOR : WallMountLocation.CEILING);
+                                    facing = context.getHorizontalPlayerFacing();
+                                }
+                                else
+                                {
+                                    state = state.with(Properties.WALL_MOUNT_LOCATION, WallMountLocation.WALL);
+                                    facing = clickedSide;
+                                }
+                            }
+                        }
+                        else if ("y_face".equals(mode))
+                        {
+                            facing = context.getSide().getAxis().isHorizontal() ? context.getSide() : Direction.NORTH;
                         }
                         else
                         {
                             facing = context.getHorizontalPlayerFacing().getOpposite();
-
-                            if (context.getPlayer() != null)
-                            {
-                                if (context.getPlayer().getPitch() < -45F) facing = Direction.UP;
-                                else if (context.getPlayer().getPitch() > 45F) facing = Direction.DOWN;
-                            }
                         }
-
-                        state = state.with(Properties.FACING, facing);
-                    }
-                    else if (state.contains(Properties.HORIZONTAL_FACING)
-                        && ("y_player".equals(data.rotationMode) || "y_face".equals(data.rotationMode)))
-                    {
-                        Direction facing = "y_face".equals(data.rotationMode) && context.getSide().getAxis().isHorizontal()
-                            ? context.getSide() : context.getHorizontalPlayerFacing().getOpposite();
 
                         state = state.with(Properties.HORIZONTAL_FACING, facing);
                     }
                     else if (state.contains(Properties.FACING)
-                        && ("du_player".equals(data.rotationMode) || "du_face".equals(data.rotationMode)))
+                        && ("du_player".equals(mode) || "du_face".equals(mode)))
                     {
-                        state = state.with(Properties.FACING, context.getSide());
+                        Direction facing = "du_face".equals(mode) ? context.getSide()
+                            : context.getPlayerLookDirection().getOpposite();
+
+                        state = state.with(Properties.FACING, facing);
                     }
-                    else if (state.contains(Properties.AXIS) && "log".equals(data.rotationMode))
+                    else if (state.contains(Properties.AXIS) && "log".equals(mode))
                     {
                         state = state.with(Properties.AXIS, context.getSide().getAxis());
                     }
@@ -645,13 +756,6 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     {
         if (state.contains(Properties.WATERLOGGED) && state.get(Properties.WATERLOGGED))
         {
-            CustomBlockData data = this.getDefinition();
-
-            if (data != null && data.hideFluidTexture)
-            {
-                return Fluids.EMPTY.getDefaultState();
-            }
-
             return Fluids.WATER.getStill(false);
         }
 
@@ -677,14 +781,16 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                     return below.isSideSolidFullSquare(world, downPos, Direction.UP);
                 }
 
-                return below.isOf(this);
+                return below.isOf(this) && below.contains(Properties.DOUBLE_BLOCK_HALF)
+                    && below.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER;
             }
 
             if (form.isPressurePlate())
             {
                 BlockPos downPos = pos.down();
 
-                return world.getBlockState(downPos).isSideSolidFullSquare(world, downPos, Direction.UP);
+                return Block.hasTopRim(world, downPos)
+                    || Block.sideCoversSmallSquare(world, downPos, Direction.UP);
             }
 
             if (form.isButton() && state.contains(Properties.WALL_MOUNT_LOCATION)
@@ -988,6 +1094,13 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 return true;
             }
 
+            /* Vanilla panes also attach to walls (BlockTags.WALLS). */
+            if (block instanceof WallBlock
+                || (block instanceof BlockCustom custom && custom.isForm(CustomBlockForm.WALL)))
+            {
+                return true;
+            }
+
             return !Block.cannotConnect(neighbor) && solid;
         }
 
@@ -1100,11 +1213,12 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         return VoxelShapes.cuboid(x1 / 16D, y1 / 16D, z1 / 16D, x2 / 16D, y2 / 16D, z2 / 16D);
     }
 
-    private static final VoxelShape WALL_POST_TALL = wallArm(4, 0, 4, 12, 16, 12);
-    private static final VoxelShape WALL_NORTH_TALL = wallArm(5, 0, 0, 11, 16, 11);
-    private static final VoxelShape WALL_SOUTH_TALL = wallArm(5, 0, 5, 11, 16, 16);
-    private static final VoxelShape WALL_WEST_TALL = wallArm(0, 0, 5, 11, 16, 11);
-    private static final VoxelShape WALL_EAST_TALL = wallArm(5, 0, 5, 16, 16, 11);
+    /* Vanilla WallBlock TALL_*_SHAPE guards (2px core, extending 1px into the post). */
+    private static final VoxelShape WALL_POST_TALL = wallArm(7, 0, 7, 9, 16, 9);
+    private static final VoxelShape WALL_NORTH_TALL = wallArm(7, 0, 0, 9, 16, 9);
+    private static final VoxelShape WALL_SOUTH_TALL = wallArm(7, 0, 7, 9, 16, 16);
+    private static final VoxelShape WALL_WEST_TALL = wallArm(0, 0, 7, 9, 16, 9);
+    private static final VoxelShape WALL_EAST_TALL = wallArm(7, 0, 7, 16, 16, 9);
 
     private static boolean shouldHaveWallPost(BlockState state, BlockState aboveState, VoxelShape aboveFace)
     {
@@ -1308,6 +1422,50 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         return data != null && canWaterlog(CustomBlockForm.byName(data.form), data)
             && state.contains(Properties.WATERLOGGED) && !state.get(Properties.WATERLOGGED)
             && fluid.isIn(FluidTags.WATER);
+    }
+
+    @Override
+    public boolean tryFillWithFluid(WorldAccess world, BlockPos pos, BlockState state, FluidState fluidState)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        /* Guard the Waterloggable default, which assumes every instance has a
+           WATERLOGGED property (doors, gates, buttons, etc. do not). */
+        if (data == null || !state.contains(Properties.WATERLOGGED)
+            || !canWaterlog(CustomBlockForm.byName(data.form), data)
+            || fluidState.getFluid() != Fluids.WATER || state.get(Properties.WATERLOGGED))
+        {
+            return false;
+        }
+
+        if (!world.isClient())
+        {
+            world.setBlockState(pos, state.with(Properties.WATERLOGGED, true), Block.NOTIFY_ALL);
+            world.scheduleFluidTick(pos, Fluids.WATER, Fluids.WATER.getTickRate(world));
+        }
+
+        return true;
+    }
+
+    @Override
+    public ItemStack tryDrainFluid(WorldAccess world, BlockPos pos, BlockState state)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        if (data == null || !state.contains(Properties.WATERLOGGED)
+            || !canWaterlog(CustomBlockForm.byName(data.form), data)
+            || !state.get(Properties.WATERLOGGED))
+        {
+            return ItemStack.EMPTY;
+        }
+
+        if (!world.isClient())
+        {
+            world.setBlockState(pos, state.with(Properties.WATERLOGGED, false), Block.NOTIFY_ALL);
+            world.scheduleFluidTick(pos, Fluids.WATER, Fluids.WATER.getTickRate(world));
+        }
+
+        return new ItemStack(Items.WATER_BUCKET);
     }
 
     /** Builds Minecraft state properties from the definition, safely ignoring invalid entries. */
@@ -1626,40 +1784,48 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         }
 
         CustomBlockForm form = CustomBlockForm.byName(data.form);
+        ItemStack stack = context.getStack();
+        boolean sameItem = stack != null && stack.isOf(CustomContentHelper.itemFor(this.registryId));
 
         if (form.isSlab() && state.contains(Properties.SLAB_TYPE))
         {
             SlabType type = state.get(Properties.SLAB_TYPE);
 
-            if (type == SlabType.DOUBLE)
+            if (type != SlabType.DOUBLE && sameItem)
             {
-                return false;
+                /* Vanilla slab merging. */
+                if (!context.canReplaceExisting())
+                {
+                    return true;
+                }
+
+                boolean hitTop = context.getHitPos().y - context.getBlockPos().getY() > 0.5D;
+                Direction side = context.getSide();
+
+                if (type == SlabType.BOTTOM)
+                {
+                    return side == Direction.UP || (hitTop && side.getAxis().isHorizontal());
+                }
+
+                return side == Direction.DOWN || (!hitTop && side.getAxis().isHorizontal());
             }
 
-            ItemStack stack = context.getStack();
-
-            if (stack == null || !stack.isOf(CustomContentHelper.itemFor(this.registryId)))
+            if (data.replaceable)
             {
-                return false;
+                /* MCreator: replaceable blocks can be replaced by any other
+                   item, but not by the block's own item. */
+                return !sameItem;
             }
 
-            if (!context.canReplaceExisting())
-            {
-                return true;
-            }
-
-            boolean hitTop = context.getHitPos().y - context.getBlockPos().getY() > 0.5D;
-            Direction side = context.getSide();
-
-            if (type == SlabType.BOTTOM)
-            {
-                return side == Direction.UP || (hitTop && side.getAxis().isHorizontal());
-            }
-
-            return side == Direction.DOWN || (!hitTop && side.getAxis().isHorizontal());
+            return false;
         }
 
-        return data.replaceable ? true : super.canReplace(state, context);
+        if (data.replaceable)
+        {
+            return !sameItem;
+        }
+
+        return super.canReplace(state, context);
     }
 
     @Override
@@ -1780,6 +1946,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             if (data != null)
             {
                 this.scheduleNext(world, pos, data);
+                FacadeBlockSupport.fireEvent(data.triggerPlace, world, pos, null, null, null, state);
             }
         }
     }
@@ -1903,8 +2070,8 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         if (form.isLeaves() && state.contains(Properties.DISTANCE_1_7))
         {
-            world.setBlockState(pos, updateLeavesDistance(state, world, pos), Block.NOTIFY_ALL);
-            return;
+            state = updateLeavesDistance(state, world, pos);
+            world.setBlockState(pos, state, Block.NOTIFY_ALL);
         }
 
         if (form.isPressurePlate())
@@ -1942,6 +2109,28 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         }
 
         this.scheduleNext(world, pos, data);
+    }
+
+    @Override
+    public void randomDisplayTick(BlockState state, World world, BlockPos pos, Random random)
+    {
+        super.randomDisplayTick(state, world, pos, random);
+
+        CustomBlockData data = this.getDefinition();
+
+        if (data != null && CustomBlockForm.byName(data.form).isEndRod()
+            && state.contains(Properties.FACING) && random.nextInt(5) == 0)
+        {
+            Direction direction = state.get(Properties.FACING);
+            double x = pos.getX() + 0.55D - random.nextFloat() * 0.1F;
+            double y = pos.getY() + 0.55D - random.nextFloat() * 0.1F;
+            double z = pos.getZ() + 0.55D - random.nextFloat() * 0.1F;
+            double spread = 0.4D - (random.nextFloat() + random.nextFloat()) * 0.4D;
+
+            world.addParticle(ParticleTypes.END_ROD, x + direction.getOffsetX() * spread,
+                y + direction.getOffsetY() * spread, z + direction.getOffsetZ() * spread,
+                random.nextGaussian() * 0.005D, random.nextGaussian() * 0.005D, random.nextGaussian() * 0.005D);
+        }
     }
 
     @Override
@@ -2012,13 +2201,25 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
             if (data != null)
             {
+                BlockState droppedState = world.getBlockState(pos);
+
                 if (data.entityDropInventory && world.getBlockEntity(pos) instanceof TileCustomBlock tile)
                 {
                     tile.dropInventory(world, pos);
                 }
 
-                FacadeBlockSupport.fireEvent(data.triggerExplosion, world, pos, null, null, null,
-                    world.getBlockState(pos));
+                CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+                if (!form.isDoor() || !droppedState.contains(Properties.DOUBLE_BLOCK_HALF)
+                    || droppedState.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER)
+                {
+                    int multiplier = form.isSlab() && droppedState.contains(Properties.SLAB_TYPE)
+                        && droppedState.get(Properties.SLAB_TYPE) == SlabType.DOUBLE ? 2 : 1;
+
+                    this.dropCustomBlock(world, pos, droppedState, null, multiplier);
+                }
+
+                FacadeBlockSupport.fireEvent(data.triggerExplosion, world, pos, null, null, null, droppedState);
             }
         }
     }
@@ -2141,15 +2342,233 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             return super.getOpacity(state, world, pos);
         }
 
-        /* Non-full shapes must not block light like a full opaque cube (vanilla
-           slabs, stairs, trapdoors etc. use opacity 0/1). Otherwise smooth
-           lighting darkens their faces and corners around neighbouring blocks. */
-        if (CustomBlockForm.byName(data.form) != CustomBlockForm.FULL)
+        int opacity = Math.max(0, Math.min(15, data.lightOpacity));
+        CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+        /* Basic blocks and Leaves always override vanilla light opacity in
+           MCreator. Other bases only override when lightOpacity differs from
+           the default 15; then vanilla shape opacity applies (0, or 1 while
+           waterlogged), which avoids dark non-full blocks. */
+        if (form == CustomBlockForm.FULL || form == CustomBlockForm.LEAVES)
         {
-            return Math.min(1, Math.max(0, data.lightOpacity));
+            return opacity;
         }
 
-        return Math.max(0, Math.min(15, data.lightOpacity));
+        if (data.lightOpacity != 15)
+        {
+            return opacity;
+        }
+
+        return state.contains(Properties.WATERLOGGED) && state.get(Properties.WATERLOGGED) ? 1 : 0;
+    }
+
+    @Override
+    public boolean isTransparent(BlockState state, BlockView world, BlockPos pos)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        if (data != null)
+        {
+            CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+            /* Vanilla HorizontalConnectingBlock (fences, panes) and WallBlock. */
+            if (form.isFence() || form.isPane() || form.isWall())
+            {
+                return !(state.contains(Properties.WATERLOGGED) && state.get(Properties.WATERLOGGED));
+            }
+        }
+
+        return super.isTransparent(state, world, pos);
+    }
+
+    @Override
+    public boolean hasSidedTransparency(BlockState state)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        if (data != null)
+        {
+            CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+            if (form.isStairs())
+            {
+                return true;
+            }
+
+            if (form.isSlab())
+            {
+                return !state.contains(Properties.SLAB_TYPE)
+                    || state.get(Properties.SLAB_TYPE) != SlabType.DOUBLE;
+            }
+        }
+
+        return super.hasSidedTransparency(state);
+    }
+
+    @Override
+    public boolean isSideInvisible(BlockState state, BlockState stateFrom, Direction direction)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        if (data != null)
+        {
+            CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+            if (form.isPane() && stateFrom.isOf(this))
+            {
+                if (!direction.getAxis().isHorizontal())
+                {
+                    return true;
+                }
+
+                BooleanProperty property = connectionProperty(direction);
+                BooleanProperty opposite = connectionProperty(direction.getOpposite());
+
+                if (property != null && state.contains(property) && state.get(property)
+                    && stateFrom.contains(opposite) && stateFrom.get(opposite))
+                {
+                    return true;
+                }
+            }
+
+            /* MCreator "connected sides": hide the shared face between two
+               directly adjacent blocks of this same type. */
+            if (data.bothSides && !form.isPane() && stateFrom.getBlock() == this)
+            {
+                return true;
+            }
+        }
+
+        return super.isSideInvisible(state, stateFrom, direction);
+    }
+
+    @Override
+    public VoxelShape getCullingShape(BlockState state, BlockView world, BlockPos pos)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        if (data != null)
+        {
+            CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+            if (form.isFence())
+            {
+                VoxelShape shape = VoxelShapes.cuboid(6D / 16D, 0D, 6D / 16D, 10D / 16D, 1D, 10D / 16D);
+
+                for (Direction direction : Direction.values())
+                {
+                    if (!direction.getAxis().isHorizontal())
+                    {
+                        continue;
+                    }
+
+                    BooleanProperty property = connectionProperty(direction);
+
+                    if (property == null || !state.contains(property) || !state.get(property))
+                    {
+                        continue;
+                    }
+
+                    /* Vanilla FenceBlock culling shapes: 2px rails from y 6 to 15. */
+                    VoxelShape arm = switch (direction)
+                    {
+                        case NORTH -> VoxelShapes.cuboid(7D / 16D, 6D / 16D, 0D, 9D / 16D, 15D / 16D, 9D / 16D);
+                        case SOUTH -> VoxelShapes.cuboid(7D / 16D, 6D / 16D, 7D / 16D, 9D / 16D, 15D / 16D, 1D);
+                        case WEST -> VoxelShapes.cuboid(0D, 6D / 16D, 7D / 16D, 9D / 16D, 15D / 16D, 9D / 16D);
+                        default -> VoxelShapes.cuboid(7D / 16D, 6D / 16D, 7D / 16D, 1D, 15D / 16D, 9D / 16D);
+                    };
+
+                    shape = VoxelShapes.union(shape, arm);
+                }
+
+                return shape;
+            }
+
+            if (form.isFenceGate())
+            {
+                boolean inWall = state.contains(Properties.IN_WALL) && state.get(Properties.IN_WALL);
+                double y1 = inWall ? 2D / 16D : 5D / 16D;
+                double y2 = inWall ? 13D / 16D : 1D;
+                boolean axisZ = horizontalFacing(state).getAxis() == Direction.Axis.Z;
+
+                if (axisZ)
+                {
+                    return VoxelShapes.union(
+                        VoxelShapes.cuboid(0D, y1, 7D / 16D, 2D / 16D, y2, 9D / 16D),
+                        VoxelShapes.cuboid(14D / 16D, y1, 7D / 16D, 1D, y2, 9D / 16D));
+                }
+
+                return VoxelShapes.union(
+                    VoxelShapes.cuboid(7D / 16D, y1, 0D, 9D / 16D, y2, 2D / 16D),
+                    VoxelShapes.cuboid(7D / 16D, y1, 14D / 16D, 9D / 16D, y2, 1D));
+            }
+        }
+
+        return super.getCullingShape(state, world, pos);
+    }
+
+    @Override
+    public VoxelShape getCameraCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    {
+        if (this.isForm(CustomBlockForm.FENCE))
+        {
+            /* Vanilla FenceBlock lets the camera use the shorter outline shape. */
+            return this.getOutlineShape(state, world, pos, context);
+        }
+
+        if (this.isForm(CustomBlockForm.PANE))
+        {
+            /* Vanilla PaneBlock lets the camera pass through panes. */
+            return VoxelShapes.empty();
+        }
+
+        return super.getCameraCollisionShape(state, world, pos, context);
+    }
+
+    /** Live equivalent of vanilla AbstractBlockState#shouldBeSolid for MCreator bases. */
+    public boolean isSolidState(BlockState state, CustomBlockData data)
+    {
+        if (data == null)
+        {
+            return true;
+        }
+
+        CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+        /* MCreator forceSolidOn()/forceSolidOff() for base shapes. */
+        if (form.isFence() || form.isWall() || form.isFenceGate() || form.isPressurePlate())
+        {
+            return true;
+        }
+
+        if (form.isEndRod())
+        {
+            return false;
+        }
+
+        /* MCreator dynamicShape() bases (stairs, slab, door, trapdoor, button,
+           leaves, pane) have no cached collision shape and are not solid unless
+           forceSolidOn() is set above. */
+        if (form != CustomBlockForm.FULL)
+        {
+            return false;
+        }
+
+        if (!data.collidable)
+        {
+            return false;
+        }
+
+        VoxelShape shape = data.customHitbox ? CustomContentHelper.hitboxShape(data) : VoxelShapes.fullCube();
+
+        if (shape.isEmpty())
+        {
+            return false;
+        }
+
+        Box box = shape.getBoundingBox();
+
+        return box.getAverageSideLength() >= 0.7291666666666666D || box.getYLength() >= 1D;
     }
 
     @Override
@@ -2567,12 +2986,13 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 continue;
             }
 
+            /* Vanilla fence shapes use 4px rails (6..10), 2px wider than the model. */
             VoxelShape arm = switch (direction)
             {
-                case NORTH -> VoxelShapes.cuboid(thickness1, 0D, 0D, thickness2, height, thickness1);
-                case SOUTH -> VoxelShapes.cuboid(thickness1, 0D, thickness2, thickness2, height, 1D);
-                case WEST -> VoxelShapes.cuboid(0D, 0D, thickness1, thickness1, height, thickness2);
-                default -> VoxelShapes.cuboid(thickness2, 0D, thickness1, 1D, height, thickness2);
+                case NORTH -> VoxelShapes.cuboid(thickness1, 0D, 0D, thickness2, height, thickness2);
+                case SOUTH -> VoxelShapes.cuboid(thickness1, 0D, thickness1, thickness2, height, 1D);
+                case WEST -> VoxelShapes.cuboid(0D, 0D, thickness1, thickness2, height, thickness2);
+                default -> VoxelShapes.cuboid(thickness1, 0D, thickness1, 1D, height, thickness2);
             };
 
             shape = VoxelShapes.union(shape, arm);
@@ -2609,12 +3029,13 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             }
 
             double armHeight = collision ? 1.5D : (wallShape == WallShape.TALL ? 1D : 14D / 16D);
+            /* Vanilla walls use 6px wide arms extending to 11/16 from the edge. */
             VoxelShape arm = switch (direction)
             {
-                case NORTH -> VoxelShapes.cuboid(5D / 16D, 0D, 0D, 11D / 16D, armHeight, 0.5D);
-                case SOUTH -> VoxelShapes.cuboid(5D / 16D, 0D, 0.5D, 11D / 16D, armHeight, 1D);
-                case WEST -> VoxelShapes.cuboid(0D, 0D, 5D / 16D, 0.5D, armHeight, 11D / 16D);
-                default -> VoxelShapes.cuboid(0.5D, 0D, 5D / 16D, 1D, armHeight, 11D / 16D);
+                case NORTH -> VoxelShapes.cuboid(5D / 16D, 0D, 0D, 11D / 16D, armHeight, 11D / 16D);
+                case SOUTH -> VoxelShapes.cuboid(5D / 16D, 0D, 5D / 16D, 11D / 16D, armHeight, 1D);
+                case WEST -> VoxelShapes.cuboid(0D, 0D, 5D / 16D, 11D / 16D, armHeight, 11D / 16D);
+                default -> VoxelShapes.cuboid(5D / 16D, 0D, 5D / 16D, 1D, armHeight, 11D / 16D);
             };
 
             shape = VoxelShapes.union(shape, arm);
@@ -2657,9 +3078,12 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
     private static VoxelShape computeDoorShape(BlockState state)
     {
-        Direction edge = horizontalFacing(state).getOpposite();
+        Direction facing = horizontalFacing(state);
         boolean open = state.contains(Properties.OPEN) && state.get(Properties.OPEN);
         DoorHinge hinge = state.contains(Properties.DOOR_HINGE) ? state.get(Properties.DOOR_HINGE) : DoorHinge.LEFT;
+        /* Closed doors sit on the edge opposite their facing regardless of
+           the hinge; opening swings the leaf to the hinge side. */
+        Direction edge = facing.getOpposite();
 
         if (open)
         {
@@ -2872,8 +3296,6 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 }
             }
 
-            CustomContentHelper.fireEvent(data, true, false, false, false, world, pos, player, null, null, state);
-
             if (data != null)
             {
                 FacadeBlockSupport.fireEvent(data.triggerPlacedByEntity, world, pos, player, null, null, state);
@@ -2892,7 +3314,11 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             {
                 CustomBlockForm removedForm = CustomBlockForm.byName(removedData.form);
 
-                if (removedForm.isPressurePlate() || removedForm.isButton())
+                if (removedForm.isButton())
+                {
+                    this.updateButtonNeighbors(world, state, pos);
+                }
+                else if (removedForm.isPressurePlate())
                 {
                     world.updateNeighborsAlways(pos, this);
                     world.updateNeighborsAlways(pos.down(), this);
