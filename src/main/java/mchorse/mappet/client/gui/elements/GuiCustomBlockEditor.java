@@ -62,6 +62,7 @@ import net.minecraft.util.math.Vec3d;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -148,6 +149,7 @@ public class GuiCustomBlockEditor extends GuiElement
     };
     private static final String[] OFFSET_TYPES = {"NONE", "XZ", "XYZ"};
     private static final String[] ROTATION_MODES = {"none", "y_player", "y_face", "du_player", "du_face", "log"};
+    private static final String[] TRANSPARENCY_TYPES = {"SOLID", "CUTOUT", "CUTOUT_MIPPED", "TRANSLUCENT"};
     private static final String[] TINT_TYPES = {
         "No tint", "Grass", "Foliage", "Birch foliage", "Spruce foliage", "Default foliage",
         "Water", "Sky", "Fog", "Water fog"
@@ -204,6 +206,9 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiButtonElement particleTextureButton;
     private final GuiToggleElement waterloggedToggle;
     private final GuiToggleElement bothSidesToggle;
+    private final GuiToggleElement transparentToggle;
+    private final GuiButtonElement transparencyButton;
+    private final GuiToggleElement hideFluidToggle;
     private final GuiButtonElement rotationButton;
     private final GuiToggleElement tiltToggle;
     private final GuiButtonElement tintButton;
@@ -370,6 +375,35 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.bothSidesToggle.tooltip(IKey.lang("mappet.gui.blocks.both_sides_tooltip"));
+        this.transparentToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.transparent"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.transparent = b.isToggled();
+                this.updateRenderControls();
+            }
+        });
+        this.transparentToggle.tooltip(IKey.lang("mappet.gui.blocks.transparent_tooltip"));
+        this.transparencyButton = new GuiButtonElement(mc, IKey.str(""), b ->
+            this.openChoiceMenu(this.data == null ? null : this.data.renderType, TRANSPARENCY_TYPES,
+                value -> IKey.str(I18n.translate("mappet.gui.blocks.transparency." + value.toLowerCase(Locale.ROOT))),
+                value ->
+                {
+                    if (this.data != null && this.editable)
+                    {
+                        this.data.renderType = value;
+                        this.updateTransparencyButton();
+                    }
+                }));
+        this.transparencyButton.tooltip(IKey.lang("mappet.gui.blocks.transparency_tooltip"));
+        this.hideFluidToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.hide_fluid"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.hideFluidTexture = b.isToggled();
+            }
+        });
+        this.hideFluidToggle.tooltip(IKey.lang("mappet.gui.blocks.hide_fluid_tooltip"));
         this.rotationButton = new GuiButtonElement(mc, IKey.str(""), b ->
             this.openChoiceMenu(this.data == null ? null : this.data.rotationMode, ROTATION_MODES,
                 value -> IKey.lang("mappet.gui.blocks.rotation_" + value), value ->
@@ -948,6 +982,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.particleTextureButton.flex().h(20);
         this.rotationButton.flex().h(20);
         this.tintButton.flex().h(20);
+        this.transparencyButton.flex().h(20);
 
         GuiElement preview = this.columnBox(
             header("mappet.gui.blocks.section_preview", header, false),
@@ -970,13 +1005,18 @@ public class GuiCustomBlockEditor extends GuiElement
             this.particleTextureButton.marginTop(2),
             header("mappet.gui.blocks.section_appearance", header, true),
             this.waterloggedToggle.marginTop(1),
-            this.bothSidesToggle,
             Elements.label(IKey.lang("mappet.gui.blocks.rotation_label")).marginTop(3),
             this.rotationButton.marginTop(1),
             this.tiltToggle.marginTop(2),
             Elements.label(IKey.lang("mappet.gui.blocks.tint_label")).marginTop(3),
             this.tintButton.marginTop(1),
-            this.itemTintToggle.marginTop(2)
+            this.itemTintToggle.marginTop(2),
+            header("mappet.gui.blocks.section_render", header, true),
+            this.transparentToggle.marginTop(1),
+            Elements.label(IKey.lang("mappet.gui.blocks.transparency_type_label")).marginTop(3),
+            this.transparencyButton.marginTop(1),
+            this.hideFluidToggle.marginTop(2),
+            this.bothSidesToggle.marginTop(2)
         );
 
         scroll.add(this.twoColumns(preview, settings));
@@ -1971,6 +2011,8 @@ public class GuiCustomBlockEditor extends GuiElement
         this.formButton.label = this.formLabel();
         this.waterloggedToggle.toggled(data.waterlogged);
         this.bothSidesToggle.toggled(data.bothSides);
+        this.transparentToggle.toggled(data.transparent);
+        this.hideFluidToggle.toggled(data.hideFluidTexture);
         this.updateConditionButtons();
 
         this.cube.setSelected(this.targetSide);
@@ -2286,6 +2328,25 @@ public class GuiCustomBlockEditor extends GuiElement
         GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.85F);
     }
 
+    private void updateTransparencyButton()
+    {
+        String key = this.data == null ? "CUTOUT" : MappetClient.customBlockRenderLayerKey(this.data);
+
+        this.transparencyButton.label = IKey.format("mappet.gui.blocks.transparency_button",
+            I18n.translate("mappet.gui.blocks.transparency." + key.toLowerCase(Locale.ROOT)));
+    }
+
+    private void updateRenderControls()
+    {
+        boolean enabled = this.editable && this.data != null;
+        boolean transparent = enabled && this.data.transparent;
+
+        this.transparentToggle.setEnabled(enabled);
+        this.transparencyButton.setEnabled(transparent);
+        this.hideFluidToggle.setEnabled(transparent);
+        this.updateTransparencyButton();
+    }
+
     private void updateFormControls()
     {
         CustomBlockForm form = this.data == null ? CustomBlockForm.FULL : CustomBlockForm.byName(this.data.form);
@@ -2305,6 +2366,7 @@ public class GuiCustomBlockEditor extends GuiElement
             this.hitboxToggle.toggled(full && this.data.customHitbox);
         }
 
+        this.updateRenderControls();
         this.updateHitboxControls();
         this.rebuildBoxesList();
     }

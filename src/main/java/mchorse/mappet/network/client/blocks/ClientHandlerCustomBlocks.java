@@ -23,7 +23,7 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
     private static final String[] VISUAL_BLOCK_KEYS = {
         "RegistryId", "Form", "Model", "Textures", "Blocks", "SourceFaces",
         "FacesInitialized", "States", "RotationMode", "CanTilt", "BothSides", "ItemTexture",
-        "ParticleTexture", "TintType"
+        "ParticleTexture", "TintType", "Transparent", "RenderType", "HideFluidTexture"
     };
 
     private static String lastVisualSignature;

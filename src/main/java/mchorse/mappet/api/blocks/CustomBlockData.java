@@ -66,6 +66,12 @@ public class CustomBlockData extends AbstractData
     public String soundFall = "";
     public boolean waterlogged = false;
     public boolean bothSides = false;
+    /** MCreator "has transparent parts" toggle; false renders with the solid layer. */
+    public boolean transparent = true;
+    /** SOLID, CUTOUT, CUTOUT_MIPPED or TRANSLUCENT (used when transparent is enabled). */
+    public String renderType = "CUTOUT";
+    /** Do not display the fluid overlay inside waterlogged/submerged blocks. */
+    public boolean hideFluidTexture = false;
     public boolean burnable = false;
     public boolean plantsCanStay = false;
     public String tintType = "No tint";
@@ -233,6 +239,9 @@ public class CustomBlockData extends AbstractData
         tag.putString("SoundFall", this.soundFall == null ? "" : this.soundFall);
         tag.putBoolean("Waterlogged", this.waterlogged);
         tag.putBoolean("BothSides", this.bothSides);
+        tag.putBoolean("Transparent", this.transparent);
+        tag.putString("RenderType", this.renderType == null ? "CUTOUT" : this.renderType);
+        tag.putBoolean("HideFluidTexture", this.hideFluidTexture);
         tag.putBoolean("Burnable", this.burnable);
         tag.putBoolean("PlantsCanStay", this.plantsCanStay);
         tag.putString("TintType", this.tintType == null ? "No tint" : this.tintType);
@@ -416,6 +425,16 @@ public class CustomBlockData extends AbstractData
         this.soundFall = tag.getString("SoundFall");
         this.waterlogged = tag.getBoolean("Waterlogged");
         this.bothSides = tag.getBoolean("BothSides");
+        this.transparent = !tag.contains("Transparent") || tag.getBoolean("Transparent");
+        this.renderType = tag.contains("RenderType") ? tag.getString("RenderType") : "CUTOUT";
+
+        if (!"SOLID".equals(this.renderType) && !"CUTOUT".equals(this.renderType)
+            && !"CUTOUT_MIPPED".equals(this.renderType) && !"TRANSLUCENT".equals(this.renderType))
+        {
+            this.renderType = "CUTOUT";
+        }
+
+        this.hideFluidTexture = tag.getBoolean("HideFluidTexture");
         this.burnable = tag.getBoolean("Burnable");
         this.plantsCanStay = tag.getBoolean("PlantsCanStay");
         this.tintType = tag.contains("TintType") ? tag.getString("TintType") : "No tint";

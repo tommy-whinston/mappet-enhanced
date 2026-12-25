@@ -643,7 +643,19 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     @Override
     public FluidState getFluidState(BlockState state)
     {
-        return state.get(Properties.WATERLOGGED) ? Fluids.WATER.getStill(false) : super.getFluidState(state);
+        if (state.contains(Properties.WATERLOGGED) && state.get(Properties.WATERLOGGED))
+        {
+            CustomBlockData data = this.getDefinition();
+
+            if (data != null && data.hideFluidTexture)
+            {
+                return Fluids.EMPTY.getDefaultState();
+            }
+
+            return Fluids.WATER.getStill(false);
+        }
+
+        return super.getFluidState(state);
     }
 
     @Override
@@ -2129,9 +2141,12 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             return super.getOpacity(state, world, pos);
         }
 
-        if (CustomBlockForm.byName(data.form).isLeaves())
+        /* Non-full shapes must not block light like a full opaque cube (vanilla
+           slabs, stairs, trapdoors etc. use opacity 0/1). Otherwise smooth
+           lighting darkens their faces and corners around neighbouring blocks. */
+        if (CustomBlockForm.byName(data.form) != CustomBlockForm.FULL)
         {
-            return 1;
+            return Math.min(1, Math.max(0, data.lightOpacity));
         }
 
         return Math.max(0, Math.min(15, data.lightOpacity));

@@ -199,7 +199,7 @@ public class GuiFacadeCubeElement extends GuiElement
         return super.mouseScrolled(context);
     }
 
-    private List<ProjectedQuad> projectVisible()
+    private List<ProjectedQuad> projectAll()
     {
         float rx = (float) Math.toRadians(this.rotX);
         float ry = (float) Math.toRadians(this.rotY);
@@ -237,9 +237,30 @@ public class GuiFacadeCubeElement extends GuiElement
             visible.add(new ProjectedQuad(quad, quad.face, points, depth * 0.25F, frontFacing));
         }
 
+        return visible;
+    }
+
+    /** Backface-culled quads sorted from farthest to nearest. */
+    private static List<ProjectedQuad> visibleOnly(List<ProjectedQuad> all)
+    {
+        List<ProjectedQuad> visible = new ArrayList<ProjectedQuad>(all.size());
+
+        for (ProjectedQuad quad : all)
+        {
+            if (quad.frontFacing)
+            {
+                visible.add(quad);
+            }
+        }
+
         visible.sort(Comparator.comparingDouble(q -> q.depth));
 
         return visible;
+    }
+
+    private List<ProjectedQuad> projectVisible()
+    {
+        return visibleOnly(this.projectAll());
     }
 
     private static boolean pointInQuad(float[] p, float x, float y)
@@ -365,7 +386,8 @@ public class GuiFacadeCubeElement extends GuiElement
             this.area.x + this.area.w, this.area.y + this.area.h);
         this.drawGroundGrid(context);
 
-        List<ProjectedQuad> visible = this.projectVisible();
+        List<ProjectedQuad> all = this.projectAll();
+        List<ProjectedQuad> visible = visibleOnly(all);
         ProjectedQuad hovered = null;
         int primaryRgb = McLib.primaryColor.get() & 0xffffff;
         int primary = 0xff000000 | primaryRgb;
@@ -394,16 +416,19 @@ public class GuiFacadeCubeElement extends GuiElement
         float selectedThickness = Math.max(1.5F, 3.5F * this.uiScale);
         float hoverThickness = Math.max(1F, 1.5F * this.uiScale);
 
-        for (ProjectedQuad quad : visible)
+        /* Faces are backface-culled, but the selected face outline is kept as
+           a guide even when the selected side is currently turned away. */
+        for (ProjectedQuad quad : all)
         {
             if (quad.quad.interactive && quad.face == this.selected)
             {
                 this.drawOutline(context, quad.points, selectedThickness, primary);
             }
-            else if (hovered != null && quad == hovered)
-            {
-                this.drawOutline(context, quad.points, hoverThickness, 0xd8ffffff);
-            }
+        }
+
+        if (hovered != null)
+        {
+            this.drawOutline(context, hovered.points, hoverThickness, 0xd8ffffff);
         }
 
         context.drawContext.disableScissor();

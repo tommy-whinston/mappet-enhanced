@@ -291,6 +291,24 @@ public class MappetClient implements ClientModInitializer
         MPEIcons.register();
     }
 
+    private static int tintColor(String type, net.minecraft.world.BlockView world, net.minecraft.util.math.BlockPos pos)
+    {
+        if (("Grass".equals(type) || "Foliage".equals(type) || "Default foliage".equals(type))
+            && world instanceof net.minecraft.world.BlockRenderView view && pos != null)
+        {
+            try
+            {
+                return "Grass".equals(type) ? net.minecraft.client.color.world.BiomeColors.getGrassColor(view, pos)
+                    : net.minecraft.client.color.world.BiomeColors.getFoliageColor(view, pos);
+            }
+            catch (Exception ignored)
+            {
+            }
+        }
+
+        return tintColor(type);
+    }
+
     private static int tintColor(String type)
     {
         if ("Grass".equals(type)) return 0x91BD59;
@@ -433,6 +451,8 @@ public class MappetClient implements ClientModInitializer
 
     private static final java.util.Set<mchorse.mappet.blocks.BlockCustom> REGISTERED_CLIENT_BLOCKS =
         java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<mchorse.mappet.blocks.BlockCustom, Boolean>());
+    private static final java.util.Map<mchorse.mappet.blocks.BlockCustom, String> CLIENT_BLOCK_LAYERS =
+        java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<mchorse.mappet.blocks.BlockCustom, String>());
 
     private static void setupCustomBlockLayers()
     {
@@ -447,7 +467,10 @@ public class MappetClient implements ClientModInitializer
         }
     }
 
-    /** Registers client render layer and tint providers once for a custom block. */
+    /**
+     * Registers the client render layer and tint providers for a custom block,
+     * or updates the render layer when its transparency settings changed.
+     */
     public static boolean registerCustomBlockLayers(mchorse.mappet.blocks.BlockCustom block)
     {
         if (block == null)
@@ -455,20 +478,34 @@ public class MappetClient implements ClientModInitializer
             return false;
         }
 
+        mchorse.mappet.api.blocks.CustomBlockData definition = block.getDefinition();
+        String layerKey = customBlockRenderLayerKey(definition);
+        boolean added;
+
         synchronized (REGISTERED_CLIENT_BLOCKS)
         {
-            if (!REGISTERED_CLIENT_BLOCKS.add(block))
-            {
-                return false;
-            }
+            added = REGISTERED_CLIENT_BLOCKS.add(block);
+        }
+
+        String previous = CLIENT_BLOCK_LAYERS.put(block, layerKey);
+
+        if (!added && layerKey.equals(previous))
+        {
+            return false;
         }
 
         net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE
-            .putBlock(block, net.minecraft.client.render.RenderLayer.getCutout());
+            .putBlock(block, customBlockRenderLayer(layerKey));
+
+        if (!added)
+        {
+            return true;
+        }
+
         net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.BLOCK.register((state, world, pos, index) ->
         {
             mchorse.mappet.api.blocks.CustomBlockData data = block.getDefinition();
-            return data == null ? -1 : tintColor(data.tintType);
+            return data == null ? -1 : tintColor(data.tintType, world, pos);
         }, block);
         net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register((stack, index) ->
         {
@@ -477,6 +514,35 @@ public class MappetClient implements ClientModInitializer
         }, mchorse.mappet.api.blocks.CustomContentHelper.itemFor(block.getRegistryId()));
 
         return true;
+    }
+
+    /** Effective render layer key: SOLID, CUTOUT, CUTOUT_MIPPED or TRANSLUCENT. */
+    public static String customBlockRenderLayerKey(mchorse.mappet.api.blocks.CustomBlockData data)
+    {
+        if (data == null || !data.transparent)
+        {
+            return "SOLID";
+        }
+
+        String type = data.renderType == null ? "CUTOUT" : data.renderType.toUpperCase(java.util.Locale.ROOT);
+
+        if ("SOLID".equals(type) || "CUTOUT_MIPPED".equals(type) || "TRANSLUCENT".equals(type))
+        {
+            return type;
+        }
+
+        return "CUTOUT";
+    }
+
+    private static net.minecraft.client.render.RenderLayer customBlockRenderLayer(String key)
+    {
+        return switch (key)
+        {
+            case "SOLID" -> net.minecraft.client.render.RenderLayer.getSolid();
+            case "CUTOUT_MIPPED" -> net.minecraft.client.render.RenderLayer.getCutoutMipped();
+            case "TRANSLUCENT" -> net.minecraft.client.render.RenderLayer.getTranslucent();
+            default -> net.minecraft.client.render.RenderLayer.getCutout();
+        };
     }
 
     private static final String[] FACADE_MODEL_NAMES = {

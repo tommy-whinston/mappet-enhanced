@@ -755,7 +755,7 @@ public class CustomBlockPack implements ResourcePack
 
             if (file != null && file.isFile())
             {
-                JsonObject custom = this.customModelJson(file, refs, particleRef);
+                JsonObject custom = this.customModelJson(file, refs, particleRef, data.bothSides);
 
                 if (custom != null)
                 {
@@ -812,7 +812,7 @@ public class CustomBlockPack implements ResourcePack
      * are matched by their geometric direction (up/down/north/south/east/west)
      * so custom models use the same texture slots as generated shapes.
      */
-    private JsonObject customModelJson(File file, String[] refs, String particleRef)
+    private JsonObject customModelJson(File file, String[] refs, String particleRef, boolean stripCullface)
     {
         try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8))
         {
@@ -862,6 +862,12 @@ public class CustomBlockPack implements ResourcePack
 
                     JsonObject face = entry.getValue().getAsJsonObject().deepCopy();
                     face.addProperty("texture", "#mappet_" + side.getName());
+
+                    if (stripCullface)
+                    {
+                        face.remove("cullface");
+                    }
+
                     faces.add(entry.getKey(), face);
                 }
 
@@ -1119,16 +1125,16 @@ public class CustomBlockPack implements ResourcePack
 
         if ("_inner".equals(suffix))
         {
-            this.addBox(elements, box(8, 8, 0, 16, 16, 16), data, refs);
-            this.addBox(elements, box(0, 8, 8, 8, 16, 16), data, refs);
+            this.addBox(elements, box(8, 8, 0, 16, 16, 16), data, refs, "down");
+            this.addBox(elements, box(0, 8, 8, 8, 16, 16), data, refs, "down,east");
         }
         else if ("_outer".equals(suffix))
         {
-            this.addBox(elements, box(8, 8, 8, 16, 16, 16), data, refs);
+            this.addBox(elements, box(8, 8, 8, 16, 16, 16), data, refs, "down");
         }
         else
         {
-            this.addBox(elements, box(8, 8, 0, 16, 16, 16), data, refs);
+            this.addBox(elements, box(8, 8, 0, 16, 16, 16), data, refs, "down");
         }
     }
 
@@ -1179,8 +1185,8 @@ public class CustomBlockPack implements ResourcePack
         {
             if ("_side".equals(suffix))
             {
-                this.addBox(elements, box(7, 6, 0, 9, 9, 9), data, refs);
-                this.addBox(elements, box(7, 12, 0, 9, 15, 9), data, refs);
+                this.addBox(elements, box(7, 6, 0, 9, 9, 9), data, refs, "south");
+                this.addBox(elements, box(7, 12, 0, 9, 15, 9), data, refs, "south");
             }
             else
             {
@@ -1191,11 +1197,11 @@ public class CustomBlockPack implements ResourcePack
         {
             if ("_side".equals(suffix))
             {
-                this.addBox(elements, box(5, 0, 0, 11, 14, 8), data, refs);
+                this.addBox(elements, box(5, 0, 0, 11, 14, 8), data, refs, "south");
             }
             else if ("_side_tall".equals(suffix))
             {
-                this.addBox(elements, box(5, 0, 0, 11, 16, 8), data, refs);
+                this.addBox(elements, box(5, 0, 0, 11, 16, 8), data, refs, "south");
             }
             else
             {
@@ -1206,7 +1212,7 @@ public class CustomBlockPack implements ResourcePack
         {
             if ("_side".equals(suffix))
             {
-                this.addBox(elements, box(7, 0, 0, 9, 16, 7), data, refs);
+                this.addBox(elements, box(7, 0, 0, 9, 16, 7), data, refs, "south");
             }
             else
             {
@@ -1248,13 +1254,24 @@ public class CustomBlockPack implements ResourcePack
 
     private void addBox(JsonArray elements, double[][] bounds, CustomBlockData data, String[] refs)
     {
+        this.addBox(elements, bounds, data, refs, "");
+    }
+
+    private void addBox(JsonArray elements, double[][] bounds, CustomBlockData data, String[] refs, String skipFaces)
+    {
         double[] from = bounds[0];
         double[] to = bounds[1];
         JsonObject faces = new JsonObject();
         String[] faceNames = {"down", "up", "north", "south", "west", "east"};
+        String skip = "," + skipFaces + ",";
 
         for (String faceName : faceNames)
         {
+            if (skip.contains("," + faceName + ","))
+            {
+                continue;
+            }
+
             Direction side = faceDirection(faceName);
             String ref = refs[side.getId()];
 
