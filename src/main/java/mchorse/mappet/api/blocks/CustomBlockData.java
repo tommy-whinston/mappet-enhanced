@@ -373,6 +373,12 @@ public class CustomBlockData extends AbstractData
         }
 
         this.form = tag.contains("Form") ? tag.getString("Form") : "full";
+
+        /* Legacy split slab forms from earlier 1.4.2 builds map to the unified slab base. */
+        if ("slab_top".equals(this.form) || "slab_bottom".equals(this.form) || "slab_double".equals(this.form))
+        {
+            this.form = "slab";
+        }
         this.locked = tag.getBoolean("Locked");
         this.rotateByView = tag.getBoolean("RotateByView");
         this.hardness = tag.contains("Hardness") ? tag.getDouble("Hardness") : 1.5D;

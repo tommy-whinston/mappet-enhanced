@@ -48,9 +48,8 @@ public class CustomBlockPack implements ResourcePack
     public static final String MODEL_NS = "mp.models";
     public static final String MODEL_TEXTURE_PREFIX = "textures/block/mp/";
     private static final String[] MODEL_SUFFIXES = {
-        "_inventory", "_post", "_side",
-        "_top_inner_left", "_top_inner_right", "_top_outer_left", "_top_outer_right",
-        "_inner_left", "_inner_right", "_outer_left", "_outer_right", "_top"
+        "_wall_open", "_inventory", "_side_tall", "_double", "_pressed",
+        "_inner", "_outer", "_post", "_side", "_wall", "_open", "_top"
     };
 
     private static volatile boolean unresolvedBlockMaterials;
@@ -230,6 +229,7 @@ public class CustomBlockPack implements ResourcePack
         JsonObject root = new JsonObject();
         JsonObject variants = new JsonObject();
         List<String> keys = new ArrayList<String>();
+        String base = "mappet:block/custom/" + registryId;
 
         keys.add("");
 
@@ -257,50 +257,200 @@ public class CustomBlockPack implements ResourcePack
         for (String key : keys)
         {
             JsonObject variant = new JsonObject();
-            String model = "mappet:block/custom/" + registryId;
 
-            if (!customModel && form == CustomBlockForm.STAIRS)
+            switch (form)
             {
-                String suffix = key.contains("half=top") ? "_top" : "";
+                case STAIRS:
+                    if (customModel)
+                    {
+                        this.putStairsVariant(variant, base, key, true);
+                    }
+                    else
+                    {
+                        String suffix = "";
 
-                if (key.contains("shape=inner_left")) suffix += "_inner_left";
-                else if (key.contains("shape=inner_right")) suffix += "_inner_right";
-                else if (key.contains("shape=outer_left")) suffix += "_outer_left";
-                else if (key.contains("shape=outer_right")) suffix += "_outer_right";
+                        if (key.contains("shape=inner_left") || key.contains("shape=inner_right"))
+                        {
+                            suffix = "_inner";
+                        }
+                        else if (key.contains("shape=outer_left") || key.contains("shape=outer_right"))
+                        {
+                            suffix = "_outer";
+                        }
 
-                model += suffix;
-            }
+                        this.putStairsVariant(variant, base + suffix, key, false);
+                    }
+                    break;
 
-            variant.addProperty("model", model);
+                case SLAB:
+                    variant.addProperty("model", base);
 
-            if (form == CustomBlockForm.DOOR)
-            {
-                int y = facingY(key);
+                    if (customModel)
+                    {
+                        if (key.contains("type=top"))
+                        {
+                            variant.addProperty("x", 180);
+                        }
+                    }
+                    else if (key.contains("type=top"))
+                    {
+                        variant.addProperty("model", base + "_top");
+                    }
+                    else if (key.contains("type=double"))
+                    {
+                        variant.addProperty("model", base + "_double");
+                    }
+                    break;
 
-                if (key.contains("open=true"))
-                {
-                    y += key.contains("hinge=right") ? 270 : 90;
-                }
+                case DOOR:
+                    variant.addProperty("model", base);
 
-                y %= 360;
+                    int doorY = (facingDegrees(key) + 270) % 360;
 
-                if (y != 0)
-                {
-                    variant.addProperty("y", y);
-                }
-            }
-            else
-            {
-                this.applyLegacyRotation(variant, key);
+                    if (key.contains("open=true"))
+                    {
+                        doorY = (doorY + (key.contains("hinge=right") ? 270 : 90)) % 360;
+                    }
 
-                /* A user model replaces the generated geometry, so states that
-                   would pick a flipped model keep working through the variant
-                   rotation (top stairs and top slabs are turned upside down). */
-                if (customModel && (form == CustomBlockForm.SLAB_TOP
-                    || form == CustomBlockForm.STAIRS && key.contains("half=top")))
-                {
-                    variant.addProperty("x", 180);
-                }
+                    if (doorY != 0)
+                    {
+                        variant.addProperty("y", doorY);
+                    }
+                    break;
+
+                case TRAPDOOR:
+                    variant.addProperty("model", base);
+
+                    if (customModel)
+                    {
+                        if (key.contains("open=true"))
+                        {
+                            variant.addProperty("x", 90);
+
+                            int y = facingDegrees(key);
+
+                            if (y != 0)
+                            {
+                                variant.addProperty("y", y);
+                            }
+                        }
+                        else if (key.contains("half=top"))
+                        {
+                            variant.addProperty("x", 180);
+                        }
+                    }
+                    else if (key.contains("open=true"))
+                    {
+                        variant.addProperty("model", base + "_open");
+
+                        int y = facingDegrees(key);
+
+                        if (y != 0)
+                        {
+                            variant.addProperty("y", y);
+                        }
+                    }
+                    else if (key.contains("half=top"))
+                    {
+                        variant.addProperty("model", base + "_top");
+                    }
+                    break;
+
+                case FENCE_GATE:
+                    if (!customModel)
+                    {
+                        boolean open = key.contains("open=true");
+                        boolean inWall = key.contains("in_wall=true");
+                        String suffix = open ? (inWall ? "_wall_open" : "_open") : (inWall ? "_wall" : "");
+
+                        variant.addProperty("model", base + suffix);
+                    }
+                    else
+                    {
+                        variant.addProperty("model", base);
+                    }
+
+                    int gateY = (facingDegrees(key) + 180) % 360;
+
+                    if (gateY != 0)
+                    {
+                        variant.addProperty("y", gateY);
+                    }
+
+                    variant.addProperty("uvlock", true);
+                    break;
+
+                case END_ROD:
+                    variant.addProperty("model", base);
+
+                    if (key.contains("facing=down"))
+                    {
+                        variant.addProperty("x", 180);
+                    }
+                    else if (key.contains("facing=east"))
+                    {
+                        variant.addProperty("x", 90);
+                        variant.addProperty("y", 90);
+                    }
+                    else if (key.contains("facing=north"))
+                    {
+                        variant.addProperty("x", 90);
+                    }
+                    else if (key.contains("facing=south"))
+                    {
+                        variant.addProperty("x", 90);
+                        variant.addProperty("y", 180);
+                    }
+                    else if (key.contains("facing=west"))
+                    {
+                        variant.addProperty("x", 90);
+                        variant.addProperty("y", 270);
+                    }
+                    break;
+
+                case PRESSURE_PLATE:
+                    variant.addProperty("model",
+                        !customModel && key.contains("powered=true") ? base + "_pressed" : base);
+                    break;
+
+                case BUTTON:
+                    variant.addProperty("model",
+                        !customModel && key.contains("powered=true") ? base + "_pressed" : base);
+
+                    int buttonFacing = facingDegrees(key);
+                    int buttonX = 0;
+                    int buttonY = buttonFacing;
+
+                    if (key.contains("face=ceiling"))
+                    {
+                        buttonX = 180;
+                        buttonY = (buttonFacing + 180) % 360;
+                    }
+                    else if (key.contains("face=wall"))
+                    {
+                        buttonX = 90;
+                        variant.addProperty("uvlock", true);
+                    }
+
+                    if (buttonX != 0)
+                    {
+                        variant.addProperty("x", buttonX);
+                    }
+
+                    if (buttonY != 0)
+                    {
+                        variant.addProperty("y", buttonY);
+                    }
+                    break;
+
+                case FULL:
+                    variant.addProperty("model", base);
+                    this.applyLegacyRotation(variant, key);
+                    break;
+
+                default:
+                    variant.addProperty("model", base);
+                    break;
             }
 
             variants.add(key, variant);
@@ -311,41 +461,96 @@ public class CustomBlockPack implements ResourcePack
         return root;
     }
 
+    /** Writes a vanilla-style stairs model rotation for the given state key. */
+    private void putStairsVariant(JsonObject variant, String model, String key, boolean customModel)
+    {
+        boolean top = key.contains("half=top");
+        int baseY = (facingDegrees(key) + 270) % 360;
+        int y;
+
+        if (customModel)
+        {
+            y = baseY;
+        }
+        else
+        {
+            boolean left = key.contains("shape=inner_left") || key.contains("shape=outer_left");
+            boolean right = key.contains("shape=inner_right") || key.contains("shape=outer_right");
+
+            if (!top && left)
+            {
+                y = (baseY + 270) % 360;
+            }
+            else if (top && right)
+            {
+                y = (baseY + 90) % 360;
+            }
+            else
+            {
+                y = baseY;
+            }
+        }
+
+        variant.addProperty("model", model);
+
+        if (top)
+        {
+            variant.addProperty("x", 180);
+        }
+
+        if (y != 0)
+        {
+            variant.addProperty("y", y);
+        }
+
+        if (top || y != 0)
+        {
+            variant.addProperty("uvlock", true);
+        }
+    }
+
     private JsonObject multipartBlockstate(String registryId, CustomBlockForm form, boolean connected)
     {
         JsonObject root = new JsonObject();
         JsonArray multipart = new JsonArray();
-        JsonObject post = new JsonObject();
-        JsonObject postApply = new JsonObject();
+        String base = "mappet:block/custom/" + registryId;
+        String[][] sides = {{"north", "0"}, {"east", "90"}, {"south", "180"}, {"west", "270"}};
 
-        postApply.addProperty("model", "mappet:block/custom/" + registryId + "_post");
-        post.add("apply", postApply);
-        multipart.add(post);
+        if (form == CustomBlockForm.WALL)
+        {
+            JsonObject post = new JsonObject();
+            JsonObject when = new JsonObject();
+            JsonObject apply = new JsonObject();
+
+            when.addProperty("up", "true");
+            apply.addProperty("model", base + "_post");
+            post.add("when", when);
+            post.add("apply", apply);
+            multipart.add(post);
+        }
+        else
+        {
+            JsonObject post = new JsonObject();
+            JsonObject apply = new JsonObject();
+
+            apply.addProperty("model", base + "_post");
+            post.add("apply", apply);
+            multipart.add(post);
+        }
 
         if (connected)
         {
-            String[][] sides = {
-                {"north", "0"}, {"east", "90"}, {"south", "180"}, {"west", "270"}
-            };
-
             for (String[] side : sides)
             {
-                JsonObject part = new JsonObject();
-                JsonObject when = new JsonObject();
-                when.addProperty(side[0], "true");
-                part.add("when", when);
-
-                JsonObject apply = new JsonObject();
-                apply.addProperty("model", "mappet:block/custom/" + registryId + "_side");
-                apply.addProperty("uvlock", true);
-
-                if (!"0".equals(side[1]))
+                if (form == CustomBlockForm.WALL)
                 {
-                    apply.addProperty("y", Integer.parseInt(side[1]));
+                    multipart.add(this.multipartSide(base + "_side", side[0], "low", side[1]));
+                    multipart.add(this.multipartSide(base + "_side_tall", side[0], "tall", side[1]));
                 }
-
-                part.add("apply", apply);
-                multipart.add(part);
+                else
+                {
+                    multipart.add(this.multipartSide(base + "_side", side[0], "true", side[1]));
+                }
             }
         }
 
@@ -354,7 +559,29 @@ public class CustomBlockPack implements ResourcePack
         return root;
     }
 
-    private static int facingY(String key)
+    private JsonObject multipartSide(String model, String side, String value, String y)
+    {
+        JsonObject part = new JsonObject();
+        JsonObject when = new JsonObject();
+        JsonObject apply = new JsonObject();
+
+        when.addProperty(side, value);
+        part.add("when", when);
+        apply.addProperty("model", model);
+        apply.addProperty("uvlock", true);
+
+        if (!"0".equals(y))
+        {
+            apply.addProperty("y", Integer.parseInt(y));
+        }
+
+        part.add("apply", apply);
+
+        return part;
+    }
+
+    /** Vanilla horizontal facing rotation: north 0, east 90, south 180, west 270. */
+    private static int facingDegrees(String key)
     {
         if (key.contains("facing=east"))
         {
@@ -562,6 +789,10 @@ public class CustomBlockPack implements ResourcePack
         if (form == CustomBlockForm.STAIRS && suffix.isEmpty())
         {
             addStairsDisplay(root);
+        }
+        else if (form == CustomBlockForm.FENCE_GATE && suffix.isEmpty())
+        {
+            addFenceGateDisplay(root);
         }
         else if ("_inventory".equals(suffix))
         {
@@ -771,6 +1002,15 @@ public class CustomBlockPack implements ResourcePack
         root.add("display", display);
     }
 
+    private static void addFenceGateDisplay(JsonObject root)
+    {
+        JsonObject display = new JsonObject();
+
+        display.add("gui", displayTransform(30, 45, 0, 0, -1, 0, 0.8));
+        display.add("head", displayTransform(0, 0, 0, 0, -3, -6, 1));
+        root.add("display", display);
+    }
+
     private static JsonObject displayTransform(double rotX, double rotY, double rotZ,
         double transX, double transY, double transZ, double scale)
     {
@@ -797,62 +1037,74 @@ public class CustomBlockPack implements ResourcePack
     private void addFormElements(JsonArray elements, CustomBlockData data, CustomBlockForm form, String suffix,
         String[] refs)
     {
-        if ("_post".equals(suffix))
-        {
-            if (form == CustomBlockForm.FENCE)
-            {
-                this.addBox(elements, box(6, 0, 6, 10, 16, 10), data, refs);
-            }
-            else
-            {
-                this.addBox(elements, box(4, 0, 4, 12, 16, 12), data, refs);
-            }
-
-            return;
-        }
-
-        if ("_side".equals(suffix))
-        {
-            if (form == CustomBlockForm.WALL)
-            {
-                this.addBox(elements, box(5, 0, 0, 11, 14, 8), data, refs);
-            }
-            else
-            {
-                this.addBox(elements, box(7, 6, 0, 9, 9, 9), data, refs);
-                this.addBox(elements, box(7, 12, 0, 9, 15, 9), data, refs);
-            }
-
-            return;
-        }
-
-        if ("_inventory".equals(suffix))
-        {
-            this.addConnectionInventory(elements, data, form, refs);
-            return;
-        }
-
-        if (form == CustomBlockForm.STAIRS && (suffix.isEmpty() || suffix.equals("_top")
-            || suffix.indexOf("_inner_") >= 0 || suffix.indexOf("_outer_") >= 0))
-        {
-            this.addStairsElements(elements, data, suffix, refs);
-            return;
-        }
-
         switch (form)
         {
+            case STAIRS:
+                this.addStairsElements(elements, data, suffix, refs);
+                break;
             case SLAB:
-                this.addBox(elements, box(0, 0, 0, 16, 8, 16), data, refs);
-                break;
-            case SLAB_TOP:
-                this.addBox(elements, box(0, 8, 0, 16, 16, 16), data, refs);
-                break;
-            case DOOR:
-                this.addBox(elements, box(0, 0, 13, 16, 16, 16), data, refs);
+                if ("_double".equals(suffix))
+                {
+                    this.addBox(elements, box(0, 0, 0, 16, 16, 16), data, refs);
+                }
+                else if ("_top".equals(suffix))
+                {
+                    this.addBox(elements, box(0, 8, 0, 16, 16, 16), data, refs);
+                }
+                else
+                {
+                    this.addBox(elements, box(0, 0, 0, 16, 8, 16), data, refs);
+                }
                 break;
             case FENCE:
             case WALL:
-                this.addConnectionInventory(elements, data, form, refs);
+            case PANE:
+                this.addConnectionElements(elements, data, form, suffix, refs);
+                break;
+            case DOOR:
+                /* Vanilla/MCreator convention: the door panel sits on the west edge. */
+                this.addBox(elements, box(0, 0, 0, 3, 16, 16), data, refs);
+                break;
+            case TRAPDOOR:
+                if ("_open".equals(suffix))
+                {
+                    this.addBox(elements, box(0, 0, 13, 16, 16, 16), data, refs);
+                }
+                else if ("_top".equals(suffix))
+                {
+                    this.addBox(elements, box(0, 13, 0, 16, 16, 16), data, refs);
+                }
+                else
+                {
+                    this.addBox(elements, box(0, 0, 0, 16, 3, 16), data, refs);
+                }
+                break;
+            case FENCE_GATE:
+                this.addFenceGateElements(elements, data, suffix, refs);
+                break;
+            case END_ROD:
+                this.addBox(elements, box(6, 0, 6, 10, 1, 10), data, refs);
+                this.addBox(elements, box(7, 1, 7, 9, 16, 9), data, refs);
+                break;
+            case PRESSURE_PLATE:
+                if ("_pressed".equals(suffix))
+                {
+                    this.addBox(elements, box(1, 0, 1, 15, 0.5, 15), data, refs);
+                }
+                else
+                {
+                    this.addBox(elements, box(1, 0, 1, 15, 1, 15), data, refs);
+                }
+                break;
+            case BUTTON:
+                if ("_pressed".equals(suffix))
+                {
+                    this.addBox(elements, box(5, 0, 6, 11, 1, 10), data, refs);
+                }
+                else
+                {
+                    this.addBox(elements, box(5, 0, 6, 11, 2, 10), data, refs);
+                }
                 break;
             default:
                 this.addBox(elements, box(0, 0, 0, 16, 16, 16), data, refs);
@@ -860,36 +1112,106 @@ public class CustomBlockPack implements ResourcePack
         }
     }
 
+    /** Vanilla stairs template models are authored with the high side to the east. */
     private void addStairsElements(JsonArray elements, CustomBlockData data, String suffix, String[] refs)
     {
-        boolean top = suffix.startsWith("_top");
-        String shape = top ? suffix.substring(4) : suffix;
-        double baseY1 = top ? 8D : 0D;
-        double baseY2 = top ? 16D : 8D;
-        double stepY1 = top ? 0D : 8D;
-        double stepY2 = top ? 8D : 16D;
+        this.addBox(elements, box(0, 0, 0, 16, 8, 16), data, refs);
 
-        this.addBox(elements, box(0, baseY1, 0, 16, baseY2, 16), data, refs);
-
-        switch (shape)
+        if ("_inner".equals(suffix))
         {
-            case "_outer_left":
-                this.addBox(elements, box(0, stepY1, 0, 8, stepY2, 8), data, refs);
-                break;
-            case "_outer_right":
-                this.addBox(elements, box(8, stepY1, 0, 16, stepY2, 8), data, refs);
-                break;
-            case "_inner_left":
-                this.addBox(elements, box(0, stepY1, 0, 8, stepY2, 16), data, refs);
-                this.addBox(elements, box(8, stepY1, 0, 16, stepY2, 8), data, refs);
-                break;
-            case "_inner_right":
-                this.addBox(elements, box(0, stepY1, 0, 16, stepY2, 8), data, refs);
-                this.addBox(elements, box(8, stepY1, 8, 16, stepY2, 16), data, refs);
-                break;
-            default:
-                this.addBox(elements, box(0, stepY1, 0, 16, stepY2, 8), data, refs);
-                break;
+            this.addBox(elements, box(8, 8, 0, 16, 16, 16), data, refs);
+            this.addBox(elements, box(0, 8, 8, 8, 16, 16), data, refs);
+        }
+        else if ("_outer".equals(suffix))
+        {
+            this.addBox(elements, box(8, 8, 8, 16, 16, 16), data, refs);
+        }
+        else
+        {
+            this.addBox(elements, box(8, 8, 0, 16, 16, 16), data, refs);
+        }
+    }
+
+    private void addFenceGateElements(JsonArray elements, CustomBlockData data, String suffix, String[] refs)
+    {
+        boolean open = "_open".equals(suffix) || "_wall_open".equals(suffix);
+        double yOff = suffix.startsWith("_wall") ? -3D : 0D;
+
+        this.addGateBox(elements, 0, 5, 7, 2, 16, 9, yOff, data, refs);
+        this.addGateBox(elements, 14, 5, 7, 16, 16, 9, yOff, data, refs);
+
+        if (open)
+        {
+            this.addGateBox(elements, 0, 6, 13, 2, 15, 15, yOff, data, refs);
+            this.addGateBox(elements, 14, 6, 13, 16, 15, 15, yOff, data, refs);
+            this.addGateBox(elements, 0, 6, 9, 2, 9, 13, yOff, data, refs);
+            this.addGateBox(elements, 0, 12, 9, 2, 15, 13, yOff, data, refs);
+            this.addGateBox(elements, 14, 6, 9, 16, 9, 13, yOff, data, refs);
+            this.addGateBox(elements, 14, 12, 9, 16, 15, 13, yOff, data, refs);
+        }
+        else
+        {
+            this.addGateBox(elements, 6, 6, 7, 8, 15, 9, yOff, data, refs);
+            this.addGateBox(elements, 8, 6, 7, 10, 15, 9, yOff, data, refs);
+            this.addGateBox(elements, 2, 6, 7, 6, 9, 9, yOff, data, refs);
+            this.addGateBox(elements, 2, 12, 7, 6, 15, 9, yOff, data, refs);
+            this.addGateBox(elements, 10, 6, 7, 14, 9, 9, yOff, data, refs);
+            this.addGateBox(elements, 10, 12, 7, 14, 15, 9, yOff, data, refs);
+        }
+    }
+
+    private void addGateBox(JsonArray elements, double x1, double y1, double z1, double x2, double y2, double z2,
+        double yOff, CustomBlockData data, String[] refs)
+    {
+        this.addBox(elements, box(x1, y1 + yOff, z1, x2, y2 + yOff, z2), data, refs);
+    }
+
+    private void addConnectionElements(JsonArray elements, CustomBlockData data, CustomBlockForm form, String suffix,
+        String[] refs)
+    {
+        if ("_inventory".equals(suffix))
+        {
+            this.addConnectionInventory(elements, data, form, refs);
+            return;
+        }
+
+        if (form == CustomBlockForm.FENCE)
+        {
+            if ("_side".equals(suffix))
+            {
+                this.addBox(elements, box(7, 6, 0, 9, 9, 9), data, refs);
+                this.addBox(elements, box(7, 12, 0, 9, 15, 9), data, refs);
+            }
+            else
+            {
+                this.addBox(elements, box(6, 0, 6, 10, 16, 10), data, refs);
+            }
+        }
+        else if (form == CustomBlockForm.WALL)
+        {
+            if ("_side".equals(suffix))
+            {
+                this.addBox(elements, box(5, 0, 0, 11, 14, 8), data, refs);
+            }
+            else if ("_side_tall".equals(suffix))
+            {
+                this.addBox(elements, box(5, 0, 0, 11, 16, 8), data, refs);
+            }
+            else
+            {
+                this.addBox(elements, box(4, 0, 4, 12, 16, 12), data, refs);
+            }
+        }
+        else
+        {
+            if ("_side".equals(suffix))
+            {
+                this.addBox(elements, box(7, 0, 0, 9, 16, 7), data, refs);
+            }
+            else
+            {
+                this.addBox(elements, box(7, 0, 7, 9, 16, 9), data, refs);
+            }
         }
     }
 
@@ -900,6 +1222,10 @@ public class CustomBlockPack implements ResourcePack
             /* Same layout as vanilla block/wall_inventory. */
             this.addBox(elements, box(4, 0, 4, 12, 16, 12), data, refs);
             this.addBox(elements, box(5, 0, 0, 11, 13, 16), data, refs);
+        }
+        else if (form == CustomBlockForm.PANE)
+        {
+            this.addBox(elements, box(7, 0, 0, 9, 16, 16), data, refs);
         }
         else
         {
@@ -943,7 +1269,7 @@ public class CustomBlockPack implements ResourcePack
 
             for (double value : uvValues)
             {
-                uv.add((int) Math.round(value));
+                addNumber(uv, value);
             }
 
             face.add("uv", uv);
@@ -973,14 +1299,26 @@ public class CustomBlockPack implements ResourcePack
 
         for (int i = 0; i < 3; i++)
         {
-            fromArray.add((int) Math.round(from[i]));
-            toArray.add((int) Math.round(to[i]));
+            addNumber(fromArray, from[i]);
+            addNumber(toArray, to[i]);
         }
 
         element.add("from", fromArray);
         element.add("to", toArray);
         element.add("faces", faces);
         elements.add(element);
+    }
+
+    private static void addNumber(JsonArray array, double value)
+    {
+        if (value == Math.rint(value))
+        {
+            array.add((int) Math.round(value));
+        }
+        else
+        {
+            array.add(value);
+        }
     }
 
     private static Direction faceDirection(String face)
@@ -1216,22 +1554,21 @@ public class CustomBlockPack implements ResourcePack
                 if (data != null && (data.model == null || data.model.isEmpty()))
                 {
                     CustomBlockForm form = CustomBlockForm.byName(data.form);
-
-                    if (form == CustomBlockForm.STAIRS)
+                    String[] suffixes = switch (form)
                     {
-                        String[] suffixes = {"_top", "_inner_left", "_inner_right", "_outer_left", "_outer_right",
-                            "_top_inner_left", "_top_inner_right", "_top_outer_left", "_top_outer_right"};
+                        case STAIRS -> new String[] {"_inner", "_outer"};
+                        case SLAB -> new String[] {"_top", "_double"};
+                        case FENCE, PANE -> new String[] {"_post", "_side", "_inventory"};
+                        case WALL -> new String[] {"_post", "_side", "_side_tall", "_inventory"};
+                        case TRAPDOOR -> new String[] {"_top", "_open"};
+                        case FENCE_GATE -> new String[] {"_open", "_wall", "_wall_open"};
+                        case PRESSURE_PLATE, BUTTON -> new String[] {"_pressed"};
+                        default -> new String[0];
+                    };
 
-                        for (String suffix : suffixes)
-                        {
-                            paths.add("models/block/custom/" + registryId + suffix + ".json");
-                        }
-                    }
-                    else if (form.usesConnections())
+                    for (String suffix : suffixes)
                     {
-                        paths.add("models/block/custom/" + registryId + "_post.json");
-                        paths.add("models/block/custom/" + registryId + "_side.json");
-                        paths.add("models/block/custom/" + registryId + "_inventory.json");
+                        paths.add("models/block/custom/" + registryId + suffix + ".json");
                     }
                 }
 

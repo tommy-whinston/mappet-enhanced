@@ -1,6 +1,7 @@
 package mchorse.mappet.mixins;
 
 import mchorse.mappet.api.blocks.CustomBlockData;
+import mchorse.mappet.api.blocks.CustomBlockForm;
 import mchorse.mappet.blocks.BlockCustom;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.BlockState;
@@ -29,7 +30,14 @@ public abstract class CustomBlockLuminanceMixin
 
             if (data != null)
             {
-                cir.setReturnValue(Math.max(0, Math.min(15, data.luminance)));
+                int luminance = Math.max(0, Math.min(15, data.luminance));
+
+                if (CustomBlockForm.byName(data.form).isEndRod())
+                {
+                    luminance = Math.max(luminance, 14);
+                }
+
+                cir.setReturnValue(luminance);
             }
         }
     }

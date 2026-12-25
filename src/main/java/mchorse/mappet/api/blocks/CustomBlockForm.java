@@ -2,17 +2,22 @@ package mchorse.mappet.api.blocks;
 
 import java.util.Locale;
 
-/** Selectable block shape of a custom block. */
+/** Selectable block base (MCreator-style), which defines geometry and behavior. */
 public enum CustomBlockForm
 {
     FULL("full"),
-    SLAB("slab"),
-    SLAB_TOP("slab_top"),
-    SLAB_DOUBLE("slab_double"),
     STAIRS("stairs"),
+    SLAB("slab"),
     FENCE("fence"),
     WALL("wall"),
-    DOOR("door");
+    LEAVES("leaves"),
+    TRAPDOOR("trapdoor"),
+    PANE("pane"),
+    DOOR("door"),
+    FENCE_GATE("fence_gate"),
+    END_ROD("end_rod"),
+    PRESSURE_PLATE("pressure_plate"),
+    BUTTON("button");
 
     public final String id;
 
@@ -23,7 +28,7 @@ public enum CustomBlockForm
 
     public boolean isSlab()
     {
-        return this == SLAB || this == SLAB_TOP || this == SLAB_DOUBLE;
+        return this == SLAB;
     }
 
     public boolean isStairs()
@@ -36,16 +41,68 @@ public enum CustomBlockForm
         return this == DOOR;
     }
 
-    /** Shapes that have north/east/south/west connection properties. */
-    public boolean usesConnections()
+    public boolean isTrapdoor()
     {
-        return this == FENCE || this == WALL;
+        return this == TRAPDOOR;
     }
 
-    /** Shapes that need a horizontal facing property. */
+    public boolean isFence()
+    {
+        return this == FENCE;
+    }
+
+    public boolean isWall()
+    {
+        return this == WALL;
+    }
+
+    public boolean isPane()
+    {
+        return this == PANE;
+    }
+
+    public boolean isLeaves()
+    {
+        return this == LEAVES;
+    }
+
+    public boolean isFenceGate()
+    {
+        return this == FENCE_GATE;
+    }
+
+    public boolean isEndRod()
+    {
+        return this == END_ROD;
+    }
+
+    public boolean isPressurePlate()
+    {
+        return this == PRESSURE_PLATE;
+    }
+
+    public boolean isButton()
+    {
+        return this == BUTTON;
+    }
+
+    /** Shapes with north/east/south/west connection properties. */
+    public boolean usesConnections()
+    {
+        return this == FENCE || this == WALL || this == PANE;
+    }
+
+    /** Shapes which always use the horizontal facing property. */
     public boolean usesHorizontalFacing()
     {
-        return this == STAIRS || this == DOOR;
+        return this == STAIRS || this == TRAPDOOR || this == DOOR || this == FENCE_GATE || this == BUTTON;
+    }
+
+    /** Vanilla-compatible waterloggable bases. */
+    public boolean isWaterloggable()
+    {
+        return this == SLAB || this == STAIRS || this == FENCE || this == WALL
+            || this == LEAVES || this == TRAPDOOR || this == PANE;
     }
 
     public static CustomBlockForm byName(String name)
@@ -56,6 +113,12 @@ public enum CustomBlockForm
         }
 
         String value = name.trim().toLowerCase(Locale.ROOT);
+
+        /* Legacy split slab forms from earlier 1.4.2 builds. */
+        if ("slab_top".equals(value) || "slab_bottom".equals(value) || "slab_double".equals(value))
+        {
+            return SLAB;
+        }
 
         for (CustomBlockForm form : values())
         {

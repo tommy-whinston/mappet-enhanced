@@ -2300,7 +2300,7 @@ public class GuiCustomBlockEditor extends GuiElement
 
         if (this.data != null)
         {
-            this.waterloggedToggle.toggled(full ? this.data.waterlogged : true);
+            this.waterloggedToggle.toggled(full ? this.data.waterlogged : form.isWaterloggable());
             this.collidableToggle.toggled(full ? this.data.collidable : true);
             this.hitboxToggle.toggled(full && this.data.customHitbox);
         }
@@ -2763,14 +2763,20 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private BlockState previewTemplateState()
     {
-        if (this.data != null && this.data.model != null && !this.data.model.isEmpty()
-            && this.data.registryId != null && Mappet.customBlocks != null)
+        if (this.data != null && this.data.registryId != null && !this.data.registryId.isEmpty()
+            && Mappet.customBlocks != null)
         {
-            BlockCustom block = Mappet.customBlocks.getBlockInstance(this.data.registryId);
+            CustomBlockForm form = CustomBlockForm.byName(this.data.form);
+            boolean customModel = this.data.model != null && !this.data.model.isEmpty();
 
-            if (block != null)
+            if (customModel || form.isEndRod())
             {
-                return block.getDefaultState();
+                BlockCustom block = Mappet.customBlocks.getBlockInstance(this.data.registryId);
+
+                if (block != null)
+                {
+                    return block.getDefaultState();
+                }
             }
         }
 
@@ -2792,12 +2798,15 @@ public class GuiCustomBlockEditor extends GuiElement
         return switch (form)
         {
             case SLAB -> FacadeForm.SLAB;
-            case SLAB_TOP -> FacadeForm.SLAB_TOP;
-            case SLAB_DOUBLE -> FacadeForm.SLAB_DOUBLE;
             case STAIRS -> FacadeForm.STAIRS;
             case FENCE -> FacadeForm.FENCE;
             case WALL -> FacadeForm.WALL;
             case DOOR -> FacadeForm.DOOR;
+            case TRAPDOOR -> FacadeForm.TRAPDOOR;
+            case PANE -> FacadeForm.BARS;
+            case FENCE_GATE -> FacadeForm.FENCE_GATE;
+            case PRESSURE_PLATE -> FacadeForm.PRESSURE_PLATE;
+            case BUTTON -> FacadeForm.BUTTON;
             default -> FacadeForm.FULL;
         };
     }

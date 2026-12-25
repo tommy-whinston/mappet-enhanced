@@ -95,13 +95,15 @@ public class GuiFacadeCubeElement extends GuiElement
         final Direction face;
         final float[] points;
         final float depth;
+        final boolean frontFacing;
 
-        ProjectedQuad(QuadDef quad, Direction face, float[] points, float depth)
+        ProjectedQuad(QuadDef quad, Direction face, float[] points, float depth, boolean frontFacing)
         {
             this.quad = quad;
             this.face = face;
             this.points = points;
             this.depth = depth;
+            this.frontFacing = frontFacing;
         }
     }
 
@@ -214,13 +216,7 @@ public class GuiFacadeCubeElement extends GuiElement
         {
             float nx1 = quad.nx * cosY + quad.nz * sinY;
             float nz1 = -quad.nx * sinY + quad.nz * cosY;
-            float nz = quad.ny * sinX + nz1 * cosX;
-
-            if (nz <= 0.0001F)
-            {
-                continue;
-            }
-
+            boolean frontFacing = quad.ny * sinX + nz1 * cosX > 0.0001F;
             float[] points = new float[8];
             float depth = 0F;
 
@@ -232,14 +228,13 @@ public class GuiFacadeCubeElement extends GuiElement
                 float x1 = x * cosY + z * sinY;
                 float z1 = -x * sinY + z * cosY;
                 float y2 = y * cosX - z1 * sinX;
-                float z2 = y * sinX + z1 * cosX;
 
                 points[i * 2] = cx + x1 * radius;
                 points[i * 2 + 1] = cy - y2 * radius;
-                depth += z2;
+                depth += y * sinX + z1 * cosX;
             }
 
-            visible.add(new ProjectedQuad(quad, quad.face, points, depth * 0.25F));
+            visible.add(new ProjectedQuad(quad, quad.face, points, depth * 0.25F, frontFacing));
         }
 
         visible.sort(Comparator.comparingDouble(q -> q.depth));
@@ -388,7 +383,7 @@ public class GuiFacadeCubeElement extends GuiElement
 
         for (ProjectedQuad quad : visible)
         {
-            if (quad.quad.interactive && quad.face == this.selected
+            if (quad.frontFacing && quad.quad.interactive && quad.face == this.selected
                 && quad.quad.preview != null
                 && (quad.quad.preview.texture() != null || quad.quad.preview.sprite() != null))
             {
@@ -453,18 +448,18 @@ public class GuiFacadeCubeElement extends GuiElement
         this.drawGridLine(context, 1F, y, -1F, 1F, y, 1F, 1.8F, 0xd94d88ff,
             cosX, sinX, cosY, sinY, cx, cy, radius);
 
-        /* Direction marker pointing away from the block toward the north label. */
-        float[] base = this.projectPoint(0F, y, 1.25F, cosX, sinX, cosY, sinY, cx, cy, radius);
-        float[] tip = this.projectPoint(0F, y, 2F, cosX, sinX, cosY, sinY, cx, cy, radius);
-        float[] wingLeft = this.projectPoint(-0.14F, y, 1.8F, cosX, sinX, cosY, sinY, cx, cy, radius);
-        float[] wingRight = this.projectPoint(0.14F, y, 1.8F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        /* Direction marker pointing toward the north label (Minecraft north is -Z). */
+        float[] base = this.projectPoint(0F, y, -1.25F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        float[] tip = this.projectPoint(0F, y, -2F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        float[] wingLeft = this.projectPoint(-0.14F, y, -1.8F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        float[] wingRight = this.projectPoint(0.14F, y, -1.8F, cosX, sinX, cosY, sinY, cx, cy, radius);
         int compass = 0xbfc8d0dc;
 
         GuiFacadeUi.line(context, base[0], base[1], tip[0], tip[1], 1.2F, compass);
         GuiFacadeUi.line(context, tip[0], tip[1], wingLeft[0], wingLeft[1], 1.2F, compass);
         GuiFacadeUi.line(context, tip[0], tip[1], wingRight[0], wingRight[1], 1.2F, compass);
 
-        float[] label = this.projectPoint(0F, y, 2.35F, cosX, sinX, cosY, sinY, cx, cy, radius);
+        float[] label = this.projectPoint(0F, y, -2.35F, cosX, sinX, cosY, sinY, cx, cy, radius);
         int textWidth = this.font.getWidth("N");
 
         GuiFacadeUi.drawText(context, this.font, "N", label[0] - textWidth * 0.5F, label[1] - 4F,
