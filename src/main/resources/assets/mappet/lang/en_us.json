@@ -203,6 +203,8 @@
     "mappet.gui.blocks.section_hitbox_preview":  "Hitbox preview",
     "mappet.gui.blocks.hitbox_hint":  "Coordinates are block fractions from -1 to 2 (may extend one block outside the block bounds, e.g. -1 to 2 gives a 3x3 box).",
     "mappet.gui.blocks.hitbox_reset":  "Reset hitbox",
+    "mappet.gui.blocks.hitbox_from_model":  "Calculate from model",
+    "mappet.gui.blocks.hitbox_from_model_tooltip":  "Fills the hitbox bounds from the selected JSON model (including element rotations). Replaces additional boxes with one box.",
     "mappet.gui.blocks.section_properties":  "Block properties",
     "mappet.gui.blocks.name_in_game":  "Name in game:",
     "mappet.gui.blocks.name_tooltip":  "Displayed block name in the world, JEI and creative inventory",

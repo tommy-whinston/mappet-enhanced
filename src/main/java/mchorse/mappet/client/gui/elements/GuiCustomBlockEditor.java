@@ -23,6 +23,7 @@ import mchorse.mappet.mixins.BlockModelsAccessor;
 import mchorse.mappet.client.gui.utils.overlays.GuiStatePropertyOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
 import mchorse.mappet.client.renders.block.CustomBlockTextures;
+import mchorse.mappet.client.renders.block.CustomModelBounds;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.utils.FacadeForm;
 import mchorse.mclib.McLib;
@@ -250,6 +251,7 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiVecPosElement hitboxPos1;
     private final GuiVecPosElement hitboxPos2;
     private final GuiButtonElement hitboxReset;
+    private final GuiButtonElement hitboxFromModel;
     private final GuiElement boxesList;
     private final GuiButtonElement addBoxButton;
 
@@ -614,6 +616,9 @@ public class GuiCustomBlockEditor extends GuiElement
 
         this.hitboxReset = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.hitbox_reset"),
             b -> this.resetHitbox());
+        this.hitboxFromModel = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.hitbox_from_model"),
+            b -> this.calculateHitboxFromModel());
+        this.hitboxFromModel.tooltip(IKey.lang("mappet.gui.blocks.hitbox_from_model_tooltip"));
         this.boxesList = new GuiElement(mc);
         this.boxesList.flex().column(3).vertical().stretch();
         this.addBoxButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.box_add"), b ->
@@ -1430,6 +1435,7 @@ public class GuiCustomBlockEditor extends GuiElement
         GuiElement pos2Row = Elements.row(this.mc, 0, this.hitboxPos2);
 
         this.hitboxReset.flex().h(20);
+        this.hitboxFromModel.flex().h(20);
         this.addBoxButton.flex().h(20);
 
         GuiElement collision = this.columnBox(
@@ -1445,7 +1451,8 @@ public class GuiCustomBlockEditor extends GuiElement
             pos1Row.marginTop(1),
             Elements.label(IKey.lang("mappet.gui.facade.hitbox_pos2")).marginTop(3),
             pos2Row.marginTop(1),
-            this.hitboxReset.marginTop(4)
+            this.hitboxReset.marginTop(4),
+            this.hitboxFromModel.marginTop(3)
         );
 
         scroll.add(header("mappet.gui.blocks.section_hitbox_preview", header, false));
@@ -2661,9 +2668,12 @@ public class GuiCustomBlockEditor extends GuiElement
         boolean full = form == CustomBlockForm.FULL;
         boolean enabled = this.editable && this.data != null && full && this.data.customHitbox;
 
+        boolean hasModel = this.data != null && this.data.model != null && !this.data.model.trim().isEmpty();
+
         this.setVecEnabled(this.hitboxPos1, enabled);
         this.setVecEnabled(this.hitboxPos2, enabled);
         this.hitboxReset.setEnabled(enabled);
+        this.hitboxFromModel.setEnabled(this.editable && this.data != null && full && hasModel);
         this.addBoxButton.setEnabled(this.editable && this.data != null && full);
         this.disableOffsetToggle.setEnabled(enabled);
 
@@ -2758,6 +2768,31 @@ public class GuiCustomBlockEditor extends GuiElement
         this.hitboxPos1.set(this.data.hitboxPos1);
         this.hitboxPos2.set(this.data.hitboxPos2);
         this.invalidatePreviews();
+    }
+
+    private void calculateHitboxFromModel()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        CustomModelBounds.Bounds bounds = CustomModelBounds.compute(this.data.model);
+
+        if (bounds == null)
+        {
+            return;
+        }
+
+        this.data.customHitbox = true;
+        this.data.hitboxPos1 = new Vec3d(bounds.minX(), bounds.minY(), bounds.minZ());
+        this.data.hitboxPos2 = new Vec3d(bounds.maxX(), bounds.maxY(), bounds.maxZ());
+        this.data.boxes.clear();
+        this.hitboxToggle.toggled(true);
+        this.hitboxPos1.set(this.data.hitboxPos1);
+        this.hitboxPos2.set(this.data.hitboxPos2);
+        this.updateHitboxControls();
+        this.rebuildBoxesList();
     }
 
     private GuiButtonElement createSourceButton(Direction side)
@@ -2962,6 +2997,7 @@ public class GuiCustomBlockEditor extends GuiElement
                 this.data.model = value == null ? "" : value;
                 this.applyModelTexture(this.data.model);
                 this.updateModelButton();
+                this.updateHitboxControls();
                 this.invalidatePreviews();
             }
         });
