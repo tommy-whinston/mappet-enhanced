@@ -200,6 +200,7 @@
     "mappet.gui.blocks.section_texture_side":  "Сторона текстуры",
     "mappet.gui.blocks.source_face_tooltip":  "С какой стороны исходного блока брать текстуру для выбранной грани",
     "mappet.gui.blocks.section_hitbox":  "Хитбокс и коллизия",
+    "mappet.gui.blocks.section_hitbox_preview":  "Предпросмотр хитбокса",
     "mappet.gui.blocks.hitbox_hint":  "Координаты задаются в долях блока от 0 до 1.",
     "mappet.gui.blocks.hitbox_reset":  "Сбросить хитбокс",
     "mappet.gui.blocks.section_properties":  "Свойства блока",

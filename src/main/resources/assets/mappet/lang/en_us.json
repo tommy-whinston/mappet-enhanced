@@ -200,6 +200,7 @@
     "mappet.gui.blocks.section_texture_side":  "Texture side",
     "mappet.gui.blocks.source_face_tooltip":  "Which side of the source block supplies the texture for the selected face",
     "mappet.gui.blocks.section_hitbox":  "Hitbox and collision",
+    "mappet.gui.blocks.section_hitbox_preview":  "Hitbox preview",
     "mappet.gui.blocks.hitbox_hint":  "Coordinates are block fractions from 0 to 1.",
     "mappet.gui.blocks.hitbox_reset":  "Reset hitbox",
     "mappet.gui.blocks.section_properties":  "Block properties",

@@ -2650,18 +2650,88 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 }
             }
 
-            /* MCreator "connected sides" (Forge skipRendering): hides the
-               shared faces between directly adjacent blocks of the same type
-               for every base except panes, which use the vanilla PaneBlock
-               logic above. Partial shapes still use vanilla culling when this
-               option is off. */
-            if (data.bothSides && !form.isPane() && stateFrom.getBlock() == this)
+            /* "Connected sides" hides shared faces between adjacent blocks
+               of the same type only where the neighbour's actual shape covers
+               the face, matching vanilla shape culling and avoiding holes
+               between slabs/stairs of different halves. Partial bases also
+               use this shape culling by default when transparent parts
+               disabled vanilla occlusion; full blocks and leaves only hide
+               shared faces when connected sides is enabled. Panes use the
+               vanilla PaneBlock logic above. */
+            if (stateFrom.getBlock() == this && !form.isPane()
+                && (data.bothSides || (form != CustomBlockForm.FULL && form != CustomBlockForm.LEAVES)))
             {
-                return true;
+                VoxelShape currentShape = this.cullingShape(state);
+                VoxelShape neighborShape = stateFrom == state ? currentShape : this.cullingShape(stateFrom);
+
+                return coversFace(currentShape, neighborShape, direction);
             }
         }
 
         return super.isSideInvisible(state, stateFrom, direction);
+    }
+
+    private VoxelShape cullingShape(BlockState state)
+    {
+        VoxelShape shape = this.getCullingShape(state, null, BlockPos.ORIGIN);
+
+        return shape == null ? VoxelShapes.fullCube() : shape;
+    }
+
+    /**
+     * Vanilla Block#shouldDrawSide shape test: hides the face only when the
+     * neighbour shape fully covers the current block's boundary face.
+     */
+    private static boolean coversFace(VoxelShape currentShape, VoxelShape neighborShape, Direction direction)
+    {
+        if (currentShape == VoxelShapes.fullCube() && neighborShape == VoxelShapes.fullCube())
+        {
+            return true;
+        }
+
+        VoxelShape currentFace = currentShape.getFace(direction);
+
+        if (currentFace.isEmpty())
+        {
+            return false;
+        }
+
+        VoxelShape neighborFace = neighborShape.getFace(direction.getOpposite());
+
+        if (neighborFace.isEmpty())
+        {
+            return false;
+        }
+
+        Direction.Axis axis = direction.getAxis();
+        VoxelShape currentFlat = flattenFace(currentFace, axis);
+        VoxelShape neighborFlat = flattenFace(neighborFace, axis);
+
+        if (currentFlat.isEmpty() || neighborFlat.isEmpty())
+        {
+            return false;
+        }
+
+        return !VoxelShapes.matchesAnywhere(currentFlat, neighborFlat, BooleanBiFunction.ONLY_FIRST);
+    }
+
+    private static VoxelShape flattenFace(VoxelShape face, Direction.Axis axis)
+    {
+        VoxelShape flat = VoxelShapes.empty();
+
+        for (Box box : face.getBoundingBoxes())
+        {
+            VoxelShape projected = switch (axis)
+            {
+                case X -> VoxelShapes.cuboid(0D, box.minY, box.minZ, 1D, box.maxY, box.maxZ);
+                case Y -> VoxelShapes.cuboid(box.minX, 0D, box.minZ, box.maxX, 1D, box.maxZ);
+                default -> VoxelShapes.cuboid(box.minX, box.minY, 0D, box.maxX, box.maxY, 1D);
+            };
+
+            flat = VoxelShapes.union(flat, projected);
+        }
+
+        return flat;
     }
 
     private static BlockState rotateConnections(BlockState state,

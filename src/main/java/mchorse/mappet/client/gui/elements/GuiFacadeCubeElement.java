@@ -69,6 +69,9 @@ public class GuiFacadeCubeElement extends GuiElement
         }
     }
 
+    /** One translucent/wireframe hitbox box in block-local 0..1 coordinates. */
+    public record PreviewBox(float minX, float minY, float minZ, float maxX, float maxY, float maxZ, int color) {}
+
     private record FacePreview(Sprite sprite, Identifier texture, int tint) {}
 
     private static final class QuadDef
@@ -117,6 +120,7 @@ public class GuiFacadeCubeElement extends GuiElement
     }
 
     private final Supplier<List<PreviewPart>> parts;
+    private Supplier<List<PreviewBox>> boxes = () -> List.of();
     private final BiConsumer<Direction, Integer> callback;
     private final List<QuadDef> geometry = new ArrayList<>();
 
@@ -148,6 +152,11 @@ public class GuiFacadeCubeElement extends GuiElement
     public void setSelected(Direction side)
     {
         this.selected = side == null ? Direction.NORTH : side;
+    }
+
+    public void setBoxes(Supplier<List<PreviewBox>> boxes)
+    {
+        this.boxes = boxes == null ? () -> List.of() : boxes;
     }
 
     /** Turns the preview to a flattering angle where the initially selected face is visible. */
@@ -323,15 +332,26 @@ public class GuiFacadeCubeElement extends GuiElement
     @Override
     public boolean mouseClicked(GuiContext context)
     {
-        if (context.mouseButton == 0 && this.area.isInside(context))
+        if ((context.mouseButton == 0 || context.mouseButton == 1) && this.area.isInside(context))
         {
             this.dragging = true;
             this.dragMoved = 0F;
             this.lastMouseX = context.mouseX;
             this.lastMouseY = context.mouseY;
-            ProjectedQuad pressed = this.quadAt(this.projectVisible(), context.mouseX, context.mouseY);
-            this.pressedFace = pressed == null ? null : pressed.face;
-            this.pressedPart = pressed == null ? -1 : pressed.quad.partIndex;
+
+            if (context.mouseButton == 0)
+            {
+                ProjectedQuad pressed = this.quadAt(this.projectVisible(), context.mouseX, context.mouseY);
+                this.pressedFace = pressed == null ? null : pressed.face;
+                this.pressedPart = pressed == null ? -1 : pressed.quad.partIndex;
+            }
+            else
+            {
+                /* Right mouse button only orbits the camera, never picks a face. */
+                this.pressedFace = null;
+                this.pressedPart = -1;
+            }
+
             return true;
         }
 
@@ -400,7 +420,7 @@ public class GuiFacadeCubeElement extends GuiElement
         ProjectedQuad hovered = null;
         int primaryRgb = McLib.primaryColor.get() & 0xffffff;
         int primary = 0xff000000 | primaryRgb;
-        int primaryOverlay = (0x12 << 24) | primaryRgb;
+        int primaryOverlay = (0x0A << 24) | primaryRgb;
 
         if (!this.dragging && this.area.isInside(context))
         {
@@ -422,8 +442,8 @@ public class GuiFacadeCubeElement extends GuiElement
             }
         }
 
-        float selectedThickness = Math.max(1F, 1.75F * this.uiScale);
-        float hoverThickness = Math.max(1F, 1F * this.uiScale);
+        float selectedThickness = Math.max(1F, 1.2F * this.uiScale);
+        float hoverThickness = Math.max(1F, 0.9F * this.uiScale);
 
         /* Faces are backface-culled, but the selected face outline is kept as
            a guide even when the selected side is currently turned away. */
@@ -440,7 +460,99 @@ public class GuiFacadeCubeElement extends GuiElement
             this.drawOutline(context, hovered.points, hoverThickness, 0xd8ffffff);
         }
 
+        this.drawPreviewBoxes(context);
         context.drawContext.disableScissor();
+    }
+
+    private void drawPreviewBoxes(GuiContext context)
+    {
+        List<PreviewBox> list = this.boxes.get();
+
+        if (list == null || list.isEmpty())
+        {
+            return;
+        }
+
+        float rx = (float) Math.toRadians(this.rotX);
+        float ry = (float) Math.toRadians(this.rotY);
+        float cosX = (float) Math.cos(rx);
+        float sinX = (float) Math.sin(rx);
+        float cosY = (float) Math.cos(ry);
+        float sinY = (float) Math.sin(ry);
+        float cx = this.area.x + this.area.w * 0.5F;
+        float cy = this.area.y + this.area.h * 0.5F;
+        float radius = this.radius();
+        float edgeThickness = Math.max(1F, 1.4F * this.uiScale);
+        int[][] faces = {{0, 4, 5, 1}, {2, 3, 7, 6}, {0, 1, 3, 2}, {4, 6, 7, 5}, {0, 2, 6, 4}, {1, 5, 7, 3}};
+        float[][] normals = {{0F, -1F, 0F}, {0F, 1F, 0F}, {0F, 0F, -1F}, {0F, 0F, 1F}, {-1F, 0F, 0F}, {1F, 0F, 0F}};
+        int[][] edges = {
+            {0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3},
+            {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}
+        };
+
+        for (PreviewBox box : list)
+        {
+            float minX = Math.min(box.minX(), box.maxX());
+            float maxX = Math.max(box.minX(), box.maxX());
+            float minY = Math.min(box.minY(), box.maxY());
+            float maxY = Math.max(box.minY(), box.maxY());
+            float minZ = Math.min(box.minZ(), box.maxZ());
+            float maxZ = Math.max(box.minZ(), box.maxZ());
+
+            if (maxX - minX <= 0F || maxY - minY <= 0F || maxZ - minZ <= 0F)
+            {
+                continue;
+            }
+
+            float[][] points = new float[8][];
+
+            for (int i = 0; i < 8; i++)
+            {
+                float x = (i & 1) != 0 ? maxX : minX;
+                float y = (i & 2) != 0 ? maxY : minY;
+                float z = (i & 4) != 0 ? maxZ : minZ;
+                float vx = (x - 0.5F) * 2F;
+                float vy = (y - 0.5F) * 2F;
+                float vz = (z - 0.5F) * 2F;
+                float x1 = vx * cosY + vz * sinY;
+                float z1 = -vx * sinY + vz * cosY;
+                float y2 = vy * cosX - z1 * sinX;
+
+                points[i] = new float[] {cx + x1 * radius, cy - y2 * radius};
+            }
+
+            int rgb = box.color() & 0xffffff;
+            int faceColor = (0x20 << 24) | rgb;
+            int edgeColor = (0xee << 24) | rgb;
+
+            for (int f = 0; f < faces.length; f++)
+            {
+                float[] normal = normals[f];
+                float nx1 = normal[0] * cosY + normal[2] * sinY;
+                float nz1 = -normal[0] * sinY + normal[2] * cosY;
+
+                if (normal[1] * sinX + nz1 * cosX <= 0.0001F)
+                {
+                    continue;
+                }
+
+                int[] face = faces[f];
+                float[] quadPoints = {
+                    points[face[0]][0], points[face[0]][1],
+                    points[face[1]][0], points[face[1]][1],
+                    points[face[2]][0], points[face[2]][1],
+                    points[face[3]][0], points[face[3]][1]
+                };
+
+                GuiFacadeUi.colorQuad(context, quadPoints, faceColor);
+            }
+
+            for (int[] edge : edges)
+            {
+                GuiFacadeUi.line(context, points[edge[0]][0], points[edge[0]][1],
+                    points[edge[1]][0], points[edge[1]][1], edgeThickness, edgeColor);
+            }
+        }
     }
 
     private void drawGroundGrid(GuiContext context)

@@ -60,8 +60,10 @@ import net.minecraft.registry.Registries;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.shape.VoxelShape;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -189,6 +191,8 @@ public class GuiCustomBlockEditor extends GuiElement
     /* Display tab */
     private final GuiPanel previewBox;
     private final GuiFacadeCubeElement cube;
+    private final GuiPanel hitboxPreviewBox;
+    private final GuiFacadeCubeElement hitboxCube;
     private final GuiSlotElement blockSlot;
     private final GuiInventoryElement inventory;
     private final GuiFacadeTextureElement materialPreview;
@@ -313,6 +317,11 @@ public class GuiCustomBlockEditor extends GuiElement
 
         this.previewBox = new GuiPanel(mc, 0xFF060607, 0xFF262A30);
         this.previewBox.add(this.cube);
+        this.hitboxCube = new GuiFacadeCubeElement(mc, (side, part) -> {}, this::hitboxPreviewParts);
+        this.hitboxCube.setBoxes(this::hitboxPreviewBoxes);
+        this.hitboxCube.focusInitial(Direction.NORTH);
+        this.hitboxPreviewBox = new GuiPanel(mc, 0xFF060607, 0xFF262A30);
+        this.hitboxPreviewBox.add(this.hitboxCube);
 
         this.faceRow = new GuiElement(mc);
         this.materialRow = new GuiElement(mc);
@@ -440,7 +449,7 @@ public class GuiCustomBlockEditor extends GuiElement
                     {
                         this.data.tintType = value;
                         b.label = this.tintLabel();
-                        this.cube.invalidate();
+                        this.invalidatePreviews();
                     }
                 }));
         this.tintButton.tooltip(IKey.lang("mappet.gui.blocks.tint_tooltip"));
@@ -540,6 +549,7 @@ public class GuiCustomBlockEditor extends GuiElement
             if (this.data != null && !this.loading)
             {
                 this.data.collidable = b.isToggled();
+                this.invalidatePreviews();
             }
         });
         this.collidableToggle.tooltip(IKey.lang("mappet.gui.facade.collidable_tooltip"));
@@ -550,6 +560,7 @@ public class GuiCustomBlockEditor extends GuiElement
             {
                 this.data.customHitbox = b.isToggled();
                 this.updateHitboxControls();
+                this.invalidatePreviews();
             }
         });
         this.hitboxToggle.tooltip(IKey.lang("mappet.gui.facade.hitbox_custom_tooltip"));
@@ -559,6 +570,7 @@ public class GuiCustomBlockEditor extends GuiElement
             if (this.data != null && !this.loading)
             {
                 this.data.hitboxPos1 = clamp(pos);
+                this.invalidatePreviews();
             }
         });
         this.hitboxPos2 = new GuiVecPosElement(mc, pos ->
@@ -566,6 +578,7 @@ public class GuiCustomBlockEditor extends GuiElement
             if (this.data != null && !this.loading)
             {
                 this.data.hitboxPos2 = clamp(pos);
+                this.invalidatePreviews();
             }
         });
         this.sanitizeHitbox(this.hitboxPos1);
@@ -1266,7 +1279,7 @@ public class GuiCustomBlockEditor extends GuiElement
 
         this.formButton.label = this.formLabel();
         this.updateFormControls();
-        this.cube.invalidate();
+        this.invalidatePreviews();
     }
 
     private void openChoiceMenu(String current, String[] options,
@@ -1350,6 +1363,10 @@ public class GuiCustomBlockEditor extends GuiElement
     private void buildBboxTab(int header)
     {
         GuiScrollElement scroll = this.tabScrolls[TAB_BBOX];
+
+        this.hitboxPreviewBox.flex().h(170);
+        this.hitboxCube.flex().relative(this.hitboxPreviewBox).xy(4, 4).w(1F, -8).h(1F, -8);
+
         GuiElement pos1Row = Elements.row(this.mc, 0, this.hitboxPos1);
         GuiElement pos2Row = Elements.row(this.mc, 0, this.hitboxPos2);
 
@@ -1371,7 +1388,9 @@ public class GuiCustomBlockEditor extends GuiElement
             this.hitboxReset.marginTop(4)
         );
 
-        scroll.add(this.twoColumns(collision, bounds));
+        scroll.add(header("mappet.gui.blocks.section_hitbox_preview", header, false));
+        scroll.add(this.hitboxPreviewBox.marginTop(2));
+        scroll.add(this.twoColumns(collision, bounds).marginTop(4));
         scroll.add(header("mappet.gui.blocks.boxes_label", header, true));
         scroll.add(this.boxesList.marginTop(1));
         scroll.add(this.addBoxButton.marginTop(2));
@@ -1681,6 +1700,8 @@ public class GuiCustomBlockEditor extends GuiElement
                 case 4: box.maxY = clamped; break;
                 case 5: box.maxZ = clamped; break;
             }
+
+            this.invalidatePreviews();
         });
 
         pad.limit(0, 1);
@@ -1741,6 +1762,7 @@ public class GuiCustomBlockEditor extends GuiElement
         }
 
         this.resize();
+        this.invalidatePreviews();
     }
 
     private void rebuildExtraInfoList()
@@ -2152,7 +2174,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.updateConditionButtons();
 
         this.cube.setSelected(this.targetSide);
-        this.cube.invalidate();
+        this.invalidatePreviews();
         this.loadTargetFace();
 
         this.loading = false;
@@ -2523,6 +2545,24 @@ public class GuiCustomBlockEditor extends GuiElement
         this.setVecEnabled(this.hitboxPos2, enabled);
         this.hitboxReset.setEnabled(enabled);
         this.addBoxButton.setEnabled(this.editable && this.data != null && full);
+
+        if (this.hitboxCube != null)
+        {
+            this.hitboxCube.invalidate();
+        }
+    }
+
+    private void invalidatePreviews()
+    {
+        if (this.cube != null)
+        {
+            this.cube.invalidate();
+        }
+
+        if (this.hitboxCube != null)
+        {
+            this.hitboxCube.invalidate();
+        }
     }
 
     private void setVecEnabled(GuiVecPosElement vec, boolean enabled)
@@ -2596,6 +2636,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.data.hitboxPos2 = new Vec3d(1, 1, 1);
         this.hitboxPos1.set(this.data.hitboxPos1);
         this.hitboxPos2.set(this.data.hitboxPos2);
+        this.invalidatePreviews();
     }
 
     private GuiButtonElement createSourceButton(Direction side)
@@ -2799,7 +2840,7 @@ public class GuiCustomBlockEditor extends GuiElement
             {
                 this.data.model = value == null ? "" : value;
                 this.updateModelButton();
-                this.cube.invalidate();
+                this.invalidatePreviews();
             }
         });
 
@@ -2869,7 +2910,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.data.setBlockMaterial(this.targetSide, "");
         this.data.setSourceFace(this.targetSide, this.targetSide);
         this.refreshMaterial();
-        this.cube.invalidate();
+        this.invalidatePreviews();
     }
 
     private void applyCurrentFace()
@@ -2882,7 +2923,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.selectionPinned = true;
         this.writeFace(this.targetSide, this.selectedTexture, this.selectedState, this.selectedBlockId,
             this.sourceFace);
-        this.cube.invalidate();
+        this.invalidatePreviews();
     }
 
     private void applyAll()
@@ -2898,7 +2939,7 @@ public class GuiCustomBlockEditor extends GuiElement
                 this.sourceFace);
         }
 
-        this.cube.invalidate();
+        this.invalidatePreviews();
     }
 
     private void writeFace(Direction side, Identifier texture, BlockState state, String blockId, Direction source)
@@ -3060,6 +3101,97 @@ public class GuiCustomBlockEditor extends GuiElement
             case BUTTON -> FacadeForm.BUTTON;
             default -> FacadeForm.FULL;
         };
+    }
+
+    private List<GuiFacadeCubeElement.PreviewPart> hitboxPreviewParts()
+    {
+        List<GuiFacadeCubeElement.PreviewPart> parts = this.previewParts();
+        List<GuiFacadeCubeElement.PreviewPart> result = new ArrayList<GuiFacadeCubeElement.PreviewPart>(parts.size());
+
+        for (GuiFacadeCubeElement.PreviewPart part : parts)
+        {
+            result.add(new GuiFacadeCubeElement.PreviewPart(part.templateState(), part.yOffset(), part.faces(),
+                part.fallbackDominant(), false, part.tintType()));
+        }
+
+        return result;
+    }
+
+    private List<GuiFacadeCubeElement.PreviewBox> hitboxPreviewBoxes()
+    {
+        List<GuiFacadeCubeElement.PreviewBox> boxes = new ArrayList<GuiFacadeCubeElement.PreviewBox>();
+
+        if (this.data == null)
+        {
+            return boxes;
+        }
+
+        CustomBlockForm form = CustomBlockForm.byName(this.data.form);
+        int color = this.data.collidable ? 0x66FF99 : 0xFF6B6B;
+
+        if (form == CustomBlockForm.FULL)
+        {
+            if (!this.data.customHitbox)
+            {
+                boxes.add(new GuiFacadeCubeElement.PreviewBox(0F, 0F, 0F, 1F, 1F, 1F, color));
+                return boxes;
+            }
+
+            if (!this.data.boxes.isEmpty())
+            {
+                for (BoundingBoxData box : this.data.boxes)
+                {
+                    double minX = clamp01(Math.min(box.minX, box.maxX));
+                    double minY = clamp01(Math.min(box.minY, box.maxY));
+                    double minZ = clamp01(Math.min(box.minZ, box.maxZ));
+                    double maxX = clamp01(Math.max(box.minX, box.maxX));
+                    double maxY = clamp01(Math.max(box.minY, box.maxY));
+                    double maxZ = clamp01(Math.max(box.minZ, box.maxZ));
+
+                    if (maxX > minX && maxY > minY && maxZ > minZ)
+                    {
+                        boxes.add(new GuiFacadeCubeElement.PreviewBox((float) minX, (float) minY, (float) minZ,
+                            (float) maxX, (float) maxY, (float) maxZ, color));
+                    }
+                }
+
+                return boxes;
+            }
+
+            Vec3d a = clamp(this.data.hitboxPos1);
+            Vec3d b = clamp(this.data.hitboxPos2);
+            double minX = Math.min(a.x, b.x);
+            double minY = Math.min(a.y, b.y);
+            double minZ = Math.min(a.z, b.z);
+            double maxX = Math.max(a.x, b.x);
+            double maxY = Math.max(a.y, b.y);
+            double maxZ = Math.max(a.z, b.z);
+
+            if (maxX > minX && maxY > minY && maxZ > minZ)
+            {
+                boxes.add(new GuiFacadeCubeElement.PreviewBox((float) minX, (float) minY, (float) minZ,
+                    (float) maxX, (float) maxY, (float) maxZ, color));
+            }
+
+            return boxes;
+        }
+
+        try
+        {
+            BlockState state = this.previewTemplateState();
+            VoxelShape shape = state.getCollisionShape(this.mc.world, BlockPos.ORIGIN);
+
+            for (net.minecraft.util.math.Box box : shape.getBoundingBoxes())
+            {
+                boxes.add(new GuiFacadeCubeElement.PreviewBox((float) box.minX, (float) box.minY, (float) box.minZ,
+                    (float) box.maxX, (float) box.maxY, (float) box.maxZ, this.data.collidable ? 0x66D9FF : 0xFF6B6B));
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+
+        return boxes;
     }
 
     private List<GuiFacadeCubeElement.PreviewPart> previewParts()
@@ -3228,7 +3360,7 @@ public class GuiCustomBlockEditor extends GuiElement
                 this.lastPreviewModels = previewModels;
             }
 
-            this.cube.invalidate();
+            this.invalidatePreviews();
         }
 
         if (this.cube.isDragging())
