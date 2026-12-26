@@ -2650,13 +2650,12 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 }
             }
 
-            /* MCreator "connected sides" mirrors vanilla TransparentBlock
-               (glass/ice): only full-cube bases hide their shared faces when
-               adjacent to the same block. Partial bases keep vanilla shape
-               culling (hasSidedTransparency/culling shapes); panes use the
-               vanilla PaneBlock logic above. */
-            if (data.bothSides && (form == CustomBlockForm.FULL || form == CustomBlockForm.LEAVES)
-                && stateFrom.getBlock() == this)
+            /* MCreator "connected sides" (Forge skipRendering): hides the
+               shared faces between directly adjacent blocks of the same type
+               for every base except panes, which use the vanilla PaneBlock
+               logic above. Partial shapes still use vanilla culling when this
+               option is off. */
+            if (data.bothSides && !form.isPane() && stateFrom.getBlock() == this)
             {
                 return true;
             }

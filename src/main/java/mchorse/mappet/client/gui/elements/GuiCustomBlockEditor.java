@@ -2499,8 +2499,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.waterloggedToggle.setEnabled(enabled && full);
         this.collidableToggle.setEnabled(enabled && full);
         this.hitboxToggle.setEnabled(enabled && full);
-        this.bothSidesToggle.setEnabled(enabled
-            && (form == CustomBlockForm.FULL || form == CustomBlockForm.LEAVES));
+        this.bothSidesToggle.setEnabled(enabled && form != CustomBlockForm.PANE);
 
         if (this.data != null)
         {
