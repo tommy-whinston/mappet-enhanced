@@ -35,6 +35,19 @@ public class GuiBlockTextureOverlayPanel extends GuiResourceLocationOverlayPanel
         this.rls.list.update();
     }
 
+    @Override
+    public GuiResourceLocationOverlayPanel set(String rl)
+    {
+        super.set(rl);
+
+        /* Always open at the top so config model textures (which are sorted
+           first) are visible instead of being scrolled away to a previously
+           selected vanilla/mod texture that happens to be far down the list. */
+        this.rls.list.scroll.scrollTo(0);
+
+        return this;
+    }
+
     private static int texturePriority(String value)
     {
         if (value.startsWith(CustomBlockPack.MODEL_NS + ":"))
