@@ -882,9 +882,28 @@ public class CustomBlockPack implements ResourcePack
             }
 
             root.addProperty("parent", parent);
+
+            /* MCreator block_item.json.ftl third-person display for bases using
+               the regular block item template. */
+            if (!customModel && usesBlockItemDisplay(form))
+            {
+                JsonObject display = new JsonObject();
+
+                display.add("thirdperson", displayTransform(10, -45, 170, 0, 1.5, -2.75, 0.375));
+                root.add("display", display);
+            }
         }
 
         return root;
+    }
+
+    private static boolean usesBlockItemDisplay(CustomBlockForm form)
+    {
+        return switch (form)
+        {
+            case FULL, STAIRS, SLAB, LEAVES, DOOR, TRAPDOOR, END_ROD -> true;
+            default -> false;
+        };
     }
 
     private InputSupplier<InputStream> blockModel(String registryId, String suffix)

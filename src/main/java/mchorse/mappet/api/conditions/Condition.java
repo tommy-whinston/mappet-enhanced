@@ -59,6 +59,11 @@ public class Condition implements INBTSerializable<NbtCompound>
         {
             NbtCompound blockTag = block.serializeNBT();
 
+            if (CommonProxy.getConditionBlocks() == null)
+            {
+                continue;
+            }
+
             blockTag.putString("Type", CommonProxy.getConditionBlocks().getType(block));
             blocks.add(blockTag);
         }
@@ -77,6 +82,11 @@ public class Condition implements INBTSerializable<NbtCompound>
         NbtList blocks = tag.getList("Blocks", Constants.NBT.TAG_COMPOUND);
 
         this.blocks.clear();
+
+        if (CommonProxy.getConditionBlocks() == null)
+        {
+            return;
+        }
 
         for (int i = 0; i < blocks.size(); i++)
         {

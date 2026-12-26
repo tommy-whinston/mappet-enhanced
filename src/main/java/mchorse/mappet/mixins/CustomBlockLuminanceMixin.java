@@ -6,6 +6,7 @@ import mchorse.mappet.blocks.BlockCustom;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.MapColor;
+import net.minecraft.block.piston.PistonBehavior;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -188,6 +189,38 @@ public abstract class CustomBlockLuminanceMixin
             if (data != null)
             {
                 cir.setReturnValue(BlockCustom.resolveMapColor(data.mapColor));
+            }
+        }
+    }
+
+    @Inject(method = "getPistonBehavior", at = @At("HEAD"), cancellable = true)
+    private void mappet$customPistonBehavior(CallbackInfoReturnable<PistonBehavior> cir)
+    {
+        BlockState state = (BlockState) (Object) this;
+
+        if (state.getBlock() instanceof BlockCustom custom)
+        {
+            CustomBlockData data = custom.getDefinition();
+
+            if (data != null)
+            {
+                cir.setReturnValue(BlockCustom.pistonBehavior(data));
+            }
+        }
+    }
+
+    @Inject(method = "hasEmissiveLighting", at = @At("HEAD"), cancellable = true)
+    private void mappet$customEmissiveLighting(BlockView world, BlockPos pos, CallbackInfoReturnable<Boolean> cir)
+    {
+        BlockState state = (BlockState) (Object) this;
+
+        if (state.getBlock() instanceof BlockCustom custom)
+        {
+            CustomBlockData data = custom.getDefinition();
+
+            if (data != null)
+            {
+                cir.setReturnValue(data.emissiveRendering);
             }
         }
     }

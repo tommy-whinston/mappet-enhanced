@@ -30,12 +30,14 @@ import net.minecraft.block.enums.SlabType;
 import net.minecraft.block.enums.StairShape;
 import net.minecraft.block.enums.WallMountLocation;
 import net.minecraft.block.enums.WallShape;
+import net.minecraft.block.piston.PistonBehavior;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.FallingBlockEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.pathing.NavigationType;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.item.AxeItem;
 import net.minecraft.item.HoeItem;
@@ -119,12 +121,6 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     private final Map<BlockState, VoxelShape> collisionShapeCache = new ConcurrentHashMap<BlockState, VoxelShape>();
     private volatile String initializedCacheSignature;
 
-    private static final int BUTTON_PRESS_TICKS = 20;
-    /* MCreator base classes use BlockSetType/WoodType defaults for the
-       default (ROCK) material: stone-typed doors/buttons and oak gates. */
-    private static final BlockSetType DOOR_SET_TYPE = BlockSetType.STONE;
-    private static final BlockSetType PLATE_SET_TYPE = BlockSetType.IRON;
-    private static final BlockSetType BUTTON_SET_TYPE = BlockSetType.STONE;
     private static final WoodType GATE_WOOD_TYPE = WoodType.OAK;
 
     public BlockCustom(String registryId, Settings settings)
@@ -1063,7 +1059,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 return true;
             }
 
-            if (block instanceof FenceBlock || gate)
+            if (block instanceof FenceBlock || gate || neighbor.isIn(BlockTags.FENCES))
             {
                 return true;
             }
@@ -1079,7 +1075,8 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 return true;
             }
 
-            if (block instanceof WallBlock || block instanceof net.minecraft.block.PaneBlock || gate)
+            if (block instanceof WallBlock || neighbor.isIn(BlockTags.WALLS)
+                || block instanceof net.minecraft.block.PaneBlock || gate)
             {
                 return true;
             }
@@ -1100,7 +1097,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             }
 
             /* Vanilla panes also attach to walls (BlockTags.WALLS). */
-            if (block instanceof WallBlock
+            if (block instanceof WallBlock || neighbor.isIn(BlockTags.WALLS)
                 || (block instanceof BlockCustom custom && custom.isForm(CustomBlockForm.WALL)))
             {
                 return true;
@@ -1163,7 +1160,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             return true;
         }
 
-        if (block instanceof WallBlock)
+        if (block instanceof WallBlock || state.isIn(BlockTags.WALLS))
         {
             return true;
         }
@@ -1388,20 +1385,127 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         world.updateNeighborsAlways(pos.offset(buttonMountDirection(state).getOpposite()), this);
     }
 
+    /** Vanilla ButtonBlock#tryPowerWithProjectiles: wooden buttons stay pressed
+        while a projectile is stuck inside, stone buttons always release. */
+    private void updateButtonWithProjectiles(BlockState state, World world, BlockPos pos, CustomBlockData data)
+    {
+        if (world.isClient || data == null || !state.contains(Properties.POWERED))
+        {
+            return;
+        }
+
+        PersistentProjectileEntity projectile = null;
+
+        if (isWoodenButton(data))
+        {
+            VoxelShape shape = this.getOutlineShape(state, world, pos, ShapeContext.absent());
+            Box box = shape.isEmpty() ? new Box(pos) : shape.getBoundingBox().offset(pos);
+            List<PersistentProjectileEntity> projectiles =
+                world.getNonSpectatingEntities(PersistentProjectileEntity.class, box);
+
+            if (!projectiles.isEmpty())
+            {
+                projectile = projectiles.get(0);
+            }
+        }
+
+        boolean powered = projectile != null;
+        boolean wasPowered = state.get(Properties.POWERED);
+
+        if (powered != wasPowered)
+        {
+            world.setBlockState(pos, state.with(Properties.POWERED, powered), Block.NOTIFY_ALL);
+            this.updateButtonNeighbors(world, state, pos);
+            playButtonSound(world, pos, powered, data);
+            world.emitGameEvent(projectile, powered ? GameEvent.BLOCK_ACTIVATE : GameEvent.BLOCK_DEACTIVATE, pos);
+        }
+
+        if (powered)
+        {
+            world.scheduleBlockTick(pos, this, buttonPressTicks(data));
+        }
+    }
+
+    private static String blockMaterial(CustomBlockData data)
+    {
+        return data == null ? "ROCK" : CustomBlockData.normalizeMaterial(data.material);
+    }
+
+    private static boolean isWoodenMaterial(CustomBlockData data)
+    {
+        return "WOOD".equals(blockMaterial(data));
+    }
+
+    private static boolean isIronMaterial(CustomBlockData data)
+    {
+        return "IRON".equals(blockMaterial(data));
+    }
+
+    /** Mirrors MCreator's DoorBlock/TrapDoorBlock BlockSetType choice. */
+    public static BlockSetType doorSetType(CustomBlockData data)
+    {
+        if (isWoodenMaterial(data))
+        {
+            return BlockSetType.OAK;
+        }
+
+        return isIronMaterial(data) ? BlockSetType.IRON : BlockSetType.STONE;
+    }
+
+    /** Mirrors MCreator's ButtonBlock BlockSetType choice. */
+    public static BlockSetType buttonSetType(CustomBlockData data)
+    {
+        return isWoodenMaterial(data) ? BlockSetType.OAK : BlockSetType.STONE;
+    }
+
+    /** Mirrors MCreator's PressurePlateBlock BlockSetType choice. */
+    public static BlockSetType plateSetType(CustomBlockData data)
+    {
+        return isWoodenMaterial(data) ? BlockSetType.OAK : BlockSetType.IRON;
+    }
+
+    public static PistonBehavior pistonBehavior(CustomBlockData data)
+    {
+        String reaction = data == null ? "NORMAL" : CustomBlockData.normalizePistonReaction(data.pistonReaction);
+
+        return switch (reaction)
+        {
+            case "DESTROY" -> PistonBehavior.DESTROY;
+            case "BLOCK" -> PistonBehavior.BLOCK;
+            case "PUSH_ONLY" -> PistonBehavior.PUSH_ONLY;
+            case "IGNORE" -> PistonBehavior.IGNORE;
+            default -> PistonBehavior.NORMAL;
+        };
+    }
+
+    public static boolean isWoodenButton(CustomBlockData data)
+    {
+        return isWoodenMaterial(data);
+    }
+
+    public static int buttonPressTicks(CustomBlockData data)
+    {
+        return isWoodenMaterial(data) ? 30 : 20;
+    }
+
     private static void playToggleSound(World world, BlockPos pos, SoundEvent sound)
     {
         world.playSound(null, pos, sound, SoundCategory.BLOCKS, 1.0F,
             (world.getRandom().nextFloat() * 0.1F) + 0.9F);
     }
 
-    private static void playDoorSound(World world, BlockPos pos, boolean open)
+    private static void playDoorSound(World world, BlockPos pos, boolean open, CustomBlockData data)
     {
-        playToggleSound(world, pos, open ? DOOR_SET_TYPE.doorOpen() : DOOR_SET_TYPE.doorClose());
+        BlockSetType type = doorSetType(data);
+
+        playToggleSound(world, pos, open ? type.doorOpen() : type.doorClose());
     }
 
-    private static void playTrapdoorSound(World world, BlockPos pos, boolean open)
+    private static void playTrapdoorSound(World world, BlockPos pos, boolean open, CustomBlockData data)
     {
-        playToggleSound(world, pos, open ? DOOR_SET_TYPE.trapdoorOpen() : DOOR_SET_TYPE.trapdoorClose());
+        BlockSetType type = doorSetType(data);
+
+        playToggleSound(world, pos, open ? type.trapdoorOpen() : type.trapdoorClose());
     }
 
     private static void playGateSound(World world, BlockPos pos, boolean open)
@@ -1409,38 +1513,53 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         playToggleSound(world, pos, open ? GATE_WOOD_TYPE.fenceGateOpen() : GATE_WOOD_TYPE.fenceGateClose());
     }
 
-    private static void playButtonSound(World world, BlockPos pos, boolean on)
+    private static void playButtonSound(World world, BlockPos pos, boolean on, CustomBlockData data)
     {
-        world.playSound(null, pos, on ? BUTTON_SET_TYPE.buttonClickOn() : BUTTON_SET_TYPE.buttonClickOff(),
+        BlockSetType type = buttonSetType(data);
+
+        world.playSound(null, pos, on ? type.buttonClickOn() : type.buttonClickOff(), SoundCategory.BLOCKS);
+    }
+
+    private static void playPlateSound(World world, BlockPos pos, boolean on, CustomBlockData data)
+    {
+        BlockSetType type = plateSetType(data);
+
+        world.playSound(null, pos, on ? type.pressurePlateClickOn() : type.pressurePlateClickOff(),
             SoundCategory.BLOCKS);
     }
 
-    private static void playPlateSound(World world, BlockPos pos, boolean on)
-    {
-        world.playSound(null, pos, on ? PLATE_SET_TYPE.pressurePlateClickOn() : PLATE_SET_TYPE.pressurePlateClickOff(),
-            SoundCategory.BLOCKS);
-    }
-
-    private static int getPlateOutput(World world, BlockPos pos)
+    private static int getPlateOutput(World world, BlockPos pos, CustomBlockData data)
     {
         Box box = new Box(pos.getX() + 1D / 16D, pos.getY(), pos.getZ() + 1D / 16D,
             pos.getX() + 15D / 16D, pos.getY() + 0.25D, pos.getZ() + 15D / 16D);
 
-        /* MCreator defaults to Sensitivity.MOBS for non-wooden materials. */
-        boolean occupied = !world.getEntitiesByClass(LivingEntity.class, box,
-            entity -> !entity.isSpectator() && !entity.canAvoidTraps()).isEmpty();
+        /* MCreator: material WOOD -> Sensitivity.EVERYTHING, otherwise MOBS. */
+        boolean occupied;
+
+        if (isWoodenMaterial(data))
+        {
+            occupied = !world.getEntitiesByClass(Entity.class, box,
+                entity -> !entity.isSpectator() && !entity.canAvoidTraps()).isEmpty();
+        }
+        else
+        {
+            occupied = !world.getEntitiesByClass(LivingEntity.class, box,
+                entity -> !entity.isSpectator() && !entity.canAvoidTraps()).isEmpty();
+        }
 
         return occupied ? 15 : 0;
     }
 
     private void updatePressurePlate(Entity entity, World world, BlockPos pos, BlockState state, int oldOutput)
     {
-        if (world.isClient || !state.contains(Properties.POWERED))
+        CustomBlockData data = this.getDefinition();
+
+        if (world.isClient || data == null || !state.contains(Properties.POWERED))
         {
             return;
         }
 
-        int newOutput = getPlateOutput(world, pos);
+        int newOutput = getPlateOutput(world, pos, data);
         boolean wasPressed = oldOutput > 0;
         boolean pressed = newOutput > 0;
 
@@ -1456,12 +1575,12 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         if (!pressed && wasPressed)
         {
-            playPlateSound(world, pos, false);
+            playPlateSound(world, pos, false, data);
             world.emitGameEvent(entity, GameEvent.BLOCK_DEACTIVATE, pos);
         }
         else if (pressed && !wasPressed)
         {
-            playPlateSound(world, pos, true);
+            playPlateSound(world, pos, true, data);
             world.emitGameEvent(entity, GameEvent.BLOCK_ACTIVATE, pos);
         }
 
@@ -2078,7 +2197,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             {
                 if (state.get(Properties.OPEN) != doorPowered)
                 {
-                    playDoorSound(world, pos, doorPowered);
+                    playDoorSound(world, pos, doorPowered, data);
                     world.emitGameEvent(null, doorPowered ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
                 }
 
@@ -2098,7 +2217,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 if (state.get(Properties.OPEN) != powered)
                 {
                     updated = updated.with(Properties.OPEN, powered);
-                    playTrapdoorSound(world, pos, powered);
+                    playTrapdoorSound(world, pos, powered, data);
                     world.emitGameEvent(null, powered ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
                 }
 
@@ -2162,10 +2281,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         {
             if (state.contains(Properties.POWERED) && state.get(Properties.POWERED))
             {
-                world.setBlockState(pos, state.with(Properties.POWERED, false), Block.NOTIFY_ALL);
-                this.updateButtonNeighbors(world, state, pos);
-                playButtonSound(world, pos, false);
-                world.emitGameEvent(null, GameEvent.BLOCK_DEACTIVATE, pos);
+                this.updateButtonWithProjectiles(state, world, pos, data);
             }
 
             return;
@@ -2257,10 +2373,17 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
             if (data != null)
             {
-                if (CustomBlockForm.byName(data.form).isPressurePlate()
+                CustomBlockForm collisionForm = CustomBlockForm.byName(data.form);
+
+                if (collisionForm.isPressurePlate()
                     && state.contains(Properties.POWERED) && !state.get(Properties.POWERED))
                 {
                     this.updatePressurePlate(entity, world, pos, state, 0);
+                }
+                else if (collisionForm.isButton() && isWoodenButton(data)
+                    && state.contains(Properties.POWERED) && !state.get(Properties.POWERED))
+                {
+                    this.updateButtonWithProjectiles(state, world, pos, data);
                 }
 
                 PlayerEntity player = entity instanceof PlayerEntity found ? found : null;
@@ -3922,42 +4045,48 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
             if (form.isDoor() && state.contains(Properties.OPEN))
             {
-                if (!world.isClient)
+                if (doorSetType(data).canOpenByHand())
                 {
-                    boolean open = !state.get(Properties.OPEN);
-                    BlockState toggled = state.with(Properties.OPEN, open);
+                    if (!world.isClient)
+                    {
+                        boolean open = !state.get(Properties.OPEN);
+                        BlockState toggled = state.with(Properties.OPEN, open);
 
-                    world.setBlockState(pos, toggled, 10);
-                    playDoorSound(world, pos, open);
-                    world.emitGameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
-                    CustomContentHelper.fireEvent(data, false, false, true, false, world, pos, player, hand,
-                        hit == null ? null : hit.getSide(), toggled);
+                        world.setBlockState(pos, toggled, 10);
+                        playDoorSound(world, pos, open, data);
+                        world.emitGameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
+                        CustomContentHelper.fireEvent(data, false, false, true, false, world, pos, player, hand,
+                            hit == null ? null : hit.getSide(), toggled);
+                    }
+
+                    return ActionResult.success(world.isClient);
                 }
-
-                return ActionResult.success(world.isClient);
             }
 
             if (form.isTrapdoor() && state.contains(Properties.OPEN))
             {
-                if (!world.isClient)
+                if (doorSetType(data).canOpenByHand())
                 {
-                    boolean open = !state.get(Properties.OPEN);
-                    BlockState toggled = state.with(Properties.OPEN, open);
-
-                    world.setBlockState(pos, toggled, Block.NOTIFY_LISTENERS);
-
-                    if (state.contains(Properties.WATERLOGGED) && state.get(Properties.WATERLOGGED))
+                    if (!world.isClient)
                     {
-                        world.scheduleFluidTick(pos, Fluids.WATER, Fluids.WATER.getTickRate(world));
+                        boolean open = !state.get(Properties.OPEN);
+                        BlockState toggled = state.with(Properties.OPEN, open);
+
+                        world.setBlockState(pos, toggled, Block.NOTIFY_LISTENERS);
+
+                        if (state.contains(Properties.WATERLOGGED) && state.get(Properties.WATERLOGGED))
+                        {
+                            world.scheduleFluidTick(pos, Fluids.WATER, Fluids.WATER.getTickRate(world));
+                        }
+
+                        playTrapdoorSound(world, pos, open, data);
+                        world.emitGameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
+                        CustomContentHelper.fireEvent(data, false, false, true, false, world, pos, player, hand,
+                            hit == null ? null : hit.getSide(), toggled);
                     }
 
-                    playTrapdoorSound(world, pos, open);
-                    world.emitGameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
-                    CustomContentHelper.fireEvent(data, false, false, true, false, world, pos, player, hand,
-                        hit == null ? null : hit.getSide(), toggled);
+                    return ActionResult.success(world.isClient);
                 }
-
-                return ActionResult.success(world.isClient);
             }
 
             if (form.isFenceGate() && state.contains(Properties.OPEN)
@@ -4009,8 +4138,8 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
                     world.setBlockState(pos, pressed, Block.NOTIFY_ALL);
                     this.updateButtonNeighbors(world, pressed, pos);
-                    world.scheduleBlockTick(pos, this, BUTTON_PRESS_TICKS);
-                    playButtonSound(world, pos, true);
+                    world.scheduleBlockTick(pos, this, buttonPressTicks(data));
+                    playButtonSound(world, pos, true, data);
                     world.emitGameEvent(player, GameEvent.BLOCK_ACTIVATE, pos);
                     CustomContentHelper.fireEvent(data, false, false, true, false, world, pos, player, hand,
                         hit == null ? null : hit.getSide(), pressed);

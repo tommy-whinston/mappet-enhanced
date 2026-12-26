@@ -91,8 +91,8 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private static final int TAB_DISPLAY = 0;
     private static final int TAB_PROPERTIES = 1;
-    private static final int TAB_STATES = 2;
-    private static final int TAB_ADVANCED = 3;
+    private static final int TAB_ADVANCED = 2;
+    private static final int TAB_STATES = 3;
     private static final int TAB_ENTITY = 4;
     private static final int TAB_BBOX = 5;
     private static final int TAB_TRIGGERS = 6;
@@ -100,8 +100,8 @@ public class GuiCustomBlockEditor extends GuiElement
     private static final String[] TAB_KEYS = {
         "mappet.gui.blocks.tab.display",
         "mappet.gui.blocks.tab.properties",
-        "mappet.gui.blocks.tab.states",
         "mappet.gui.blocks.tab.advanced",
+        "mappet.gui.blocks.tab.states",
         "mappet.gui.blocks.tab.entity",
         "mappet.gui.blocks.tab.bbox",
         "mappet.gui.blocks.tab.triggers"
@@ -152,6 +152,7 @@ public class GuiCustomBlockEditor extends GuiElement
         "mappet.gui.blocks.box_tip.max_x", "mappet.gui.blocks.box_tip.max_y", "mappet.gui.blocks.box_tip.max_z"
     };
     private static final String[] OFFSET_TYPES = {"NONE", "XZ", "XYZ"};
+    private static final String[] PISTON_REACTIONS = {"NORMAL", "DESTROY", "BLOCK", "PUSH_ONLY", "IGNORE"};
     private static final String[] ROTATION_MODES = {"none", "y_player", "y_face", "du_player", "du_face", "log"};
     private static final String[] TRANSPARENCY_TYPES = {"SOLID", "CUTOUT", "CUTOUT_MIPPED", "TRANSLUCENT"};
     private static final String[] TINT_TYPES = {
@@ -268,7 +269,10 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiToggleElement randomTickToggle;
     private final GuiToggleElement boneMealToggle;
     private final GuiButtonElement mapColorButton;
+    private final GuiButtonElement materialButton;
     private final GuiButtonElement offsetButton;
+    private final GuiButtonElement pistonButton;
+    private final GuiToggleElement emissiveToggle;
     private final GuiButtonElement placeConditionButton;
     private final GuiButtonElement boneMealConditionButton;
     private final GuiButtonElement dropConditionButton;
@@ -797,6 +801,27 @@ public class GuiCustomBlockEditor extends GuiElement
                         b.label = this.mapColorLabel();
                     }
                 }));
+        this.materialButton = new GuiButtonElement(mc, this.materialLabel(), b -> this.openMaterialPicker());
+        this.materialButton.tooltip(IKey.lang("mappet.gui.blocks.material_tooltip"));
+        this.emissiveToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.emissive"), b ->
+        {
+            if (this.data != null && !this.loading)
+            {
+                this.data.emissiveRendering = b.isToggled();
+            }
+        });
+        this.emissiveToggle.tooltip(IKey.lang("mappet.gui.blocks.emissive_tooltip"));
+        this.pistonButton = new GuiButtonElement(mc, this.pistonLabel(), b ->
+            this.openChoiceMenu(this.data == null ? null : this.data.pistonReaction, PISTON_REACTIONS,
+                value -> IKey.lang("mappet.gui.blocks.piston." + value.toLowerCase(Locale.ROOT)), value ->
+                {
+                    if (this.data != null && this.editable)
+                    {
+                        this.data.pistonReaction = value;
+                        b.label = this.pistonLabel();
+                    }
+                }));
+        this.pistonButton.tooltip(IKey.lang("mappet.gui.blocks.piston_tooltip"));
         this.offsetButton = new GuiButtonElement(mc, IKey.str(""), b ->
             this.openChoiceMenu(this.data == null ? null : this.data.randomOffset, OFFSET_TYPES,
                 option -> IKey.str(option), value ->
@@ -1431,6 +1456,8 @@ public class GuiCustomBlockEditor extends GuiElement
         this.dropCount.flex().h(20);
         this.toolButton.flex().h(20);
         this.toolTierButton.flex().h(20);
+        this.materialButton.flex().h(20);
+        this.pistonButton.flex().h(20);
         this.addExtraInfoButton.flex().h(20);
 
         GuiElement drops = this.columnBox(
@@ -1450,7 +1477,9 @@ public class GuiCustomBlockEditor extends GuiElement
         );
         GuiElement characteristics = this.columnBox(
             header("mappet.gui.blocks.section_characteristics", header, false),
-            Elements.row(this.mc, 6, hardnessCol, resistanceCol).marginTop(1),
+            Elements.label(IKey.lang("mappet.gui.blocks.material_label")).marginTop(1),
+            this.materialButton.marginTop(1),
+            Elements.row(this.mc, 6, hardnessCol, resistanceCol).marginTop(3),
             Elements.row(this.mc, 6, luminanceCol, opacityCol).marginTop(3),
             Elements.row(this.mc, 6, slipperinessCol, speedCol).marginTop(3),
             jumpCol.marginTop(3),
@@ -1458,6 +1487,7 @@ public class GuiCustomBlockEditor extends GuiElement
             this.replaceableToggle,
             this.unbreakableToggle,
             this.burnableToggle,
+            this.emissiveToggle,
             this.climbableToggle.marginTop(2),
             this.plantsToggle
         );
@@ -1526,10 +1556,50 @@ public class GuiCustomBlockEditor extends GuiElement
             Elements.label(IKey.lang("mappet.gui.blocks.map_color_label")).marginTop(3),
             this.mapColorButton.marginTop(1),
             Elements.label(IKey.lang("mappet.gui.blocks.offset_label")).marginTop(3),
-            this.offsetButton.marginTop(1)
+            this.offsetButton.marginTop(1),
+            Elements.label(IKey.lang("mappet.gui.blocks.piston_reaction_label")).marginTop(3),
+            this.pistonButton.marginTop(1)
         );
 
         scroll.add(this.twoColumns(redstone, ticks));
+    }
+
+    private IKey pistonLabel()
+    {
+        String value = this.data == null ? "NORMAL"
+            : CustomBlockData.normalizePistonReaction(this.data.pistonReaction);
+
+        return IKey.str(I18n.translate("mappet.gui.blocks.piston_button",
+            I18n.translate("mappet.gui.blocks.piston." + value.toLowerCase(Locale.ROOT))));
+    }
+
+    private IKey materialLabel()
+    {
+        String value = this.data == null ? "ROCK" : CustomBlockData.normalizeMaterial(this.data.material);
+
+        return IKey.str(I18n.translate("mappet.gui.blocks.material_button", value));
+    }
+
+    private void openMaterialPicker()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
+            IKey.lang("mappet.gui.blocks.material_picker"), false,
+            java.util.Arrays.asList(CustomBlockData.MATERIALS), value ->
+        {
+            if (this.data != null)
+            {
+                this.data.material = CustomBlockData.normalizeMaterial(value);
+                this.materialButton.label = this.materialLabel();
+            }
+        });
+
+        overlay.set(CustomBlockData.normalizeMaterial(this.data.material));
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.75F);
     }
 
     private IKey offsetLabel()
@@ -2043,7 +2113,10 @@ public class GuiCustomBlockEditor extends GuiElement
         this.randomTickToggle.toggled(data.randomTick);
         this.boneMealToggle.toggled(data.boneMeal);
         this.mapColorButton.label = this.mapColorLabel();
+        this.materialButton.label = this.materialLabel();
         this.offsetButton.label = this.offsetLabel();
+        this.pistonButton.label = this.pistonLabel();
+        this.emissiveToggle.toggled(data.emissiveRendering);
         this.hitboxToggle.toggled(data.customHitbox);
         this.collidableToggle.toggled(data.collidable);
         this.hitboxPos1.set(clamp(data.hitboxPos1));
@@ -2901,20 +2974,16 @@ public class GuiCustomBlockEditor extends GuiElement
             return "";
         }
 
-        String id = "";
+        String id = this.data.registryId == null ? "" : this.data.registryId;
 
         if (this.data.getId() != null)
         {
             CustomBlockData synced = Mappet.customBlocks.getDefinition(this.data.getId());
 
-            if (synced != null && synced.registryId != null)
+            if (synced != null && synced.registryId != null && !synced.registryId.isEmpty())
             {
                 id = synced.registryId;
             }
-        }
-        else if (this.data.registryId != null)
-        {
-            id = this.data.registryId;
         }
 
         return id;

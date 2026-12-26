@@ -17,6 +17,15 @@ import java.util.List;
 public class CustomBlockData extends AbstractData
 {
     public static final String DEFAULT_TEXTURE = "mappet:textures/block/facade.png";
+    /** MCreator block material presets (first one is the editor default). */
+    public static final String[] MATERIALS = {
+        "ROCK", "EARTH", "GRASS", "WOOD", "IRON", "ANVIL", "WATER", "LAVA", "LEAVES", "PLANTS",
+        "TALL_PLANTS", "SPONGE", "CLOTH", "FIRE", "SAND", "MISCELLANEOUS", "CARPET", "GLASS", "TNT", "ICE",
+        "PACKED_ICE", "SNOW", "CRAFTED_SNOW", "CACTUS", "CLAY", "GOURD", "DRAGON_EGG", "PORTAL", "CAKE", "WEB",
+        "AIR", "STRUCTURE_VOID", "OCEAN_PLANT", "SEA_GRASS", "BUBBLE_COLUMN", "SHULKER", "BAMBOO_SAPLING",
+        "BAMBOO", "BARRIER", "PISTON", "NETHER_WOOD", "NETHER_PLANTS", "SCULK", "MOSS_BLOCK", "AMETHYST",
+        "POWDER_SNOW", "BUILDABLE_GLASS", "FROGSPAWN", "FROGLIGHT", "DECORATED_POT"
+    };
 
     /** Stable registry slug assigned when the definition is created. */
     public String registryId = "";
@@ -44,6 +53,8 @@ public class CustomBlockData extends AbstractData
     public boolean randomTick = false;
     public boolean boneMeal = false;
     public String mapColor = "default";
+    /** MCreator material; affects base block interaction sets (WOOD/IRON) live. */
+    public String material = "ROCK";
     public String randomOffset = "NONE";
     public String rotationMode = "none";
     public boolean canTilt = false;
@@ -73,6 +84,8 @@ public class CustomBlockData extends AbstractData
     /** Do not display the fluid overlay inside waterlogged/submerged blocks. */
     public boolean hideFluidTexture = false;
     public boolean burnable = false;
+    public String pistonReaction = "NORMAL";
+    public boolean emissiveRendering = false;
     public boolean plantsCanStay = false;
     public String tintType = "No tint";
     public boolean itemTint = false;
@@ -120,6 +133,34 @@ public class CustomBlockData extends AbstractData
         }
 
         this.facesInitialized = true;
+    }
+
+    public static String normalizePistonReaction(String value)
+    {
+        if (value == null)
+        {
+            return "NORMAL";
+        }
+
+        String normalized = value.trim().toUpperCase(java.util.Locale.ROOT);
+
+        return switch (normalized)
+        {
+            case "DESTROY", "BLOCK", "PUSH_ONLY", "IGNORE", "NORMAL" -> normalized;
+            default -> "NORMAL";
+        };
+    }
+
+    public static String normalizeMaterial(String value)
+    {
+        if (value == null || value.trim().isEmpty())
+        {
+            return "ROCK";
+        }
+
+        String normalized = value.trim().toUpperCase(java.util.Locale.ROOT);
+
+        return normalized.matches("[A-Z0-9_]+") ? normalized : "ROCK";
     }
 
     public String getTexture(Direction side)
@@ -217,6 +258,7 @@ public class CustomBlockData extends AbstractData
         tag.putBoolean("RandomTick", this.randomTick);
         tag.putBoolean("BoneMeal", this.boneMeal);
         tag.putString("MapColor", this.mapColor == null ? "default" : this.mapColor);
+        tag.putString("Material", normalizeMaterial(this.material));
         tag.putString("RandomOffset", this.randomOffset == null ? "NONE" : this.randomOffset);
         tag.putString("RotationMode", this.rotationMode == null ? "none" : this.rotationMode);
         tag.putBoolean("CanTilt", this.canTilt);
@@ -243,6 +285,8 @@ public class CustomBlockData extends AbstractData
         tag.putString("RenderType", this.renderType == null ? "CUTOUT" : this.renderType);
         tag.putBoolean("HideFluidTexture", this.hideFluidTexture);
         tag.putBoolean("Burnable", this.burnable);
+        tag.putString("PistonReaction", normalizePistonReaction(this.pistonReaction));
+        tag.putBoolean("EmissiveRendering", this.emissiveRendering);
         tag.putBoolean("PlantsCanStay", this.plantsCanStay);
         tag.putString("TintType", this.tintType == null ? "No tint" : this.tintType);
         tag.putBoolean("ItemTint", this.itemTint);
@@ -403,6 +447,7 @@ public class CustomBlockData extends AbstractData
         this.randomTick = tag.getBoolean("RandomTick");
         this.boneMeal = tag.getBoolean("BoneMeal");
         this.mapColor = tag.contains("MapColor") ? tag.getString("MapColor") : "default";
+        this.material = normalizeMaterial(tag.contains("Material") ? tag.getString("Material") : "ROCK");
         this.randomOffset = tag.contains("RandomOffset") ? tag.getString("RandomOffset") : "NONE";
         this.rotationMode = tag.contains("RotationMode") ? tag.getString("RotationMode") : "none";
         this.canTilt = tag.getBoolean("CanTilt");
@@ -436,6 +481,8 @@ public class CustomBlockData extends AbstractData
 
         this.hideFluidTexture = tag.getBoolean("HideFluidTexture");
         this.burnable = tag.getBoolean("Burnable");
+        this.pistonReaction = normalizePistonReaction(tag.contains("PistonReaction") ? tag.getString("PistonReaction") : "NORMAL");
+        this.emissiveRendering = tag.getBoolean("EmissiveRendering");
         this.plantsCanStay = tag.getBoolean("PlantsCanStay");
         this.tintType = tag.contains("TintType") ? tag.getString("TintType") : "No tint";
         this.itemTint = tag.getBoolean("ItemTint");

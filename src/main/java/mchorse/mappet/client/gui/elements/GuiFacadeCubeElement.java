@@ -41,9 +41,9 @@ public class GuiFacadeCubeElement extends GuiElement
     private static final float DEFAULT_ROT_Y = -35F;
     private static final float DRAG_SENSITIVITY = 0.55F;
     private static final float CLICK_THRESHOLD = 6F;
-    private static final float MIN_ZOOM = 0.55F;
-    private static final float MAX_ZOOM = 1.3F;
-    private static final float ZOOM_STEP = 1.1F;
+    private static final float MIN_ZOOM = 0.45F;
+    private static final float MAX_ZOOM = 5.0F;
+    private static final float ZOOM_STEP = 1.15F;
 
     private static final float[] SHADING = new float[6];
 
@@ -400,7 +400,7 @@ public class GuiFacadeCubeElement extends GuiElement
         ProjectedQuad hovered = null;
         int primaryRgb = McLib.primaryColor.get() & 0xffffff;
         int primary = 0xff000000 | primaryRgb;
-        int primaryOverlay = (0x33 << 24) | primaryRgb;
+        int primaryOverlay = (0x12 << 24) | primaryRgb;
 
         if (!this.dragging && this.area.isInside(context))
         {
@@ -422,8 +422,8 @@ public class GuiFacadeCubeElement extends GuiElement
             }
         }
 
-        float selectedThickness = Math.max(1.5F, 3.5F * this.uiScale);
-        float hoverThickness = Math.max(1F, 1.5F * this.uiScale);
+        float selectedThickness = Math.max(1F, 1.75F * this.uiScale);
+        float hoverThickness = Math.max(1F, 1F * this.uiScale);
 
         /* Faces are backface-culled, but the selected face outline is kept as
            a guide even when the selected side is currently turned away. */

@@ -47,6 +47,19 @@ public final class CustomContentHelper
         return Mappet.customBlocks == null ? null : Mappet.customBlocks.getByRegistryId(registryId);
     }
 
+    /** True when the state belongs to a custom block with the given base form. */
+    public static boolean isCustomForm(BlockState state, CustomBlockForm form)
+    {
+        if (state == null || !(state.getBlock() instanceof BlockCustom custom))
+        {
+            return false;
+        }
+
+        CustomBlockData data = custom.getDefinition();
+
+        return data != null && CustomBlockForm.byName(data.form) == form;
+    }
+
     public static CreativeTabData getTab(String id)
     {
         return Mappet.creativeTabs == null ? null : Mappet.creativeTabs.getTab(id);

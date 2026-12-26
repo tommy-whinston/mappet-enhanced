@@ -215,14 +215,17 @@ public final class Mappet implements ModInitializer
         CommonProxy.configFolder.mkdirs();
         customBlocks = new CustomBlockManager(new File(CommonProxy.configFolder, "blocks"));
         creativeTabs = new CreativeTabManager(new File(CommonProxy.configFolder, "creative_tabs"));
+
+        /* Initialize proxies first: block configs contain triggers and conditions
+           which need the trigger/condition factories registered by postInit(). */
+        proxy.preInit();
+        proxy.init();
+        proxy.postInit();
         customBlocks.reloadCatalog();
         creativeTabs.reloadCatalog();
         mchorse.mappet.api.blocks.CustomContentHelper.migrateLegacyCreativeTabMembership();
 
         RegisterHandler.registerContent();
-        proxy.preInit();
-        proxy.init();
-        proxy.postInit();
         MappetNpcSelector.register();
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {

@@ -126,6 +126,11 @@ public class Trigger implements INBTSerializable<NbtCompound>
         {
             NbtCompound blockTag = block.serializeNBT();
 
+            if (CommonProxy.getTriggerBlocks() == null)
+            {
+                continue;
+            }
+
             blockTag.putString("Type", CommonProxy.getTriggerBlocks().getType(block));
             blocks.add(blockTag);
         }
@@ -154,7 +159,7 @@ public class Trigger implements INBTSerializable<NbtCompound>
             this.blocks.add(new ScriptTriggerBlock(tag.getString("Script"), tag.getString("ScriptFunction")));
         }
 
-        if (tag.contains("Blocks"))
+        if (tag.contains("Blocks") && CommonProxy.getTriggerBlocks() != null)
         {
             NbtList blocks = tag.getList("Blocks", Constants.NBT.TAG_COMPOUND);
 
