@@ -13,27 +13,35 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
 /**
- * Computes the bounding box of a config JSON block model in block units
- * (0..1 for a 16x16x16 pixel model), matching vanilla's element rotations
- * and rescale behavior from {@code BakedQuadFactory#rotateVertex}.
+ * Computes one bounding box per element of a config JSON model, in block units
+ * (0..1 for a 16x16x16 pixel model), matching vanilla's element rotations and
+ * rescale behavior from {@code BakedQuadFactory#rotateVertex}. Zero-thickness
+ * elements (such as flat decals) are skipped, like CustomVehicles' fuel pump
+ * hitbox.
  */
 public final class CustomModelBounds
 {
     private static final double MIN_COORD = -1D;
     private static final double MAX_COORD = 2D;
+    private static final double DEGENERATE_EPSILON = 1.0E-6D;
 
     private CustomModelBounds() {}
 
     public record Bounds(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {}
 
-    /** Returns null when the model is missing, has no elements or cannot be parsed. */
-    public static Bounds compute(String model)
+    /**
+     * Returns the per-element boxes of the model, or null when the model is
+     * missing, has no elements or cannot be parsed.
+     */
+    public static List<Bounds> computeBoxes(String model)
     {
         File config = CommonProxy.configFolder;
 
@@ -82,12 +90,7 @@ public final class CustomModelBounds
                 return null;
             }
 
-            double minX = Double.POSITIVE_INFINITY;
-            double minY = Double.POSITIVE_INFINITY;
-            double minZ = Double.POSITIVE_INFINITY;
-            double maxX = Double.NEGATIVE_INFINITY;
-            double maxY = Double.NEGATIVE_INFINITY;
-            double maxZ = Double.NEGATIVE_INFINITY;
+            List<Bounds> boxes = new ArrayList<Bounds>();
             boolean any = false;
 
             for (JsonElement rawElement : elements)
@@ -112,9 +115,25 @@ public final class CustomModelBounds
                 double x1 = Math.max(from[0], to[0]);
                 double y1 = Math.max(from[1], to[1]);
                 double z1 = Math.max(from[2], to[2]);
-                ElementRotation rotation = readRotation(element.get("rotation"));
 
                 any = true;
+
+                /* Flat planes (zero size on an axis) have no volume even after
+                   rotation and should not add collision boxes. */
+                if (x1 - x0 <= DEGENERATE_EPSILON
+                    || y1 - y0 <= DEGENERATE_EPSILON
+                    || z1 - z0 <= DEGENERATE_EPSILON)
+                {
+                    continue;
+                }
+
+                ElementRotation rotation = readRotation(element.get("rotation"));
+                double minX = Double.POSITIVE_INFINITY;
+                double minY = Double.POSITIVE_INFINITY;
+                double minZ = Double.POSITIVE_INFINITY;
+                double maxX = Double.NEGATIVE_INFINITY;
+                double maxY = Double.NEGATIVE_INFINITY;
+                double maxZ = Double.NEGATIVE_INFINITY;
 
                 for (int corner = 0; corner < 8; corner++)
                 {
@@ -141,21 +160,21 @@ public final class CustomModelBounds
                     maxY = Math.max(maxY, py);
                     maxZ = Math.max(maxZ, pz);
                 }
+
+                minX = floorClamp(minX);
+                minY = floorClamp(minY);
+                minZ = floorClamp(minZ);
+                maxX = ceilClamp(maxX);
+                maxY = ceilClamp(maxY);
+                maxZ = ceilClamp(maxZ);
+
+                if (maxX > minX && maxY > minY && maxZ > minZ)
+                {
+                    boxes.add(new Bounds(minX, minY, minZ, maxX, maxY, maxZ));
+                }
             }
 
-            if (!any)
-            {
-                return null;
-            }
-
-            minX = floorClamp(minX);
-            minY = floorClamp(minY);
-            minZ = floorClamp(minZ);
-            maxX = ceilClamp(maxX);
-            maxY = ceilClamp(maxY);
-            maxZ = ceilClamp(maxZ);
-
-            return new Bounds(minX, minY, minZ, maxX, maxY, maxZ);
+            return any ? boxes : null;
         }
         catch (Throwable ignored)
         {

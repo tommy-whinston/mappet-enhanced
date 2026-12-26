@@ -595,6 +595,36 @@ public class CustomBlockData extends AbstractData
         this.hitboxPos1 = pos1 == null ? Vec3d.ZERO : clamp(pos1);
         this.hitboxPos2 = pos2 == null ? new Vec3d(1, 1, 1) : clamp(pos2);
 
+        /* Older configs stored the main hitbox as two points; the editor now
+           edits all hitboxes through the boxes list, so migrate it there. */
+        if (this.customHitbox && this.boxes.isEmpty())
+        {
+            double minX = Math.min(this.hitboxPos1.x, this.hitboxPos2.x);
+            double minY = Math.min(this.hitboxPos1.y, this.hitboxPos2.y);
+            double minZ = Math.min(this.hitboxPos1.z, this.hitboxPos2.z);
+            double maxX = Math.max(this.hitboxPos1.x, this.hitboxPos2.x);
+            double maxY = Math.max(this.hitboxPos1.y, this.hitboxPos2.y);
+            double maxZ = Math.max(this.hitboxPos1.z, this.hitboxPos2.z);
+
+            if (maxX > minX && maxY > minY && maxZ > minZ)
+            {
+                BoundingBoxData box = new BoundingBoxData();
+
+                box.minX = minX;
+                box.minY = minY;
+                box.minZ = minZ;
+                box.maxX = maxX;
+                box.maxY = maxY;
+                box.maxZ = maxZ;
+                this.boxes.add(box);
+            }
+        }
+
+        /* The legacy pair is no longer edited; an empty box list falls back
+           to a full cube instead of resurrecting an old hidden hitbox. */
+        this.hitboxPos1 = Vec3d.ZERO;
+        this.hitboxPos2 = new Vec3d(1, 1, 1);
+
         deserializeTrigger(tag, "TriggerPlace", this.triggerPlace);
         deserializeTrigger(tag, "TriggerBreak", this.triggerBreak);
         deserializeTrigger(tag, "TriggerInteract", this.triggerInteract);

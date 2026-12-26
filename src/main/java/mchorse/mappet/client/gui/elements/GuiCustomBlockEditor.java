@@ -15,7 +15,6 @@ import mchorse.mappet.blocks.BlockCustom;
 import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.client.gui.conditions.GuiConditionOverlayPanel;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
-import mchorse.mappet.client.gui.utils.GuiVecPosElement;
 import mchorse.mappet.client.gui.utils.overlays.GuiBlockTextureOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
@@ -64,7 +63,6 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 
@@ -248,9 +246,6 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiToggleElement hitboxToggle;
     private final GuiToggleElement collidableToggle;
     private final GuiToggleElement disableOffsetToggle;
-    private final GuiVecPosElement hitboxPos1;
-    private final GuiVecPosElement hitboxPos2;
-    private final GuiButtonElement hitboxReset;
     private final GuiButtonElement hitboxFromModel;
     private final GuiElement boxesList;
     private final GuiButtonElement addBoxButton;
@@ -589,33 +584,19 @@ public class GuiCustomBlockEditor extends GuiElement
             if (this.data != null && !this.loading)
             {
                 this.data.customHitbox = b.isToggled();
+
+                if (this.data.customHitbox && this.data.boxes.isEmpty())
+                {
+                    this.data.boxes.add(new BoundingBoxData());
+                    this.rebuildBoxesList();
+                }
+
                 this.updateHitboxControls();
                 this.invalidatePreviews();
             }
         });
         this.hitboxToggle.tooltip(IKey.lang("mappet.gui.facade.hitbox_custom_tooltip"));
 
-        this.hitboxPos1 = new GuiVecPosElement(mc, pos ->
-        {
-            if (this.data != null && !this.loading)
-            {
-                this.data.hitboxPos1 = clamp(pos);
-                this.invalidatePreviews();
-            }
-        });
-        this.hitboxPos2 = new GuiVecPosElement(mc, pos ->
-        {
-            if (this.data != null && !this.loading)
-            {
-                this.data.hitboxPos2 = clamp(pos);
-                this.invalidatePreviews();
-            }
-        });
-        this.sanitizeHitbox(this.hitboxPos1);
-        this.sanitizeHitbox(this.hitboxPos2);
-
-        this.hitboxReset = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.hitbox_reset"),
-            b -> this.resetHitbox());
         this.hitboxFromModel = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.hitbox_from_model"),
             b -> this.calculateHitboxFromModel());
         this.hitboxFromModel.tooltip(IKey.lang("mappet.gui.blocks.hitbox_from_model_tooltip"));
@@ -1431,10 +1412,6 @@ public class GuiCustomBlockEditor extends GuiElement
         this.hitboxPreviewBox.flex().h(170);
         this.hitboxCube.flex().relative(this.hitboxPreviewBox).xy(4, 4).w(1F, -8).h(1F, -8);
 
-        GuiElement pos1Row = Elements.row(this.mc, 0, this.hitboxPos1);
-        GuiElement pos2Row = Elements.row(this.mc, 0, this.hitboxPos2);
-
-        this.hitboxReset.flex().h(20);
         this.hitboxFromModel.flex().h(20);
         this.addBoxButton.flex().h(20);
 
@@ -1445,22 +1422,14 @@ public class GuiCustomBlockEditor extends GuiElement
             this.hitboxToggle.marginTop(1),
             this.disableOffsetToggle.marginTop(1)
         );
-        GuiElement bounds = this.columnBox(
-            header("mappet.gui.blocks.section_hitbox_bounds", header, false),
-            Elements.label(IKey.lang("mappet.gui.facade.hitbox_pos1")).marginTop(1),
-            pos1Row.marginTop(1),
-            Elements.label(IKey.lang("mappet.gui.facade.hitbox_pos2")).marginTop(3),
-            pos2Row.marginTop(1),
-            this.hitboxReset.marginTop(4),
-            this.hitboxFromModel.marginTop(3)
-        );
 
         scroll.add(header("mappet.gui.blocks.section_hitbox_preview", header, false));
         scroll.add(this.hitboxPreviewBox.marginTop(2));
-        scroll.add(this.twoColumns(collision, bounds).marginTop(4));
+        scroll.add(collision.marginTop(4));
         scroll.add(header("mappet.gui.blocks.boxes_label", header, true));
         scroll.add(this.boxesList.marginTop(1));
         scroll.add(this.addBoxButton.marginTop(2));
+        scroll.add(this.hitboxFromModel.marginTop(2));
     }
 
     private void buildStatesTab(int header)
@@ -2264,8 +2233,6 @@ public class GuiCustomBlockEditor extends GuiElement
         this.hitboxToggle.toggled(data.customHitbox);
         this.collidableToggle.toggled(data.collidable);
         this.disableOffsetToggle.toggled(data.disableOffset);
-        this.hitboxPos1.set(clamp(data.hitboxPos1));
-        this.hitboxPos2.set(clamp(data.hitboxPos2));
 
         this.entityEnabledToggle.toggled(data.blockEntity);
         this.entityInventoryToggle.toggled(data.entityInventory);
@@ -2670,9 +2637,6 @@ public class GuiCustomBlockEditor extends GuiElement
 
         boolean hasModel = this.data != null && this.data.model != null && !this.data.model.trim().isEmpty();
 
-        this.setVecEnabled(this.hitboxPos1, enabled);
-        this.setVecEnabled(this.hitboxPos2, enabled);
-        this.hitboxReset.setEnabled(enabled);
         this.hitboxFromModel.setEnabled(this.editable && this.data != null && full && hasModel);
         this.addBoxButton.setEnabled(this.editable && this.data != null && full);
         this.disableOffsetToggle.setEnabled(enabled);
@@ -2694,14 +2658,6 @@ public class GuiCustomBlockEditor extends GuiElement
         {
             this.hitboxCube.invalidate();
         }
-    }
-
-    private void setVecEnabled(GuiVecPosElement vec, boolean enabled)
-    {
-        vec.setEnabled(enabled);
-        vec.x.setEnabled(enabled);
-        vec.y.setEnabled(enabled);
-        vec.z.setEnabled(enabled);
     }
 
     private void updateRedstoneControls()
@@ -2729,45 +2685,9 @@ public class GuiCustomBlockEditor extends GuiElement
         }
     }
 
-    private static Vec3d clamp(Vec3d pos)
-    {
-        return new Vec3d(clampRange(pos.x), clampRange(pos.y), clampRange(pos.z));
-    }
-
-    private static double clampRange(double value)
-    {
-        return Math.max(-1D, Math.min(2D, value));
-    }
-
     private static int clampInt(double value, int min, int max)
     {
         return Math.max(min, Math.min(max, (int) Math.round(value)));
-    }
-
-    private void sanitizeHitbox(GuiVecPosElement element)
-    {
-        element.clamp(new Vec3d(-1, -1, -1), new Vec3d(2, 2, 2));
-        element.x.normal = 0.05;
-        element.x.increment = 0.05;
-        element.y.normal = 0.05;
-        element.y.increment = 0.05;
-        element.z.normal = 0.05;
-        element.z.increment = 0.05;
-        element.context(null);
-    }
-
-    private void resetHitbox()
-    {
-        if (this.data == null)
-        {
-            return;
-        }
-
-        this.data.hitboxPos1 = Vec3d.ZERO;
-        this.data.hitboxPos2 = new Vec3d(1, 1, 1);
-        this.hitboxPos1.set(this.data.hitboxPos1);
-        this.hitboxPos2.set(this.data.hitboxPos2);
-        this.invalidatePreviews();
     }
 
     private void calculateHitboxFromModel()
@@ -2777,20 +2697,30 @@ public class GuiCustomBlockEditor extends GuiElement
             return;
         }
 
-        CustomModelBounds.Bounds bounds = CustomModelBounds.compute(this.data.model);
+        List<CustomModelBounds.Bounds> modelBoxes = CustomModelBounds.computeBoxes(this.data.model);
 
-        if (bounds == null)
+        if (modelBoxes == null || modelBoxes.isEmpty())
         {
             return;
         }
 
-        this.data.customHitbox = true;
-        this.data.hitboxPos1 = new Vec3d(bounds.minX(), bounds.minY(), bounds.minZ());
-        this.data.hitboxPos2 = new Vec3d(bounds.maxX(), bounds.maxY(), bounds.maxZ());
         this.data.boxes.clear();
+
+        for (CustomModelBounds.Bounds bounds : modelBoxes)
+        {
+            BoundingBoxData box = new BoundingBoxData();
+
+            box.minX = bounds.minX();
+            box.minY = bounds.minY();
+            box.minZ = bounds.minZ();
+            box.maxX = bounds.maxX();
+            box.maxY = bounds.maxY();
+            box.maxZ = bounds.maxZ();
+            this.data.boxes.add(box);
+        }
+
+        this.data.customHitbox = true;
         this.hitboxToggle.toggled(true);
-        this.hitboxPos1.set(this.data.hitboxPos1);
-        this.hitboxPos2.set(this.data.hitboxPos2);
         this.updateHitboxControls();
         this.rebuildBoxesList();
     }
