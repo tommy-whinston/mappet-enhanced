@@ -130,11 +130,14 @@ public class GuiFacadeCubeElement extends GuiElement
     private float rotX = DEFAULT_ROT_X;
     private float rotY = DEFAULT_ROT_Y;
     private float zoom = 1F;
+    private float panX = 0F;
+    private float panY = 0F;
     private float uiScale = 1F;
     private float fitScale = 1F;
     private float groundY = -1F;
 
     private boolean dragging;
+    private boolean panning;
     private float dragMoved;
     private int lastMouseX;
     private int lastMouseY;
@@ -180,6 +183,8 @@ public class GuiFacadeCubeElement extends GuiElement
 
         this.rotY = yaw - 35F;
         this.rotX = side == Direction.DOWN ? -22F : DEFAULT_ROT_X;
+        this.panX = 0F;
+        this.panY = 0F;
     }
 
     public void invalidate()
@@ -225,9 +230,9 @@ public class GuiFacadeCubeElement extends GuiElement
         float sinX = (float) Math.sin(rx);
         float cosY = (float) Math.cos(ry);
         float sinY = (float) Math.sin(ry);
-        float cx = this.area.x + this.area.w * 0.5F;
-        float cy = this.area.y + this.area.h * 0.5F;
         float radius = this.radius();
+        float cx = this.area.x + this.area.w * 0.5F + this.panX * radius;
+        float cy = this.area.y + this.area.h * 0.5F + this.panY * radius;
         List<ProjectedQuad> visible = new ArrayList<>(this.geometry.size());
 
         for (QuadDef quad : this.geometry)
@@ -341,13 +346,15 @@ public class GuiFacadeCubeElement extends GuiElement
 
             if (context.mouseButton == 0)
             {
+                this.panning = false;
                 ProjectedQuad pressed = this.quadAt(this.projectVisible(), context.mouseX, context.mouseY);
                 this.pressedFace = pressed == null ? null : pressed.face;
                 this.pressedPart = pressed == null ? -1 : pressed.quad.partIndex;
             }
             else
             {
-                /* Right mouse button only orbits the camera, never picks a face. */
+                /* Right mouse button pans the camera, never picks a face. */
+                this.panning = true;
                 this.pressedFace = null;
                 this.pressedPart = -1;
             }
@@ -371,8 +378,19 @@ public class GuiFacadeCubeElement extends GuiElement
         this.lastMouseX = mouseX;
         this.lastMouseY = mouseY;
         this.dragMoved += Math.abs(dx) + Math.abs(dy);
-        this.rotY += dx * DRAG_SENSITIVITY;
-        this.rotX = Math.max(-89F, Math.min(89F, this.rotX + dy * DRAG_SENSITIVITY));
+
+        if (this.panning)
+        {
+            float radius = Math.max(1F, this.radius());
+
+            this.panX += dx / radius;
+            this.panY += dy / radius;
+        }
+        else
+        {
+            this.rotY += dx * DRAG_SENSITIVITY;
+            this.rotX = Math.max(-89F, Math.min(89F, this.rotX + dy * DRAG_SENSITIVITY));
+        }
     }
 
     @Override
@@ -384,6 +402,7 @@ public class GuiFacadeCubeElement extends GuiElement
             int part = this.pressedPart;
 
             this.dragging = false;
+            this.panning = false;
             this.pressedFace = null;
             this.pressedPart = -1;
 
@@ -479,9 +498,9 @@ public class GuiFacadeCubeElement extends GuiElement
         float sinX = (float) Math.sin(rx);
         float cosY = (float) Math.cos(ry);
         float sinY = (float) Math.sin(ry);
-        float cx = this.area.x + this.area.w * 0.5F;
-        float cy = this.area.y + this.area.h * 0.5F;
         float radius = this.radius();
+        float cx = this.area.x + this.area.w * 0.5F + this.panX * radius;
+        float cy = this.area.y + this.area.h * 0.5F + this.panY * radius;
         float edgeThickness = Math.max(1F, 1.4F * this.uiScale);
         int[][] faces = {{0, 4, 5, 1}, {2, 3, 7, 6}, {0, 1, 3, 2}, {4, 6, 7, 5}, {0, 2, 6, 4}, {1, 5, 7, 3}};
         float[][] normals = {{0F, -1F, 0F}, {0F, 1F, 0F}, {0F, 0F, -1F}, {0F, 0F, 1F}, {-1F, 0F, 0F}, {1F, 0F, 0F}};
@@ -563,9 +582,9 @@ public class GuiFacadeCubeElement extends GuiElement
         float sinX = (float) Math.sin(rx);
         float cosY = (float) Math.cos(ry);
         float sinY = (float) Math.sin(ry);
-        float cx = this.area.x + this.area.w * 0.5F;
-        float cy = this.area.y + this.area.h * 0.5F;
         float radius = this.radius();
+        float cx = this.area.x + this.area.w * 0.5F + this.panX * radius;
+        float cy = this.area.y + this.area.h * 0.5F + this.panY * radius;
         float y = this.groundY;
         int coarse = 0x6690a2b5;
         int fine = 0x3d8fa2b8;

@@ -3363,13 +3363,21 @@ public class GuiCustomBlockEditor extends GuiElement
             this.invalidatePreviews();
         }
 
-        if (this.cube.isDragging())
+        if (this.cube.isDragging() || this.hitboxCube.isDragging())
         {
             GuiContext current = GuiBase.getCurrent();
 
             if (current != null)
             {
-                this.cube.drag(current.mouseX, current.mouseY);
+                if (this.cube.isDragging())
+                {
+                    this.cube.drag(current.mouseX, current.mouseY);
+                }
+
+                if (this.hitboxCube.isDragging())
+                {
+                    this.hitboxCube.drag(current.mouseX, current.mouseY);
+                }
             }
         }
 
