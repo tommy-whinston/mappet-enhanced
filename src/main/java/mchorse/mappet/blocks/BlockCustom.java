@@ -2431,15 +2431,95 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 }
             }
 
-            /* MCreator "connected sides": hide the shared face between two
-               directly adjacent blocks of this same type. */
+            /* MCreator "connected sides": hide a face shared with an
+               adjacent block of this same type. Partial shapes (slabs,
+               stairs, doors, fences, walls, etc.) only hide the face when
+               the neighbour's actual shape fully covers that boundary face,
+               matching vanilla shape-face culling instead of deleting
+               exposed faces of top/bottom slabs or mismatched states. */
             if (data.bothSides && !form.isPane() && stateFrom.getBlock() == this)
             {
-                return true;
+                VoxelShape currentShape = this.connectedShape(state, data, form);
+                VoxelShape neighborShape = stateFrom == state ? currentShape
+                    : this.connectedShape(stateFrom, data, form);
+
+                return coversFace(currentShape, neighborShape, direction);
             }
         }
 
         return super.isSideInvisible(state, stateFrom, direction);
+    }
+
+    private VoxelShape connectedShape(BlockState state, CustomBlockData data, CustomBlockForm form)
+    {
+        if (form == CustomBlockForm.FULL)
+        {
+            return data.customHitbox ? CustomContentHelper.hitboxShape(data) : VoxelShapes.fullCube();
+        }
+
+        return this.outlineShapeCache.computeIfAbsent(state, key -> computeFormShape(state, data, false));
+    }
+
+    /**
+     * Vanilla Block#shouldDrawSide face comparison: true when the neighbour's
+     * touching face fully covers the current block's face at that boundary.
+     */
+    private static boolean coversFace(VoxelShape currentShape, VoxelShape neighborShape, Direction direction)
+    {
+        if (currentShape == VoxelShapes.fullCube() && neighborShape == VoxelShapes.fullCube())
+        {
+            return true;
+        }
+
+        VoxelShape currentFace = currentShape.getFace(direction);
+
+        if (currentFace.isEmpty())
+        {
+            return false;
+        }
+
+        VoxelShape neighborFace = neighborShape.getFace(direction.getOpposite());
+
+        if (neighborFace.isEmpty())
+        {
+            return false;
+        }
+
+        Direction.Axis axis = direction.getAxis();
+        VoxelShape currentFlat = flattenFace(currentFace, axis);
+
+        if (currentFlat.isEmpty())
+        {
+            return false;
+        }
+
+        VoxelShape neighborFlat = flattenFace(neighborFace, axis);
+
+        if (neighborFlat.isEmpty())
+        {
+            return false;
+        }
+
+        return !VoxelShapes.matchesAnywhere(currentFlat, neighborFlat, BooleanBiFunction.ONLY_FIRST);
+    }
+
+    private static VoxelShape flattenFace(VoxelShape face, Direction.Axis axis)
+    {
+        VoxelShape flat = VoxelShapes.empty();
+
+        for (Box box : face.getBoundingBoxes())
+        {
+            VoxelShape projected = switch (axis)
+            {
+                case X -> VoxelShapes.cuboid(0D, box.minY, box.minZ, 1D, box.maxY, box.maxZ);
+                case Y -> VoxelShapes.cuboid(box.minX, 0D, box.minZ, box.maxX, 1D, box.maxZ);
+                default -> VoxelShapes.cuboid(box.minX, box.minY, 0D, box.maxX, box.maxY, 1D);
+            };
+
+            flat = VoxelShapes.union(flat, projected);
+        }
+
+        return flat;
     }
 
     @Override
