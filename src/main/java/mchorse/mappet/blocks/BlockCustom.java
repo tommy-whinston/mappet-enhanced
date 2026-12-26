@@ -2431,19 +2431,15 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 }
             }
 
-            /* MCreator "connected sides": hide a face shared with an
-               adjacent block of this same type. Partial shapes (slabs,
-               stairs, doors, fences, walls, etc.) only hide the face when
-               the neighbour's actual shape fully covers that boundary face,
-               matching vanilla shape-face culling instead of deleting
-               exposed faces of top/bottom slabs or mismatched states. */
-            if (data.bothSides && !form.isPane() && stateFrom.getBlock() == this)
+            /* MCreator "connected sides" mirrors vanilla TransparentBlock
+               (glass/ice): only full-cube bases hide their shared faces when
+               adjacent to the same block. Partial bases keep vanilla shape
+               culling (hasSidedTransparency/culling shapes); panes use the
+               vanilla PaneBlock logic above. */
+            if (data.bothSides && (form == CustomBlockForm.FULL || form == CustomBlockForm.LEAVES)
+                && stateFrom.getBlock() == this)
             {
-                VoxelShape currentShape = this.connectedShape(state, data, form);
-                VoxelShape neighborShape = stateFrom == state ? currentShape
-                    : this.connectedShape(stateFrom, data, form);
-
-                return coversFace(currentShape, neighborShape, direction);
+                return true;
             }
         }
 
