@@ -364,12 +364,12 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
             return new Vec3d(fallback, fallback, fallback);
         }
 
-        return new Vec3d(clamp01(point.x), clamp01(point.y), clamp01(point.z));
+        return new Vec3d(clampRange(point.x), clampRange(point.y), clampRange(point.z));
     }
 
-    private static double clamp01(double value)
+    private static double clampRange(double value)
     {
-        return Math.max(0D, Math.min(1D, value));
+        return Math.max(-1D, Math.min(2D, value));
     }
 
     private BlockState sanitize(BlockState state)

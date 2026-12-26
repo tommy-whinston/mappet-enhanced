@@ -295,7 +295,7 @@ public class GuiFacadeScreen extends GuiBase
 
     private void sanitizeHitbox(GuiVecPosElement element)
     {
-        element.clamp(Vec3d.ZERO, new Vec3d(1, 1, 1));
+        element.clamp(new Vec3d(-1, -1, -1), new Vec3d(2, 2, 2));
         element.x.normal = 0.05;
         element.x.increment = 0.05;
         element.y.normal = 0.05;
@@ -365,9 +365,12 @@ public class GuiFacadeScreen extends GuiBase
             return new Vec3d(fallback, fallback, fallback);
         }
 
-        return new Vec3d(Math.max(0D, Math.min(1D, point.x)),
-            Math.max(0D, Math.min(1D, point.y)),
-            Math.max(0D, Math.min(1D, point.z)));
+        return new Vec3d(clampRange(point.x), clampRange(point.y), clampRange(point.z));
+    }
+
+    private static double clampRange(double value)
+    {
+        return Math.max(-1D, Math.min(2D, value));
     }
 
     private void writeSettingsToTag()

@@ -1,9 +1,12 @@
 package mchorse.mappet.client.gui.utils.overlays;
 
+import mchorse.mappet.client.CustomBlockPack;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.resource.language.I18n;
 import net.minecraft.util.Identifier;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /** Texture picker including Minecraft block textures and config models textures. */
@@ -13,5 +16,37 @@ public class GuiBlockTextureOverlayPanel extends GuiResourceLocationOverlayPanel
     {
         super(mc, IKey.lang("mappet.gui.texture_picker.title"),
             mchorse.mappet.client.renders.block.CustomBlockTextures.getAvailable(), callback);
+
+        /* Put the user's own config model textures first so "benz.png" is
+           immediately visible near the top instead of after all mod/vanilla
+           textures. */
+        List<String> list = this.rls.list.getList();
+        String none = I18n.translate("mappet.gui.none");
+
+        list.remove(none);
+        list.sort((a, b) ->
+        {
+            int priorityA = texturePriority(a);
+            int priorityB = texturePriority(b);
+
+            return priorityA != priorityB ? Integer.compare(priorityA, priorityB) : a.compareTo(b);
+        });
+        list.add(0, none);
+        this.rls.list.update();
+    }
+
+    private static int texturePriority(String value)
+    {
+        if (value.startsWith(CustomBlockPack.MODEL_NS + ":"))
+        {
+            return 0;
+        }
+
+        if (value.startsWith(CustomBlockPack.BLOCK_NS + ":"))
+        {
+            return 1;
+        }
+
+        return 2;
     }
 }

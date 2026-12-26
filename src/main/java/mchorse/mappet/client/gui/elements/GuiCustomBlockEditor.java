@@ -1784,7 +1784,7 @@ public class GuiCustomBlockEditor extends GuiElement
                 return;
             }
 
-            double clamped = Math.max(0D, Math.min(1D, v));
+            double clamped = Math.max(-1D, Math.min(2D, v));
 
             switch (field)
             {
@@ -1799,7 +1799,7 @@ public class GuiCustomBlockEditor extends GuiElement
             this.invalidatePreviews();
         });
 
-        pad.limit(0, 1);
+        pad.limit(-1, 2);
         pad.increment(0.05);
         pad.setValue(value);
 
@@ -2721,12 +2721,12 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private static Vec3d clamp(Vec3d pos)
     {
-        return new Vec3d(clamp01(pos.x), clamp01(pos.y), clamp01(pos.z));
+        return new Vec3d(clampRange(pos.x), clampRange(pos.y), clampRange(pos.z));
     }
 
-    private static double clamp01(double value)
+    private static double clampRange(double value)
     {
-        return Math.max(0D, Math.min(1D, value));
+        return Math.max(-1D, Math.min(2D, value));
     }
 
     private static int clampInt(double value, int min, int max)
@@ -2736,7 +2736,7 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private void sanitizeHitbox(GuiVecPosElement element)
     {
-        element.clamp(Vec3d.ZERO, new Vec3d(1, 1, 1));
+        element.clamp(new Vec3d(-1, -1, -1), new Vec3d(2, 2, 2));
         element.x.normal = 0.05;
         element.x.increment = 0.05;
         element.y.normal = 0.05;
@@ -2960,6 +2960,7 @@ public class GuiCustomBlockEditor extends GuiElement
             if (this.data != null)
             {
                 this.data.model = value == null ? "" : value;
+                this.applyModelTexture(this.data.model);
                 this.updateModelButton();
                 this.invalidatePreviews();
             }
@@ -2967,6 +2968,68 @@ public class GuiCustomBlockEditor extends GuiElement
 
         overlay.set(this.data.model == null ? "" : this.data.model);
         GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.7F);
+    }
+
+    /**
+     * Uses the texture that comes with a custom JSON model (Blockbench's
+     * textures block or PNG next to the model) for all block faces, and
+     * enables the cutout layer when that PNG has transparent pixels.
+     */
+    private void applyModelTexture(String model)
+    {
+        if (this.data == null || model == null || model.isEmpty())
+        {
+            return;
+        }
+
+        Identifier texture = CustomBlockTextures.getModelTexture(model);
+
+        if (texture == null)
+        {
+            return;
+        }
+
+        boolean changed = false;
+        String id = texture.toString();
+
+        for (Direction side : Direction.values())
+        {
+            if (!id.equals(this.data.getTexture(side)) || !this.data.getBlockMaterial(side).isEmpty())
+            {
+                this.data.setTexture(side, id);
+                this.data.setBlockMaterial(side, "");
+                changed = true;
+            }
+        }
+
+        this.ensureCutoutForTexture(texture);
+
+        if (changed)
+        {
+            this.selectionPinned = false;
+            this.initialized = false;
+            this.loadTargetFace();
+        }
+    }
+
+    private void ensureCutoutForTexture(Identifier texture)
+    {
+        if (this.data == null || texture == null)
+        {
+            return;
+        }
+
+        if (CustomBlockForm.byName(this.data.form) == CustomBlockForm.LEAVES)
+        {
+            return;
+        }
+
+        if ("SOLID".equalsIgnoreCase(this.data.renderType) && CustomBlockTextures.hasAlpha(texture))
+        {
+            this.data.renderType = "CUTOUT";
+            this.updateTransparencyButton();
+            this.updateRenderControls();
+        }
     }
 
     private void openSoundOverlay()
@@ -3044,6 +3107,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.selectionPinned = true;
         this.writeFace(this.targetSide, this.selectedTexture, this.selectedState, this.selectedBlockId,
             this.sourceFace);
+        this.ensureCutoutForTexture(this.selectedTexture);
         this.invalidatePreviews();
     }
 
@@ -3060,6 +3124,7 @@ public class GuiCustomBlockEditor extends GuiElement
                 this.sourceFace);
         }
 
+        this.ensureCutoutForTexture(this.selectedTexture);
         this.invalidatePreviews();
     }
 

@@ -69,7 +69,7 @@ public class GuiFacadeCubeElement extends GuiElement
         }
     }
 
-    /** One translucent/wireframe hitbox box in block-local 0..1 coordinates. */
+    /** One translucent/wireframe hitbox box in block-local -1..2 coordinates. */
     public record PreviewBox(float minX, float minY, float minZ, float maxX, float maxY, float maxZ, int color) {}
 
     private record FacePreview(Sprite sprite, Identifier texture, int tint) {}
@@ -715,47 +715,64 @@ public class GuiFacadeCubeElement extends GuiElement
     {
         this.geometry.clear();
         List<PreviewPart> parts = this.parts.get();
-
-        if (parts == null || parts.isEmpty())
-        {
-            this.fitScale = 1F;
-            this.dirty = false;
-            return;
-        }
-
         MinecraftClient mc = MinecraftClient.getInstance();
         BlockPos pos = mc.player == null ? BlockPos.ORIGIN : mc.player.getBlockPos();
         float maxExtent = 1F;
         float minY = Float.MAX_VALUE;
 
-        for (int partIndex = 0; partIndex < parts.size(); partIndex++)
+        if (parts != null)
         {
-            PreviewPart part = parts.get(partIndex);
-
-            if (part.templateState() == null)
+            for (int partIndex = 0; partIndex < parts.size(); partIndex++)
             {
-                continue;
-            }
+                PreviewPart part = parts.get(partIndex);
 
-            FacePreview[] previews = this.resolvePreviews(part, mc, pos);
-            List<BakedQuad> quads = this.collectQuads(part.templateState());
-
-            for (BakedQuad quad : quads)
-            {
-                QuadDef def = this.createQuad(quad, part, partIndex, previews);
-
-                if (def != null)
+                if (part.templateState() == null)
                 {
-                    for (int i = 0; i < 4; i++)
-                    {
-                        maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3]));
-                        maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3 + 1]));
-                        maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3 + 2]));
-                        minY = Math.min(minY, def.vertices[i * 3 + 1]);
-                    }
-
-                    this.geometry.add(def);
+                    continue;
                 }
+
+                FacePreview[] previews = this.resolvePreviews(part, mc, pos);
+                List<BakedQuad> quads = this.collectQuads(part.templateState());
+
+                for (BakedQuad quad : quads)
+                {
+                    QuadDef def = this.createQuad(quad, part, partIndex, previews);
+
+                    if (def != null)
+                    {
+                        for (int i = 0; i < 4; i++)
+                        {
+                            maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3]));
+                            maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3 + 1]));
+                            maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3 + 2]));
+                            minY = Math.min(minY, def.vertices[i * 3 + 1]);
+                        }
+
+                        this.geometry.add(def);
+                    }
+                }
+            }
+        }
+
+        List<PreviewBox> boxList = this.boxes.get();
+
+        if (boxList != null)
+        {
+            for (PreviewBox box : boxList)
+            {
+                float boxMinX = Math.min(box.minX(), box.maxX()) - 0.5F;
+                float boxMaxX = Math.max(box.minX(), box.maxX()) - 0.5F;
+                float boxMinY = Math.min(box.minY(), box.maxY()) - 0.5F;
+                float boxMaxY = Math.max(box.minY(), box.maxY()) - 0.5F;
+                float boxMinZ = Math.min(box.minZ(), box.maxZ()) - 0.5F;
+                float boxMaxZ = Math.max(box.minZ(), box.maxZ()) - 0.5F;
+
+                maxExtent = Math.max(maxExtent, Math.abs(boxMinX * 2F));
+                maxExtent = Math.max(maxExtent, Math.abs(boxMaxX * 2F));
+                maxExtent = Math.max(maxExtent, Math.abs(boxMinY * 2F));
+                maxExtent = Math.max(maxExtent, Math.abs(boxMaxY * 2F));
+                maxExtent = Math.max(maxExtent, Math.abs(boxMinZ * 2F));
+                maxExtent = Math.max(maxExtent, Math.abs(boxMaxZ * 2F));
             }
         }
 

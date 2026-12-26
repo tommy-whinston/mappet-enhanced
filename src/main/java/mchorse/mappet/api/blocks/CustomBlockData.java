@@ -630,11 +630,11 @@ public class CustomBlockData extends AbstractData
 
     private static Vec3d clamp(Vec3d value)
     {
-        return new Vec3d(clamp01(value.x), clamp01(value.y), clamp01(value.z));
+        return new Vec3d(clampRange(value.x), clampRange(value.y), clampRange(value.z));
     }
 
-    private static double clamp01(double value)
+    private static double clampRange(double value)
     {
-        return Math.max(0D, Math.min(1D, value));
+        return Math.max(-1D, Math.min(2D, value));
     }
 }

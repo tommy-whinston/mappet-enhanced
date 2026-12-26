@@ -2,7 +2,7 @@ package mchorse.mappet.api.blocks;
 
 import net.minecraft.nbt.NbtCompound;
 
-/** One box of a custom block's hitbox list (coordinates in block fractions 0..1). */
+/** One box of a custom block's hitbox list (coordinates in block fractions -1..2). */
 public class BoundingBoxData
 {
     public double minX = 0D;
@@ -31,17 +31,17 @@ public class BoundingBoxData
 
     public void normalize()
     {
-        this.minX = clamp01(this.minX);
-        this.minY = clamp01(this.minY);
-        this.minZ = clamp01(this.minZ);
-        this.maxX = clamp01(this.maxX);
-        this.maxY = clamp01(this.maxY);
-        this.maxZ = clamp01(this.maxZ);
+        this.minX = clamp(this.minX);
+        this.minY = clamp(this.minY);
+        this.minZ = clamp(this.minZ);
+        this.maxX = clamp(this.maxX);
+        this.maxY = clamp(this.maxY);
+        this.maxZ = clamp(this.maxZ);
     }
 
-    private static double clamp01(double value)
+    public static double clamp(double value)
     {
-        return Math.max(0D, Math.min(1D, value));
+        return Math.max(-1D, Math.min(2D, value));
     }
 
     public NbtCompound serializeNBT()
