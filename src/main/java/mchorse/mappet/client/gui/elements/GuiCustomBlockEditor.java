@@ -1182,14 +1182,14 @@ public class GuiCustomBlockEditor extends GuiElement
 
         CustomBlockForm previous = CustomBlockForm.byName(this.data.form);
         boolean changed = previous != form;
-        boolean fresh = changed && this.registeredBlock() == null;
 
         this.data.form = form.id;
 
         if (changed && form != CustomBlockForm.FULL)
         {
-            /* MCreator disables/clears rotation for base shapes and forces
-               connected sides off for panes. */
+            /* MCreator base-shape defaults. Applied on every form change of a
+               non-full base (auto-save can already have registered a freshly
+               created block, so registration state cannot gate these). */
             this.data.rotationMode = "none";
             this.rotationButton.label = this.rotationLabel();
 
@@ -1203,37 +1203,39 @@ public class GuiCustomBlockEditor extends GuiElement
             {
                 this.data.transparent = false;
                 this.data.renderType = "SOLID";
+                this.data.lightOpacity = 1;
             }
-        }
-
-        /* Mirror MCreator's defaults when picking a base shape on a new block:
-           non-full shapes do not attenuate light by default, and the open
-           shapes use the CUTOUT layer. Existing blocks keep their settings. */
-        if (fresh && form != CustomBlockForm.FULL)
-        {
-            this.data.lightOpacity = form.isLeaves() ? 1 : 0;
-
-            if (form.isPane())
+            else if (form.isPane())
             {
                 this.data.renderType = "CUTOUT_MIPPED";
+                this.data.lightOpacity = 0;
             }
-
-            if (form.isWall() || form.isFence() || form.isTrapdoor() || form.isDoor()
-                || form.isFenceGate() || form.isEndRod() || form.isPressurePlate() || form.isButton())
+            else
             {
-                this.data.transparent = true;
+                this.data.lightOpacity = 0;
 
-                if (this.data.renderType == null || this.data.renderType.isEmpty())
+                if (form.isWall() || form.isFence() || form.isTrapdoor() || form.isDoor()
+                    || form.isFenceGate() || form.isEndRod() || form.isPressurePlate()
+                    || form.isButton())
                 {
-                    this.data.renderType = "SOLID";
+                    this.data.transparent = true;
+
+                    if (this.data.renderType == null || this.data.renderType.isEmpty())
+                    {
+                        this.data.renderType = "SOLID";
+                    }
                 }
             }
 
+            /* MCreator clears gravity for base shapes that are not panes or
+               leaves (the gravity checkbox is disabled for them). */
+            if (form != CustomBlockForm.FULL && form != CustomBlockForm.PANE && form != CustomBlockForm.LEAVES)
+            {
+                this.data.gravity = false;
+                this.gravityToggle.toggled(false);
+            }
+
             this.lightOpacity.setValue(this.data.lightOpacity);
-            this.transparentToggle.toggled(this.data.transparent);
-        }
-        else if (changed && form.isLeaves())
-        {
             this.transparentToggle.toggled(this.data.transparent);
         }
 
@@ -2400,9 +2402,13 @@ public class GuiCustomBlockEditor extends GuiElement
     private void updateRenderControls()
     {
         boolean enabled = this.editable && this.data != null;
+        CustomBlockForm form = this.data == null ? CustomBlockForm.FULL : CustomBlockForm.byName(this.data.form);
+        boolean leaves = form == CustomBlockForm.LEAVES;
 
-        this.transparentToggle.setEnabled(enabled);
-        this.transparencyButton.setEnabled(enabled);
+        /* MCreator Leaves always render as cutout_mipped and lock the
+           transparency controls; the fluid overlay toggle stays available. */
+        this.transparentToggle.setEnabled(enabled && !leaves);
+        this.transparencyButton.setEnabled(enabled && !leaves);
         this.hideFluidToggle.setEnabled(enabled);
         this.updateTransparencyButton();
     }
@@ -2415,10 +2421,13 @@ public class GuiCustomBlockEditor extends GuiElement
 
         this.rotationButton.setEnabled(enabled && full);
         this.tiltToggle.setEnabled(enabled && full);
+        this.gravityToggle.setEnabled(enabled
+            && (full || form == CustomBlockForm.LEAVES || form == CustomBlockForm.PANE));
         this.waterloggedToggle.setEnabled(enabled && full);
         this.collidableToggle.setEnabled(enabled && full);
         this.hitboxToggle.setEnabled(enabled && full);
-        this.bothSidesToggle.setEnabled(enabled && form != CustomBlockForm.PANE);
+        this.bothSidesToggle.setEnabled(enabled
+            && (form == CustomBlockForm.FULL || form == CustomBlockForm.LEAVES));
 
         if (this.data != null)
         {

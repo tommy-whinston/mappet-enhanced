@@ -876,7 +876,7 @@ public class CustomBlockPack implements ResourcePack
                 /* Default door model (facing north, left hinge, closed). */
                 parent += "_left";
             }
-            else if (!customModel && form.usesConnections())
+            else if (!customModel && (form.usesConnections() || form.isButton()))
             {
                 parent += "_inventory";
             }
@@ -996,7 +996,7 @@ public class CustomBlockPack implements ResourcePack
         {
             addFenceGateDisplay(root);
         }
-        else if ("_inventory".equals(suffix))
+        else if ("_inventory".equals(suffix) && form.usesConnections())
         {
             addInventoryDisplay(root);
         }
@@ -1009,11 +1009,6 @@ public class CustomBlockPack implements ResourcePack
         return () -> this.jsonStream(root);
     }
 
-    /**
-     * Applies the block's face textures to a user supplied JSON model. Faces
-     * are matched by their geometric direction (up/down/north/south/east/west)
-     * so custom models use the same texture slots as generated shapes.
-     */
     /**
      * Rotation the blockstate applies to the block's default state. Custom
      * models follow the same vanilla/MCreator convention as the built-in
@@ -1030,6 +1025,11 @@ public class CustomBlockPack implements ResourcePack
         };
     }
 
+    /**
+     * Applies the block's face textures to a user supplied JSON model. Faces
+     * are matched by their geometric direction (up/down/north/south/east/west)
+     * so custom models use the same texture slots as generated shapes.
+     */
     private JsonObject customModelJson(File file, String[] refs, String particleRef, int defaultYaw)
     {
         try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8))
@@ -1341,7 +1341,11 @@ public class CustomBlockPack implements ResourcePack
                 }
                 break;
             case BUTTON:
-                if ("_pressed".equals(suffix))
+                if ("_inventory".equals(suffix))
+                {
+                    this.addButtonInventoryElements(elements, data, refs);
+                }
+                else if ("_pressed".equals(suffix))
                 {
                     this.addBox(elements, box(5, 0, 6, 11, 1.02D, 10), data, refs);
                 }
@@ -1353,6 +1357,70 @@ public class CustomBlockPack implements ResourcePack
             default:
                 this.addBox(elements, box(0, 0, 0, 16, 16, 16), data, refs);
                 break;
+        }
+    }
+
+    /**
+     * Vanilla block/button_inventory layout: the button block centered in the
+     * item model with the standard inventory UV regions.
+     */
+    private void addButtonInventoryElements(JsonArray elements, CustomBlockData data, String[] refs)
+    {
+        JsonObject element = new JsonObject();
+        JsonArray from = new JsonArray();
+        JsonArray to = new JsonArray();
+        double[] fromValues = {5, 6, 6};
+        double[] toValues = {11, 10, 10};
+
+        for (double value : fromValues)
+        {
+            addNumber(from, value);
+        }
+
+        for (double value : toValues)
+        {
+            addNumber(to, value);
+        }
+
+        element.add("from", from);
+        element.add("to", to);
+
+        JsonObject faces = new JsonObject();
+        String[] faceNames = {"down", "up", "north", "south", "west", "east"};
+        double[][] uvs = {
+            {5, 6, 11, 10}, {5, 10, 11, 6}, {5, 12, 11, 16},
+            {5, 12, 11, 16}, {6, 12, 10, 16}, {6, 12, 10, 16}
+        };
+
+        for (int i = 0; i < faceNames.length; i++)
+        {
+            String faceName = faceNames[i];
+            Direction side = faceDirection(faceName);
+            String ref = refs[side.getId()];
+
+            if (ref == null)
+            {
+                continue;
+            }
+
+            JsonObject face = new JsonObject();
+            JsonArray uv = new JsonArray();
+
+            for (double value : uvs[i])
+            {
+                addNumber(uv, value);
+            }
+
+            face.add("uv", uv);
+            face.addProperty("texture", "#" + faceName);
+            face.addProperty("tintindex", 6 + side.getId());
+            faces.add(faceName, face);
+        }
+
+        if (faces.size() > 0)
+        {
+            element.add("faces", faces);
+            elements.add(element);
         }
     }
 
@@ -1524,16 +1592,120 @@ public class CustomBlockPack implements ResourcePack
         }
         else
         {
-            /* Same layout as vanilla block/fence_inventory. */
-            this.addBox(elements, box(6, 0, 0, 10, 16, 4), data, refs);
-            this.addBox(elements, box(6, 0, 12, 10, 16, 16), data, refs);
-            this.addBox(elements, box(7, 12, 0, 9, 15, 16), data, refs);
-            this.addBox(elements, box(7, 12, -2, 9, 15, 0), data, refs);
-            this.addBox(elements, box(7, 12, 16, 9, 15, 18), data, refs);
-            this.addBox(elements, box(7, 6, 0, 9, 9, 16), data, refs);
-            this.addBox(elements, box(7, 6, -2, 9, 9, 0), data, refs);
-            this.addBox(elements, box(7, 6, 16, 9, 9, 18), data, refs);
+            /* Exact vanilla block/fence_inventory layout and UV regions
+               (the rail stubs extend outside 0..16, so plain box UV
+               projection would sample outside the sprite). */
+            this.addFenceInventoryElements(elements, refs);
         }
+    }
+
+    private void addFenceInventoryElements(JsonArray elements, String[] refs)
+    {
+        double[][] faces = {
+            {6, 0, 10, 4}, {6, 0, 10, 4}, {6, 0, 10, 16}, {6, 0, 10, 16}, {0, 0, 4, 16}, {0, 0, 4, 16}
+        };
+        this.addFenceInventoryBox(elements, box(6, 0, 0, 10, 16, 4), refs, faces, "down");
+
+        faces = new double[][] {
+            {6, 12, 10, 16}, {6, 12, 10, 16}, {6, 0, 10, 16}, {6, 0, 10, 16}, {12, 0, 16, 16}, {12, 0, 16, 16}
+        };
+        this.addFenceInventoryBox(elements, box(6, 0, 12, 10, 16, 16), refs, faces, "down");
+
+        faces = new double[][] {
+            {7, 0, 9, 16}, {7, 0, 9, 16}, null, null, {0, 1, 16, 4}, {0, 1, 16, 4}
+        };
+        this.addFenceInventoryBox(elements, box(7, 12, 0, 9, 15, 16), refs, faces, "");
+
+        faces = new double[][] {
+            {7, 0, 9, 2}, {7, 14, 9, 16}, {7, 1, 9, 4}, null, {14, 1, 16, 4}, {0, 1, 2, 4}
+        };
+        this.addFenceInventoryBox(elements, box(7, 12, -2, 9, 15, 0), refs, faces, "");
+
+        faces = new double[][] {
+            {7, 14, 9, 16}, {7, 0, 9, 2}, null, {7, 1, 9, 4}, {0, 1, 2, 4}, {14, 1, 16, 4}
+        };
+        this.addFenceInventoryBox(elements, box(7, 12, 16, 9, 15, 18), refs, faces, "");
+
+        faces = new double[][] {
+            {7, 0, 9, 16}, {7, 0, 9, 16}, null, null, {0, 7, 16, 10}, {0, 7, 16, 10}
+        };
+        this.addFenceInventoryBox(elements, box(7, 6, 0, 9, 9, 16), refs, faces, "");
+
+        faces = new double[][] {
+            {7, 0, 9, 2}, {7, 14, 9, 16}, {7, 7, 9, 10}, null, {14, 7, 16, 10}, {0, 7, 2, 10}
+        };
+        this.addFenceInventoryBox(elements, box(7, 6, -2, 9, 9, 0), refs, faces, "");
+
+        faces = new double[][] {
+            {7, 14, 9, 16}, {7, 0, 9, 2}, null, {7, 7, 9, 10}, {0, 7, 2, 10}, {14, 7, 16, 10}
+        };
+        this.addFenceInventoryBox(elements, box(7, 6, 16, 9, 9, 18), refs, faces, "");
+    }
+
+    private void addFenceInventoryBox(JsonArray elements, double[][] bounds, String[] refs, double[][] uvs,
+        String cullFaces)
+    {
+        double[] from = bounds[0];
+        double[] to = bounds[1];
+        JsonObject faces = new JsonObject();
+        String[] faceNames = {"down", "up", "north", "south", "west", "east"};
+        String cull = "," + cullFaces + ",";
+
+        for (int i = 0; i < faceNames.length; i++)
+        {
+            if (uvs[i] == null)
+            {
+                continue;
+            }
+
+            String faceName = faceNames[i];
+            Direction side = faceDirection(faceName);
+            String ref = refs[side.getId()];
+
+            if (ref == null)
+            {
+                continue;
+            }
+
+            JsonObject face = new JsonObject();
+            JsonArray uv = new JsonArray();
+
+            for (double value : uvs[i])
+            {
+                addNumber(uv, value);
+            }
+
+            face.add("uv", uv);
+            face.addProperty("texture", "#" + faceName);
+            face.addProperty("tintindex", 6 + side.getId());
+
+            if (cull.contains("," + faceName + ","))
+            {
+                face.addProperty("cullface", faceName);
+            }
+
+            faces.add(faceName, face);
+        }
+
+        if (faces.size() == 0)
+        {
+            return;
+        }
+
+        JsonObject element = new JsonObject();
+        JsonArray fromArray = new JsonArray();
+        JsonArray toArray = new JsonArray();
+
+        for (int i = 0; i < 3; i++)
+        {
+            addNumber(fromArray, from[i]);
+            addNumber(toArray, to[i]);
+        }
+
+        element.add("from", fromArray);
+        element.add("to", toArray);
+        element.add("faces", faces);
+        elements.add(element);
     }
 
     private static double[][] box(double x1, double y1, double z1, double x2, double y2, double z2)
@@ -1995,7 +2167,8 @@ public class CustomBlockPack implements ResourcePack
                         };
                         case TRAPDOOR -> new String[] {"_top", "_open"};
                         case FENCE_GATE -> new String[] {"_open", "_wall", "_wall_open"};
-                        case PRESSURE_PLATE, BUTTON -> new String[] {"_pressed"};
+                        case PRESSURE_PLATE -> new String[] {"_pressed"};
+                        case BUTTON -> new String[] {"_pressed", "_inventory"};
                         default -> new String[0];
                     };
 
