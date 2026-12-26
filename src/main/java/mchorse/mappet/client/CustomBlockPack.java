@@ -856,6 +856,9 @@ public class CustomBlockPack implements ResourcePack
     {
         JsonObject root = new JsonObject();
         CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
+        CustomBlockForm form = data == null ? CustomBlockForm.FULL : CustomBlockForm.byName(data.form);
+        boolean customModel = data != null && data.model != null && !data.model.isEmpty();
+        boolean flatSprite = data != null && !customModel && (form.isDoor() || form.isPane());
 
         if (data != null && isUsableTexture(data.itemTexture))
         {
@@ -864,11 +867,31 @@ public class CustomBlockPack implements ResourcePack
             root.addProperty("parent", "minecraft:item/generated");
             textures.addProperty("layer0", modelTextureReference(data.itemTexture));
             root.add("textures", textures);
+
+            /* MCreator txblock item templates mark generated item sprites
+               translucent for these bases. */
+            if (form.isDoor() || form.isPane() || form.isFence() || form.isWall()
+                || form.isFenceGate() || form.isButton() || form.isPressurePlate())
+            {
+                root.addProperty("render_type", "translucent");
+            }
+        }
+        else if (flatSprite)
+        {
+            /* MCreator door/pane item template: flat generated sprite using
+               the block's main texture, rendered with the block layer. */
+            JsonObject textures = new JsonObject();
+            String ref = this.itemTextureReference(data);
+
+            root.addProperty("parent", "minecraft:item/generated");
+            textures.addProperty("layer0", ref == null ? "mappet:block/facade" : ref);
+            root.add("textures", textures);
+            root.addProperty("render_type",
+                mchorse.mappet.MappetClient.customBlockRenderLayerKey(data)
+                    .toLowerCase(java.util.Locale.ROOT));
         }
         else
         {
-            CustomBlockForm form = data == null ? CustomBlockForm.FULL : CustomBlockForm.byName(data.form);
-            boolean customModel = data != null && data.model != null && !data.model.isEmpty();
             String parent = "mappet:block/custom/" + registryId;
 
             if (!customModel && form.isDoor())
@@ -897,11 +920,42 @@ public class CustomBlockPack implements ResourcePack
         return root;
     }
 
+    /** First usable side texture/block material, used for flat generated item sprites. */
+    private String itemTextureReference(CustomBlockData data)
+    {
+        Direction[] order = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST,
+            Direction.UP, Direction.DOWN};
+
+        for (Direction side : order)
+        {
+            String texture = data.getTexture(side);
+
+            if (isUsableTexture(texture))
+            {
+                return modelTextureReference(texture);
+            }
+
+            String block = data.getBlockMaterial(side);
+
+            if (block != null && !block.isEmpty() && !isAirId(block))
+            {
+                String ref = resolveBlockTexture(block, data.getSourceFace(side));
+
+                if (ref != null)
+                {
+                    return ref;
+                }
+            }
+        }
+
+        return null;
+    }
+
     private static boolean usesBlockItemDisplay(CustomBlockForm form)
     {
         return switch (form)
         {
-            case FULL, STAIRS, SLAB, LEAVES, DOOR, TRAPDOOR, END_ROD -> true;
+            case FULL, STAIRS, SLAB, LEAVES, TRAPDOOR, END_ROD -> true;
             default -> false;
         };
     }
@@ -1018,6 +1072,10 @@ public class CustomBlockPack implements ResourcePack
         else if ("_inventory".equals(suffix) && form.usesConnections())
         {
             addInventoryDisplay(root);
+        }
+        else if (form.isPressurePlate() && suffix.isEmpty())
+        {
+            addPressurePlateDisplay(root);
         }
 
         if (elements.size() > 0)
@@ -1257,6 +1315,17 @@ public class CustomBlockPack implements ResourcePack
 
         display.add("gui", displayTransform(30, 45, 0, 0, -1, 0, 0.8));
         display.add("head", displayTransform(0, 0, 0, 0, -3, -6, 1));
+        root.add("display", display);
+    }
+
+    /** Vanilla block/thin_block display used by pressure plate and button items. */
+    private static void addPressurePlateDisplay(JsonObject root)
+    {
+        JsonObject display = new JsonObject();
+
+        display.add("thirdperson_righthand", displayTransform(75, 45, 0, 0, 2.5, 2, 0.375));
+        display.add("firstperson_righthand", displayTransform(0, 45, 0, 0, 4.2, 0, 0.4));
+        display.add("firstperson_lefthand", displayTransform(0, 225, 0, 0, 4.2, 0, 0.4));
         root.add("display", display);
     }
 

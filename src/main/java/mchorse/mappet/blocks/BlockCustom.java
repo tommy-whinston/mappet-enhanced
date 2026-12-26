@@ -113,8 +113,6 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     public static final ThreadLocal<Boolean> PENDING_CAN_TILT = new ThreadLocal<Boolean>();
     public static final ThreadLocal<String> PENDING_FORM = new ThreadLocal<String>();
     public static final ThreadLocal<Boolean> PENDING_WATERLOGGED = new ThreadLocal<Boolean>();
-    private static final Map<World, Map<BlockPos, Boolean>> POWERED = Collections.synchronizedMap(new WeakHashMap<World, Map<BlockPos, Boolean>>());
-
     private final String registryId;
     private final Map<String, Property<?>> stateProperties = new LinkedHashMap<String, Property<?>>();
     private final Map<BlockState, VoxelShape> outlineShapeCache = new ConcurrentHashMap<BlockState, VoxelShape>();
@@ -377,15 +375,18 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         StringBuilder builder = new StringBuilder();
 
         builder.append(data.form).append('|').append(data.transparent).append('|').append(data.lightOpacity)
-            .append('|').append(data.randomTick).append('|').append(data.burnable).append('|')
-            .append(data.replaceable).append('|').append(data.luminance).append('|').append(data.mapColor)
-            .append('|').append(data.randomOffset).append('|').append(data.collidable).append('|')
+            .append('|').append(data.randomTick).append('|').append(data.flammability).append('|')
+            .append(data.fireSpreadSpeed).append('|').append(data.material)
+            .append('|').append(data.replaceable).append('|').append(data.luminance).append('|').append(data.mapColor)
+            .append('|').append(data.randomOffset).append('|').append(data.disableOffset)
+            .append('|').append(data.collidable).append('|')
             .append(data.customHitbox).append('|').append(data.hitboxPos1).append('|').append(data.hitboxPos2);
 
         for (BoundingBoxData box : data.boxes)
         {
             builder.append('|').append(box.minX).append(',').append(box.minY).append(',').append(box.minZ)
-                .append(',').append(box.maxX).append(',').append(box.maxY).append(',').append(box.maxZ);
+                .append(',').append(box.maxX).append(',').append(box.maxY).append(',').append(box.maxZ)
+                .append(',').append(box.subtract);
         }
 
         return builder.toString();
@@ -495,11 +496,6 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 if (state.contains(Properties.PERSISTENT))
                 {
                     state = state.with(Properties.PERSISTENT, true);
-                }
-
-                if (state.contains(Properties.DISTANCE_1_7))
-                {
-                    state = updateLeavesDistance(state, world, pos);
                 }
                 break;
 
@@ -766,6 +762,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     public boolean canPlaceAt(BlockState state, WorldView world, BlockPos pos)
     {
         CustomBlockData data = this.getDefinition();
+        boolean supported = super.canPlaceAt(state, world, pos);
 
         if (data != null)
         {
@@ -778,36 +775,58 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
                 if (state.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER)
                 {
-                    return below.isSideSolidFullSquare(world, downPos, Direction.UP);
+                    supported = below.isSideSolidFullSquare(world, downPos, Direction.UP);
                 }
-
-                return below.isOf(this) && below.contains(Properties.DOUBLE_BLOCK_HALF)
-                    && below.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER;
+                else
+                {
+                    supported = below.isOf(this) && below.contains(Properties.DOUBLE_BLOCK_HALF)
+                        && below.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER;
+                }
             }
-
-            if (form.isPressurePlate())
+            else if (form.isPressurePlate())
             {
                 BlockPos downPos = pos.down();
 
-                return Block.hasTopRim(world, downPos)
+                supported = Block.hasTopRim(world, downPos)
                     || Block.sideCoversSmallSquare(world, downPos, Direction.UP);
             }
-
-            if (form.isButton() && state.contains(Properties.WALL_MOUNT_LOCATION)
+            else if (form.isButton() && state.contains(Properties.WALL_MOUNT_LOCATION)
                 && state.contains(Properties.HORIZONTAL_FACING))
             {
                 Direction mount = buttonMountDirection(state);
                 BlockPos supportPos = pos.offset(mount.getOpposite());
 
-                return world.getBlockState(supportPos).isSideSolidFullSquare(world, supportPos, mount);
+                supported = world.getBlockState(supportPos).isSideSolidFullSquare(world, supportPos, mount);
             }
+
+            if (!supported)
+            {
+                return false;
+            }
+
+            return this.checkPlaceCondition(world, pos, state, data);
         }
 
-        return super.canPlaceAt(state, world, pos);
+        return supported;
     }
 
-    @Override
-    public BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState,
+    /** MCreator placingCondition: block survives while the condition evaluates to true. */
+    private boolean checkPlaceCondition(WorldView world, BlockPos pos, BlockState state, CustomBlockData data)
+    {
+        if (data == null || data.placeCondition.blocks.isEmpty())
+        {
+            return true;
+        }
+
+        if (!(world instanceof World actual) || actual.isClient)
+        {
+            return true;
+        }
+
+        return data.placeCondition.execute(CustomContentHelper.createContext(actual, pos, null, state, data));
+    }
+
+    private BlockState getBaseStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState,
         WorldAccess world, BlockPos pos, BlockPos neighborPos)
     {
         CustomBlockData data = this.getDefinition();
@@ -934,6 +953,22 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         }
 
         return super.getStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos);
+    }
+
+    @Override
+    public BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState,
+        WorldAccess world, BlockPos pos, BlockPos neighborPos)
+    {
+        CustomBlockData data = this.getDefinition();
+        BlockState updated = this.getBaseStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos);
+
+        if (updated.isAir() || data == null || data.placeCondition.blocks.isEmpty()
+            || !(updated.getBlock() instanceof BlockCustom))
+        {
+            return updated;
+        }
+
+        return updated.canPlaceAt(world, pos) ? updated : Blocks.AIR.getDefaultState();
     }
 
     /** Updates neighbour-dependent state after a live schema migration. */
@@ -1441,6 +1476,69 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         return "IRON".equals(blockMaterial(data));
     }
 
+    /** MCreator material mapping: .ignitedByLava() materials. */
+    public static boolean isMaterialIgnitedByLava(CustomBlockData data)
+    {
+        if (data == null)
+        {
+            return false;
+        }
+
+        return switch (blockMaterial(data))
+        {
+            case "WOOD", "LEAVES", "TALL_PLANTS", "CLOTH", "CARPET", "TNT", "BAMBOO_SAPLING", "BAMBOO" -> true;
+            default -> false;
+        };
+    }
+
+    /** MCreator material mapping: .liquid() materials. */
+    public static boolean isMaterialLiquid(CustomBlockData data)
+    {
+        if (data == null)
+        {
+            return false;
+        }
+
+        return switch (blockMaterial(data))
+        {
+            case "WATER", "LAVA", "BUBBLE_COLUMN" -> true;
+            default -> false;
+        };
+    }
+
+    /** MCreator material mapping: .air() materials. */
+    public static boolean isMaterialAir(CustomBlockData data)
+    {
+        if (data == null)
+        {
+            return false;
+        }
+
+        return switch (blockMaterial(data))
+        {
+            case "AIR", "STRUCTURE_VOID" -> true;
+            default -> false;
+        };
+    }
+
+    /** MCreator material mapping: NoteBlockInstrument property preset. */
+    public static net.minecraft.block.enums.Instrument materialInstrument(CustomBlockData data)
+    {
+        if (data == null)
+        {
+            return net.minecraft.block.enums.Instrument.HARP;
+        }
+
+        return switch (blockMaterial(data))
+        {
+            case "ROCK", "OCEAN_PLANT" -> net.minecraft.block.enums.Instrument.BASEDRUM;
+            case "WOOD" -> net.minecraft.block.enums.Instrument.BASS;
+            case "SAND" -> net.minecraft.block.enums.Instrument.SNARE;
+            case "GLASS" -> net.minecraft.block.enums.Instrument.HAT;
+            default -> net.minecraft.block.enums.Instrument.HARP;
+        };
+    }
+
     /** Mirrors MCreator's DoorBlock/TrapDoorBlock BlockSetType choice. */
     public static BlockSetType doorSetType(CustomBlockData data)
     {
@@ -1788,7 +1886,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         if (state.contains(Properties.WALL_MOUNT_LOCATION))
         {
-            state = state.with(Properties.WALL_MOUNT_LOCATION, WallMountLocation.FLOOR);
+            state = state.with(Properties.WALL_MOUNT_LOCATION, WallMountLocation.WALL);
         }
 
         if (state.contains(Properties.UP))
@@ -1882,6 +1980,20 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     }
 
     @Override
+    public net.minecraft.screen.NamedScreenHandlerFactory createScreenHandlerFactory(BlockState state, World world,
+        BlockPos pos)
+    {
+        CustomBlockData data = this.getDefinition();
+
+        if (data == null || !data.blockEntity || !data.entityInventory || world == null)
+        {
+            return null;
+        }
+
+        return world.getBlockEntity(pos) instanceof net.minecraft.screen.NamedScreenHandlerFactory factory ? factory : null;
+    }
+
+    @Override
     public boolean hasComparatorOutput(BlockState state)
     {
         CustomBlockData data = this.getDefinition();
@@ -1908,45 +2020,87 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             ? ScreenHandler.calculateComparatorOutput((net.minecraft.inventory.Inventory) tile) : 0;
     }
 
-    /** Map color preset selected in the advanced properties tab. */
+    /** Map color preset selected in the advanced properties tab (MCreator colorOnMap mapping). */
     public static net.minecraft.block.MapColor resolveMapColor(String key)
     {
-        if ("stone_gray".equals(key))
+        if (key == null)
         {
             return net.minecraft.block.MapColor.STONE_GRAY;
         }
 
-        if ("grass_green".equals(key))
+        return switch (key.trim().toUpperCase(java.util.Locale.ROOT))
         {
-            return net.minecraft.block.MapColor.GREEN;
-        }
-
-        if ("wood_brown".equals(key))
-        {
-            return net.minecraft.block.MapColor.OAK_TAN;
-        }
-
-        if ("sand_yellow".equals(key))
-        {
-            return net.minecraft.block.MapColor.PALE_YELLOW;
-        }
-
-        if ("metal_blue".equals(key))
-        {
-            return net.minecraft.block.MapColor.LIGHT_BLUE_GRAY;
-        }
-
-        if ("red".equals(key))
-        {
-            return net.minecraft.block.MapColor.RED;
-        }
-
-        if ("black".equals(key))
-        {
-            return net.minecraft.block.MapColor.BLACK;
-        }
-
-        return net.minecraft.block.MapColor.STONE_GRAY;
+            /* Legacy keys used by earlier Mappet Enhanced configs. */
+            case "STONE_GRAY" -> net.minecraft.block.MapColor.STONE_GRAY;
+            case "GRASS_GREEN" -> net.minecraft.block.MapColor.PALE_GREEN;
+            case "WOOD_BROWN" -> net.minecraft.block.MapColor.OAK_TAN;
+            case "SAND_YELLOW" -> net.minecraft.block.MapColor.PALE_YELLOW;
+            case "METAL_BLUE" -> net.minecraft.block.MapColor.LIGHT_BLUE_GRAY;
+            /* MCreator colorOnMap presets. */
+            case "AIR", "NONE" -> net.minecraft.block.MapColor.CLEAR;
+            case "GRASS" -> net.minecraft.block.MapColor.PALE_GREEN;
+            case "SAND" -> net.minecraft.block.MapColor.PALE_YELLOW;
+            case "CLOTH" -> net.minecraft.block.MapColor.WHITE_GRAY;
+            case "TNT" -> net.minecraft.block.MapColor.BRIGHT_RED;
+            case "ICE" -> net.minecraft.block.MapColor.PALE_PURPLE;
+            case "IRON" -> net.minecraft.block.MapColor.IRON_GRAY;
+            case "FOLIAGE" -> net.minecraft.block.MapColor.DARK_GREEN;
+            case "SNOW" -> net.minecraft.block.MapColor.WHITE;
+            case "CLAY" -> net.minecraft.block.MapColor.LIGHT_BLUE_GRAY;
+            case "DIRT" -> net.minecraft.block.MapColor.DIRT_BROWN;
+            case "STONE" -> net.minecraft.block.MapColor.STONE_GRAY;
+            case "WATER" -> net.minecraft.block.MapColor.WATER_BLUE;
+            case "WOOD" -> net.minecraft.block.MapColor.OAK_TAN;
+            case "QUARTZ" -> net.minecraft.block.MapColor.OFF_WHITE;
+            case "ADOBE" -> net.minecraft.block.MapColor.ORANGE;
+            case "MAGENTA" -> net.minecraft.block.MapColor.MAGENTA;
+            case "LIGHT_BLUE" -> net.minecraft.block.MapColor.LIGHT_BLUE;
+            case "YELLOW" -> net.minecraft.block.MapColor.YELLOW;
+            case "LIME" -> net.minecraft.block.MapColor.LIME;
+            case "PINK" -> net.minecraft.block.MapColor.PINK;
+            case "GRAY" -> net.minecraft.block.MapColor.GRAY;
+            case "SILVER" -> net.minecraft.block.MapColor.LIGHT_GRAY;
+            case "CYAN" -> net.minecraft.block.MapColor.CYAN;
+            case "PURPLE" -> net.minecraft.block.MapColor.PURPLE;
+            case "BLUE" -> net.minecraft.block.MapColor.BLUE;
+            case "BROWN" -> net.minecraft.block.MapColor.BROWN;
+            case "GREEN" -> net.minecraft.block.MapColor.GREEN;
+            case "RED" -> net.minecraft.block.MapColor.RED;
+            case "BLACK" -> net.minecraft.block.MapColor.BLACK;
+            case "GOLD" -> net.minecraft.block.MapColor.GOLD;
+            case "DIAMOND" -> net.minecraft.block.MapColor.DIAMOND_BLUE;
+            case "LAPIS" -> net.minecraft.block.MapColor.LAPIS_BLUE;
+            case "EMERALD" -> net.minecraft.block.MapColor.EMERALD_GREEN;
+            case "PODZOL" -> net.minecraft.block.MapColor.SPRUCE_BROWN;
+            case "NETHERRACK" -> net.minecraft.block.MapColor.DARK_RED;
+            case "WHITE_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_WHITE;
+            case "ORANGE_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_ORANGE;
+            case "MAGENTA_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_MAGENTA;
+            case "LIGHT_BLUE_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_LIGHT_BLUE;
+            case "YELLOW_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_YELLOW;
+            case "LIME_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_LIME;
+            case "PINK_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_PINK;
+            case "GRAY_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_GRAY;
+            case "LIGHT_GRAY_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_LIGHT_GRAY;
+            case "CYAN_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_CYAN;
+            case "PURPLE_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_PURPLE;
+            case "BLUE_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_BLUE;
+            case "BROWN_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_BROWN;
+            case "GREEN_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_GREEN;
+            case "RED_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_RED;
+            case "BLACK_TERRACOTTA" -> net.minecraft.block.MapColor.TERRACOTTA_BLACK;
+            case "CRIMSON_NYLIUM" -> net.minecraft.block.MapColor.DULL_RED;
+            case "CRIMSON_STEM" -> net.minecraft.block.MapColor.DULL_PINK;
+            case "CRIMSON_HYPHAE" -> net.minecraft.block.MapColor.DARK_CRIMSON;
+            case "WARPED_NYLIUM" -> net.minecraft.block.MapColor.TEAL;
+            case "WARPED_STEM" -> net.minecraft.block.MapColor.DARK_AQUA;
+            case "WARPED_HYPHAE" -> net.minecraft.block.MapColor.DARK_DULL_PINK;
+            case "WARPED_WART" -> net.minecraft.block.MapColor.BRIGHT_TEAL;
+            case "DEEPSLATE_GRAY" -> net.minecraft.block.MapColor.DEEPSLATE_GRAY;
+            case "RAW_IRON_PINK" -> net.minecraft.block.MapColor.RAW_IRON_PINK;
+            case "LICHEN_GREEN" -> net.minecraft.block.MapColor.LICHEN_GREEN;
+            default -> net.minecraft.block.MapColor.STONE_GRAY;
+        };
     }
 
     @Override
@@ -2129,12 +2283,14 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
     private void scheduleNext(World world, BlockPos pos, CustomBlockData data)
     {
-        if (data.tickRate <= 0 && !data.gravity)
+        boolean tickUpdate = data.tickRate > 0 && !data.triggerTickUpdate.blocks.isEmpty();
+
+        if (!tickUpdate && !data.gravity)
         {
             return;
         }
 
-        int delay = data.tickRate > 0 ? data.tickRate : 2;
+        int delay = tickUpdate ? data.tickRate : 2;
 
         if (data.gravity)
         {
@@ -2166,19 +2322,11 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         this.scheduleNext(world, pos, data);
 
         boolean powered = world.isReceivingRedstonePower(pos);
-        Map<BlockPos, Boolean> positions = POWERED.get(world);
 
-        if (positions == null)
+        /* MCreator fires onRedstoneOn/off on every neighbour change based on
+           the current redstone state, not only on power transitions. */
+        if (!data.triggerRedstoneOn.blocks.isEmpty() || !data.triggerRedstoneOff.blocks.isEmpty())
         {
-            positions = new HashMap<BlockPos, Boolean>();
-            POWERED.put(world, positions);
-        }
-
-        boolean previous = Boolean.TRUE.equals(positions.get(pos));
-
-        if (powered != previous)
-        {
-            positions.put(pos, powered);
             FacadeBlockSupport.fireEvent(powered ? data.triggerRedstoneOn : data.triggerRedstoneOff,
                 world, pos, null, null, null, state);
         }
@@ -2299,7 +2447,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             return;
         }
 
-        if (data.tickRate > 0)
+        if (data.tickRate > 0 && !data.triggerTickUpdate.blocks.isEmpty())
         {
             FacadeBlockSupport.fireEvent(data.triggerTickUpdate, world, pos, null, null, null, state);
         }
@@ -2485,13 +2633,22 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         if (data != null)
         {
             BlockSoundGroup fallback = super.getSoundGroup(state);
-            BlockSoundGroup base = fallback;
 
             if (data.sound != null && !data.sound.isEmpty())
             {
-                base = CustomContentHelper.soundGroup(data.sound);
+                fallback = CustomContentHelper.soundGroup(data.sound);
+            }
+            else
+            {
+                BlockSoundGroup materialGroup = materialSoundGroup(data);
+
+                if (materialGroup != null)
+                {
+                    fallback = materialGroup;
+                }
             }
 
+            BlockSoundGroup base = fallback;
             boolean custom = data.sound != null && !data.sound.isEmpty()
                 || hasSound(data.soundBreak) || hasSound(data.soundStep) || hasSound(data.soundPlace)
                 || hasSound(data.soundHit) || hasSound(data.soundFall);
@@ -2505,9 +2662,28 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                     resolveSound(data.soundHit, base.getHitSound()),
                     resolveSound(data.soundFall, base.getFallSound()));
             }
+
+            return base;
         }
 
         return super.getSoundGroup(state);
+    }
+
+    /** Legacy Material sound defaults used when no explicit sound is chosen. */
+    private static BlockSoundGroup materialSoundGroup(CustomBlockData data)
+    {
+        return switch (blockMaterial(data))
+        {
+            case "WOOD" -> BlockSoundGroup.WOOD;
+            case "LEAVES", "TALL_PLANTS", "OCEAN_PLANT", "SEA_GRASS", "FROGSPAWN" -> BlockSoundGroup.GRASS;
+            case "SAND" -> BlockSoundGroup.SAND;
+            case "GLASS", "BUILDABLE_GLASS" -> BlockSoundGroup.GLASS;
+            case "CLOTH", "CARPET" -> BlockSoundGroup.WOOL;
+            case "BAMBOO", "BAMBOO_SAPLING" -> BlockSoundGroup.BAMBOO;
+            case "GOURD" -> BlockSoundGroup.WOOD;
+            case "SNOW", "CRAFTED_SNOW", "POWDER_SNOW" -> BlockSoundGroup.SNOW;
+            default -> null;
+        };
     }
 
     private static boolean hasSound(String id)
@@ -2564,21 +2740,23 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         int opacity = Math.max(0, Math.min(15, data.lightOpacity));
         CustomBlockForm form = CustomBlockForm.byName(data.form);
 
-        /* Basic blocks and Leaves always override vanilla light opacity in
-           MCreator. Other bases only override when lightOpacity differs from
-           the default 15; then vanilla shape opacity applies (0, or 1 while
-           waterlogged), which avoids dark non-full blocks. */
-        if (form == CustomBlockForm.FULL || form == CustomBlockForm.LEAVES)
+        /* Full blocks and Leaves always override the light block amount in
+           MCreator; other bases only when lightOpacity differs from 15. */
+        if (form == CustomBlockForm.FULL || form == CustomBlockForm.LEAVES || data.lightOpacity != 15)
         {
             return opacity;
         }
 
-        if (data.lightOpacity != 15)
+        /* Vanilla AbstractBlock default: opaque full cubes block all light,
+           sky-transparent shapes block none, remaining shapes block 1. */
+        int maxLight = world == null ? 15 : world.getMaxLightLevel();
+
+        if (state.isOpaqueFullCube(world, pos))
         {
-            return opacity;
+            return maxLight;
         }
 
-        return state.contains(Properties.WATERLOGGED) && state.get(Properties.WATERLOGGED) ? 1 : 0;
+        return state.isTransparent(world, pos) ? 0 : 1;
     }
 
     @Override
@@ -2589,6 +2767,13 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         if (data != null)
         {
             CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+            /* MCreator propagatesSkylightDown override for basic full blocks
+               and Leaves when lightOpacity is 0. */
+            if ((form == CustomBlockForm.FULL || form == CustomBlockForm.LEAVES) && data.lightOpacity == 0)
+            {
+                return data.waterlogged ? state.getFluidState().isEmpty() : true;
+            }
 
             /* Vanilla HorizontalConnectingBlock (fences, panes) and WallBlock. */
             if (form.isFence() || form.isPane() || form.isWall())
@@ -3127,31 +3312,14 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         CustomBlockForm form = CustomBlockForm.byName(data.form);
 
-        /* MCreator forceSolidOn()/forceSolidOff() for base shapes. */
-        if (form.isFence() || form.isWall() || form.isFenceGate() || form.isPressurePlate())
-        {
-            return true;
-        }
-
-        if (form.isEndRod())
-        {
-            return false;
-        }
-
-        /* MCreator dynamicShape() bases (stairs, slab, door, trapdoor, button,
-           leaves, pane) have no cached collision shape and are not solid unless
-           forceSolidOn() is set above. */
-        if (form != CustomBlockForm.FULL)
-        {
-            return false;
-        }
-
         if (!data.collidable)
         {
             return false;
         }
 
-        VoxelShape shape = data.customHitbox ? CustomContentHelper.hitboxShape(data, state) : VoxelShapes.fullCube();
+        VoxelShape shape = form == CustomBlockForm.FULL
+            ? (data.customHitbox ? CustomContentHelper.hitboxShape(data, state) : VoxelShapes.fullCube())
+            : computeFormShape(state, data, true);
 
         if (shape.isEmpty())
         {
@@ -3175,12 +3343,12 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         CustomBlockForm form = CustomBlockForm.byName(data.form);
 
-        if (form.isPressurePlate() || form.isButton())
+        if (data.emitsRedstone)
         {
             return true;
         }
 
-        return data.emitsRedstone;
+        return form.isPressurePlate() || form.isButton();
     }
 
     @Override
@@ -3193,6 +3361,11 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             return 0;
         }
 
+        if (data.emitsRedstone)
+        {
+            return Math.max(0, Math.min(15, data.redstonePower));
+        }
+
         CustomBlockForm form = CustomBlockForm.byName(data.form);
 
         if (form.isPressurePlate() || form.isButton())
@@ -3200,7 +3373,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             return state.contains(Properties.POWERED) && state.get(Properties.POWERED) ? 15 : 0;
         }
 
-        return data.emitsRedstone ? Math.max(0, Math.min(15, data.redstonePower)) : 0;
+        return 0;
     }
 
     @Override
@@ -3228,7 +3401,8 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 ? 15 : 0;
         }
 
-        return data.emitsRedstone ? Math.max(0, Math.min(15, data.redstonePower)) : 0;
+        /* MCreator only generates getSignal (weak power), not getDirectSignal. */
+        return 0;
     }
 
     @Override
@@ -3292,7 +3466,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         if (form == CustomBlockForm.FULL)
         {
-            return data.customHitbox ? CustomContentHelper.hitboxShape(data, state) : VoxelShapes.fullCube();
+            return data.customHitbox ? CustomContentHelper.hitboxShape(data, state, world, pos) : VoxelShapes.fullCube();
         }
 
         return this.outlineShapeCache.computeIfAbsent(state, key -> computeFormShape(state, data, false));
@@ -3308,16 +3482,16 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             return super.getCollisionShape(state, world, pos, context);
         }
 
+        if (!data.collidable)
+        {
+            return VoxelShapes.empty();
+        }
+
         CustomBlockForm form = CustomBlockForm.byName(data.form);
 
         if (form == CustomBlockForm.FULL)
         {
-            if (!data.collidable)
-            {
-                return VoxelShapes.empty();
-            }
-
-            return data.customHitbox ? CustomContentHelper.hitboxShape(data, state) : VoxelShapes.fullCube();
+            return data.customHitbox ? CustomContentHelper.hitboxShape(data, state, world, pos) : VoxelShapes.fullCube();
         }
 
         return this.collisionShapeCache.computeIfAbsent(state, key -> computeFormShape(state, data, true));
@@ -3848,68 +4022,20 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         return new ItemStack(CustomContentHelper.itemFor(this.registryId));
     }
 
-    private static boolean canHarvest(PlayerEntity player, CustomBlockData data)
+    /** Exact vanilla/MCreator tool check using the dynamic mineable/needs tags. */
+    private static boolean canHarvest(PlayerEntity player, CustomBlockData data, BlockState state)
     {
         if (player == null)
         {
             return false;
         }
 
-        ItemStack held = player.getMainHandStack();
-
-        if (held.isEmpty())
+        if (data == null || !data.requiresTool)
         {
-            return false;
+            return true;
         }
 
-        Item item = held.getItem();
-        String tool = data.tool == null ? "Not specified" : data.tool;
-
-        if ("pickaxe".equals(tool) && !(item instanceof PickaxeItem))
-        {
-            return false;
-        }
-
-        if ("axe".equals(tool) && !(item instanceof AxeItem))
-        {
-            return false;
-        }
-
-        if ("shovel".equals(tool) && !(item instanceof ShovelItem))
-        {
-            return false;
-        }
-
-        if ("hoe".equals(tool) && !(item instanceof HoeItem))
-        {
-            return false;
-        }
-
-        int required = 0;
-
-        if ("STONE".equals(data.toolTier))
-        {
-            required = 1;
-        }
-        else if ("IRON".equals(data.toolTier))
-        {
-            required = 2;
-        }
-        else if ("DIAMOND".equals(data.toolTier))
-        {
-            required = 3;
-        }
-
-        if (required > 0)
-        {
-            String path = Registries.ITEM.getId(item).getPath();
-            int level = path.contains("netherite") ? 4 : path.contains("diamond") ? 3
-                : path.contains("iron") ? 2 : path.contains("stone") ? 1 : 0;
-
-            return level >= required;
-        }
-
-        return true;
+        return player.getMainHandStack().isSuitableFor(state);
     }
 
     @Override
@@ -3974,15 +4100,6 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 }
             }
 
-            synchronized (POWERED)
-            {
-                Map<BlockPos, Boolean> positions = POWERED.get(world);
-
-                if (positions != null)
-                {
-                    positions.remove(pos);
-                }
-            }
         }
 
         super.onStateReplaced(state, world, pos, newState, moved);
@@ -4017,7 +4134,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
                 if (item != null && item != Items.AIR)
                 {
-                    int count = Math.max(0, Math.min(64, data.dropCount)) * Math.max(1, multiplier);
+                    int count = Math.max(0, Math.min(64, data.dropCount));
 
                     if (count > 0)
                     {
@@ -4031,8 +4148,19 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         if (!dropped && data.dropsSelf)
         {
-            Block.dropStack(world, pos, new ItemStack(CustomContentHelper.itemFor(this.registryId),
-                Math.max(1, multiplier)));
+            /* MCreator: dropAmount != 1 uses the count directly; the default
+               dropAmount == 1 doubles only for a double slab. */
+            int count = Math.max(0, Math.min(64, data.dropCount));
+
+            if (count > 0)
+            {
+                if (count == 1)
+                {
+                    count = Math.max(1, multiplier);
+                }
+
+                Block.dropStack(world, pos, new ItemStack(CustomContentHelper.itemFor(this.registryId), count));
+            }
         }
     }
 
@@ -4076,8 +4204,11 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 world.removeBlock(partnerPos, false);
             }
 
-            if (data != null && (player == null || !player.isCreative())
-                && (!data.requiresTool || canHarvest(player, data)))
+            boolean doorUpper = form.isDoor() && state.contains(Properties.DOUBLE_BLOCK_HALF)
+                && state.get(Properties.DOUBLE_BLOCK_HALF) != DoubleBlockHalf.LOWER;
+
+            if (!doorUpper && data != null && (player == null || !player.isCreative())
+                && (!data.requiresTool || canHarvest(player, data, state)))
             {
                 int multiplier = form.isSlab() && state.contains(Properties.SLAB_TYPE)
                     && state.get(Properties.SLAB_TYPE) == SlabType.DOUBLE ? 2 : 1;
@@ -4087,16 +4218,6 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
             CustomContentHelper.fireEvent(data, false, true, false, false, world, pos, player,
                 Hand.MAIN_HAND, null, state);
-
-            synchronized (POWERED)
-            {
-                Map<BlockPos, Boolean> positions = POWERED.get(world);
-
-                if (positions != null)
-                {
-                    positions.remove(pos);
-                }
-            }
         }
 
         super.onBreak(world, pos, state, player);
@@ -4111,6 +4232,17 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         if (data != null)
         {
             CustomBlockForm form = CustomBlockForm.byName(data.form);
+            boolean openGui = data.blockEntity && data.entityInventory && data.entityOpenGui;
+
+            if (openGui && !world.isClient && player != null)
+            {
+                net.minecraft.screen.NamedScreenHandlerFactory factory = state.createScreenHandlerFactory(world, pos);
+
+                if (factory != null)
+                {
+                    player.openHandledScreen(factory);
+                }
+            }
 
             if (form.isDoor() && state.contains(Properties.OPEN))
             {
@@ -4218,10 +4350,18 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             }
         }
 
-        if (!world.isClient && hand == Hand.MAIN_HAND)
+        boolean hasInteract = data != null && !data.triggerInteract.blocks.isEmpty();
+        boolean openGui = data != null && data.blockEntity && data.entityInventory && data.entityOpenGui;
+
+        if (!world.isClient && hand == Hand.MAIN_HAND && hasInteract)
         {
             CustomContentHelper.fireEvent(data, false, false, true, false, world, pos, player, hand,
                 hit == null ? null : hit.getSide(), state);
+        }
+
+        if (openGui || hasInteract && hand == Hand.MAIN_HAND)
+        {
+            return ActionResult.success(world.isClient);
         }
 
         return ActionResult.PASS;

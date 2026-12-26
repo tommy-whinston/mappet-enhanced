@@ -25,7 +25,7 @@ public abstract class FireBlockCustomMixin
             {
                 boolean water = state.contains(Properties.WATERLOGGED) && state.get(Properties.WATERLOGGED);
 
-                cir.setReturnValue(data.burnable && !water ? 5 : 0);
+                cir.setReturnValue(water ? 0 : Math.max(0, Math.min(100, data.flammability)));
             }
         }
     }
@@ -41,7 +41,7 @@ public abstract class FireBlockCustomMixin
             {
                 boolean water = state.contains(Properties.WATERLOGGED) && state.get(Properties.WATERLOGGED);
 
-                cir.setReturnValue(data.burnable && !water ? 20 : 0);
+                cir.setReturnValue(water ? 0 : Math.max(0, Math.min(100, data.fireSpreadSpeed)));
             }
         }
     }

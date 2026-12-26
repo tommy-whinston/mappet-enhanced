@@ -19,11 +19,11 @@ public class CustomBlockData extends AbstractData
     public static final String DEFAULT_TEXTURE = "mappet:textures/block/facade.png";
     /** MCreator block material presets (first one is the editor default). */
     public static final String[] MATERIALS = {
-        "ROCK", "EARTH", "GRASS", "WOOD", "IRON", "ANVIL", "WATER", "LAVA", "LEAVES", "PLANTS",
-        "TALL_PLANTS", "SPONGE", "CLOTH", "FIRE", "SAND", "MISCELLANEOUS", "CARPET", "GLASS", "TNT", "ICE",
-        "PACKED_ICE", "SNOW", "CRAFTED_SNOW", "CACTUS", "CLAY", "GOURD", "DRAGON_EGG", "PORTAL", "CAKE", "WEB",
-        "AIR", "STRUCTURE_VOID", "OCEAN_PLANT", "SEA_GRASS", "BUBBLE_COLUMN", "SHULKER", "BAMBOO_SAPLING",
-        "BAMBOO", "BARRIER", "PISTON", "NETHER_WOOD", "NETHER_PLANTS", "SCULK", "MOSS_BLOCK", "AMETHYST",
+        "NONE", "ROCK", "WOOD", "WATER", "LAVA", "LEAVES", "TALL_PLANTS", "CLOTH", "SAND", "CARPET",
+        "GLASS", "TNT", "AIR", "STRUCTURE_VOID", "OCEAN_PLANT", "BUBBLE_COLUMN", "BAMBOO_SAPLING", "BAMBOO",
+        "EARTH", "GRASS", "IRON", "ANVIL", "PLANTS", "SPONGE", "FIRE", "MISCELLANEOUS", "ICE", "PACKED_ICE",
+        "SNOW", "CRAFTED_SNOW", "CACTUS", "CLAY", "GOURD", "DRAGON_EGG", "PORTAL", "CAKE", "WEB", "SEA_GRASS",
+        "SHULKER", "BARRIER", "PISTON", "NETHER_WOOD", "NETHER_PLANTS", "SCULK", "MOSS_BLOCK", "AMETHYST",
         "POWDER_SNOW", "BUILDABLE_GLASS", "FROGSPAWN", "FROGLIGHT", "DECORATED_POT"
     };
 
@@ -83,8 +83,15 @@ public class CustomBlockData extends AbstractData
     public String renderType = "SOLID";
     /** Do not display the fluid overlay inside waterlogged/submerged blocks. */
     public boolean hideFluidTexture = false;
+    /** Legacy toggle; migrated to Flammability/FireSpreadSpeed when reading old configs. */
     public boolean burnable = false;
+    /** MCreator FlammableBlockRegistry burn chance (0..100). */
+    public int flammability = 0;
+    /** MCreator FlammableBlockRegistry fire spread speed (0..100). */
+    public int fireSpreadSpeed = 0;
     public String pistonReaction = "NORMAL";
+    /** MCreator disableOffset: do not move the custom shape by the random model offset. */
+    public boolean disableOffset = false;
     public boolean emissiveRendering = false;
     public boolean plantsCanStay = false;
     public String tintType = "No tint";
@@ -106,6 +113,13 @@ public class CustomBlockData extends AbstractData
     public int entitySlots = 27;
     public boolean entityComparator = false;
     public boolean entityDropInventory = true;
+    /** MCreator openGUIOnRightClick for blocks with inventory. */
+    public boolean entityOpenGui = false;
+    /** MCreator inventoryStackSize. */
+    public int entityStackSize = 64;
+    /** Comma separated slot ids: output-only (insertion blocked) and input-only (extraction blocked). */
+    public String entityOutSlots = "";
+    public String entityInSlots = "";
     public final Trigger triggerPlace = new Trigger();
     public final Trigger triggerBreak = new Trigger();
     public final Trigger triggerInteract = new Trigger();
@@ -284,8 +298,10 @@ public class CustomBlockData extends AbstractData
         tag.putBoolean("Transparent", this.transparent);
         tag.putString("RenderType", this.renderType == null ? "CUTOUT" : this.renderType);
         tag.putBoolean("HideFluidTexture", this.hideFluidTexture);
-        tag.putBoolean("Burnable", this.burnable);
+        tag.putInt("Flammability", Math.max(0, Math.min(100, this.flammability)));
+        tag.putInt("FireSpreadSpeed", Math.max(0, Math.min(100, this.fireSpreadSpeed)));
         tag.putString("PistonReaction", normalizePistonReaction(this.pistonReaction));
+        tag.putBoolean("DisableOffset", this.disableOffset);
         tag.putBoolean("EmissiveRendering", this.emissiveRendering);
         tag.putBoolean("PlantsCanStay", this.plantsCanStay);
         tag.putString("TintType", this.tintType == null ? "No tint" : this.tintType);
@@ -329,6 +345,10 @@ public class CustomBlockData extends AbstractData
         tag.putInt("EntitySlots", this.entitySlots);
         tag.putBoolean("EntityComparator", this.entityComparator);
         tag.putBoolean("EntityDropInventory", this.entityDropInventory);
+        tag.putBoolean("EntityOpenGui", this.entityOpenGui);
+        tag.putInt("EntityStackSize", Math.max(1, Math.min(64, this.entityStackSize)));
+        tag.putString("EntityOutSlots", this.entityOutSlots == null ? "" : this.entityOutSlots);
+        tag.putString("EntityInSlots", this.entityInSlots == null ? "" : this.entityInSlots);
         tag.put("TriggerPlace", this.triggerPlace.serializeNBT());
         tag.put("TriggerBreak", this.triggerBreak.serializeNBT());
         tag.put("TriggerInteract", this.triggerInteract.serializeNBT());
@@ -480,8 +500,27 @@ public class CustomBlockData extends AbstractData
         }
 
         this.hideFluidTexture = tag.getBoolean("HideFluidTexture");
-        this.burnable = tag.getBoolean("Burnable");
+
+        if (tag.contains("Flammability") || tag.contains("FireSpreadSpeed"))
+        {
+            this.flammability = Math.max(0, Math.min(100, tag.getInt("Flammability")));
+            this.fireSpreadSpeed = Math.max(0, Math.min(100, tag.getInt("FireSpreadSpeed")));
+        }
+        else if (tag.getBoolean("Burnable"))
+        {
+            /* Old single "Burnable" toggle: keep its previous 5/20 fire values. */
+            this.flammability = 5;
+            this.fireSpreadSpeed = 20;
+        }
+        else
+        {
+            this.flammability = 0;
+            this.fireSpreadSpeed = 0;
+        }
+
+        this.burnable = false;
         this.pistonReaction = normalizePistonReaction(tag.contains("PistonReaction") ? tag.getString("PistonReaction") : "NORMAL");
+        this.disableOffset = tag.getBoolean("DisableOffset");
         this.emissiveRendering = tag.getBoolean("EmissiveRendering");
         this.plantsCanStay = tag.getBoolean("PlantsCanStay");
         this.tintType = tag.contains("TintType") ? tag.getString("TintType") : "No tint";
@@ -536,6 +575,11 @@ public class CustomBlockData extends AbstractData
         this.entitySlots = tag.contains("EntitySlots") ? Math.max(1, Math.min(54, tag.getInt("EntitySlots"))) : 27;
         this.entityComparator = tag.getBoolean("EntityComparator");
         this.entityDropInventory = !tag.contains("EntityDropInventory") || tag.getBoolean("EntityDropInventory");
+        this.entityOpenGui = tag.getBoolean("EntityOpenGui");
+        this.entityStackSize = tag.contains("EntityStackSize")
+            ? Math.max(1, Math.min(64, tag.getInt("EntityStackSize"))) : 64;
+        this.entityOutSlots = tag.getString("EntityOutSlots");
+        this.entityInSlots = tag.getString("EntityInSlots");
 
         this.boxes.clear();
         NbtList boxesTag = tag.getList("Boxes", 10);

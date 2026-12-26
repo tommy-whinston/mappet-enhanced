@@ -31,14 +31,7 @@ public abstract class CustomBlockLuminanceMixin
 
             if (data != null)
             {
-                int luminance = Math.max(0, Math.min(15, data.luminance));
-
-                if (CustomBlockForm.byName(data.form).isEndRod())
-                {
-                    luminance = Math.max(luminance, 14);
-                }
-
-                cir.setReturnValue(luminance);
+                cir.setReturnValue(Math.max(0, Math.min(15, data.luminance)));
             }
         }
     }
@@ -156,9 +149,185 @@ public abstract class CustomBlockLuminanceMixin
 
             if (data != null)
             {
-                cir.setReturnValue(data.burnable);
+                cir.setReturnValue(BlockCustom.isMaterialIgnitedByLava(data));
             }
         }
+    }
+
+    @Inject(method = "isLiquid", at = @At("HEAD"), cancellable = true)
+    private void mappet$customLiquid(CallbackInfoReturnable<Boolean> cir)
+    {
+        BlockState state = (BlockState) (Object) this;
+
+        if (state.getBlock() instanceof BlockCustom custom)
+        {
+            CustomBlockData data = custom.getDefinition();
+
+            if (data != null)
+            {
+                cir.setReturnValue(BlockCustom.isMaterialLiquid(data));
+            }
+        }
+    }
+
+    @Inject(method = "isAir", at = @At("HEAD"), cancellable = true)
+    private void mappet$customAir(CallbackInfoReturnable<Boolean> cir)
+    {
+        BlockState state = (BlockState) (Object) this;
+
+        if (state.getBlock() instanceof BlockCustom custom)
+        {
+            CustomBlockData data = custom.getDefinition();
+
+            if (data != null)
+            {
+                cir.setReturnValue(BlockCustom.isMaterialAir(data));
+            }
+        }
+    }
+
+    @Inject(method = "getInstrument", at = @At("HEAD"), cancellable = true)
+    private void mappet$customInstrument(CallbackInfoReturnable<net.minecraft.block.enums.Instrument> cir)
+    {
+        BlockState state = (BlockState) (Object) this;
+
+        if (state.getBlock() instanceof BlockCustom custom)
+        {
+            CustomBlockData data = custom.getDefinition();
+
+            if (data != null)
+            {
+                cir.setReturnValue(BlockCustom.materialInstrument(data));
+            }
+        }
+    }
+
+    @Inject(method = "isToolRequired", at = @At("HEAD"), cancellable = true)
+    private void mappet$customToolRequired(CallbackInfoReturnable<Boolean> cir)
+    {
+        BlockState state = (BlockState) (Object) this;
+
+        if (state.getBlock() instanceof BlockCustom custom)
+        {
+            CustomBlockData data = custom.getDefinition();
+
+            if (data != null)
+            {
+                cir.setReturnValue(data.requiresTool);
+            }
+        }
+    }
+
+    @Inject(method = "isIn(Lnet/minecraft/registry/tag/TagKey;)Z", at = @At("HEAD"), cancellable = true)
+    private void mappet$customBlockTags(net.minecraft.registry.tag.TagKey<net.minecraft.block.Block> tag,
+        CallbackInfoReturnable<Boolean> cir)
+    {
+        BlockState state = (BlockState) (Object) this;
+
+        if (!(state.getBlock() instanceof BlockCustom custom))
+        {
+            return;
+        }
+
+        CustomBlockData data = custom.getDefinition();
+        Boolean value = data == null ? null : mappet$customTagValue(data, tag);
+
+        if (value != null)
+        {
+            cir.setReturnValue(value);
+        }
+    }
+
+    @Inject(method = "isIn(Lnet/minecraft/registry/tag/TagKey;Ljava/util/function/Predicate;)Z", at = @At("HEAD"), cancellable = true)
+    private void mappet$customBlockTagsTest(net.minecraft.registry.tag.TagKey<net.minecraft.block.Block> tag,
+        java.util.function.Predicate<Object> predicate, CallbackInfoReturnable<Boolean> cir)
+    {
+        BlockState state = (BlockState) (Object) this;
+
+        if (!(state.getBlock() instanceof BlockCustom custom))
+        {
+            return;
+        }
+
+        CustomBlockData data = custom.getDefinition();
+        Boolean value = data == null ? null : mappet$customTagValue(data, tag);
+
+        if (value != null)
+        {
+            cir.setReturnValue(value && predicate.test(this));
+        }
+    }
+
+    private static Boolean mappet$customTagValue(CustomBlockData data, net.minecraft.registry.tag.TagKey<net.minecraft.block.Block> tag)
+    {
+        CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+        if (tag == net.minecraft.registry.tag.BlockTags.PICKAXE_MINEABLE)
+        {
+            return "pickaxe".equals(data.tool);
+        }
+
+        if (tag == net.minecraft.registry.tag.BlockTags.AXE_MINEABLE)
+        {
+            return "axe".equals(data.tool);
+        }
+
+        if (tag == net.minecraft.registry.tag.BlockTags.SHOVEL_MINEABLE)
+        {
+            return "shovel".equals(data.tool);
+        }
+
+        if (tag == net.minecraft.registry.tag.BlockTags.HOE_MINEABLE)
+        {
+            return "hoe".equals(data.tool);
+        }
+
+        if (tag == net.minecraft.registry.tag.BlockTags.NEEDS_STONE_TOOL)
+        {
+            return data.requiresTool && "STONE".equals(data.toolTier);
+        }
+
+        if (tag == net.minecraft.registry.tag.BlockTags.NEEDS_IRON_TOOL)
+        {
+            return data.requiresTool && "IRON".equals(data.toolTier);
+        }
+
+        if (tag == net.minecraft.registry.tag.BlockTags.NEEDS_DIAMOND_TOOL)
+        {
+            return data.requiresTool && "DIAMOND".equals(data.toolTier);
+        }
+
+        if (tag == net.minecraft.registry.tag.BlockTags.STAIRS)
+        {
+            return form.isStairs();
+        }
+
+        if (tag == net.minecraft.registry.tag.BlockTags.SLABS)
+        {
+            return form.isSlab();
+        }
+
+        if (tag == net.minecraft.registry.tag.BlockTags.FENCES)
+        {
+            return form.isFence();
+        }
+
+        if (tag == net.minecraft.registry.tag.BlockTags.WALLS)
+        {
+            return form.isWall();
+        }
+
+        if (tag == net.minecraft.registry.tag.BlockTags.LEAVES)
+        {
+            return form.isLeaves();
+        }
+
+        if (tag == net.minecraft.registry.tag.BlockTags.REPLACEABLE)
+        {
+            return data.replaceable;
+        }
+
+        return null;
     }
 
     @Inject(method = "isReplaceable", at = @At("HEAD"), cancellable = true)

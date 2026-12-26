@@ -11,6 +11,8 @@ public class BoundingBoxData
     public double maxX = 1D;
     public double maxY = 1D;
     public double maxZ = 1D;
+    /** MCreator "subtract" flag: this box is removed from the union instead of added. */
+    public boolean subtract = false;
 
     public BoundingBoxData copy()
     {
@@ -22,6 +24,7 @@ public class BoundingBoxData
         box.maxX = this.maxX;
         box.maxY = this.maxY;
         box.maxZ = this.maxZ;
+        box.subtract = this.subtract;
 
         return box;
     }
@@ -51,6 +54,7 @@ public class BoundingBoxData
         tag.putDouble("MaxX", this.maxX);
         tag.putDouble("MaxY", this.maxY);
         tag.putDouble("MaxZ", this.maxZ);
+        tag.putBoolean("Subtract", this.subtract);
 
         return tag;
     }
@@ -65,6 +69,7 @@ public class BoundingBoxData
         box.maxX = tag.contains("MaxX") ? tag.getDouble("MaxX") : 1D;
         box.maxY = tag.contains("MaxY") ? tag.getDouble("MaxY") : 1D;
         box.maxZ = tag.contains("MaxZ") ? tag.getDouble("MaxZ") : 1D;
+        box.subtract = tag.getBoolean("Subtract");
         box.normalize();
 
         return box;

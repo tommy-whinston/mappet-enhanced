@@ -100,17 +100,7 @@ public final class RuntimeCustomBlocks
                 settings.nonOpaque();
             }
 
-            /* MCreator forceSolidOn()/forceSolidOff() for base shapes. */
-            if (form.isFence() || form.isWall() || form.isFenceGate() || form.isPressurePlate())
-            {
-                settings.solid();
-            }
-            else if (form.isEndRod())
-            {
-                settings.notSolid();
-            }
-
-            if (data.burnable)
+            if (BlockCustom.isMaterialIgnitedByLava(data))
             {
                 settings.burnable();
             }

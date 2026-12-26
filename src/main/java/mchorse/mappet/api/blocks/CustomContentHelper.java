@@ -21,8 +21,10 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.function.BooleanBiFunction;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
 import java.util.ArrayList;
@@ -119,31 +121,29 @@ public final class CustomContentHelper
 
     public static VoxelShape hitboxShape(CustomBlockData data)
     {
-        if (data == null)
-        {
-            return VoxelShapes.fullCube();
-        }
-
-        VoxelShape shape = VoxelShapes.empty();
-
-        for (double[] box : rawHitboxBoxes(data))
-        {
-            shape = VoxelShapes.union(shape,
-                VoxelShapes.cuboid(box[0], box[1], box[2], box[3], box[4], box[5]));
-        }
-
-        return shape;
+        return hitboxShape(data, null, null, null);
     }
 
     /** Custom hitbox rotated like MCreator's boundingBoxWithRotation for the block state. */
     public static VoxelShape hitboxShape(CustomBlockData data, BlockState state)
+    {
+        return hitboxShape(data, state, null, null);
+    }
+
+    /**
+     * Full MCreator custom hitbox: rotates every positive/subtract box by the
+     * state, joins subtract boxes (BooleanOp.ONLY_FIRST) and applies the random
+     * model offset unless disableOffset is set.
+     */
+    public static VoxelShape hitboxShape(CustomBlockData data, BlockState state, BlockView world, BlockPos pos)
     {
         if (data == null)
         {
             return VoxelShapes.fullCube();
         }
 
-        VoxelShape shape = VoxelShapes.empty();
+        VoxelShape positive = VoxelShapes.empty();
+        VoxelShape negative = VoxelShapes.empty();
 
         for (double[] box : rawHitboxBoxes(data))
         {
@@ -151,14 +151,43 @@ public final class CustomContentHelper
 
             if (rotated[3] > rotated[0] && rotated[4] > rotated[1] && rotated[5] > rotated[2])
             {
-                shape = VoxelShapes.union(shape,
-                    VoxelShapes.cuboid(rotated[0], rotated[1], rotated[2], rotated[3], rotated[4], rotated[5]));
+                VoxelShape cuboid = VoxelShapes.cuboid(
+                    rotated[0], rotated[1], rotated[2], rotated[3], rotated[4], rotated[5]);
+
+                if (box[6] != 0D)
+                {
+                    negative = VoxelShapes.union(negative, cuboid);
+                }
+                else
+                {
+                    positive = VoxelShapes.union(positive, cuboid);
+                }
+            }
+        }
+
+        VoxelShape shape = negative.isEmpty() ? positive
+            : VoxelShapes.combineAndSimplify(positive, negative, BooleanBiFunction.ONLY_FIRST);
+
+        if (!data.disableOffset && state != null && world != null && pos != null)
+        {
+            try
+            {
+                Vec3d offset = state.getModelOffset(world, pos);
+
+                if (offset != null && (offset.x != 0D || offset.y != 0D || offset.z != 0D))
+                {
+                    shape = shape.offset(offset.x, offset.y, offset.z);
+                }
+            }
+            catch (Exception ignored)
+            {
             }
         }
 
         return shape;
     }
 
+    /** Raw boxes with a trailing subtract flag (0 = add, 1 = subtract). */
     private static List<double[]> rawHitboxBoxes(CustomBlockData data)
     {
         List<double[]> boxes = new ArrayList<double[]>();
@@ -183,7 +212,7 @@ public final class CustomContentHelper
 
                 if (maxX > minX && maxY > minY && maxZ > minZ)
                 {
-                    boxes.add(new double[] {minX, minY, minZ, maxX, maxY, maxZ});
+                    boxes.add(new double[] {minX, minY, minZ, maxX, maxY, maxZ, box.subtract ? 1D : 0D});
                 }
             }
 
@@ -201,7 +230,7 @@ public final class CustomContentHelper
 
         if (minX < maxX && minY < maxY && minZ < maxZ)
         {
-            boxes.add(new double[] {minX, minY, minZ, maxX, maxY, maxZ});
+            boxes.add(new double[] {minX, minY, minZ, maxX, maxY, maxZ, 0D});
         }
 
         return boxes;
@@ -298,13 +327,13 @@ public final class CustomContentHelper
             };
             case "east" -> switch (pitch)
             {
-                case "ceiling" -> new double[] {1D - z, 1D - y, x};
+                case "ceiling" -> new double[] {1D - z, 1D - y, 1D - x};
                 case "wall" -> new double[] {y, z, x};
                 default -> new double[] {1D - z, y, x};
             };
             case "west" -> switch (pitch)
             {
-                case "ceiling" -> new double[] {z, 1D - y, 1D - x};
+                case "ceiling" -> new double[] {z, 1D - y, x};
                 case "wall" -> new double[] {1D - y, z, 1D - x};
                 default -> new double[] {z, y, 1D - x};
             };
