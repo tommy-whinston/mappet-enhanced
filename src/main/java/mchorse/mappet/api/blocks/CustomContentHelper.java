@@ -14,6 +14,8 @@ import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.block.enums.WallMountLocation;
+import net.minecraft.state.property.Properties;
 import net.minecraft.state.property.Property;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
@@ -122,10 +124,52 @@ public final class CustomContentHelper
             return VoxelShapes.fullCube();
         }
 
+        VoxelShape shape = VoxelShapes.empty();
+
+        for (double[] box : rawHitboxBoxes(data))
+        {
+            shape = VoxelShapes.union(shape,
+                VoxelShapes.cuboid(box[0], box[1], box[2], box[3], box[4], box[5]));
+        }
+
+        return shape;
+    }
+
+    /** Custom hitbox rotated like MCreator's boundingBoxWithRotation for the block state. */
+    public static VoxelShape hitboxShape(CustomBlockData data, BlockState state)
+    {
+        if (data == null)
+        {
+            return VoxelShapes.fullCube();
+        }
+
+        VoxelShape shape = VoxelShapes.empty();
+
+        for (double[] box : rawHitboxBoxes(data))
+        {
+            double[] rotated = rotateHitboxBox(data, box, state);
+
+            if (rotated[3] > rotated[0] && rotated[4] > rotated[1] && rotated[5] > rotated[2])
+            {
+                shape = VoxelShapes.union(shape,
+                    VoxelShapes.cuboid(rotated[0], rotated[1], rotated[2], rotated[3], rotated[4], rotated[5]));
+            }
+        }
+
+        return shape;
+    }
+
+    private static List<double[]> rawHitboxBoxes(CustomBlockData data)
+    {
+        List<double[]> boxes = new ArrayList<double[]>();
+
+        if (data == null)
+        {
+            return boxes;
+        }
+
         if (!data.boxes.isEmpty())
         {
-            VoxelShape shape = VoxelShapes.empty();
-
             for (mchorse.mappet.api.blocks.BoundingBoxData box : data.boxes)
             {
                 box.normalize();
@@ -139,11 +183,11 @@ public final class CustomContentHelper
 
                 if (maxX > minX && maxY > minY && maxZ > minZ)
                 {
-                    shape = VoxelShapes.union(shape, VoxelShapes.cuboid(minX, minY, minZ, maxX, maxY, maxZ));
+                    boxes.add(new double[] {minX, minY, minZ, maxX, maxY, maxZ});
                 }
             }
 
-            return shape;
+            return boxes;
         }
 
         Vec3d a = data.hitboxPos1;
@@ -155,12 +199,126 @@ public final class CustomContentHelper
         double maxY = Math.max(a.y, b.y);
         double maxZ = Math.max(a.z, b.z);
 
-        if (minX >= maxX || minY >= maxY || minZ >= maxZ)
+        if (minX < maxX && minY < maxY && minZ < maxZ)
         {
-            return VoxelShapes.empty();
+            boxes.add(new double[] {minX, minY, minZ, maxX, maxY, maxZ});
         }
 
-        return VoxelShapes.cuboid(minX, minY, minZ, maxX, maxY, maxZ);
+        return boxes;
+    }
+
+    private static double[] rotateHitboxBox(CustomBlockData data, double[] box, BlockState state)
+    {
+        if (state == null)
+        {
+            return box;
+        }
+
+        String mode = data.rotationMode == null ? "none" : data.rotationMode;
+        String facing;
+        String pitch = "floor";
+
+        if ("y_player".equals(mode) || "y_face".equals(mode))
+        {
+            if (!state.contains(Properties.HORIZONTAL_FACING))
+            {
+                return box;
+            }
+
+            facing = switch (state.get(Properties.HORIZONTAL_FACING))
+            {
+                case EAST -> "east";
+                case WEST -> "west";
+                case SOUTH -> "south";
+                default -> "north";
+            };
+
+            if (data.canTilt && state.contains(Properties.WALL_MOUNT_LOCATION))
+            {
+                WallMountLocation location = state.get(Properties.WALL_MOUNT_LOCATION);
+                pitch = location == WallMountLocation.CEILING ? "ceiling"
+                    : location == WallMountLocation.FLOOR ? "floor" : "wall";
+            }
+        }
+        else if ("du_player".equals(mode) || "du_face".equals(mode))
+        {
+            if (!state.contains(Properties.FACING))
+            {
+                return box;
+            }
+
+            facing = switch (state.get(Properties.FACING))
+            {
+                case EAST -> "east";
+                case WEST -> "west";
+                case SOUTH -> "south";
+                case UP -> "up";
+                case DOWN -> "down";
+                default -> "north";
+            };
+        }
+        else if ("log".equals(mode))
+        {
+            if (!state.contains(Properties.AXIS))
+            {
+                return box;
+            }
+
+            facing = switch (state.get(Properties.AXIS))
+            {
+                case X -> "x";
+                case Z -> "z";
+                default -> "y";
+            };
+        }
+        else
+        {
+            return box;
+        }
+
+        double[] a = rotateHitboxPoint(box[0], box[1], box[2], facing, pitch);
+        double[] b = rotateHitboxPoint(box[3], box[4], box[5], facing, pitch);
+
+        return new double[] {
+            Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2]),
+            Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2])
+        };
+    }
+
+    /** Mirrors the coordinate transforms in MCreator's boundingboxes.java.ftl makeCuboid. */
+    private static double[] rotateHitboxPoint(double x, double y, double z, String facing, String pitch)
+    {
+        return switch (facing)
+        {
+            case "south" -> switch (pitch)
+            {
+                case "ceiling" -> new double[] {x, 1D - y, 1D - z};
+                case "wall" -> new double[] {1D - x, z, y};
+                default -> new double[] {1D - x, y, 1D - z};
+            };
+            case "east" -> switch (pitch)
+            {
+                case "ceiling" -> new double[] {1D - z, 1D - y, x};
+                case "wall" -> new double[] {y, z, x};
+                default -> new double[] {1D - z, y, x};
+            };
+            case "west" -> switch (pitch)
+            {
+                case "ceiling" -> new double[] {z, 1D - y, 1D - x};
+                case "wall" -> new double[] {1D - y, z, 1D - x};
+                default -> new double[] {z, y, 1D - x};
+            };
+            case "north" -> switch (pitch)
+            {
+                case "ceiling" -> new double[] {1D - x, 1D - y, z};
+                case "wall" -> new double[] {x, z, 1D - y};
+                default -> new double[] {x, y, z};
+            };
+            case "up" -> new double[] {x, 1D - z, y};
+            case "down", "z" -> new double[] {x, z, 1D - y};
+            case "x" -> new double[] {y, z, x};
+            default -> new double[] {x, y, z};
+        };
     }
 
     /** Blocks assigned to a creative tab through the block editor, sorted by config id. */

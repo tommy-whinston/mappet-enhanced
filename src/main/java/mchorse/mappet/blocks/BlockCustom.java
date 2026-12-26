@@ -3151,7 +3151,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             return false;
         }
 
-        VoxelShape shape = data.customHitbox ? CustomContentHelper.hitboxShape(data) : VoxelShapes.fullCube();
+        VoxelShape shape = data.customHitbox ? CustomContentHelper.hitboxShape(data, state) : VoxelShapes.fullCube();
 
         if (shape.isEmpty())
         {
@@ -3292,7 +3292,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         if (form == CustomBlockForm.FULL)
         {
-            return data.customHitbox ? CustomContentHelper.hitboxShape(data) : VoxelShapes.fullCube();
+            return data.customHitbox ? CustomContentHelper.hitboxShape(data, state) : VoxelShapes.fullCube();
         }
 
         return this.outlineShapeCache.computeIfAbsent(state, key -> computeFormShape(state, data, false));
@@ -3317,7 +3317,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 return VoxelShapes.empty();
             }
 
-            return data.customHitbox ? CustomContentHelper.hitboxShape(data) : VoxelShapes.fullCube();
+            return data.customHitbox ? CustomContentHelper.hitboxShape(data, state) : VoxelShapes.fullCube();
         }
 
         return this.collisionShapeCache.computeIfAbsent(state, key -> computeFormShape(state, data, true));
