@@ -160,23 +160,26 @@ public final class RuntimeCustomBlocks
         {
             final Identifier id = CustomContentHelper.registryIdentifier(data.registryId);
             BlockCustom existing = Mappet.customBlocks.getBlockInstance(data.registryId);
+            /* Block and item registries are defaulted (get returns AIR for missing ids),
+               so use getOrEmpty to distinguish a missing registration from a real entry. */
+            Block registeredBlock = Registries.BLOCK.getOrEmpty(id).orElse(null);
 
-            if (existing != null && Registries.BLOCK.get(id) == existing)
+            if (existing != null && registeredBlock == existing)
             {
                 syncSchema(existing, data);
                 return existing;
             }
 
-            if (Registries.BLOCK.get(id) instanceof BlockCustom registered)
+            if (registeredBlock instanceof BlockCustom registered)
             {
-                Item item = Registries.ITEM.get(id);
+                Item item = Registries.ITEM.getOrEmpty(id).orElse(null);
                 Mappet.customBlocks.registerRuntime(data, registered, item);
                 syncSchema(registered, data);
                 registered.initializeStateCaches();
                 return registered;
             }
 
-            if (Registries.BLOCK.get(id) != null)
+            if (registeredBlock != null)
             {
                 return null;
             }

@@ -19,6 +19,7 @@ import mchorse.mappet.utils.MPEIcons;
 import mchorse.mappet.utils.MPIcons;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
+import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.mclib.GuiAbstractDashboard;
 import mchorse.mclib.client.gui.mclib.GuiDashboardPanels;
 import mchorse.mclib.client.gui.utils.Icons;
@@ -137,9 +138,15 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.panels.registerPanel(this.script, IKey.lang("mappet.gui.panels.scripts"), MMIcons.PROPERTIES);
         this.panels.registerPanel(this.clientScript, IKey.lang("mappet.gui.panels.client_scripts"), Icons.CODE);
         this.panels.registerPanel(this.hud, IKey.lang("mappet.gui.panels.huds"), Icons.POSE);
-        this.panels.registerPanel(this.customBlocks, IKey.lang("mappet.gui.panels.blocks"), Icons.BLOCK);
-        this.panels.registerPanel(this.creativeTabs, IKey.lang("mappet.gui.panels.creative_tabs"), Icons.MORE);
         this.panels.registerPanel(this.logs, IKey.lang("mappet.gui.panels.logs"), MPIcons.CONSOLE);
+        GuiIconElement blocksButton = this.panels.registerPanel(this.customBlocks, IKey.lang("mappet.gui.panels.blocks"), Icons.BLOCK);
+        GuiIconElement tabsButton = this.panels.registerPanel(this.creativeTabs, IKey.lang("mappet.gui.panels.creative_tabs"), Icons.MORE);
+
+        if (this.panels instanceof GuiMappetDashboardPanels mappetPanels)
+        {
+            mappetPanels.pinGlobalPanel(blocksButton, 1);
+            mappetPanels.pinGlobalPanel(tabsButton, 0);
+        }
 
         this.panels.setPanel(this.settings);
     }

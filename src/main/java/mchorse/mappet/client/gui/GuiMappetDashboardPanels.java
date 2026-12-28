@@ -1,6 +1,7 @@
 package mchorse.mappet.client.gui;
 
 import mchorse.mappet.client.gui.panels.GuiHUDScenePanel;
+import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.mclib.GuiDashboardPanels;
@@ -16,6 +17,17 @@ public class GuiMappetDashboardPanels extends GuiDashboardPanels
     public GuiMappetDashboardPanels(MinecraftClient mc)
     {
         super(mc);
+    }
+
+    /** Pins a global (not world/server-bound) panel button to the bottom of the left icon strip. */
+    public void pinGlobalPanel(GuiIconElement button, int slotFromBottom)
+    {
+        if (button == null)
+        {
+            return;
+        }
+
+        button.flex().relative(this).xy(2, 0).y(1F, -18 - slotFromBottom * 20).wh(16, 16);
     }
 
     @Override
@@ -56,9 +68,24 @@ public class GuiMappetDashboardPanels extends GuiDashboardPanels
                 }
             }
 
+            this.drawGlobalSeparator(x);
+
             return;
         }
 
         super.drawBackground(context, x, y, w, h);
+        this.drawGlobalSeparator(x);
+    }
+
+    private void drawGlobalSeparator(int x)
+    {
+        if (this.direction != Direction.LEFT || !this.buttons.isVisible() || this.area.h < 254)
+        {
+            return;
+        }
+
+        int lineY = this.area.ey() - 44;
+
+        GuiDraw.drawRect(x + 4, lineY, x + 16, lineY + 1, 0x66FFFFFF);
     }
 }

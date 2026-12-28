@@ -181,6 +181,7 @@
     "mappet.gui.blocks.icon_picker":  "Choose icon",
     "mappet.gui.blocks.icon_button":  "Icon: %s",
     "mappet.gui.blocks.icon_none":  "first block",
+    "mappet.gui.blocks.icon_tooltip":  "Block shown as the tab icon. \"First block\" uses the first block assigned to the tab.",
     "mappet.gui.blocks.blocks_title":  "Tab blocks",
     "mappet.gui.blocks.add_block":  "Add block",
     "mappet.gui.blocks.remove_block":  "Remove",

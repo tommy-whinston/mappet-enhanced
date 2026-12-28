@@ -1,9 +1,16 @@
 package mchorse.mappet.client.gui.panels;
 
+import mchorse.mappet.Mappet;
 import mchorse.mappet.api.blocks.CreativeTabData;
+import mchorse.mappet.api.blocks.CustomBlockData;
+import mchorse.mappet.api.blocks.CustomContentHelper;
 import mchorse.mappet.api.utils.ContentType;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
+import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
+import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
+import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
+import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
@@ -12,11 +19,23 @@ import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.resource.language.I18n;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /** Editor for custom creative tabs stored in config/mappet/creative_tabs. */
 public class GuiCreativeTabsPanel extends GuiMappetDashboardPanel<CreativeTabData>
 {
     public GuiTextElement title;
+    public GuiButtonElement icon;
 
     public GuiCreativeTabsPanel(MinecraftClient mc, GuiMappetDashboard dashboard)
     {
@@ -30,13 +49,105 @@ public class GuiCreativeTabsPanel extends GuiMappetDashboardPanel<CreativeTabDat
                 this.data.title = text;
             }
         });
+        this.icon = new GuiButtonElement(mc, this.iconLabel(), (b) -> this.openIconPicker());
+        this.icon.tooltip(IKey.lang("mappet.gui.blocks.icon_tooltip"));
 
         GuiScrollElement scroll = this.createScrollEditor();
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.tab_title")), this.title);
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.icon")).marginTop(10), this.icon);
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.tabs_note")).marginTop(8));
 
         this.editor.add(scroll);
         this.fill(null);
+    }
+
+    private void openIconPicker()
+    {
+        if (this.data == null || !this.allowed)
+        {
+            return;
+        }
+
+        List<String> ids = Mappet.customBlocks == null
+            ? new ArrayList<String>() : new ArrayList<String>(Mappet.customBlocks.getDefinitionIds());
+        Map<String, String> labelToId = new LinkedHashMap<String, String>();
+        Map<String, String> idToLabel = new HashMap<String, String>();
+
+        for (String id : ids)
+        {
+            String label = this.iconOptionName(id);
+            String unique = label;
+
+            for (int suffix = 2; labelToId.containsKey(unique); suffix++)
+            {
+                unique = label + " #" + suffix;
+            }
+
+            labelToId.put(unique, id);
+            idToLabel.put(id, unique);
+        }
+
+        List<String> labels = new ArrayList<String>(labelToId.keySet());
+        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
+            IKey.lang("mappet.gui.blocks.icon_picker"), true, labels, (value) -> {
+                if (this.data != null)
+                {
+                    this.data.icon = value == null ? "" : labelToId.getOrDefault(value, "");
+                    this.updateIconButton();
+                }
+            });
+
+        overlay.set(idToLabel.getOrDefault(this.data.icon == null ? "" : this.data.icon, ""));
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.7F);
+    }
+
+    private String iconOptionName(String id)
+    {
+        CustomBlockData block = CustomContentHelper.getBlock(id);
+
+        if (block != null && block.name != null && !block.name.trim().isEmpty() && !block.name.equals(id))
+        {
+            return block.name + " (" + id + ")";
+        }
+
+        return id;
+    }
+
+    private IKey iconLabel()
+    {
+        String icon = this.data == null || this.data.icon == null ? "" : this.data.icon;
+
+        return IKey.format("mappet.gui.blocks.icon_button",
+            icon.isEmpty() ? I18n.translate("mappet.gui.blocks.icon_none") : this.iconName(icon));
+    }
+
+    private String iconName(String icon)
+    {
+        CustomBlockData block = CustomContentHelper.getBlock(icon);
+
+        if (block != null && block.name != null && !block.name.trim().isEmpty())
+        {
+            return block.name;
+        }
+
+        Identifier id = Identifier.tryParse(icon);
+
+        if (id != null)
+        {
+            Item item = Registries.ITEM.get(id);
+
+            if (item != null && item != Items.AIR)
+            {
+                return new ItemStack(item).getName().getString();
+            }
+        }
+
+        return icon;
+    }
+
+    private void updateIconButton()
+    {
+        this.icon.label = this.iconLabel();
     }
 
     @Override
@@ -70,6 +181,7 @@ public class GuiCreativeTabsPanel extends GuiMappetDashboardPanel<CreativeTabDat
         if (data != null)
         {
             this.title.setText(data.title == null ? "" : data.title);
+            this.updateIconButton();
         }
 
         this.resize();

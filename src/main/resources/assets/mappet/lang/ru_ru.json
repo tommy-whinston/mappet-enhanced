@@ -181,6 +181,7 @@
     "mappet.gui.blocks.icon_picker":  "Выбрать иконку",
     "mappet.gui.blocks.icon_button":  "Иконка: %s",
     "mappet.gui.blocks.icon_none":  "первый блок",
+    "mappet.gui.blocks.icon_tooltip":  "Блок, отображаемый как иконка вкладки. «Первый блок» — первый блок, назначенный вкладке.",
     "mappet.gui.blocks.blocks_title":  "Блоки вкладки",
     "mappet.gui.blocks.add_block":  "Добавить блок",
     "mappet.gui.blocks.remove_block":  "Удалить",
