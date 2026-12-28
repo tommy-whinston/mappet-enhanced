@@ -16,6 +16,8 @@ public class CreativeTabData extends AbstractData
     public String title = "Creative tab";
     public String icon = "";
     public final List<String> blocks = new ArrayList<String>();
+    /** True only for editor saves that carry the complete desired blocks list. */
+    public boolean syncBlocks = false;
 
     @Override
     public NbtCompound serializeNBT()
@@ -36,6 +38,7 @@ public class CreativeTabData extends AbstractData
         }
 
         tag.put("Blocks", list);
+        tag.putBoolean("SyncBlocks", this.syncBlocks);
 
         return tag;
     }
@@ -46,6 +49,7 @@ public class CreativeTabData extends AbstractData
         this.registryId = tag.getString("RegistryId");
         this.title = tag.contains("Title") ? tag.getString("Title") : "Creative tab";
         this.icon = tag.getString("Icon");
+        this.syncBlocks = tag.getBoolean("SyncBlocks");
         this.blocks.clear();
 
         NbtList list = tag.getList("Blocks", 8);

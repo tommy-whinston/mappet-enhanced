@@ -375,28 +375,38 @@ public class CreativeTabManager extends BaseManager<CreativeTabData>
         }
 
         String registryId = tab.registryId;
+
+        if (!tab.syncBlocks)
+        {
+            /* Startup normalization: keep existing memberships; only an empty
+               tab whose icon is an unassigned custom block adopts that block. */
+            boolean hasAssigned = false;
+
+            for (CustomBlockData block : Mappet.customBlocks.getDefinitions())
+            {
+                if (block != null && registryId.equals(block.creativeTab))
+                {
+                    hasAssigned = true;
+                    break;
+                }
+            }
+
+            if (!hasAssigned)
+            {
+                CustomBlockData iconBlock = this.resolveIconBlock(tab.icon);
+
+                if (iconBlock != null && (iconBlock.creativeTab == null || iconBlock.creativeTab.isEmpty()
+                    || registryId.equals(iconBlock.creativeTab)))
+                {
+                    iconBlock.creativeTab = registryId;
+                    Mappet.customBlocks.save(iconBlock.getId(), iconBlock.serializeNBT());
+                }
+            }
+
+            return tab;
+        }
+
         Set<String> desired = new HashSet<String>(tab.blocks);
-        boolean hasAssigned = false;
-
-        for (CustomBlockData block : Mappet.customBlocks.getDefinitions())
-        {
-            if (block != null && registryId.equals(block.creativeTab))
-            {
-                hasAssigned = true;
-                break;
-            }
-        }
-
-        if (desired.isEmpty() && !hasAssigned)
-        {
-            CustomBlockData iconBlock = this.resolveIconBlock(tab.icon);
-
-            if (iconBlock != null && (iconBlock.creativeTab == null || iconBlock.creativeTab.isEmpty()
-                || registryId.equals(iconBlock.creativeTab)))
-            {
-                desired.add(iconBlock.getId());
-            }
-        }
 
         for (CustomBlockData block : Mappet.customBlocks.getDefinitions())
         {
@@ -416,16 +426,14 @@ public class CreativeTabManager extends BaseManager<CreativeTabData>
             }
         }
 
-        if (!tab.blocks.isEmpty())
-        {
-            tab.blocks.clear();
-            this.save(tab.getId(), tab.serializeNBT());
-            CreativeTabData reloaded = this.getTab(tab.getId());
+        tab.blocks.clear();
+        tab.syncBlocks = false;
+        this.save(tab.getId(), tab.serializeNBT());
+        CreativeTabData reloaded = this.getTab(tab.getId());
 
-            if (reloaded != null)
-            {
-                tab = reloaded;
-            }
+        if (reloaded != null)
+        {
+            tab = reloaded;
         }
 
         return tab;

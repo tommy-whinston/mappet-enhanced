@@ -319,6 +319,8 @@ public class GuiCreativeTabsPanel extends GuiMappetDashboardPanel<CreativeTabDat
                 }
             }
 
+            data.syncBlocks = true;
+
             this.updateIconButton();
             this.rebuildBlocksList();
         }
