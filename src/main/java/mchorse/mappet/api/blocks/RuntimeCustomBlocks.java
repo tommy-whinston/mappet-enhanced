@@ -127,6 +127,11 @@ public final class RuntimeCustomBlocks
 
     private static <T, R extends T> R withUnfrozen(Registry<T> registry, Supplier<R> action)
     {
+        return withUnfrozen(registry, action, false);
+    }
+
+    private static <T, R extends T> R withUnfrozen(Registry<T> registry, Supplier<R> action, boolean intrusive)
+    {
         if (!(registry instanceof SimpleRegistry<?>))
         {
             return action.get();
@@ -134,6 +139,14 @@ public final class RuntimeCustomBlocks
 
         SimpleRegistryAccessor accessor = (SimpleRegistryAccessor) registry;
         boolean frozen = accessor.mappet$isFrozen();
+        Map oldIntrusive = intrusive ? accessor.mappet$getIntrusiveValueToEntry() : null;
+
+        if (intrusive && oldIntrusive == null)
+        {
+            /* Vanilla clears the intrusive holder map when freezing the registry,
+               but Block/Item constructors call createEntry() on these registries. */
+            accessor.mappet$setIntrusiveValueToEntry(new java.util.IdentityHashMap<Object, Object>());
+        }
 
         accessor.mappet$setFrozen(false);
 
@@ -144,6 +157,11 @@ public final class RuntimeCustomBlocks
         finally
         {
             accessor.mappet$setFrozen(frozen);
+
+            if (intrusive && oldIntrusive == null)
+            {
+                accessor.mappet$setIntrusiveValueToEntry(null);
+            }
         }
     }
 
@@ -203,7 +221,7 @@ public final class RuntimeCustomBlocks
 
                     Registry.register(Registries.BLOCK, id, created);
                     return created;
-                });
+                }, true);
 
                 if (block == null)
                 {
@@ -216,7 +234,7 @@ public final class RuntimeCustomBlocks
 
                     Registry.register(Registries.ITEM, id, created);
                     return created;
-                });
+                }, true);
 
                 addBlockEntitySupport(block);
                 Mappet.customBlocks.registerRuntime(data, block, item);
