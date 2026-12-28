@@ -52,6 +52,11 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
         if (Mappet.creativeTabs != null)
         {
             Mappet.creativeTabs.applySnapshot(message.tabs);
+
+            for (mchorse.mappet.api.blocks.CreativeTabData tab : Mappet.creativeTabs.getTabs())
+            {
+                Mappet.creativeTabs.ensureRegistered(tab);
+            }
         }
 
         final boolean reload = visualChanged || registered;

@@ -172,7 +172,7 @@
     "mappet.gui.blocks.collidable":  "Has collision",
     "mappet.gui.blocks.drops_self":  "Drops itself",
     "mappet.gui.blocks.tab_title":  "Tab title",
-    "mappet.gui.blocks.tabs_note":  "Choose blocks for a tab in the block editor.",
+    "mappet.gui.blocks.tabs_note":  "Add blocks here or choose the creative tab in the block editor.",
     "mappet.gui.blocks.creative_tab_label":  "Creative tab:",
     "mappet.gui.blocks.creative_tab_button":  "Tab: %s",
     "mappet.gui.blocks.creative_tab_none":  "no tab",

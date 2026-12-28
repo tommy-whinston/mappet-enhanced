@@ -9,9 +9,11 @@ import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
 import mchorse.mclib.client.gui.framework.GuiBase;
+import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
+import mchorse.mclib.client.gui.framework.elements.list.GuiStringListElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.utils.Elements;
@@ -36,6 +38,11 @@ public class GuiCreativeTabsPanel extends GuiMappetDashboardPanel<CreativeTabDat
 {
     public GuiTextElement title;
     public GuiButtonElement icon;
+    public GuiStringListElement blockList;
+    public GuiButtonElement addBlockButton;
+    public GuiButtonElement removeBlockButton;
+
+    private Map<String, String> blockLabels = new LinkedHashMap<String, String>();
 
     public GuiCreativeTabsPanel(MinecraftClient mc, GuiMappetDashboard dashboard)
     {
@@ -51,14 +58,116 @@ public class GuiCreativeTabsPanel extends GuiMappetDashboardPanel<CreativeTabDat
         });
         this.icon = new GuiButtonElement(mc, this.iconLabel(), (b) -> this.openIconPicker());
         this.icon.tooltip(IKey.lang("mappet.gui.blocks.icon_tooltip"));
+        this.blockList = new GuiStringListElement(mc, (list) -> {});
+        this.blockList.background();
+        this.blockList.flex().h(120);
+        this.addBlockButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.add_block"),
+            (b) -> this.openBlockPicker());
+        this.removeBlockButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.remove_block"),
+            (b) -> this.removeSelectedBlock());
+        GuiElement blockButtons = Elements.row(mc, 5, this.addBlockButton, this.removeBlockButton);
 
         GuiScrollElement scroll = this.createScrollEditor();
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.tab_title")), this.title);
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.icon")).marginTop(10), this.icon);
+        scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.blocks_title")).marginTop(10),
+            this.blockList, blockButtons);
         scroll.add(Elements.label(IKey.lang("mappet.gui.blocks.tabs_note")).marginTop(8));
 
         this.editor.add(scroll);
         this.fill(null);
+    }
+
+    private void openBlockPicker()
+    {
+        if (this.data == null || !this.allowed)
+        {
+            return;
+        }
+
+        List<String> labels = new ArrayList<String>();
+        Map<String, String> labelToId = new LinkedHashMap<String, String>();
+
+        if (Mappet.customBlocks != null)
+        {
+            for (String id : Mappet.customBlocks.getDefinitionIds())
+            {
+                if (this.data.blocks.contains(id))
+                {
+                    continue;
+                }
+
+                String label = this.iconOptionName(id);
+                String unique = label;
+
+                for (int suffix = 2; labelToId.containsKey(unique); suffix++)
+                {
+                    unique = label + " #" + suffix;
+                }
+
+                labelToId.put(unique, id);
+                labels.add(unique);
+            }
+        }
+
+        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
+            IKey.lang("mappet.gui.blocks.add_block"), false, labels, (value) -> {
+                if (this.data != null && value != null)
+                {
+                    String id = labelToId.get(value);
+
+                    if (id != null && !this.data.blocks.contains(id))
+                    {
+                        this.data.blocks.add(id);
+                        this.rebuildBlocksList();
+                    }
+                }
+            });
+
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.7F);
+    }
+
+    private void removeSelectedBlock()
+    {
+        if (this.data == null || !this.allowed)
+        {
+            return;
+        }
+
+        String selected = this.blockList.getCurrentFirst();
+        String id = selected == null ? null : this.blockLabels.get(selected);
+
+        if (id != null && this.data.blocks.remove(id))
+        {
+            this.rebuildBlocksList();
+        }
+    }
+
+    private void rebuildBlocksList()
+    {
+        List<String> labels = new ArrayList<String>();
+        Map<String, String> map = new LinkedHashMap<String, String>();
+
+        if (this.data != null)
+        {
+            for (String id : this.data.blocks)
+            {
+                String label = this.iconOptionName(id);
+                String unique = label;
+
+                for (int suffix = 2; map.containsKey(unique); suffix++)
+                {
+                    unique = label + " #" + suffix;
+                }
+
+                map.put(unique, id);
+                labels.add(unique);
+            }
+        }
+
+        this.blockLabels = map;
+        this.blockList.setList(new ArrayList<String>(labels));
+        this.blockList.update();
     }
 
     private void openIconPicker()
@@ -92,7 +201,22 @@ public class GuiCreativeTabsPanel extends GuiMappetDashboardPanel<CreativeTabDat
             IKey.lang("mappet.gui.blocks.icon_picker"), true, labels, (value) -> {
                 if (this.data != null)
                 {
-                    this.data.icon = value == null ? "" : labelToId.getOrDefault(value, "");
+                    String id = value == null ? "" : labelToId.getOrDefault(value, "");
+
+                    this.data.icon = id;
+
+                    if (!id.isEmpty() && this.data.blocks.isEmpty())
+                    {
+                        CustomBlockData block = CustomContentHelper.getBlock(id);
+
+                        if (block != null && (block.creativeTab == null || block.creativeTab.isEmpty()
+                            || block.creativeTab.equals(this.data.registryId)))
+                        {
+                            this.data.blocks.add(id);
+                            this.rebuildBlocksList();
+                        }
+                    }
+
                     this.updateIconButton();
                 }
             });
@@ -181,7 +305,26 @@ public class GuiCreativeTabsPanel extends GuiMappetDashboardPanel<CreativeTabDat
         if (data != null)
         {
             this.title.setText(data.title == null ? "" : data.title);
+
+            if (Mappet.customBlocks != null)
+            {
+                data.blocks.clear();
+
+                for (CustomBlockData block : Mappet.customBlocks.getDefinitions())
+                {
+                    if (block != null && data.registryId != null && data.registryId.equals(block.creativeTab))
+                    {
+                        data.blocks.add(block.getId());
+                    }
+                }
+            }
+
             this.updateIconButton();
+            this.rebuildBlocksList();
+        }
+        else
+        {
+            this.rebuildBlocksList();
         }
 
         this.resize();

@@ -147,6 +147,12 @@ public final class RuntimeCustomBlocks
         }
     }
 
+    /** Registers a value into a frozen simple registry and returns the registered instance. */
+    public static <T> T registerUnfrozen(Registry<T> registry, Identifier id, T value)
+    {
+        return withUnfrozen(registry, () -> Registry.register(registry, id, value));
+    }
+
     /** Registers a definition that was not part of the startup config. */
     public static BlockCustom ensureRegistered(CustomBlockData data)
     {
