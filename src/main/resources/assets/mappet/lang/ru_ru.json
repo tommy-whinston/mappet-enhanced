@@ -172,7 +172,7 @@
     "mappet.gui.blocks.collidable":  "Имеет коллизию",
     "mappet.gui.blocks.drops_self":  "Выпадает сам",
     "mappet.gui.blocks.tab_title":  "Название вкладки",
-    "mappet.gui.blocks.tabs_note":  "Блоки можно добавлять здесь или выбирать творческую вкладку в редакторе блока.",
+    "mappet.gui.blocks.tabs_note":  "Блоки для вкладки выбираются в редакторе блока.",
     "mappet.gui.blocks.creative_tab_label":  "Творческая вкладка:",
     "mappet.gui.blocks.creative_tab_button":  "Вкладка: %s",
     "mappet.gui.blocks.creative_tab_none":  "без вкладки",

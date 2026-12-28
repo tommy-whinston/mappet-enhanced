@@ -134,7 +134,6 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
 
                 if (saved != null)
                 {
-                    saved = mchorse.mappet.Mappet.creativeTabs.applyMembership(saved);
                     mchorse.mappet.Mappet.creativeTabs.ensureRegistered(saved);
                 }
             }

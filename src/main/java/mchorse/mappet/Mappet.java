@@ -1,6 +1,5 @@
 package mchorse.mappet;
 
-import mchorse.mappet.api.blocks.CreativeTabData;
 import mchorse.mappet.api.blocks.CreativeTabManager;
 import mchorse.mappet.api.blocks.CustomBlockManager;
 import mchorse.mappet.api.data.DataManager;
@@ -225,11 +224,6 @@ public final class Mappet implements ModInitializer
         customBlocks.reloadCatalog();
         creativeTabs.reloadCatalog();
         mchorse.mappet.api.blocks.CustomContentHelper.migrateLegacyCreativeTabMembership();
-
-        for (CreativeTabData tab : creativeTabs.getTabs())
-        {
-            creativeTabs.applyMembership(tab);
-        }
 
         RegisterHandler.registerContent();
         MappetNpcSelector.register();

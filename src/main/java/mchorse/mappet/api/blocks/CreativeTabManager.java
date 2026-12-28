@@ -2,6 +2,7 @@ package mchorse.mappet.api.blocks;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.utils.manager.BaseManager;
+import mchorse.mappet.mixins.ItemGroupFieldsAccessor;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.nbt.NbtCompound;
@@ -12,11 +13,9 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -361,114 +360,6 @@ public class CreativeTabManager extends BaseManager<CreativeTabData>
 
     /* Runtime registrations (common side, populated during mod init). */
 
-    /**
-     * The creative tab's blocks list is a desired membership snapshot coming
-     * from the editor. Applies it to block definitions, clears the legacy list
-     * and returns the reloaded tab. Empty tabs with a custom block as icon keep
-     * that icon block inside the tab so the tab is not hidden as empty.
-     */
-    public CreativeTabData applyMembership(CreativeTabData tab)
-    {
-        if (tab == null || Mappet.customBlocks == null || !this.isValidRegistryId(tab.registryId))
-        {
-            return tab;
-        }
-
-        String registryId = tab.registryId;
-
-        if (!tab.syncBlocks)
-        {
-            /* Startup normalization: keep existing memberships; only an empty
-               tab whose icon is an unassigned custom block adopts that block. */
-            boolean hasAssigned = false;
-
-            for (CustomBlockData block : Mappet.customBlocks.getDefinitions())
-            {
-                if (block != null && registryId.equals(block.creativeTab))
-                {
-                    hasAssigned = true;
-                    break;
-                }
-            }
-
-            if (!hasAssigned)
-            {
-                CustomBlockData iconBlock = this.resolveIconBlock(tab.icon);
-
-                if (iconBlock != null && (iconBlock.creativeTab == null || iconBlock.creativeTab.isEmpty()
-                    || registryId.equals(iconBlock.creativeTab)))
-                {
-                    iconBlock.creativeTab = registryId;
-                    Mappet.customBlocks.save(iconBlock.getId(), iconBlock.serializeNBT());
-                }
-            }
-
-            return tab;
-        }
-
-        Set<String> desired = new HashSet<String>(tab.blocks);
-
-        for (CustomBlockData block : Mappet.customBlocks.getDefinitions())
-        {
-            if (block == null)
-            {
-                continue;
-            }
-
-            String blockId = block.getId();
-            boolean should = desired.contains(blockId);
-            boolean is = registryId.equals(block.creativeTab);
-
-            if (should != is)
-            {
-                block.creativeTab = should ? registryId : "";
-                Mappet.customBlocks.save(blockId, block.serializeNBT());
-            }
-        }
-
-        tab.blocks.clear();
-        tab.syncBlocks = false;
-        this.save(tab.getId(), tab.serializeNBT());
-        CreativeTabData reloaded = this.getTab(tab.getId());
-
-        if (reloaded != null)
-        {
-            tab = reloaded;
-        }
-
-        return tab;
-    }
-
-    private CustomBlockData resolveIconBlock(String icon)
-    {
-        if (icon == null || icon.isEmpty() || Mappet.customBlocks == null)
-        {
-            return null;
-        }
-
-        CustomBlockData block = Mappet.customBlocks.getDefinition(icon);
-
-        if (block != null)
-        {
-            return block;
-        }
-
-        Identifier id = Identifier.tryParse(icon);
-
-        if (id != null)
-        {
-            for (CustomBlockData candidate : Mappet.customBlocks.getDefinitions())
-            {
-                if (candidate != null && id.equals(CustomContentHelper.registryIdentifier(candidate.registryId)))
-                {
-                    return candidate;
-                }
-            }
-        }
-
-        return null;
-    }
-
     /** Registers a creative tab group in the item group registry if it is missing. */
     public ItemGroup ensureRegistered(CreativeTabData data)
     {
@@ -491,12 +382,17 @@ public class CreativeTabManager extends BaseManager<CreativeTabData>
 
             try
             {
-                ItemGroup group = RuntimeCustomBlocks.registerUnfrozen(Registries.ITEM_GROUP, id,
-                    FabricItemGroup.builder()
-                        .displayName(new CustomTabText(registryId))
-                        .icon(() -> CustomContentHelper.getTabIcon(registryId))
-                        .entries((context, entries) -> CustomContentHelper.addTabEntries(registryId, entries))
-                        .build());
+                ItemGroup group = FabricItemGroup.builder()
+                    .displayName(new CustomTabText(registryId))
+                    .icon(() -> CustomContentHelper.getTabIcon(registryId))
+                    .entries((context, entries) -> CustomContentHelper.addTabEntries(registryId, entries))
+                    .build();
+
+                ((net.fabricmc.fabric.impl.itemgroup.FabricItemGroup) group).setPage(1);
+                ((ItemGroupFieldsAccessor) group).mappet$setRow(ItemGroup.Row.TOP);
+                ((ItemGroupFieldsAccessor) group).mappet$setColumn(0);
+
+                RuntimeCustomBlocks.registerUnfrozen(Registries.ITEM_GROUP, id, group);
 
                 this.registerRuntimeTab(data, group);
                 Mappet.LOGGER.info("Registered creative tab {} at runtime", id);
