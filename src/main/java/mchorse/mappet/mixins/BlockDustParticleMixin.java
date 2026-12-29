@@ -6,6 +6,7 @@ import mchorse.mappet.client.renders.block.FacadeParticleContext;
 import mchorse.mappet.client.renders.block.FacadeParticles;
 import mchorse.mappet.tile.TileFacade;
 import net.minecraft.block.BlockState;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.particle.BlockDustParticle;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleTextureSheet;
@@ -14,6 +15,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.shape.VoxelShape;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -241,6 +243,22 @@ public abstract class BlockDustParticleMixin
     {
         BlockPos pos = tile.getPos();
         BlockState state = tile.getCachedState();
+
+        /*
+         * Breaking a block spawns crumbs across its whole volume. Using each
+         * crumb's nearest box face would mix textures of all six faces, so most
+         * crumbs of a facade whose front face carries a custom texture would
+         * still show the material faces and only a few would show the face the
+         * player actually mines. Use the mined face for the whole burst.
+         */
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc != null && mc.crosshairTarget instanceof BlockHitResult hit
+            && hit.getBlockPos().equals(pos) && hit.getSide() != null)
+        {
+            return hit.getSide();
+        }
+
         Box box;
 
         try
