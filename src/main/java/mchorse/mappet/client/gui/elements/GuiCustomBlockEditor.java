@@ -229,7 +229,7 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiLabel materialNameLabel;
     private final GuiLabel materialIdLabel;
     private final GuiLabel selectedFaceLabel;
-    private final GuiFaceTile[] faceButtons = new GuiFaceTile[6];
+    private final GuiButtonElement[] faceButtons = new GuiButtonElement[6];
     private final GuiButtonElement[] sourceButtons = new GuiButtonElement[6];
     private final GuiButtonElement textureButton;
     private final GuiButtonElement clearButton;
@@ -360,10 +360,13 @@ public class GuiCustomBlockEditor extends GuiElement
 
         for (Direction side : FACE_ORDER)
         {
-            GuiFaceTile tile = new GuiFaceTile(mc, side);
+            final Direction current = side;
+            GuiButtonElement button = new GuiButtonElement(mc,
+                IKey.lang("mappet.gui.blocks.face." + side.getName()),
+                b -> this.selectTargetFace(current));
 
-            this.faceButtons[side.getId()] = tile;
-            this.faceRow.add(tile);
+            this.faceButtons[side.getId()] = button;
+            this.faceRow.add(button);
         }
 
         for (Direction side : TOP_SIDES)
@@ -1083,32 +1086,18 @@ public class GuiCustomBlockEditor extends GuiElement
         return panel;
     }
 
-    private void placeFaceTile(Direction side, int column, int row, int tile, int gap)
-    {
-        GuiFaceTile element = this.faceButtons[side.getId()];
-
-        if (element != null)
-        {
-            element.flex().relative(this.faceRow).xy(column * (tile + gap), row * (tile + gap)).wh(tile, tile);
-        }
-    }
-
     private void buildDisplayTab(int header)
     {
         GuiScrollElement scroll = this.tabScrolls[TAB_DISPLAY];
-        int tile = 72;
-        int gap = 6;
 
         this.previewBox.flex().h(170);
         this.cube.flex().relative(this.previewBox).xy(4, 4).w(1F, -8).h(1F, -8);
 
-        this.faceRow.flex().h(tile * 3 + gap * 2);
-        this.placeFaceTile(Direction.UP, 1, 0, tile, gap);
-        this.placeFaceTile(Direction.WEST, 0, 1, tile, gap);
-        this.placeFaceTile(Direction.NORTH, 1, 1, tile, gap);
-        this.placeFaceTile(Direction.EAST, 2, 1, tile, gap);
-        this.placeFaceTile(Direction.SOUTH, 3, 1, tile, gap);
-        this.placeFaceTile(Direction.DOWN, 1, 2, tile, gap);
+        this.faceRow.flex().h(18);
+        this.layoutEqual(this.faceRow, 3, this.faceButtons[Direction.UP.getId()],
+            this.faceButtons[Direction.DOWN.getId()], this.faceButtons[Direction.NORTH.getId()],
+            this.faceButtons[Direction.SOUTH.getId()], this.faceButtons[Direction.WEST.getId()],
+            this.faceButtons[Direction.EAST.getId()]);
 
         this.materialRow.flex().h(24);
         this.blockSlot.flex().relative(this.materialRow).xy(0, 0).wh(24, 24);
@@ -1137,10 +1126,11 @@ public class GuiCustomBlockEditor extends GuiElement
         GuiElement textures = this.groupBox("mappet.gui.blocks.section_visual", header,
             this.textLabel("mappet.gui.blocks.model"),
             this.modelButton.marginTop(1),
-            this.faceRow.marginTop(3),
-            this.selectedFaceLabel.marginTop(1),
-            this.materialRow.marginTop(1),
-            this.materialButtonsRow.marginTop(1),
+            this.previewBox.marginTop(3),
+            this.selectedFaceLabel.marginTop(2),
+            this.faceRow.marginTop(1),
+            this.materialRow.marginTop(2),
+            this.materialButtonsRow.marginTop(2),
             this.textLabel("mappet.gui.blocks.section_texture_side").marginTop(3),
             this.sourceTop.marginTop(1),
             this.sourceBottom.marginTop(1)
@@ -1152,9 +1142,6 @@ public class GuiCustomBlockEditor extends GuiElement
             this.itemTextureButton.marginTop(1),
             this.textLabel("mappet.gui.blocks.particle_texture").marginTop(3),
             this.particleTextureButton.marginTop(1)
-        );
-        GuiElement preview = this.groupBox("mappet.gui.blocks.section_preview", header,
-            this.previewBox.marginTop(1)
         );
         GuiElement rotation = this.groupBox("mappet.gui.blocks.section_appearance", header,
             this.textLabel("mappet.gui.blocks.rotation_label"),
@@ -1179,7 +1166,7 @@ public class GuiCustomBlockEditor extends GuiElement
 
         scroll.add(this.twoColumns(
             this.columnStack(textures, base),
-            this.columnStack(preview, rotation, render, extra)
+            this.columnStack(rotation, render, extra)
         ));
     }
 
@@ -2773,14 +2760,6 @@ public class GuiCustomBlockEditor extends GuiElement
         {
             this.materialPreview.invalidate();
         }
-
-        for (GuiFaceTile tile : this.faceButtons)
-        {
-            if (tile != null)
-            {
-                tile.invalidate();
-            }
-        }
     }
 
     private void updateRedstoneControls()
@@ -2896,16 +2875,21 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private void updateFaceButtons()
     {
+        int primary = McLib.primaryColor.get() & 0xffffff;
+
         for (Direction side : FACE_ORDER)
         {
-            GuiFaceTile tile = this.faceButtons[side.getId()];
+            GuiButtonElement button = this.faceButtons[side.getId()];
 
-            if (tile == null)
+            if (button == null)
             {
                 continue;
             }
 
-            tile.setSelected(side == this.targetSide);
+            boolean selected = side == this.targetSide;
+
+            button.color(selected ? primary : 0x22262B);
+            button.textColor(selected ? 0xffffff : 0xbbbbbb, true);
         }
     }
 
@@ -3653,87 +3637,6 @@ public class GuiCustomBlockEditor extends GuiElement
         GuiDraw.drawDropShadow(x, y, x + w, y + h, 10, (0x44 << 24) | primary, primary);
         context.drawContext.fill(x, y, x + w, y + h, 0xff000000);
         GuiDraw.drawRect(x, y, x + w, y + 1, (0x88 << 24) | primary);
-    }
-
-    /** Face texture tile laid out like MCreator's block face grid. */
-    private class GuiFaceTile extends GuiElement
-    {
-        private final Direction side;
-        private final GuiFacadeTextureElement preview;
-        private boolean selected;
-
-        GuiFaceTile(MinecraftClient mc, Direction side)
-        {
-            super(mc);
-
-            this.side = side;
-            this.preview = new GuiFacadeTextureElement(mc,
-                () -> GuiCustomBlockEditor.this.getFaceBlockState(this.side),
-                () -> GuiCustomBlockEditor.this.getFaceTexture(this.side),
-                () -> GuiCustomBlockEditor.this.getFaceSource(this.side));
-            this.preview.flex().relative(this).xy(5, 4).w(1F, -10).h(1F, -21);
-            this.add(this.preview);
-            this.tooltip(IKey.lang("mappet.gui.blocks.face." + side.getName()));
-        }
-
-        void setSelected(boolean selected)
-        {
-            this.selected = selected;
-        }
-
-        void invalidate()
-        {
-            this.preview.invalidate();
-        }
-
-        @Override
-        public boolean mouseClicked(GuiContext context)
-        {
-            if (super.mouseClicked(context))
-            {
-                return true;
-            }
-
-            if (context.mouseButton == 0 && this.area.isInside(context))
-            {
-                GuiCustomBlockEditor.this.selectTargetFace(this.side);
-                return true;
-            }
-
-            return false;
-        }
-
-        @Override
-        public void draw(GuiContext context)
-        {
-            int x = this.area.x;
-            int y = this.area.y;
-            int w = this.area.w;
-            int h = this.area.h;
-
-            if (w <= 0 || h <= 0)
-            {
-                return;
-            }
-
-            int primary = McLib.primaryColor.get() & 0xffffff;
-            boolean hover = this.area.isInside(context);
-            int fill = this.selected ? 0xFF1A222C : (hover ? 0xFF151A20 : 0xFF0F1318);
-            int border = this.selected ? (0xFF000000 | primary) : (hover ? 0xFF5A6470 : 0xFF343B45);
-
-            context.drawContext.fill(x, y, x + w, y + h, fill);
-            GuiDraw.drawRect(x, y, x + w, y + 1, border);
-            GuiDraw.drawRect(x, y + h - 1, x + w, y + h, border);
-            GuiDraw.drawRect(x, y, x + 1, y + h, border);
-            GuiDraw.drawRect(x + w - 1, y, x + w, y + h, border);
-            super.draw(context);
-
-            String label = I18n.translate("mappet.gui.blocks.face." + this.side.getName());
-            int textWidth = this.font.getWidth(label);
-
-            context.drawContext.drawTextWithShadow(this.font, label, x + (w - textWidth) / 2,
-                y + h - 12, this.selected ? 0xffffffff : 0xffbbbbbb);
-        }
     }
 
     /** Event card in the block triggers tab, with variable chips and trigger button. */
