@@ -3503,7 +3503,9 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         if (form == CustomBlockForm.FULL)
         {
-            return data.customHitbox ? CustomContentHelper.hitboxShape(data, state, world, pos) : VoxelShapes.fullCube();
+            return data.customHitbox
+                ? this.cachedHitboxShape(data, state, world, pos, this.outlineShapeCache)
+                : VoxelShapes.fullCube();
         }
 
         return this.outlineShapeCache.computeIfAbsent(state, key -> computeFormShape(state, data, false));
@@ -3528,10 +3530,42 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         if (form == CustomBlockForm.FULL)
         {
-            return data.customHitbox ? CustomContentHelper.hitboxShape(data, state, world, pos) : VoxelShapes.fullCube();
+            return data.customHitbox
+                ? this.cachedHitboxShape(data, state, world, pos, this.collisionShapeCache)
+                : VoxelShapes.fullCube();
         }
 
         return this.collisionShapeCache.computeIfAbsent(state, key -> computeFormShape(state, data, true));
+    }
+
+    /**
+     * Custom hitboxes with many boxes are expensive to union on every call,
+     * and custom blocks use dynamic bounds so vanilla cannot cache them. Cache
+     * the base shape per block state and only apply the positional model offset
+     * on top of the cached shape.
+     */
+    private VoxelShape cachedHitboxShape(CustomBlockData data, BlockState state, BlockView world, BlockPos pos,
+        Map<BlockState, VoxelShape> cache)
+    {
+        VoxelShape shape = cache.computeIfAbsent(state, key -> CustomContentHelper.hitboxShape(data, key, null, null));
+
+        if (!data.disableOffset && world != null && pos != null)
+        {
+            try
+            {
+                Vec3d offset = state.getModelOffset(world, pos);
+
+                if (offset != null && (offset.x != 0D || offset.y != 0D || offset.z != 0D))
+                {
+                    shape = shape.offset(offset.x, offset.y, offset.z);
+                }
+            }
+            catch (Exception ignored)
+            {
+            }
+        }
+
+        return shape;
     }
 
     private static VoxelShape computeFormShape(BlockState state, CustomBlockData data, boolean collision)
