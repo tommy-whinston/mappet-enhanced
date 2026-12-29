@@ -83,6 +83,19 @@ public class CustomItemData extends AbstractData
     public boolean rangedPowerByUseTime = true;
     public final Condition ammoCondition = new Condition(true);
 
+    /* Item as fuel */
+    public boolean fuelEnabled = false;
+    public int fuelBurnTime = 1600;
+    public final Condition fuelCondition = new Condition(true);
+
+    /* Item as compost */
+    public double compostChance = 0D;
+
+    /* Dispenser interaction */
+    public boolean dispenserEnabled = false;
+    public final Condition dispenseCondition = new Condition(true);
+    public final Trigger triggerDispense = new Trigger();
+
     /* Item states */
     public final List<StatePropertyData> stateProperties = new ArrayList<StatePropertyData>();
     public final List<ItemStateDefinition> stateDefinitions = new ArrayList<ItemStateDefinition>();
@@ -269,6 +282,16 @@ public class CustomItemData extends AbstractData
         tag.putBoolean("RangedPowerByUseTime", this.rangedPowerByUseTime);
         tag.put("ConditionAmmo", this.ammoCondition.serializeNBT());
 
+        tag.putBoolean("FuelEnabled", this.fuelEnabled);
+        tag.putInt("FuelBurnTime", Math.max(0, Math.min(1000000, this.fuelBurnTime)));
+        tag.put("ConditionFuel", this.fuelCondition.serializeNBT());
+
+        tag.putDouble("CompostChance", Math.max(0D, Math.min(1D, this.compostChance)));
+
+        tag.putBoolean("DispenserEnabled", this.dispenserEnabled);
+        tag.put("ConditionDispense", this.dispenseCondition.serializeNBT());
+        tag.put("TriggerDispense", this.triggerDispense.serializeNBT());
+
         NbtList propertiesTag = new NbtList();
 
         for (StatePropertyData property : this.stateProperties)
@@ -356,6 +379,18 @@ public class CustomItemData extends AbstractData
         this.rangedContinuous = tag.getBoolean("RangedContinuous");
         this.rangedPowerByUseTime = !tag.contains("RangedPowerByUseTime") || tag.getBoolean("RangedPowerByUseTime");
         this.ammoCondition.deserializeNBT(tag.getCompound("ConditionAmmo"));
+
+        this.fuelEnabled = tag.getBoolean("FuelEnabled");
+        this.fuelBurnTime = tag.contains("FuelBurnTime")
+            ? Math.max(0, Math.min(1000000, tag.getInt("FuelBurnTime"))) : 1600;
+        this.fuelCondition.deserializeNBT(tag.getCompound("ConditionFuel"));
+
+        this.compostChance = tag.contains("CompostChance")
+            ? Math.max(0D, Math.min(1D, tag.getDouble("CompostChance"))) : 0D;
+
+        this.dispenserEnabled = tag.getBoolean("DispenserEnabled");
+        this.dispenseCondition.deserializeNBT(tag.getCompound("ConditionDispense"));
+        deserializeTrigger(tag, "TriggerDispense", this.triggerDispense);
 
         this.stateProperties.clear();
         NbtList propertiesTag = tag.getList("StateProperties", NbtElement.COMPOUND_TYPE);

@@ -59,7 +59,10 @@ public final class CustomItemEvents
         {
             context.set("item", Registries.ITEM.getId(stack.getItem()).toString());
             context.set("count", stack.getCount());
-            context.getValues().put("item_stack", ScriptItemStack.create(stack));
+            Object itemStack = ScriptItemStack.create(stack);
+
+            context.getValues().put("item_stack", itemStack);
+            context.getValues().put("itemstack", itemStack);
         }
 
         if (data != null)
@@ -120,6 +123,7 @@ public final class CustomItemEvents
         if (face != null)
         {
             context.set("face", face.getName());
+            context.set("direction", face.getName());
         }
 
         if (block != null)

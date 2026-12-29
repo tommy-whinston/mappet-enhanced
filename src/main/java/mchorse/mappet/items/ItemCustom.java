@@ -9,7 +9,9 @@ import mchorse.mappet.api.items.ItemStateDefinition;
 import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.mixins.ItemFieldsAccessor;
 import mchorse.mappet.utils.MappetText;
+import net.fabricmc.fabric.api.registry.CompostingChanceRegistry;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.DispenserBlock;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -65,6 +67,7 @@ public class ItemCustom extends MusicDiscItem
     {
         super(0, DUMMY_SOUND, settings, 1);
         this.registryId = registryId;
+        DispenserBlock.registerBehavior(this, CustomItemDispenserBehavior.INSTANCE);
     }
 
     public String getRegistryId()
@@ -88,7 +91,19 @@ public class ItemCustom extends MusicDiscItem
             accessor.mappet$setMaxCount(64);
             accessor.mappet$setMaxDamage(0);
             accessor.mappet$setRecipeRemainder(null);
+            CompostingChanceRegistry.INSTANCE.remove(this);
             return;
+        }
+
+        double compostChance = Math.max(0D, Math.min(1D, data.compostChance));
+
+        if (compostChance > 0D)
+        {
+            CompostingChanceRegistry.INSTANCE.add(this, (float) compostChance);
+        }
+        else
+        {
+            CompostingChanceRegistry.INSTANCE.remove(this);
         }
 
         int maxCount = data.inventoryEnabled ? 1 : Math.max(1, Math.min(64, data.maxStackSize));
@@ -119,6 +134,37 @@ public class ItemCustom extends MusicDiscItem
         }
 
         accessor.mappet$setRecipeRemainder(remainder);
+    }
+
+    /** Burn time in ticks for furnace fuels, or 0 when this stack cannot be used as fuel. */
+    public int getFuelBurnTime(ItemStack stack)
+    {
+        CustomItemData data = this.getData();
+
+        if (data == null || !data.fuelEnabled || data.fuelBurnTime <= 0)
+        {
+            return 0;
+        }
+
+        if (data.fuelCondition != null && !data.fuelCondition.blocks.isEmpty())
+        {
+            try
+            {
+                DataContext context = CustomItemEvents.context(data, stack, null, null, null,
+                    null, null, null, null);
+
+                if (!data.fuelCondition.execute(context))
+                {
+                    return 0;
+                }
+            }
+            catch (Exception ignored)
+            {
+                return 0;
+            }
+        }
+
+        return data.fuelBurnTime;
     }
 
     /** Index of the first matching item state, or -1 for the default look. */

@@ -187,6 +187,15 @@ public class GuiCustomItemEditor extends GuiElement
     private final GuiToggleElement rangedPowerToggle;
     private final GuiButtonElement ammoConditionButton;
 
+    /* Fuel, compost, dispenser */
+    private final GuiToggleElement fuelToggle;
+    private final GuiTrackpadElement fuelBurnTime;
+    private final GuiButtonElement fuelConditionButton;
+    private final GuiTrackpadElement compostChance;
+    private final GuiToggleElement dispenserToggle;
+    private final GuiButtonElement dispenseConditionButton;
+    private final GuiTriggerElement dispenseAction;
+
     /* States tab */
     private final GuiButtonElement addStatePropertyButton;
     private final GuiButtonElement addStateDefinitionButton;
@@ -392,6 +401,41 @@ public class GuiCustomItemEditor extends GuiElement
         this.rangedPowerToggle = toggle("mappet.gui.items.ranged_power_time", b -> this.data.rangedPowerByUseTime = b);
         this.ammoConditionButton = new GuiButtonElement(mc, this.ammoConditionLabel(), b ->
             this.openConditionEditor(this.data == null ? null : this.data.ammoCondition));
+
+        /* Fuel, compost and dispenser */
+        this.fuelToggle = toggle("mappet.gui.items.fuel_enabled", b ->
+        {
+            this.data.fuelEnabled = b;
+            this.updateAdvancedControls();
+        });
+        this.fuelBurnTime = new GuiTrackpadElement(mc, v ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.fuelBurnTime = clampInt(v, 0, 1000000);
+            }
+        });
+        this.fuelBurnTime.limit(0, 1000000).integer();
+        this.fuelConditionButton = new GuiButtonElement(mc,
+            this.conditionLabel(this.data == null ? null : this.data.fuelCondition, "mappet.gui.items.condition_button"),
+            b -> this.openConditionEditor(this.data == null ? null : this.data.fuelCondition));
+        this.compostChance = new GuiTrackpadElement(mc, v ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.compostChance = Math.max(0D, Math.min(1D, v));
+            }
+        });
+        this.compostChance.limit(0, 1);
+        this.dispenserToggle = toggle("mappet.gui.items.dispenser_enabled", b ->
+        {
+            this.data.dispenserEnabled = b;
+            this.updateAdvancedControls();
+        });
+        this.dispenseConditionButton = new GuiButtonElement(mc,
+            this.conditionLabel(this.data == null ? null : this.data.dispenseCondition, "mappet.gui.items.condition_button"),
+            b -> this.openConditionEditor(this.data == null ? null : this.data.dispenseCondition));
+        this.dispenseAction = new GuiTriggerElement(mc).onClose(this::updateTriggerLabels);
 
         /* States */
         this.addStatePropertyButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.items.states.add_property"),
@@ -794,6 +838,13 @@ public class GuiCustomItemEditor extends GuiElement
         this.rangedContinuousToggle.flex().h(20);
         this.rangedPowerToggle.flex().h(20);
         this.ammoConditionButton.flex().h(20);
+        this.fuelToggle.flex().h(20);
+        this.fuelBurnTime.flex().h(20);
+        this.fuelConditionButton.flex().h(20);
+        this.compostChance.flex().h(20);
+        this.dispenserToggle.flex().h(20);
+        this.dispenseConditionButton.flex().h(20);
+        this.dispenseAction.flex().h(20);
 
         GuiElement inventory = this.groupBox("mappet.gui.items.section_inventory", header,
             this.inventoryToggle.marginTop(1),
@@ -826,7 +877,30 @@ public class GuiCustomItemEditor extends GuiElement
             this.note("mappet.gui.items.ranged_hint").marginTop(2)
         );
 
+        GuiElement fuel = this.groupBox("mappet.gui.items.section_fuel", header,
+            this.fuelToggle.marginTop(1),
+            this.column("mappet.gui.items.field.fuel_burn_time", this.fuelBurnTime).marginTop(3),
+            this.textLabel("mappet.gui.items.field.fuel_condition").marginTop(3),
+            this.fuelConditionButton.marginTop(1),
+            this.note("mappet.gui.items.fuel_hint").marginTop(2)
+        );
+
+        GuiElement compost = this.groupBox("mappet.gui.items.section_compost", header,
+            this.column("mappet.gui.items.field.compost_chance", this.compostChance).marginTop(1),
+            this.note("mappet.gui.items.compost_hint").marginTop(2)
+        );
+
+        GuiElement dispenser = this.groupBox("mappet.gui.items.section_dispenser", header,
+            this.dispenserToggle.marginTop(1),
+            this.textLabel("mappet.gui.items.field.dispense_condition").marginTop(3),
+            this.dispenseConditionButton.marginTop(1),
+            this.textLabel("mappet.gui.items.field.dispense_action").marginTop(3),
+            this.dispenseAction.marginTop(1),
+            this.note("mappet.gui.items.dispenser_hint").marginTop(2)
+        );
+
         scroll.add(this.pairRow(this.stackCell(inventory, disc), this.boxCell(ranged)));
+        scroll.add(this.pairRow(this.stackCell(fuel, compost), this.boxCell(dispenser)).marginTop(3));
     }
 
     private void buildStatesTab(int header)
@@ -1363,9 +1437,8 @@ public class GuiCustomItemEditor extends GuiElement
         GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
     }
 
-    private IKey ammoConditionLabel()
+    private IKey conditionLabel(Condition condition, String buttonKey)
     {
-        Condition condition = this.data == null ? null : this.data.ammoCondition;
         String value;
 
         if (condition == null || condition.blocks.isEmpty())
@@ -1377,12 +1450,22 @@ public class GuiCustomItemEditor extends GuiElement
             value = I18n.translate("mappet.gui.items.condition_custom", condition.blocks.size());
         }
 
-        return IKey.format("mappet.gui.items.ammo_condition_button", value);
+        return IKey.format(buttonKey, value);
+    }
+
+    private IKey ammoConditionLabel()
+    {
+        return this.conditionLabel(this.data == null ? null : this.data.ammoCondition,
+            "mappet.gui.items.ammo_condition_button");
     }
 
     private void updateConditionButtons()
     {
         this.ammoConditionButton.label = this.ammoConditionLabel();
+        this.fuelConditionButton.label = this.conditionLabel(
+            this.data == null ? null : this.data.fuelCondition, "mappet.gui.items.condition_button");
+        this.dispenseConditionButton.label = this.conditionLabel(
+            this.data == null ? null : this.data.dispenseCondition, "mappet.gui.items.condition_button");
     }
 
     private void openConditionEditor(Condition condition)
@@ -1811,6 +1894,8 @@ public class GuiCustomItemEditor extends GuiElement
         boolean inventory = hasData && this.data.inventoryEnabled;
         boolean disc = hasData && this.data.isMusicDisc;
         boolean ranged = hasData && this.data.rangedEnabled;
+        boolean fuel = hasData && this.data.fuelEnabled;
+        boolean dispenser = hasData && this.data.dispenserEnabled;
 
         this.inventoryToggle.setEnabled(hasData);
         this.maxStackSize.setEnabled(hasData && !inventory);
@@ -1827,6 +1912,31 @@ public class GuiCustomItemEditor extends GuiElement
         this.rangedContinuousToggle.setEnabled(ranged);
         this.rangedPowerToggle.setEnabled(ranged);
         this.ammoConditionButton.setEnabled(ranged);
+        this.fuelToggle.setEnabled(hasData);
+        this.fuelBurnTime.setEnabled(fuel);
+        this.fuelConditionButton.setEnabled(fuel);
+        this.compostChance.setEnabled(hasData);
+        this.dispenserToggle.setEnabled(hasData);
+        this.dispenseConditionButton.setEnabled(dispenser);
+        this.dispenseAction.setEnabled(dispenser);
+        this.dispenseAction.open.setEnabled(dispenser);
+    }
+
+    private String triggerSummary(Trigger trigger, String empty)
+    {
+        if (trigger == null || trigger.blocks.isEmpty())
+        {
+            return empty;
+        }
+
+        String summary = trigger.blocks.get(0).stringify();
+
+        if (trigger.blocks.size() > 1)
+        {
+            summary = summary + " +" + (trigger.blocks.size() - 1);
+        }
+
+        return this.mc.textRenderer.trimToWidth(summary, 190);
     }
 
     private void updateTriggerLabels()
@@ -1841,25 +1951,17 @@ public class GuiCustomItemEditor extends GuiElement
             }
 
             Trigger trigger = this.triggerFor(i);
-            String summary;
-
-            if (trigger == null || trigger.blocks.isEmpty())
-            {
-                summary = I18n.translate("mappet.gui.items.trigger_unset");
-            }
-            else
-            {
-                summary = trigger.blocks.get(0).stringify();
-
-                if (trigger.blocks.size() > 1)
-                {
-                    summary = summary + " +" + (trigger.blocks.size() - 1);
-                }
-
-                summary = this.mc.textRenderer.trimToWidth(summary, 190);
-            }
+            String summary = this.triggerSummary(trigger, I18n.translate("mappet.gui.items.trigger_unset"));
 
             element.open.label = IKey.str(I18n.translate("mappet.gui.items.trigger_call", summary));
+        }
+
+        if (this.dispenseAction != null && this.dispenseAction.open != null)
+        {
+            String summary = this.triggerSummary(this.data == null ? null : this.data.triggerDispense,
+                I18n.translate("mappet.gui.items.dispense_action_default"));
+
+            this.dispenseAction.open.label = IKey.str(I18n.translate("mappet.gui.items.trigger_call", summary));
         }
     }
 
@@ -1975,6 +2077,12 @@ public class GuiCustomItemEditor extends GuiElement
         this.rangedNoAmmoToggle.toggled(data.rangedNoAmmo);
         this.rangedContinuousToggle.toggled(data.rangedContinuous);
         this.rangedPowerToggle.toggled(data.rangedPowerByUseTime);
+
+        this.fuelToggle.toggled(data.fuelEnabled);
+        this.fuelBurnTime.setValue(data.fuelBurnTime);
+        this.compostChance.setValue(data.compostChance);
+        this.dispenserToggle.toggled(data.dispenserEnabled);
+        this.dispenseAction.set(data.triggerDispense);
 
         this.glowToggle.toggled(data.glow);
         this.textureButton.label = this.textureLabel();
