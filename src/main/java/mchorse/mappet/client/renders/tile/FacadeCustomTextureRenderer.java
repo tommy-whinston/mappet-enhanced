@@ -39,6 +39,30 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFacade>
 {
+    /*
+     * Entity render layers run minecraft_mix_light in their vertex shader:
+     * the vertex color is multiplied by a directional light factor derived
+     * from the normal (0.4 + 0.6 * |L . n| for world rendering). Passing the
+     * world light direction itself as the normal makes that factor exactly 1,
+     * so the vanilla faceShade applied in the vertex color is not darkened a
+     * second time and matches neighbouring chunk-mesh faces.
+     */
+    private static final float LIGHT_DIR_X;
+    private static final float LIGHT_DIR_Y;
+    private static final float LIGHT_DIR_Z;
+
+    static
+    {
+        float x = 0.2F;
+        float y = 1F;
+        float z = -0.7F;
+        float length = (float) Math.sqrt(x * x + y * y + z * z);
+
+        LIGHT_DIR_X = x / length;
+        LIGHT_DIR_Y = y / length;
+        LIGHT_DIR_Z = z / length;
+    }
+
     private static final Map<BlockState, List<BakedQuad>> TEMPLATE_CACHE = new ConcurrentHashMap<>();
     private static final Map<TemplateQuadKey, List<RenderQuad>> RENDER_QUADS_CACHE = new ConcurrentHashMap<>();
     private static final ThreadLocal<RenderScratch> SCRATCH = ThreadLocal.withInitial(RenderScratch::new);
@@ -134,9 +158,6 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
                 lights[faceId] = faceLight;
             }
 
-            float nx = quad.nx();
-            float ny = quad.ny();
-            float nz = quad.nz();
             float shade = quad.shade();
             float[] positions = quad.positions();
             float[] uvs = quad.uvs();
@@ -154,7 +175,7 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
                     .texture(uvs[i * 2], uvs[i * 2 + 1])
                     .overlay(overlay)
                     .light(faceLight)
-                    .normal(entry.getNormalMatrix(), nx, ny, nz)
+                    .normal(entry.getNormalMatrix(), LIGHT_DIR_X, LIGHT_DIR_Y, LIGHT_DIR_Z)
                     .next();
             }
         }
