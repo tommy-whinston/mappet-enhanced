@@ -2,19 +2,29 @@ package mchorse.mappet.network.client.blocks;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.MappetClient;
+import mchorse.mappet.api.blocks.CustomContentHelper;
+import mchorse.mappet.blocks.BlockCustom;
+import mchorse.mappet.mixins.ItemGroupFieldsAccessor;
 import mchorse.mappet.network.common.blocks.PacketCustomBlocksSync;
 import mchorse.mclib.network.ClientMessageHandler;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.render.item.ItemModels;
+import net.minecraft.client.util.ModelIdentifier;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemGroups;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 @Environment(EnvType.CLIENT)
@@ -68,6 +78,8 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
 
             if (Mappet.customBlocks != null)
             {
+                registerItemModels(client);
+
                 for (mchorse.mappet.blocks.BlockCustom block : Mappet.customBlocks.getRegisteredBlocks())
                 {
                     if (MappetClient.registerCustomBlockLayers(block))
@@ -144,6 +156,45 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
         return builder.toString();
     }
 
+    /**
+     * Item models are mapped once in ItemRenderer's constructor, so items
+     * registered at runtime have to be added to ItemModels manually before the
+     * resource reload bakes them. Otherwise they render as the missing model.
+     */
+    private static void registerItemModels(MinecraftClient client)
+    {
+        if (client == null || client.getItemRenderer() == null || Mappet.customBlocks == null)
+        {
+            return;
+        }
+
+        ItemModels models = client.getItemRenderer().getModels();
+
+        for (BlockCustom block : Mappet.customBlocks.getRegisteredBlocks())
+        {
+            Item item = Mappet.customBlocks.getItemInstance(block.getRegistryId());
+
+            if (item == null || item == Items.AIR)
+            {
+                continue;
+            }
+
+            Identifier id = CustomContentHelper.registryIdentifier(block.getRegistryId());
+
+            if (Registries.ITEM.getOrEmpty(id).orElse(null) != item)
+            {
+                continue;
+            }
+
+            ModelIdentifier modelId = new ModelIdentifier(id, "inventory");
+
+            if (!modelId.equals(models.modelIds.get(Item.getRawId(item))))
+            {
+                models.putModel(item, modelId);
+            }
+        }
+    }
+
     /** Rebuilds creative tab entries/icons from the refreshed definitions. */
     private static void refreshCreativeTabs(MinecraftClient client)
     {
@@ -159,11 +210,34 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
                 client.player.isCreativeLevelTwoOp(),
                 client.world.getRegistryManager());
             /* Update every pool slot too, so removed tabs clear their search entries. */
-            java.util.List<ItemGroup> groups = Registries.ITEM_GROUP.stream().toList();
+            List<ItemGroup> groups = Registries.ITEM_GROUP.stream().toList();
 
             for (ItemGroup group : groups)
             {
-                group.updateEntries(context);
+                Identifier groupId = Registries.ITEM_GROUP.getId(group);
+
+                /* Custom tab contents depend on editable block and tab definitions,
+                   so refresh them directly instead of relying on the group's cached
+                   entries collector. */
+                if (groupId != null && Mappet.MOD_ID.equals(groupId.getNamespace())
+                    && groupId.getPath().startsWith("tab/"))
+                {
+                    String registryId = groupId.getPath().substring("tab/".length());
+                    List<ItemStack> stacks = CustomContentHelper.getTabStacks(registryId);
+                    ItemGroupFieldsAccessor accessor = (ItemGroupFieldsAccessor) group;
+
+                    accessor.mappet$setDisplayStacks(new LinkedHashSet<ItemStack>(stacks));
+                    accessor.mappet$setSearchTabStacks(new LinkedHashSet<ItemStack>(stacks));
+                    continue;
+                }
+
+                try
+                {
+                    group.updateEntries(context);
+                }
+                catch (Exception ignored)
+                {
+                }
             }
 
             /* Search tab collects stacks from other groups, so refresh it last. */

@@ -422,13 +422,15 @@ public final class CustomContentHelper
         return new ItemStack(Blocks.STONE);
     }
 
-    public static void addTabEntries(String registryId, ItemGroup.Entries entries)
+    /** Items shown in a custom creative tab, based on blocks assigned to it. */
+    public static List<ItemStack> getTabStacks(String registryId)
     {
+        List<ItemStack> stacks = new ArrayList<ItemStack>();
         CreativeTabData tab = getTabByRegistryId(registryId);
 
         if (tab == null)
         {
-            return;
+            return stacks;
         }
 
         Set<String> added = new HashSet<String>();
@@ -437,7 +439,7 @@ public final class CustomContentHelper
         {
             if (block != null && block.registryId != null && added.add(block.registryId))
             {
-                entries.add(stackFor(block.registryId));
+                stacks.add(stackFor(block.registryId));
             }
         }
 
@@ -448,8 +450,18 @@ public final class CustomContentHelper
 
             if (block != null && block.registryId != null && added.add(block.registryId))
             {
-                entries.add(stackFor(block.registryId));
+                stacks.add(stackFor(block.registryId));
             }
+        }
+
+        return stacks;
+    }
+
+    public static void addTabEntries(String registryId, ItemGroup.Entries entries)
+    {
+        for (ItemStack stack : getTabStacks(registryId))
+        {
+            entries.add(stack);
         }
     }
 
