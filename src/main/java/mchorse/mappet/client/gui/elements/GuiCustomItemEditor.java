@@ -127,6 +127,7 @@ public class GuiCustomItemEditor extends GuiElement
     private long lastCheckAt;
     private int activeTab = TAB_DISPLAY;
     private final List<GuiPairRow> pairRows = new ArrayList<GuiPairRow>();
+    private final List<GuiWrappedNote> notes = new ArrayList<GuiWrappedNote>();
 
     private final GuiElement frame;
     private final GuiLabel titleLabel;
@@ -463,7 +464,23 @@ public class GuiCustomItemEditor extends GuiElement
 
     private GuiElement note(String key)
     {
-        return new GuiWrappedNote(this.mc, I18n.translate(key));
+        GuiWrappedNote note = new GuiWrappedNote(this.mc, I18n.translate(key));
+
+        this.notes.add(note);
+
+        return note;
+    }
+
+    /** Recomputes wrapped note heights from their actual column width. */
+    private void updateNoteHeights()
+    {
+        for (GuiWrappedNote note : this.notes)
+        {
+            if (note.area.w > 0)
+            {
+                note.updateHeight(note.area.w);
+            }
+        }
     }
 
     /** Wrapped muted hint text that fits inside a column instead of clipping. */
@@ -476,10 +493,19 @@ public class GuiCustomItemEditor extends GuiElement
             super(mc);
 
             this.text = text == null ? "" : text;
-            int pixelWidth = mc.textRenderer.getWidth(this.text);
-            int lines = Math.max(1, (int) Math.ceil(pixelWidth / 320.0));
+            this.flex().h(12);
+        }
 
-            this.flex().h(lines * 10 + 2);
+        void updateHeight(int width)
+        {
+            int lines = Math.max(1, GuiDraw.listFormattedStringToWidth(this.text,
+                Math.max(20, width), this.font::getWidth).size());
+            int height = lines * 10 + 2;
+
+            if (this.flex().getH() != height)
+            {
+                this.flex().h(height);
+            }
         }
 
         @Override
@@ -2032,6 +2058,9 @@ public class GuiCustomItemEditor extends GuiElement
         if (this.frame != null)
         {
             this.layout();
+            this.frame.resize();
+            this.updateNoteHeights();
+            this.refreshPairs();
             this.frame.resize();
         }
     }

@@ -7,6 +7,7 @@ import mchorse.mappet.tile.TileFacade;
 import mchorse.mclib.McLib;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.model.BakedModel;
@@ -430,8 +431,12 @@ public class GuiFacadeCubeElement extends GuiElement
             return;
         }
 
-        context.drawContext.enableScissor(this.area.x, this.area.y,
-            this.area.x + this.area.w, this.area.y + this.area.h);
+        if (this.dragging)
+        {
+            this.drag(context.mouseX, context.mouseY);
+        }
+
+        GuiDraw.scissor(this.area.x, this.area.y, this.area.w, this.area.h, context);
         this.drawGroundGrid(context);
 
         List<ProjectedQuad> all = this.projectAll();
@@ -480,7 +485,7 @@ public class GuiFacadeCubeElement extends GuiElement
         }
 
         this.drawPreviewBoxes(context);
-        context.drawContext.disableScissor();
+        GuiDraw.unscissor(context);
     }
 
     private void drawPreviewBoxes(GuiContext context)
