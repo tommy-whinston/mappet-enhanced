@@ -67,6 +67,10 @@ public class CustomBlockPack implements ResourcePack
             set.add("_side_" + side);
         }
 
+        set.add("_left_open_top");
+        set.add("_right_open_top");
+        set.add("_left_top");
+        set.add("_right_top");
         set.add("_left_open");
         set.add("_right_open");
         set.add("_wall_open");
@@ -532,11 +536,13 @@ public class CustomBlockPack implements ResourcePack
                     break;
 
                 case DOOR:
+                    boolean doorUpper = key.contains("half=upper");
+
                     if (customModel)
                     {
                         /* MCreator custom model convention: panel on the west
                            edge, vanilla door blockstate rotations. */
-                        variant.addProperty("model", base);
+                        variant.addProperty("model", base + (doorUpper ? "_top" : ""));
 
                         int doorY = (facingDegrees(key) + 270) % 360;
 
@@ -559,6 +565,11 @@ public class CustomBlockPack implements ResourcePack
                         if (open)
                         {
                             suffix += "_open";
+                        }
+
+                        if (doorUpper)
+                        {
+                            suffix += "_top";
                         }
 
                         variant.addProperty("model", base + suffix);
@@ -1284,14 +1295,15 @@ public class CustomBlockPack implements ResourcePack
         }
 
         CustomBlockForm form = CustomBlockForm.byName(data.form);
+        boolean upperDoor = form.isDoor() && suffix.endsWith("_top");
         String[] refs = new String[6];
         boolean[] materialFaces = new boolean[6];
         String fallback = null;
 
         for (Direction side : Direction.values())
         {
-            String texture = data.getTexture(side);
-            String block = data.getBlockMaterial(side);
+            String texture = data.getTexture(side, upperDoor);
+            String block = data.getBlockMaterial(side, upperDoor);
             String ref = null;
 
             if (isUsableTexture(texture))
@@ -1301,7 +1313,7 @@ public class CustomBlockPack implements ResourcePack
             else if (block != null && !block.isEmpty() && !isAirId(block))
             {
                 materialFaces[side.getId()] = true;
-                ref = resolveBlockTexture(block, data.getSourceFace(side));
+                ref = resolveBlockTexture(block, data.getSourceFace(side, upperDoor));
 
                 if (ref == null)
                 {
@@ -1333,7 +1345,9 @@ public class CustomBlockPack implements ResourcePack
         String particleRef = isUsableTexture(data.particleTexture)
             ? modelTextureReference(data.particleTexture) : fallback;
 
-        if (suffix.isEmpty() && data.model != null && !data.model.isEmpty())
+        boolean customModelSuffix = suffix.isEmpty() || (form.isDoor() && "_top".equals(suffix));
+
+        if (customModelSuffix && data.model != null && !data.model.isEmpty())
         {
             File file = this.modelFile(data.model);
 
@@ -1697,11 +1711,11 @@ public class CustomBlockPack implements ResourcePack
             case DOOR:
                 /* Models are authored in the default door state orientation
                    (facing north, hinge left, closed): panel on the south edge. */
-                if ("_right_open".equals(suffix))
+                if (suffix.contains("_right_open"))
                 {
                     this.addBox(elements, box(13, 0, 0, 16, 16, 16), data, refs);
                 }
-                else if ("_left_open".equals(suffix))
+                else if (suffix.contains("_left_open"))
                 {
                     this.addBox(elements, box(0, 0, 0, 3, 16, 16), data, refs);
                 }
@@ -2627,6 +2641,11 @@ public class CustomBlockPack implements ResourcePack
 
                     CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
 
+                    if (data != null && CustomBlockForm.byName(data.form) == CustomBlockForm.DOOR)
+                    {
+                        paths.add(CustomContentHelper.blockModelPath(registryId, "_top"));
+                    }
+
                     if (data != null && (data.model == null || data.model.isEmpty()))
                     {
                         CustomBlockForm form = CustomBlockForm.byName(data.form);
@@ -2637,7 +2656,10 @@ public class CustomBlockPack implements ResourcePack
                                 "_top", "_top_inner_left", "_top_inner_right", "_top_outer_left", "_top_outer_right"
                             };
                             case SLAB -> new String[] {"_top", "_double"};
-                            case DOOR -> new String[] {"_left", "_right", "_left_open", "_right_open"};
+                            case DOOR -> new String[] {
+                                "_left", "_right", "_left_open", "_right_open",
+                                "_left_top", "_right_top", "_left_open_top", "_right_open_top"
+                            };
                             case FENCE -> new String[] {
                                 "_post", "_side_north", "_side_east", "_side_south", "_side_west", "_inventory"
                             };

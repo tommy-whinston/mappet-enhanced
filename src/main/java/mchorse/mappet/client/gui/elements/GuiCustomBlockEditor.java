@@ -204,6 +204,7 @@ public class GuiCustomBlockEditor extends GuiElement
     private final List<GuiPairRow> pairRows = new ArrayList<GuiPairRow>();
     private Direction targetSide = Direction.NORTH;
     private Direction sourceFace = Direction.NORTH;
+    private int doorHalf = 0;
     private Identifier selectedTexture;
     private BlockState selectedState = Blocks.AIR.getDefaultState();
     private String selectedBlockId = "";
@@ -343,8 +344,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.materialPreview = new GuiFacadeTextureElement(mc,
             () -> this.selectedState, () -> this.selectedTexture, () -> this.targetSide);
 
-        this.cube = new GuiFacadeCubeElement(mc, (side, part) -> this.selectTargetFace(side),
-            this::previewParts);
+        this.cube = new GuiFacadeCubeElement(mc, this::selectPreviewFace, this::previewParts);
         this.cube.focusInitial(this.targetSide);
 
         this.previewBox = new GuiPanel(mc, 0xFF060607, 0xFF262A30);
@@ -1352,6 +1352,12 @@ public class GuiCustomBlockEditor extends GuiElement
         boolean changed = previous != form;
 
         this.data.form = form.id;
+        this.doorHalf = 0;
+
+        if (changed && form.isDoor() && !previous.isDoor())
+        {
+            this.data.copyLowerDoorFacesToUpper();
+        }
 
         if (changed && form != CustomBlockForm.FULL)
         {
@@ -1409,6 +1415,7 @@ public class GuiCustomBlockEditor extends GuiElement
 
         this.formButton.label = this.formLabel();
         this.updateFormControls();
+        this.updateMaterialLabel();
         this.invalidatePreviews();
     }
 
@@ -2275,6 +2282,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.selectionPinned = false;
         this.targetSide = Direction.NORTH;
         this.sourceFace = Direction.NORTH;
+        this.doorHalf = 0;
         this.selectedSound = data.sound == null || data.sound.isEmpty() ? null : Identifier.tryParse(data.sound);
 
         this.name.setText(data.name == null ? "" : data.name);
@@ -2890,7 +2898,45 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private void updateMaterialLabel()
     {
-        this.selectedFaceLabel.label = IKey.format("mappet.gui.blocks.face_selected", this.faceName(this.targetSide));
+        if (this.isDoorForm())
+        {
+            String half = I18n.translate(this.usesUpperDoorHalf()
+                ? "mappet.gui.blocks.door_half_upper" : "mappet.gui.blocks.door_half_lower");
+
+            this.selectedFaceLabel.label = IKey.format("mappet.gui.blocks.face_selected_door",
+                this.faceName(this.targetSide), half);
+        }
+        else
+        {
+            this.selectedFaceLabel.label = IKey.format("mappet.gui.blocks.face_selected", this.faceName(this.targetSide));
+        }
+    }
+
+    private boolean isDoorForm()
+    {
+        return this.data != null && CustomBlockForm.byName(this.data.form).isDoor();
+    }
+
+    private boolean usesUpperDoorHalf()
+    {
+        return this.isDoorForm() && this.doorHalf == 1;
+    }
+
+    /** Switches the edited half when clicking the lower/upper part of a door in the preview. */
+    private void selectPreviewFace(Direction side, int part)
+    {
+        if (this.isDoorForm())
+        {
+            int half = part == 1 ? 1 : 0;
+
+            if (this.doorHalf != half)
+            {
+                this.doorHalf = half;
+                this.invalidatePreviews();
+            }
+        }
+
+        this.selectTargetFace(side);
     }
 
     private void updateFaceButtons()
@@ -3178,9 +3224,10 @@ public class GuiCustomBlockEditor extends GuiElement
         this.selectedBlockId = "";
         this.sourceFace = this.targetSide;
         this.selectionPinned = true;
-        this.data.setTexture(this.targetSide, "");
-        this.data.setBlockMaterial(this.targetSide, "");
-        this.data.setSourceFace(this.targetSide, this.targetSide);
+        boolean upper = this.usesUpperDoorHalf();
+        this.data.setTexture(this.targetSide, "", upper);
+        this.data.setBlockMaterial(this.targetSide, "", upper);
+        this.data.setSourceFace(this.targetSide, this.targetSide, upper);
         this.refreshMaterial();
         this.invalidatePreviews();
     }
@@ -3235,6 +3282,12 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private void writeFace(Direction side, Identifier texture, BlockState state, String blockId, Direction source)
     {
+        this.writeFace(side, texture, state, blockId, source, this.usesUpperDoorHalf());
+    }
+
+    private void writeFace(Direction side, Identifier texture, BlockState state, String blockId, Direction source,
+        boolean upper)
+    {
         if (this.data == null)
         {
             return;
@@ -3242,40 +3295,55 @@ public class GuiCustomBlockEditor extends GuiElement
 
         if (texture != null)
         {
-            this.data.setTexture(side, texture.toString());
-            this.data.setBlockMaterial(side, "");
+            this.data.setTexture(side, texture.toString(), upper);
+            this.data.setBlockMaterial(side, "", upper);
         }
         else if (state != null && !state.isAir())
         {
-            this.data.setTexture(side, "");
-            this.data.setBlockMaterial(side, blockId);
+            this.data.setTexture(side, "", upper);
+            this.data.setBlockMaterial(side, blockId, upper);
         }
         else
         {
-            this.data.setTexture(side, "");
-            this.data.setBlockMaterial(side, "");
+            this.data.setTexture(side, "", upper);
+            this.data.setBlockMaterial(side, "", upper);
         }
 
-        this.data.setSourceFace(side, source);
+        this.data.setSourceFace(side, source, upper);
     }
 
     private Identifier getFaceTexture(Direction side)
     {
-        String value = this.data == null ? "" : this.data.getTexture(side);
+        return this.getFaceTexture(side, this.usesUpperDoorHalf());
+    }
+
+    private Identifier getFaceTexture(Direction side, boolean upper)
+    {
+        String value = this.data == null ? "" : this.data.getTexture(side, upper);
 
         return value == null || value.isEmpty() ? null : Identifier.tryParse(value);
     }
 
     private BlockState getFaceBlockState(Direction side)
     {
-        String value = this.data == null ? "" : this.data.getBlockMaterial(side);
+        return this.getFaceBlockState(side, this.usesUpperDoorHalf());
+    }
+
+    private BlockState getFaceBlockState(Direction side, boolean upper)
+    {
+        String value = this.data == null ? "" : this.data.getBlockMaterial(side, upper);
 
         return resolveBlockState(value);
     }
 
     private Direction getFaceSource(Direction side)
     {
-        return this.data == null ? side : this.data.getSourceFace(side);
+        return this.getFaceSource(side, this.usesUpperDoorHalf());
+    }
+
+    private Direction getFaceSource(Direction side, boolean upper)
+    {
+        return this.data == null ? side : this.data.getSourceFace(side, upper);
     }
 
     private static BlockState resolveBlockState(String blockId)
@@ -3472,37 +3540,38 @@ public class GuiCustomBlockEditor extends GuiElement
         String tintType = this.data == null || this.data.tintType == null || "No tint".equals(this.data.tintType)
             ? null : this.data.tintType;
         BlockState state = this.previewTemplateState();
-        boolean customModel = this.data != null && this.data.model != null && !this.data.model.isEmpty();
 
-        /* Doors are two blocks tall: stack the upper and lower halves in the
-           preview for facade template shapes. */
-        if (form.isDoor() && state.contains(DoorBlock.HALF)
-            && !(customModel && this.registeredBlock() != null))
+        /* Doors are two blocks tall: stack both halves and let clicks switch
+           which half's faces are being edited. */
+        if (form.isDoor() && state.contains(DoorBlock.HALF))
         {
+            boolean upperEdited = this.usesUpperDoorHalf();
             BlockState lower = state.with(DoorBlock.HALF, DoubleBlockHalf.LOWER);
             BlockState upper = state.with(DoorBlock.HALF, DoubleBlockHalf.UPPER);
 
             return List.of(
-                new GuiFacadeCubeElement.PreviewPart(lower, -0.5F, this::getPreviewFaceData, false, true, tintType),
-                new GuiFacadeCubeElement.PreviewPart(upper, 0.5F, this::getPreviewFaceData, false, true, tintType)
+                new GuiFacadeCubeElement.PreviewPart(lower, -0.5F, side -> this.getPreviewFaceData(side, false),
+                    false, !upperEdited, tintType),
+                new GuiFacadeCubeElement.PreviewPart(upper, 0.5F, side -> this.getPreviewFaceData(side, true),
+                    false, upperEdited, tintType)
             );
         }
 
         return List.of(new GuiFacadeCubeElement.PreviewPart(state, 0F,
-            this::getPreviewFaceData, false, true, tintType));
+            side -> this.getPreviewFaceData(side, false), false, true, tintType));
     }
 
-    private TileFacade.FaceRenderData getPreviewFaceData(Direction side)
+    private TileFacade.FaceRenderData getPreviewFaceData(Direction side, boolean upper)
     {
-        Identifier texture = this.getFaceTexture(side);
-        Direction source = this.getFaceSource(side);
+        Identifier texture = this.getFaceTexture(side, upper);
+        Direction source = this.getFaceSource(side, upper);
 
         if (texture != null)
         {
             return new TileFacade.FaceRenderData(Blocks.AIR.getDefaultState(), texture, source);
         }
 
-        BlockState state = this.getFaceBlockState(side);
+        BlockState state = this.getFaceBlockState(side, upper);
 
         if (state != null && !state.isAir())
         {
@@ -3515,8 +3584,9 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private void loadTargetFace()
     {
-        String texture = this.data == null ? "" : this.data.getTexture(this.targetSide);
-        String block = this.data == null ? "" : this.data.getBlockMaterial(this.targetSide);
+        boolean upper = this.usesUpperDoorHalf();
+        String texture = this.data == null ? "" : this.data.getTexture(this.targetSide, upper);
+        String block = this.data == null ? "" : this.data.getBlockMaterial(this.targetSide, upper);
         boolean hasFace = (texture != null && !texture.isEmpty()) || (block != null && !block.isEmpty());
 
         if (!this.selectionPinned && (!this.initialized || hasFace))

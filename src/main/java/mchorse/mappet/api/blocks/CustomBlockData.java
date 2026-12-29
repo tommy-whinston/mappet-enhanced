@@ -37,6 +37,10 @@ public class CustomBlockData extends AbstractData
     public final String[] textures = new String[6];
     public final String[] blocks = new String[6];
     public final int[] sourceFaces = new int[6];
+    /** Upper door half face data; independent from the lower half when edited. */
+    public final String[] upperTextures = new String[6];
+    public final String[] upperBlocks = new String[6];
+    public final int[] upperSourceFaces = new int[6];
     public boolean facesInitialized = false;
     public String form = "full";
     public boolean locked = false;
@@ -145,6 +149,9 @@ public class CustomBlockData extends AbstractData
             this.textures[i] = DEFAULT_TEXTURE;
             this.blocks[i] = "";
             this.sourceFaces[i] = i;
+            this.upperTextures[i] = DEFAULT_TEXTURE;
+            this.upperBlocks[i] = "";
+            this.upperSourceFaces[i] = i;
         }
 
         this.facesInitialized = true;
@@ -181,39 +188,77 @@ public class CustomBlockData extends AbstractData
 
     public String getTexture(Direction side)
     {
-        String texture = this.textures[side.getId()];
+        return this.getTexture(side, false);
+    }
+
+    public String getTexture(Direction side, boolean upper)
+    {
+        String texture = (upper ? this.upperTextures : this.textures)[side.getId()];
 
         return texture == null ? "" : texture;
     }
 
     public void setTexture(Direction side, String texture)
     {
-        this.textures[side.getId()] = texture == null ? "" : texture;
+        this.setTexture(side, texture, false);
+    }
+
+    public void setTexture(Direction side, String texture, boolean upper)
+    {
+        (upper ? this.upperTextures : this.textures)[side.getId()] = texture == null ? "" : texture;
     }
 
     /** Block id used as face material (when no direct texture is set). */
     public String getBlockMaterial(Direction side)
     {
-        String block = this.blocks[side.getId()];
+        return this.getBlockMaterial(side, false);
+    }
+
+    public String getBlockMaterial(Direction side, boolean upper)
+    {
+        String block = (upper ? this.upperBlocks : this.blocks)[side.getId()];
 
         return block == null ? "" : block;
     }
 
     public void setBlockMaterial(Direction side, String block)
     {
-        this.blocks[side.getId()] = block == null ? "" : block;
+        this.setBlockMaterial(side, block, false);
+    }
+
+    public void setBlockMaterial(Direction side, String block, boolean upper)
+    {
+        (upper ? this.upperBlocks : this.blocks)[side.getId()] = block == null ? "" : block;
     }
 
     public Direction getSourceFace(Direction side)
     {
-        Direction direction = Direction.byId(this.sourceFaces[side.getId()]);
+        return this.getSourceFace(side, false);
+    }
+
+    public Direction getSourceFace(Direction side, boolean upper)
+    {
+        Direction direction = Direction.byId((upper ? this.upperSourceFaces : this.sourceFaces)[side.getId()]);
 
         return direction == null ? side : direction;
     }
 
     public void setSourceFace(Direction side, Direction source)
     {
-        this.sourceFaces[side.getId()] = source == null ? side.getId() : source.getId();
+        this.setSourceFace(side, source, false);
+    }
+
+    public void setSourceFace(Direction side, Direction source, boolean upper)
+    {
+        (upper ? this.upperSourceFaces : this.sourceFaces)[side.getId()] = source == null ? side.getId() : source.getId();
+    }
+
+    /** Copies the current lower door half face materials onto the upper half. */
+    public void copyLowerDoorFacesToUpper()
+    {
+        System.arraycopy(this.textures, 0, this.upperTextures, 0, this.textures.length);
+        System.arraycopy(this.blocks, 0, this.upperBlocks, 0, this.blocks.length);
+        System.arraycopy(this.sourceFaces, 0, this.upperSourceFaces, 0, this.sourceFaces.length);
     }
 
     public boolean hasCreativeTab(String id)
@@ -273,6 +318,27 @@ public class CustomBlockData extends AbstractData
         }
 
         tag.put("SourceFaces", sourcesTag);
+
+        NbtCompound upperTexturesTag = new NbtCompound();
+        NbtCompound upperBlocksTag = new NbtCompound();
+        NbtCompound upperSourcesTag = new NbtCompound();
+
+        for (Direction side : Direction.values())
+        {
+            upperTexturesTag.putString(side.getName(), this.getTexture(side, true));
+            upperBlocksTag.putString(side.getName(), this.getBlockMaterial(side, true));
+
+            Direction source = this.getSourceFace(side, true);
+
+            if (source != side)
+            {
+                upperSourcesTag.putString(side.getName(), source.getName());
+            }
+        }
+
+        tag.put("UpperTextures", upperTexturesTag);
+        tag.put("UpperBlocks", upperBlocksTag);
+        tag.put("UpperSourceFaces", upperSourcesTag);
         tag.putString("Form", this.form == null ? "full" : this.form);
         tag.putBoolean("Locked", this.locked);
         tag.putBoolean("RotateByView", this.rotateByView);
@@ -489,6 +555,47 @@ public class CustomBlockData extends AbstractData
             }
 
             this.sourceFaces[side.getId()] = source.getId();
+        }
+
+        if (tag.contains("UpperTextures") || tag.contains("UpperBlocks") || tag.contains("UpperSourceFaces"))
+        {
+            NbtCompound upperTexturesTag = tag.getCompound("UpperTextures");
+            NbtCompound upperBlocksTag = tag.getCompound("UpperBlocks");
+            NbtCompound upperSourcesTag = tag.getCompound("UpperSourceFaces");
+
+            for (Direction side : Direction.values())
+            {
+                this.upperTextures[side.getId()] = upperTexturesTag.contains(side.getName())
+                    ? upperTexturesTag.getString(side.getName()) : this.textures[side.getId()];
+                this.upperBlocks[side.getId()] = upperBlocksTag.contains(side.getName())
+                    ? upperBlocksTag.getString(side.getName()) : this.blocks[side.getId()];
+                Direction source = side;
+
+                if (upperSourcesTag.contains(side.getName()))
+                {
+                    String name = upperSourcesTag.getString(side.getName());
+
+                    for (Direction candidate : Direction.values())
+                    {
+                        if (candidate.getName().equals(name))
+                        {
+                            source = candidate;
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    Direction lowerSource = Direction.byId(this.sourceFaces[side.getId()]);
+                    source = lowerSource == null ? side : lowerSource;
+                }
+
+                this.upperSourceFaces[side.getId()] = source.getId();
+            }
+        }
+        else
+        {
+            this.copyLowerDoorFacesToUpper();
         }
 
         this.form = tag.contains("Form") ? tag.getString("Form") : "full";
