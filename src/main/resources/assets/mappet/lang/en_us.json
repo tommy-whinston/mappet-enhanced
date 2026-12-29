@@ -1666,8 +1666,8 @@
     "mappet.gui.facade.trigger_tip_interact":  "Variables: x, y, z, world, block, form, player, hand, face.",
     "mappet.gui.facade.trigger_tip_click":  "Variables: x, y, z, world, block, form, player, hand.",
     "mappet.gui.facade.trigger_tip_edit":  "Variables: x, y, z, world, block, form, player.",
-    "mappet.config.general.id_namespace":  "ID namespace (e.g. mymod)",
-    "mappet.config.comments.general.id_namespace":  "Namespace (mod id) used for custom block and item IDs. For example, mymod turns block into mymod:block. Leave empty to keep legacy mappet:custom/... IDs for compatibility. Requires a game restart and changes IDs of already created blocks and items.",
+    "mappet.config.general.id_namespace":  "IDs for blocks and items",
+    "mappet.config.comments.general.id_namespace":  "For example, mymod gives block the ID mymod:block. Empty keeps legacy mappet:custom/... IDs for compatibility. Applies immediately without a restart.",
     "mappet.gui.creative_tabs.picker_title":  "Select creative tabs",
     "mappet.gui.creative_tabs.filter":  "Filter:",
     "mappet.gui.creative_tabs.apply":  "Use selection"

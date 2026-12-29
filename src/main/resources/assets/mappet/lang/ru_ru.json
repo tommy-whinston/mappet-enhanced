@@ -1666,8 +1666,8 @@
     "mappet.gui.facade.trigger_tip_interact":  "Переменные: x, y, z, world, block, form, player, hand, face.",
     "mappet.gui.facade.trigger_tip_click":  "Переменные: x, y, z, world, block, form, player, hand.",
     "mappet.gui.facade.trigger_tip_edit":  "Переменные: x, y, z, world, block, form, player.",
-    "mappet.config.general.id_namespace":  "Пространство имён ID (например, mymod)",
-    "mappet.config.comments.general.id_namespace":  "Пространство имён (mod id) для ID собственных блоков и предметов. Например, mymod превращает блок block в mymod:block. Пусто — старые ID mappet:custom/… для совместимости. Изменение применяется после перезапуска игры и меняет ID уже созданных блоков и предметов.",
+    "mappet.config.general.id_namespace":  "ID для блоков и предметов",
+    "mappet.config.comments.general.id_namespace":  "Например, mymod — блок block получит ID mymod:block. Пусто — старые ID mappet:custom/… для совместимости. Применяется сразу, без перезапуска.",
     "mappet.gui.creative_tabs.picker_title":  "Выберите вкладки творческого меню",
     "mappet.gui.creative_tabs.filter":  "Фильтр:",
     "mappet.gui.creative_tabs.apply":  "Использовать выбранное"

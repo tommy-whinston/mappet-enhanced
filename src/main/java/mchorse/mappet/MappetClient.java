@@ -52,6 +52,7 @@ import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
 import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.GuiUtils;
 import mchorse.mclib.client.gui.utils.keys.IKey;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.resource.language.I18n;
 import java.util.Arrays;
 import mchorse.mappet.client.SoundPack;
@@ -256,6 +257,7 @@ public class MappetClient implements ClientModInitializer
                 }
             }
 
+            Mappet.tickCustomNamespace();
             mchorse.mappet.network.client.blocks.ClientHandlerCustomBlocks.tick(client);
             mchorse.mappet.client.RuntimeCustomBlocksClient.ensureModels(client);
             mappet$tickResourcePackChange(client);
@@ -284,11 +286,35 @@ public class MappetClient implements ClientModInitializer
         packs.scanPacks();
         packs.enable("mappet_custom_sounds");
         packs.enable("mappet_custom_blocks");
+        Mappet.clientNamespaceRefresh = MappetClient::onContentNamespaceChanged;
         setupCustomBlockLayers();
         Themes.initiate();
         Highlighters.initiate();
         MPIcons.register();
         MPEIcons.register();
+    }
+
+    /** Rebuilds item models and generated resources after a live ID namespace change. */
+    public static void onContentNamespaceChanged()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client == null)
+        {
+            return;
+        }
+
+        client.execute(() ->
+        {
+            if (client.getItemRenderer() != null)
+            {
+                mchorse.mappet.network.client.blocks.ClientHandlerCustomBlocks.registerItemModels(client);
+            }
+
+            mchorse.mappet.client.CustomBlockPack.allowMaterialRetry();
+            reloadResourcesSeamless(client, () ->
+                mchorse.mappet.network.client.blocks.ClientHandlerCustomBlocks.refreshCreativeTabs(client));
+        });
     }
 
     private static boolean resourceReloadRunning;

@@ -284,6 +284,12 @@ public final class CustomContentHelper
         return customNamespace().isEmpty();
     }
 
+    /** Applies a new ID namespace at runtime, remapping already registered custom content. */
+    public static boolean applyCustomNamespace(String namespace)
+    {
+        return CustomNamespaceRuntime.apply(namespace);
+    }
+
     /** Resource namespace used by the generated resource pack. */
     public static String resourceNamespace()
     {

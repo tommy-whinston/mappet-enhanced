@@ -145,8 +145,12 @@ public final class Mappet implements ModInitializer
 
     public static ValueBoolean generalDataCaching;
     public static ValueString idNamespace;
-    /** Sanitized ID namespace captured at startup; empty keeps legacy mappet:custom/... ids. */
+    /** Current sanitized ID namespace; empty keeps legacy mappet:custom/... ids. */
     public static String customNamespace = "";
+    /** Registered by MappetClient to refresh baked models after a live namespace change. */
+    public static Runnable clientNamespaceRefresh;
+    private static String namespaceRawSeen = "";
+    private static int namespaceRawTicks;
     public static ValueBoolean loadCustomSoundsOnLogin;
     public static ValueBoolean npcsPeacefulDamage;
     public static ValueBoolean npcsToolOnlyOP;
@@ -195,8 +199,49 @@ public final class Mappet implements ModInitializer
         builder.getCategory().markClientSide();
     }
 
+    /** Polls the config value; applies a changed namespace after a short typing pause. */
+    public static synchronized void tickCustomNamespace()
+    {
+        if (idNamespace == null)
+        {
+            return;
+        }
+
+        String raw = idNamespace.get();
+        raw = raw == null ? "" : raw;
+
+        if (!raw.equals(namespaceRawSeen))
+        {
+            namespaceRawSeen = raw;
+            namespaceRawTicks = 30;
+            return;
+        }
+
+        if (namespaceRawTicks > 0)
+        {
+            namespaceRawTicks--;
+
+            if (namespaceRawTicks == 0)
+            {
+                String next = sanitizeNamespace(raw);
+
+                if (!next.equals(customNamespace)
+                    && mchorse.mappet.api.blocks.CustomContentHelper.applyCustomNamespace(next))
+                {
+                    LOGGER.info("Changed custom content ID namespace to '{}'",
+                        next.isEmpty() ? "mappet:custom (legacy)" : next);
+
+                    if (clientNamespaceRefresh != null)
+                    {
+                        clientNamespaceRefresh.run();
+                    }
+                }
+            }
+        }
+    }
+
     /** Accepts a namespace like "mymod", "mymod:" or "mymod:block"; empty keeps legacy IDs. */
-    private static String sanitizeNamespace(String value)
+    public static String sanitizeNamespace(String value)
     {
         if (value == null)
         {
@@ -248,7 +293,8 @@ public final class Mappet implements ModInitializer
         instance = this;
         proxy = new CommonProxy();
         registerConfig();
-        customNamespace = sanitizeNamespace(idNamespace == null ? "" : idNamespace.get());
+        namespaceRawSeen = idNamespace == null || idNamespace.get() == null ? "" : idNamespace.get();
+        customNamespace = sanitizeNamespace(namespaceRawSeen);
 
         CommonProxy.configFolder = new File(
             net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().toFile().getAbsolutePath(), MOD_ID);
@@ -277,6 +323,7 @@ public final class Mappet implements ModInitializer
         ServerLifecycleEvents.SERVER_STOPPED.register(Mappet::serverStopped);
         ServerTickEvents.END_SERVER_TICK.register(server ->
         {
+            tickCustomNamespace();
             FacadeSyncQueue.flush();
             ClientScriptSync.tick();
         });

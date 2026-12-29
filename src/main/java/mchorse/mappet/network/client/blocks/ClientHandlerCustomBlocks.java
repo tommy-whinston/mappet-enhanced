@@ -204,7 +204,7 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
      * registered at runtime have to be added to ItemModels manually before the
      * resource reload bakes them. Otherwise they render as the missing model.
      */
-    private static void registerItemModels(MinecraftClient client)
+    public static void registerItemModels(MinecraftClient client)
     {
         if (client == null || client.getItemRenderer() == null)
         {
@@ -269,7 +269,7 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
     }
 
     /** Rebuilds creative tab entries/icons from the refreshed definitions. */
-    private static void refreshCreativeTabs(MinecraftClient client)
+    public static void refreshCreativeTabs(MinecraftClient client)
     {
         if (client.player == null || client.world == null)
         {
