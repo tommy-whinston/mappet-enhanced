@@ -1,6 +1,10 @@
 package mchorse.mappet.compat.events;
 
 import mchorse.mappet.CommonProxy;
+import mchorse.mappet.api.blocks.CustomBlockData;
+import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.blocks.BlockCustom;
+import mchorse.mappet.blocks.FacadeBlockSupport;
 import mchorse.mappet.compat.events.legacy.LegacyEvents.*;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -15,6 +19,7 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.block.BlockState;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.TypedActionResult;
@@ -64,13 +69,55 @@ public final class FabricEventBridge
             BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(world, pos, state, player, blockEntity);
             CommonProxy.eventHandler.onPlayerBreakBlock(event);
             CommonProxy.scriptedItemEventHandler.onPlayerWithScriptedItemBreakBlock(event);
-            return !event.isCanceled();
+
+            if (event.isCanceled())
+            {
+                return false;
+            }
+
+            CustomBlockData data = customBlockData(state);
+
+            if (data != null && !data.triggerBreak.isEmpty())
+            {
+                DataContext context = FacadeBlockSupport.fireEvent(data.triggerBreak, world, pos, player,
+                    net.minecraft.util.Hand.MAIN_HAND, null, state);
+
+                if (context != null && context.isCanceled())
+                {
+                    return false;
+                }
+            }
+
+            return true;
         });
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
             PlayerInteractEvent.LeftClickBlock event = new PlayerInteractEvent.LeftClickBlock(player, hand, pos);
             CommonProxy.eventHandler.onPlayerLeftClick(event);
             CommonProxy.scriptedItemEventHandler.onPlayerWithScriptedItemLeftClick(event);
-            return event.isCanceled() ? ActionResult.FAIL : ActionResult.PASS;
+
+            if (event.isCanceled())
+            {
+                return ActionResult.FAIL;
+            }
+
+            if (!world.isClient && !player.isSpectator())
+            {
+                BlockState state = world.getBlockState(pos);
+                CustomBlockData data = customBlockData(state);
+
+                if (data != null && !data.triggerClick.isEmpty())
+                {
+                    DataContext context = FacadeBlockSupport.fireEvent(data.triggerClick, world, pos, player,
+                        hand, direction, state);
+
+                    if (context != null && context.isCanceled())
+                    {
+                        return ActionResult.FAIL;
+                    }
+                }
+            }
+
+            return ActionResult.PASS;
         });
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             PlayerInteractEvent.RightClickBlock event = new PlayerInteractEvent.RightClickBlock(player, hand, hit.getBlockPos());
@@ -91,5 +138,15 @@ public final class FabricEventBridge
             CommonProxy.scriptedItemEventHandler.onPlayerWithScriptedItemInteractWithEntity(event);
             return event.isCanceled() ? ActionResult.FAIL : ActionResult.PASS;
         });
+    }
+
+    private static CustomBlockData customBlockData(BlockState state)
+    {
+        if (state != null && state.getBlock() instanceof BlockCustom custom)
+        {
+            return custom.getDefinition();
+        }
+
+        return null;
     }
 }

@@ -202,24 +202,51 @@ public final class FacadeBlockSupport
         return context;
     }
 
-    public static void fireEvent(Trigger trigger, World world, BlockPos pos, PlayerEntity player, Hand hand, Direction face, BlockState state)
+    public static DataContext fireEvent(Trigger trigger, World world, BlockPos pos, PlayerEntity player, Hand hand, Direction face, BlockState state)
     {
-        fireEvent(trigger, world, pos, player, null, hand, face, state, null);
+        return fireEvent(trigger, world, pos, player, null, hand, face, state, null);
     }
 
-    public static void fireEvent(Trigger trigger, World world, BlockPos pos, PlayerEntity player, Entity entity, Hand hand,
+    public static DataContext fireEvent(Trigger trigger, World world, BlockPos pos, PlayerEntity player, Entity entity, Hand hand,
         Direction face, BlockState state)
     {
-        fireEvent(trigger, world, pos, player, entity, hand, face, state, null);
+        return fireEvent(trigger, world, pos, player, entity, hand, face, state, null);
+    }
+
+    /**
+     * Fires a trigger for an action that has not been applied yet (door toggle,
+     * block placement, interaction) while keeping {@code getBlockState()}
+     * reporting the state this event is about.
+     */
+    public static DataContext fireEventWithState(Trigger trigger, World world, BlockPos pos, PlayerEntity player,
+        Entity entity, Hand hand, Direction face, BlockState state)
+    {
+        if (trigger == null || trigger.isEmpty() || world == null || world.isClient || pos == null || state == null)
+        {
+            return null;
+        }
+
+        DataContext context = createEventContext(world, pos, player, hand, face, state);
+
+        context.eventState = state;
+
+        if (entity != null && entity != player && context.object == null)
+        {
+            context.object = entity;
+        }
+
+        trigger.trigger(context);
+
+        return context;
     }
 
     /** Fires a trigger with the changed neighbor block and its coordinates. */
-    public static void fireNeighborEvent(Trigger trigger, World world, BlockPos pos, BlockPos neighborPos,
+    public static DataContext fireNeighborEvent(Trigger trigger, World world, BlockPos pos, BlockPos neighborPos,
         Block neighborBlock, BlockState state)
     {
         if (trigger == null || trigger.isEmpty() || world == null || world.isClient || pos == null)
         {
-            return;
+            return null;
         }
 
         Map<String, Object> extra = new java.util.HashMap<String, Object>();
@@ -236,15 +263,15 @@ public final class FacadeBlockSupport
             extra.put("neighbor_block", Registries.BLOCK.getId(neighborBlock).toString());
         }
 
-        fireEvent(trigger, world, pos, null, null, null, null, state, extra);
+        return fireEvent(trigger, world, pos, null, null, null, null, state, extra);
     }
 
-    public static void fireEvent(Trigger trigger, World world, BlockPos pos, PlayerEntity player, Entity entity, Hand hand,
+    public static DataContext fireEvent(Trigger trigger, World world, BlockPos pos, PlayerEntity player, Entity entity, Hand hand,
         Direction face, BlockState state, java.util.Map<String, Object> extra)
     {
         if (trigger == null || trigger.isEmpty() || world == null || world.isClient || pos == null)
         {
-            return;
+            return null;
         }
 
         DataContext context = createEventContext(world, pos, player, hand, face, state);
@@ -272,6 +299,8 @@ public final class FacadeBlockSupport
         }
 
         trigger.trigger(context);
+
+        return context;
     }
 
     /** Closes a locked trapdoor, gate or door if it was left open. */

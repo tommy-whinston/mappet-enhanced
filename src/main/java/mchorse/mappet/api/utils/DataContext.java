@@ -3,6 +3,7 @@ package mchorse.mappet.api.utils;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.entities.EntityNpc;
 import mchorse.mappet.utils.ExpressionRewriter;
+import net.minecraft.block.BlockState;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -28,6 +29,13 @@ public class DataContext
     public BlockPos pos;
     public Entity subject;
     public Entity object;
+
+    /**
+     * Block state that should be returned by {@code IScriptEvent.getBlockState()}
+     * when the event fires before the block state is applied to the world
+     * (block placement, door toggle and similar pre-action triggers).
+     */
+    public BlockState eventState;
 
     private boolean canceled;
     private String cancelReason;
@@ -298,6 +306,7 @@ public class DataContext
 
         context.subject = this.subject;
         context.object = this.object;
+        context.eventState = this.eventState;
         context.pos = this.pos;
         context.world = this.world;
         context.values.putAll(this.values);

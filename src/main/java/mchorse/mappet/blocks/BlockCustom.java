@@ -120,6 +120,38 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     private volatile String initializedCacheSignature;
 
     private static final WoodType GATE_WOOD_TYPE = WoodType.OAK;
+    private static final ThreadLocal<BlockPos> SUPPRESSED_PLACE_TRIGGER = new ThreadLocal<BlockPos>();
+
+    /**
+     * Marks the position whose place triggers were already fired before the
+     * block item actually placed the block (see BlockItemEventMixin).
+     */
+    public static void suppressPlaceTriggers(BlockPos pos)
+    {
+        SUPPRESSED_PLACE_TRIGGER.set(pos == null ? null : pos.toImmutable());
+    }
+
+    public static void clearSuppressedPlaceTriggers()
+    {
+        SUPPRESSED_PLACE_TRIGGER.remove();
+    }
+
+    private static boolean consumePlaceTriggerSuppression(BlockPos pos, boolean clear)
+    {
+        BlockPos suppressed = SUPPRESSED_PLACE_TRIGGER.get();
+
+        if (suppressed != null && suppressed.equals(pos))
+        {
+            if (clear)
+            {
+                SUPPRESSED_PLACE_TRIGGER.remove();
+            }
+
+            return true;
+        }
+
+        return false;
+    }
 
     public BlockCustom(String registryId, Settings settings)
     {
@@ -2276,7 +2308,11 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             if (data != null)
             {
                 this.scheduleNext(world, pos, data);
-                FacadeBlockSupport.fireEvent(data.triggerPlace, world, pos, null, null, null, state);
+
+                if (!consumePlaceTriggerSuppression(pos, false))
+                {
+                    FacadeBlockSupport.fireEvent(data.triggerPlace, world, pos, null, null, null, state);
+                }
             }
         }
     }
@@ -4062,7 +4098,9 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 }
             }
 
-            if (data != null)
+            boolean suppressed = consumePlaceTriggerSuppression(pos, true);
+
+            if (data != null && !suppressed)
             {
                 FacadeBlockSupport.fireEvent(data.triggerPlacedByEntity, world, pos, player, null, null, state);
             }
@@ -4216,9 +4254,6 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
                 this.dropCustomBlock(world, pos, state, player, multiplier);
             }
-
-            CustomContentHelper.fireEvent(data, false, true, false, false, world, pos, player,
-                Hand.MAIN_HAND, null, state);
         }
 
         super.onBreak(world, pos, state, player);
@@ -4233,46 +4268,44 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         if (data != null)
         {
             CustomBlockForm form = CustomBlockForm.byName(data.form);
+            Direction face = hit == null ? null : hit.getSide();
             boolean openGui = data.blockEntity && data.entityInventory && data.entityOpenGui;
-
-            if (openGui && !world.isClient && player != null)
-            {
-                net.minecraft.screen.NamedScreenHandlerFactory factory = state.createScreenHandlerFactory(world, pos);
-
-                if (factory != null)
-                {
-                    player.openHandledScreen(factory);
-                }
-            }
 
             if (form.isDoor() && state.contains(Properties.OPEN))
             {
                 if (doorSetType(data).canOpenByHand())
                 {
+                    boolean open = !state.get(Properties.OPEN);
+                    BlockState toggled = state.with(Properties.OPEN, open);
+
                     if (!world.isClient)
                     {
-                        boolean open = !state.get(Properties.OPEN);
-                        BlockState toggled = state.with(Properties.OPEN, open);
+                        if (this.isInteractCanceled(data, world, pos, player, hand, face, toggled))
+                        {
+                            return ActionResult.CONSUME;
+                        }
 
                         world.setBlockState(pos, toggled, 10);
                         playDoorSound(world, pos, open, data);
                         world.emitGameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
-                        CustomContentHelper.fireEvent(data, false, false, true, false, world, pos, player, hand,
-                            hit == null ? null : hit.getSide(), toggled);
                     }
 
                     return ActionResult.success(world.isClient);
                 }
             }
-
-            if (form.isTrapdoor() && state.contains(Properties.OPEN))
+            else if (form.isTrapdoor() && state.contains(Properties.OPEN))
             {
                 if (doorSetType(data).canOpenByHand())
                 {
+                    boolean open = !state.get(Properties.OPEN);
+                    BlockState toggled = state.with(Properties.OPEN, open);
+
                     if (!world.isClient)
                     {
-                        boolean open = !state.get(Properties.OPEN);
-                        BlockState toggled = state.with(Properties.OPEN, open);
+                        if (this.isInteractCanceled(data, world, pos, player, hand, face, toggled))
+                        {
+                            return ActionResult.CONSUME;
+                        }
 
                         world.setBlockState(pos, toggled, Block.NOTIFY_LISTENERS);
 
@@ -4283,15 +4316,12 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
                         playTrapdoorSound(world, pos, open, data);
                         world.emitGameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
-                        CustomContentHelper.fireEvent(data, false, false, true, false, world, pos, player, hand,
-                            hit == null ? null : hit.getSide(), toggled);
                     }
 
                     return ActionResult.success(world.isClient);
                 }
             }
-
-            if (form.isFenceGate() && state.contains(Properties.OPEN)
+            else if (form.isFenceGate() && state.contains(Properties.OPEN)
                 && state.contains(Properties.HORIZONTAL_FACING))
             {
                 if (!world.isClient)
@@ -4317,17 +4347,19 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                         open = true;
                     }
 
+                    if (this.isInteractCanceled(data, world, pos, player, hand, face, toggled))
+                    {
+                        return ActionResult.CONSUME;
+                    }
+
                     world.setBlockState(pos, toggled, 10);
                     playGateSound(world, pos, open);
                     world.emitGameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
-                    CustomContentHelper.fireEvent(data, false, false, true, false, world, pos, player, hand,
-                        hit == null ? null : hit.getSide(), toggled);
                 }
 
                 return ActionResult.success(world.isClient);
             }
-
-            if (form.isButton() && state.contains(Properties.POWERED))
+            else if (form.isButton() && state.contains(Properties.POWERED))
             {
                 if (state.get(Properties.POWERED))
                 {
@@ -4338,45 +4370,65 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 {
                     BlockState pressed = state.with(Properties.POWERED, true);
 
+                    if (this.isInteractCanceled(data, world, pos, player, hand, face, pressed))
+                    {
+                        return ActionResult.CONSUME;
+                    }
+
                     world.setBlockState(pos, pressed, Block.NOTIFY_ALL);
                     this.updateButtonNeighbors(world, pressed, pos);
                     world.scheduleBlockTick(pos, this, buttonPressTicks(data));
                     playButtonSound(world, pos, true, data);
                     world.emitGameEvent(player, GameEvent.BLOCK_ACTIVATE, pos);
-                    CustomContentHelper.fireEvent(data, false, false, true, false, world, pos, player, hand,
-                        hit == null ? null : hit.getSide(), pressed);
                 }
 
                 return ActionResult.success(world.isClient);
             }
-        }
 
-        boolean hasInteract = data != null && !data.triggerInteract.blocks.isEmpty();
-        boolean openGui = data != null && data.blockEntity && data.entityInventory && data.entityOpenGui;
+            boolean hasInteract = !data.triggerInteract.blocks.isEmpty();
 
-        if (!world.isClient && hand == Hand.MAIN_HAND && hasInteract)
-        {
-            CustomContentHelper.fireEvent(data, false, false, true, false, world, pos, player, hand,
-                hit == null ? null : hit.getSide(), state);
-        }
+            if (!world.isClient)
+            {
+                if (hand == Hand.MAIN_HAND && hasInteract
+                    && this.isInteractCanceled(data, world, pos, player, hand, face, state))
+                {
+                    return ActionResult.CONSUME;
+                }
 
-        if (openGui || hasInteract && hand == Hand.MAIN_HAND)
-        {
-            return ActionResult.success(world.isClient);
+                if (openGui && hand == Hand.MAIN_HAND && player != null)
+                {
+                    net.minecraft.screen.NamedScreenHandlerFactory factory = state.createScreenHandlerFactory(world, pos);
+
+                    if (factory != null)
+                    {
+                        player.openHandledScreen(factory);
+                    }
+                }
+            }
+
+            if (openGui || (hasInteract && hand == Hand.MAIN_HAND))
+            {
+                return ActionResult.success(world.isClient);
+            }
+
+            return ActionResult.PASS;
         }
 
         return ActionResult.PASS;
     }
 
-    @Override
-    public void onBlockBreakStart(BlockState state, World world, BlockPos pos, PlayerEntity player)
+    /** Fires the interact trigger before the block action; true when a script canceled it. */
+    private boolean isInteractCanceled(CustomBlockData data, World world, BlockPos pos, PlayerEntity player,
+        Hand hand, Direction face, BlockState state)
     {
-        if (!world.isClient)
+        if (data == null || data.triggerInteract.isEmpty())
         {
-            CustomContentHelper.fireEvent(this.getDefinition(), false, false, false, true, world, pos, player,
-                Hand.MAIN_HAND, null, state);
+            return false;
         }
 
-        super.onBlockBreakStart(state, world, pos, player);
+        DataContext context = FacadeBlockSupport.fireEventWithState(data.triggerInteract, world, pos, player,
+            null, hand, face, state);
+
+        return context != null && context.isCanceled();
     }
 }

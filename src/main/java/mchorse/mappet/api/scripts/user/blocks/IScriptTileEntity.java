@@ -1,5 +1,6 @@
 package mchorse.mappet.api.scripts.user.blocks;
 
+import mchorse.mappet.api.scripts.user.items.IScriptInventory;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import net.minecraft.block.entity.BlockEntity;
 
@@ -127,4 +128,28 @@ public interface IScriptTileEntity
      * }</pre>
      */
     public INBTCompound getTileData();
+
+    /**
+     * Whether this block entity has an item inventory (chests, hoppers,
+     * custom blocks with an inventory, etc.).
+     */
+    public boolean hasInventory();
+
+    /**
+     * Get the item inventory of this block entity, or null when it has none.
+     * Works for vanilla containers and custom blocks with an inventory.
+     *
+     * <pre>{@code
+     *    var tile = c.getWorld().getBlockEntity(x, y, z);
+     *
+     *    if (tile != null && tile.hasInventory())
+     *    {
+     *        var inventory = tile.getInventory();
+     *
+     *        inventory.setStack(0, mappet.createItem("minecraft:diamond"));
+     *        c.send("Slots: " + inventory.size());
+     *    }
+     * }</pre>
+     */
+    public IScriptInventory getInventory();
 }

@@ -5,6 +5,7 @@ import mchorse.mappet.CommonProxy;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.IJSDataEvent;
 import mchorse.mappet.api.scripts.ScriptExecutionFork;
+import mchorse.mappet.api.scripts.code.blocks.ScriptBlockState;
 import mchorse.mappet.api.scripts.code.entities.ScriptEntity;
 import mchorse.mappet.api.scripts.user.IScriptEvent;
 import mchorse.mappet.api.scripts.user.IScriptServer;
@@ -129,6 +130,11 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
     @Override
     public IScriptBlockState getBlockState()
     {
+        if (this.context.eventState != null)
+        {
+            return ScriptBlockState.create(this.context.eventState);
+        }
+
         ScriptVector pos = this.getBlockPos();
 
         if (pos == null || this.getWorld() == null)

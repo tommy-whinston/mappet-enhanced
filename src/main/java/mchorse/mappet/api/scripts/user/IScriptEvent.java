@@ -88,6 +88,12 @@ public interface IScriptEvent
      * default behavior (for example for chat trigger, if you cancel it, it won't
      * send the message into the chat).</p>
      *
+     * <p>For custom blocks, canceling {@code triggerInteract} prevents the
+     * interaction (door or trapdoor toggle, button press and opening the block
+     * inventory), canceling {@code triggerBreak} or {@code triggerClick}
+     * prevents breaking the block, and canceling {@code triggerPlace} or
+     * {@code triggerPlacedByEntity} prevents placing it.</p>
+     *
      * <pre>{@code
      *    // Assuming this script was attached to global trigger "On block placed,"
      *    // this script will cancel placing of the block by a player

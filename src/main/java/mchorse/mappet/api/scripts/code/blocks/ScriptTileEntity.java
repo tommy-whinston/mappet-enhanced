@@ -1,13 +1,16 @@
 package mchorse.mappet.api.scripts.code.blocks;
 
+import mchorse.mappet.api.scripts.code.items.ScriptInventory;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity;
+import mchorse.mappet.api.scripts.user.items.IScriptInventory;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.tile.TileConditionModel;
 import mchorse.mappet.tile.TileEmitter;
 import mchorse.mappet.tile.TileTrigger;
 import mchorse.blockbuster.common.tileentity.TileEntityModel;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.util.Identifier;
 import net.minecraft.registry.Registries;
 
@@ -87,5 +90,17 @@ public class ScriptTileEntity implements IScriptTileEntity
     public INBTCompound getTileData()
     {
         return new ScriptNBTCompound(mchorse.mappet.compat.BlockEntityData.get(this.tile));
+    }
+
+    @Override
+    public boolean hasInventory()
+    {
+        return this.tile instanceof Inventory;
+    }
+
+    @Override
+    public IScriptInventory getInventory()
+    {
+        return this.tile instanceof Inventory inventory ? new ScriptInventory(inventory) : null;
     }
 }

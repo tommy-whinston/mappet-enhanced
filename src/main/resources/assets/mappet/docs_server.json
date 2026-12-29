@@ -194,7 +194,7 @@
         },
         {
           "name": "cancel",
-          "doc": "Cancel the trigger event.\n\n<p>Depending on the type of event, it can prevent the\ndefault behavior (for example for chat trigger, if you cancel it, it won't\nsend the message into the chat).</p>\n\n<pre>{@code\n   // Assuming this script was attached to global trigger \"On block placed,\"\n   // this script will cancel placing of the block by a player\n   function main(c)\n   {\n       if (c.getValue(\"block\") === \"minecraft:stone\")\n       {\n           c.cancel();\n       }\n   }\n}</pre>",
+          "doc": "Cancel the trigger event.\n\n<p>Depending on the type of event, it can prevent the\ndefault behavior (for example for chat trigger, if you cancel it, it won't\nsend the message into the chat).</p>\n\n<p>For custom blocks, canceling {@code triggerInteract} prevents the\ninteraction (door or trapdoor toggle, button press and opening the block\ninventory), canceling {@code triggerBreak} or {@code triggerClick}\nprevents breaking the block, and canceling {@code triggerPlace} or\n{@code triggerPlacedByEntity} prevents placing it.</p>\n\n<pre>{@code\n   // Assuming this script was attached to global trigger \"On block placed,\"\n   // this script will cancel placing of the block by a player\n   function main(c)\n   {\n       if (c.getValue(\"block\") === \"minecraft:stone\")\n       {\n           c.cancel();\n       }\n   }\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -1409,7 +1409,7 @@
         },
         {
           "name": "getInventory",
-          "doc": "Get inventory tile entity at given XYZ.\n\n<pre>{@code\n   var world = c.getWorld();\n   var inventory = world.getInventory(214, 4, 512);\n\n   if (world.hasInventory(214, 4, 512))\n   {\n       var inventory = world.getInventory(214, 4, 512);\n\n       inventory.clear();\n   }\n}</pre>\n\n@return an inventory at given XYZ, or <code>null</code> if an inventory tile entity isn't present.",
+          "doc": "Get inventory tile entity at given XYZ. Works for vanilla containers and\ncustom blocks with an inventory (see also {@link IScriptTileEntity#getInventory()}).\n\n<pre>{@code\n   var world = c.getWorld();\n   var inventory = world.getInventory(214, 4, 512);\n\n   if (world.hasInventory(214, 4, 512))\n   {\n       var inventory = world.getInventory(214, 4, 512);\n\n       inventory.clear();\n   }\n}</pre>\n\n@return an inventory at given XYZ, or <code>null</code> if an inventory tile entity isn't present.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.items.IScriptInventory",
             "doc": "an inventory at given XYZ, or <code>null</code> if an inventory tile entity isn't present."
@@ -3901,6 +3901,26 @@
           "doc": "Get Forge's custom tag compound in which you can story any\ndata you want.\n\n<p>There is no setter method as you can directly work with returned\nNBT compound. Any changes to returned compound <b>will be reflected\nupon tile entity's data</b>.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var BlockBlockEntity = c.getWorld().getBlockEntity(-218, 101, 199)\n\n    c.send(BlockBlockEntity.getTileData())\n}\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "hasInventory",
+          "doc": "Whether this block entity has an item inventory (chests, hoppers,\ncustom blocks with an inventory, etc.).",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getInventory",
+          "doc": "Get the item inventory of this block entity, or null when it has none.\nWorks for vanilla containers and custom blocks with an inventory.\n\n<pre>{@code\n   var tile = c.getWorld().getBlockEntity(x, y, z);\n\n   if (tile != null && tile.hasInventory())\n   {\n       var inventory = tile.getInventory();\n\n       inventory.setStack(0, mappet.createItem(\"minecraft:diamond\"));\n       c.send(\"Slots: \" + inventory.size());\n   }\n}</pre>",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptInventory",
             "doc": ""
           },
           "arguments": [],

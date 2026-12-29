@@ -276,7 +276,8 @@ public interface IScriptWorld
     public boolean hasInventory(int x, int y, int z);
 
     /**
-     * Get inventory tile entity at given XYZ.
+     * Get inventory tile entity at given XYZ. Works for vanilla containers and
+     * custom blocks with an inventory (see also {@link IScriptTileEntity#getInventory()}).
      *
      * <pre>{@code
      *    var world = c.getWorld();
