@@ -17,45 +17,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(InGameHud.class)
 public abstract class InGameHudMixin
 {
-    private static void mappet$push(DrawContext context, String name)
+    private static void mappet$push(DrawContext context, String... names)
     {
-        NbtCompound hud = ClientRenderState.hud(name);
-        MatrixStack matrices = context.getMatrices();
-
-        matrices.push();
-
-        if (!hud.getBoolean("render"))
-        {
-            matrices.scale(0, 0, 0);
-            return;
-        }
-
-        double x = hud.getDouble("positionX");
-        double y = hud.getDouble("positionY");
-        float sx = (float) hud.getDouble("scaleX");
-        float sy = (float) hud.getDouble("scaleY");
-        double angle = hud.getDouble("angle");
-        float rx = (float) hud.getDouble("rotateX");
-        float ry = (float) hud.getDouble("rotateY");
-        float rz = (float) hud.getDouble("rotateZ");
-
-        matrices.translate(x, y, 0);
-        matrices.scale(sx, sy, 1);
-
-        if (angle != 0)
-        {
-            matrices.multiply(new Quaternionf().rotateAxis((float) Math.toRadians(angle), rx, ry, rz));
-        }
+        HudTransform.push(context, names);
     }
 
     private static void mappet$pop(DrawContext context)
     {
-        context.getMatrices().pop();
+        HudTransform.pop(context);
     }
 
-    @Inject(method = "render", at = @At("HEAD"))
+    private static boolean mappet$hidden(String... names)
+    {
+        return HudTransform.anyHidden(names);
+    }
+
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void mappet$pushAll(DrawContext context, float tickDelta, CallbackInfo ci)
     {
+        if (mappet$hidden("ALL"))
+        {
+            ci.cancel();
+            return;
+        }
+
         mappet$push(context, "ALL");
     }
 
@@ -65,9 +50,15 @@ public abstract class InGameHudMixin
         mappet$pop(context);
     }
 
-    @Inject(method = "renderCrosshair", at = @At("HEAD"))
+    @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void mappet$pushCrosshair(DrawContext context, CallbackInfo ci)
     {
+        if (mappet$hidden("CROSSHAIRS"))
+        {
+            ci.cancel();
+            return;
+        }
+
         mappet$push(context, "CROSSHAIRS");
     }
 
@@ -77,9 +68,15 @@ public abstract class InGameHudMixin
         mappet$pop(context);
     }
 
-    @Inject(method = "renderStatusBars", at = @At("HEAD"))
+    @Inject(method = "renderStatusBars", at = @At("HEAD"), cancellable = true)
     private void mappet$pushStatusBars(DrawContext context, CallbackInfo ci)
     {
+        if (mappet$hidden("HEALTH", "ARMOR", "FOOD", "AIR"))
+        {
+            ci.cancel();
+            return;
+        }
+
         HudTransform.push(context, "HEALTH", "ARMOR", "FOOD", "AIR");
     }
 
@@ -89,9 +86,15 @@ public abstract class InGameHudMixin
         HudTransform.pop(context);
     }
 
-    @Inject(method = "renderExperienceBar", at = @At("HEAD"))
+    @Inject(method = "renderExperienceBar", at = @At("HEAD"), cancellable = true)
     private void mappet$pushExperience(DrawContext context, int x, CallbackInfo ci)
     {
+        if (mappet$hidden("EXPERIENCE"))
+        {
+            ci.cancel();
+            return;
+        }
+
         mappet$push(context, "EXPERIENCE");
     }
 
@@ -101,9 +104,15 @@ public abstract class InGameHudMixin
         mappet$pop(context);
     }
 
-    @Inject(method = "renderHotbar", at = @At("HEAD"))
+    @Inject(method = "renderHotbar", at = @At("HEAD"), cancellable = true)
     private void mappet$pushHotbar(float tickDelta, DrawContext context, CallbackInfo ci)
     {
+        if (mappet$hidden("HOTBAR"))
+        {
+            ci.cancel();
+            return;
+        }
+
         mappet$push(context, "HOTBAR");
     }
 
@@ -113,9 +122,15 @@ public abstract class InGameHudMixin
         mappet$pop(context);
     }
 
-    @Inject(method = "renderMountHealth", at = @At("HEAD"))
+    @Inject(method = "renderMountHealth", at = @At("HEAD"), cancellable = true)
     private void mappet$pushMountHealth(DrawContext context, CallbackInfo ci)
     {
+        if (mappet$hidden("HEALTHMOUNT"))
+        {
+            ci.cancel();
+            return;
+        }
+
         mappet$push(context, "HEALTHMOUNT");
     }
 
@@ -125,9 +140,15 @@ public abstract class InGameHudMixin
         mappet$pop(context);
     }
 
-    @Inject(method = "renderMountJumpBar", at = @At("HEAD"))
+    @Inject(method = "renderMountJumpBar", at = @At("HEAD"), cancellable = true)
     private void mappet$pushJumpBar(JumpingMount mount, DrawContext context, int x, CallbackInfo ci)
     {
+        if (mappet$hidden("JUMPBAR"))
+        {
+            ci.cancel();
+            return;
+        }
+
         mappet$push(context, "JUMPBAR");
     }
 
@@ -137,9 +158,15 @@ public abstract class InGameHudMixin
         mappet$pop(context);
     }
 
-    @Inject(method = "renderStatusEffectOverlay", at = @At("HEAD"))
+    @Inject(method = "renderStatusEffectOverlay", at = @At("HEAD"), cancellable = true)
     private void mappet$pushPotionIcons(DrawContext context, CallbackInfo ci)
     {
+        if (mappet$hidden("POTION_ICONS"))
+        {
+            ci.cancel();
+            return;
+        }
+
         mappet$push(context, "POTION_ICONS");
     }
 
@@ -149,9 +176,15 @@ public abstract class InGameHudMixin
         mappet$pop(context);
     }
 
-    @Inject(method = "renderVignetteOverlay", at = @At("HEAD"))
+    @Inject(method = "renderVignetteOverlay", at = @At("HEAD"), cancellable = true)
     private void mappet$pushVignette(DrawContext context, Entity entity, CallbackInfo ci)
     {
+        if (mappet$hidden("VIGNETTE"))
+        {
+            ci.cancel();
+            return;
+        }
+
         mappet$push(context, "VIGNETTE");
     }
 
@@ -161,9 +194,15 @@ public abstract class InGameHudMixin
         mappet$pop(context);
     }
 
-    @Inject(method = "renderPortalOverlay", at = @At("HEAD"))
+    @Inject(method = "renderPortalOverlay", at = @At("HEAD"), cancellable = true)
     private void mappet$pushPortal(DrawContext context, float nauseaStrength, CallbackInfo ci)
     {
+        if (mappet$hidden("PORTAL"))
+        {
+            ci.cancel();
+            return;
+        }
+
         mappet$push(context, "PORTAL");
     }
 
@@ -173,9 +212,15 @@ public abstract class InGameHudMixin
         mappet$pop(context);
     }
 
-    @Inject(method = "renderHeldItemTooltip", at = @At("HEAD"))
+    @Inject(method = "renderHeldItemTooltip", at = @At("HEAD"), cancellable = true)
     private void mappet$pushText(DrawContext context, CallbackInfo ci)
     {
+        if (mappet$hidden("TEXT"))
+        {
+            ci.cancel();
+            return;
+        }
+
         mappet$push(context, "TEXT");
     }
 

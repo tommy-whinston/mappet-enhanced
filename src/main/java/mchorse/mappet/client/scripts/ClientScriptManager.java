@@ -606,18 +606,24 @@ public final class ClientScriptManager
 
         Script script = this.scripts.get(id);
 
-        if (script == null && code != null)
+        if (code != null && (script == null || !code.equals(script.code)))
         {
-            script = new Script();
-            script.setId(id);
-            script.code = code;
-            this.scripts.put(id, script);
+            /* Replace the definition with a fresh Script object. Mutating the
+             * existing one in place would also mutate the copy cached inside
+             * the compiler, which then thinks the source did not change and
+             * keeps executing the old compiled bytecode. */
+            Script replacement = new Script();
+
+            replacement.setId(id);
+            replacement.code = code;
+            this.scripts.put(id, replacement);
+            this.pendingCompile.remove(id);
             this.compiler.replaceInMemoryIncremental(this.scripts.values());
         }
-        else if (script != null && code != null && !code.equals(script.code))
+        else if (script != null && this.compiler.getCompiledScript(id) == null)
         {
-            script.code = code;
-            this.compiler.replaceInMemoryIncremental(this.scripts.values());
+            this.pendingCompile.remove(id);
+            this.compiler.compileScripts(Collections.singleton(id));
         }
 
         /* Manual runs (F6 / the play button) have no trigger subject, but

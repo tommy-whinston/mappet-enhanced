@@ -9,34 +9,36 @@ public final class HudTransform
 {
     private HudTransform() {}
 
-    public static void push(DrawContext context, String... names)
+    /** Whether any of the given HUD elements is disabled with setRender(false). */
+    public static boolean anyHidden(String... names)
     {
-        if (names.length == 0)
+        if (names == null)
         {
-            return;
+            return false;
         }
-
-        boolean render = true;
 
         for (String name : names)
         {
-            if (!ClientRenderState.hud(name).getBoolean("render"))
+            if (name != null && !ClientRenderState.hud(name).getBoolean("render"))
             {
-                render = false;
-                break;
+                return true;
             }
+        }
+
+        return false;
+    }
+
+    public static void push(DrawContext context, String... names)
+    {
+        if (names == null || names.length == 0)
+        {
+            return;
         }
 
         NbtCompound hud = ClientRenderState.hud(names[0]);
         MatrixStack matrices = context.getMatrices();
 
         matrices.push();
-
-        if (!render)
-        {
-            matrices.scale(0, 0, 0);
-            return;
-        }
 
         double x = hud.getDouble("positionX");
         double y = hud.getDouble("positionY");
