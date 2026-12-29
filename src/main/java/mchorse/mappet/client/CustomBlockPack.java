@@ -129,6 +129,14 @@ public class CustomBlockPack implements ResourcePack
     {
         this.modelsDir = modelsDir;
         this.modelsDir.mkdirs();
+
+        File itemModelsDir = modelsDir.getParentFile() == null ? null : new File(modelsDir.getParentFile(), "items");
+
+        if (itemModelsDir != null)
+        {
+            itemModelsDir.mkdirs();
+        }
+
         File root = modelsDir.getParentFile();
         root = root == null ? null : root.getParentFile();
         root = root == null ? null : root.getParentFile();
