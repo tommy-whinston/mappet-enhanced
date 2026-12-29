@@ -11,9 +11,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(SubtitlesHud.class)
 public abstract class SubtitlesHudMixin
 {
-    @Inject(method = "render", at = @At("HEAD"))
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void mappet$push(DrawContext context, CallbackInfo ci)
     {
+        if (HudTransform.anyHidden("SUBTITLES"))
+        {
+            ci.cancel();
+            return;
+        }
+
         HudTransform.push(context, "SUBTITLES");
     }
 

@@ -81,13 +81,44 @@ public interface IScriptClient
     /** Gets the local camera controls for rotation, shaking, and entity tracking. */
     IMinecraftCamera getCamera();
 
-    /** Gets controls for a vanilla HUD element by its name. */
+    /**
+     * Gets controls for a vanilla HUD element by its name (case-insensitive).
+     *
+     * <p>Available HUD names:</p>
+     * <ul>
+     *     <li><code>ALL</code> — the whole main HUD (hotbar, status bars, crosshair, experience, etc.)</li>
+     *     <li><code>HOTBAR</code> — hotbar slots and items</li>
+     *     <li><code>CROSSHAIRS</code> — crosshair</li>
+     *     <li><code>HEALTH</code>, <code>ARMOR</code>, <code>FOOD</code>, <code>AIR</code> — health, armor, hunger and air bars (drawn as one block, disabling any of them hides the whole block)</li>
+     *     <li><code>EXPERIENCE</code> — experience bar</li>
+     *     <li><code>HEALTHMOUNT</code> — ridden mount health</li>
+     *     <li><code>JUMPBAR</code> — ridden mount jump bar</li>
+     *     <li><code>POTION_ICONS</code> — status effect icons</li>
+     *     <li><code>VIGNETTE</code> — screen vignette (fire, blindness, underwater, etc.)</li>
+     *     <li><code>PORTAL</code> — portal/nausea overlay</li>
+     *     <li><code>TEXT</code> — held item name above the hotbar</li>
+     *     <li><code>BOSSHEALTH</code>, <code>BOSSINFO</code> — boss bars (disabling either hides all boss bars)</li>
+     *     <li><code>CHAT</code> — chat</li>
+     *     <li><code>PLAYER_LIST</code> — tab player list</li>
+     *     <li><code>SUBTITLES</code> — sound subtitles</li>
+     *     <li><code>DEBUG</code>, <code>FPS_GRAPH</code> — F3 debug overlay and FPS graph (disabling either hides the whole debug HUD)</li>
+     * </ul>
+     *
+     * <p>Example:</p>
+     * <pre>{@code
+     * var hud = c.getClient().getMinecraftHUD("HOTBAR");
+     * hud.setRender(false); // hide the hotbar
+     * hud.setPosition(0, 20); // move it down by 20 pixels
+     * }</pre>
+     *
+     * @param hud HUD name, for example {@code "HOTBAR"}.
+     */
     IMinecraftHUD getMinecraftHUD(String hud);
 
     /** Gets controls for rendering the main hand ({@code 0}) or offhand ({@code 1}). */
     IMinecraftArmRender getArmRender(int hand);
 
-    /** Resets transforms applied to vanilla HUD elements. */
+    /** Resets transforms, scale and visibility of all vanilla HUD elements. */
     void resetAllMinecraftHUDs();
 
     /**

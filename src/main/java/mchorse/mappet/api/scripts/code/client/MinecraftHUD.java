@@ -165,6 +165,8 @@ public class MinecraftHUD implements IMinecraftHUD
     public void reset()
     {
         this.setPosition(0, 0);
+        this.setScale(1, 1);
         this.setRotate(0, 0, 0, 0);
+        this.setRender(true);
     }
 }

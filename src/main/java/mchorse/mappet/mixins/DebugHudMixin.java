@@ -11,9 +11,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(DebugHud.class)
 public abstract class DebugHudMixin
 {
-    @Inject(method = "render", at = @At("HEAD"))
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void mappet$push(DrawContext context, CallbackInfo ci)
     {
+        if (HudTransform.anyHidden("DEBUG", "FPS_GRAPH"))
+        {
+            ci.cancel();
+            return;
+        }
+
         HudTransform.push(context, "DEBUG", "FPS_GRAPH");
     }
 

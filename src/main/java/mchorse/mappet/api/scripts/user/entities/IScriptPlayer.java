@@ -858,13 +858,37 @@ public interface IScriptPlayer extends IScriptEntity
     /** Get the client camera controller. */
     public IMinecraftCamera getCamera();
 
-    /** Get a client HUD element by name. */
+    /**
+     * Get a client HUD element by name (case-insensitive).
+     *
+     * <p>Available HUD names:</p>
+     * <ul>
+     *     <li><code>ALL</code> — the whole main HUD (hotbar, status bars, crosshair, experience, etc.)</li>
+     *     <li><code>HOTBAR</code> — hotbar slots and items</li>
+     *     <li><code>CROSSHAIRS</code> — crosshair</li>
+     *     <li><code>HEALTH</code>, <code>ARMOR</code>, <code>FOOD</code>, <code>AIR</code> — health, armor, hunger and air bars (drawn as one block, disabling any of them hides the whole block)</li>
+     *     <li><code>EXPERIENCE</code> — experience bar</li>
+     *     <li><code>HEALTHMOUNT</code> — ridden mount health</li>
+     *     <li><code>JUMPBAR</code> — ridden mount jump bar</li>
+     *     <li><code>POTION_ICONS</code> — status effect icons</li>
+     *     <li><code>VIGNETTE</code> — screen vignette (fire, blindness, underwater, etc.)</li>
+     *     <li><code>PORTAL</code> — portal/nausea overlay</li>
+     *     <li><code>TEXT</code> — held item name above the hotbar</li>
+     *     <li><code>BOSSHEALTH</code>, <code>BOSSINFO</code> — boss bars (disabling either hides all boss bars)</li>
+     *     <li><code>CHAT</code> — chat</li>
+     *     <li><code>PLAYER_LIST</code> — tab player list</li>
+     *     <li><code>SUBTITLES</code> — sound subtitles</li>
+     *     <li><code>DEBUG</code>, <code>FPS_GRAPH</code> — F3 debug overlay and FPS graph (disabling either hides the whole debug HUD)</li>
+     * </ul>
+     *
+     * @param hud HUD name, for example {@code "HOTBAR"}.
+     */
     public IMinecraftHUD getMinecraftHUD(String hud);
 
     /** Get a client hand render controller (0 main hand, 1 off hand). */
     public IMinecraftArmRender getArmRender(int hand);
 
-    /** Reset all vanilla HUD transforms. */
+    /** Reset transforms, scale and visibility of all vanilla HUD elements. */
     public void resetAllMinecraftHUDs();
 
     /**

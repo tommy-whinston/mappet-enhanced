@@ -11,9 +11,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ChatHud.class)
 public abstract class ChatHudMixin
 {
-    @Inject(method = "render", at = @At("HEAD"))
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void mappet$push(DrawContext context, int ticks, int mouseX, int mouseY, CallbackInfo ci)
     {
+        if (HudTransform.anyHidden("CHAT"))
+        {
+            ci.cancel();
+            return;
+        }
+
         HudTransform.push(context, "CHAT");
     }
 

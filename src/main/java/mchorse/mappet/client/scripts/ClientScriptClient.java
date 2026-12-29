@@ -125,7 +125,7 @@ public class ClientScriptClient implements IScriptClient
     public void resetAllMinecraftHUDs()
     {
         String[] huds = {
-            "HELMET", "PORTAL", "CROSSHAIRS", "BOSSHEALTH", "BOSSINFO",
+            "ALL", "PORTAL", "CROSSHAIRS", "BOSSHEALTH", "BOSSINFO",
             "ARMOR", "HEALTH", "FOOD", "AIR", "HOTBAR", "EXPERIENCE",
             "TEXT", "HEALTHMOUNT", "JUMPBAR", "CHAT", "PLAYER_LIST",
             "DEBUG", "POTION_ICONS", "SUBTITLES", "FPS_GRAPH", "VIGNETTE"
