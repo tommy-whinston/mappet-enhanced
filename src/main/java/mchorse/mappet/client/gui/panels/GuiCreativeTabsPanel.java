@@ -70,6 +70,15 @@ public class GuiCreativeTabsPanel extends GuiMappetDashboardPanel<CreativeTabDat
 
         List<String> ids = Mappet.customBlocks == null
             ? new ArrayList<String>() : new ArrayList<String>(Mappet.customBlocks.getDefinitionIds());
+
+        if (Mappet.customItems != null)
+        {
+            for (String itemId : Mappet.customItems.getDefinitionIds())
+            {
+                ids.add("item:" + itemId);
+            }
+        }
+
         Map<String, String> labelToId = new LinkedHashMap<String, String>();
         Map<String, String> idToLabel = new HashMap<String, String>();
 
@@ -103,6 +112,19 @@ public class GuiCreativeTabsPanel extends GuiMappetDashboardPanel<CreativeTabDat
 
     private String iconOptionName(String id)
     {
+        if (id.startsWith("item:"))
+        {
+            String itemId = id.substring("item:".length());
+            mchorse.mappet.api.items.CustomItemData item = CustomContentHelper.getItem(itemId);
+
+            if (item != null && item.name != null && !item.name.trim().isEmpty())
+            {
+                return item.name + " (" + id + ")";
+            }
+
+            return id;
+        }
+
         CustomBlockData block = CustomContentHelper.getBlock(id);
 
         if (block != null && block.name != null && !block.name.trim().isEmpty() && !block.name.equals(id))
@@ -123,6 +145,16 @@ public class GuiCreativeTabsPanel extends GuiMappetDashboardPanel<CreativeTabDat
 
     private String iconName(String icon)
     {
+        if (icon.startsWith("item:"))
+        {
+            mchorse.mappet.api.items.CustomItemData item = CustomContentHelper.getItem(icon.substring("item:".length()));
+
+            if (item != null && item.name != null && !item.name.trim().isEmpty())
+            {
+                return item.name;
+            }
+        }
+
         CustomBlockData block = CustomContentHelper.getBlock(icon);
 
         if (block != null && block.name != null && !block.name.trim().isEmpty())

@@ -2,6 +2,7 @@ package mchorse.mappet;
 
 import mchorse.mappet.api.blocks.CreativeTabManager;
 import mchorse.mappet.api.blocks.CustomBlockManager;
+import mchorse.mappet.api.items.CustomItemManager;
 import mchorse.mappet.api.data.DataManager;
 import mchorse.mappet.api.expressions.ExpressionManager;
 import mchorse.mappet.api.factions.FactionManager;
@@ -137,6 +138,7 @@ public final class Mappet implements ModInitializer
     public static ScriptManager clientScripts;
     public static HUDManager huds;
     public static CustomBlockManager customBlocks;
+    public static CustomItemManager customItems;
     public static CreativeTabManager creativeTabs;
 
     public static ValueBoolean generalDataCaching;
@@ -214,6 +216,7 @@ public final class Mappet implements ModInitializer
             net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().toFile().getAbsolutePath(), MOD_ID);
         CommonProxy.configFolder.mkdirs();
         customBlocks = new CustomBlockManager(new File(CommonProxy.configFolder, "blocks"));
+        customItems = new CustomItemManager(new File(CommonProxy.configFolder, "items"));
         creativeTabs = new CreativeTabManager(new File(CommonProxy.configFolder, "creative_tabs"));
 
         /* Initialize proxies first: block configs contain triggers and conditions
@@ -222,6 +225,7 @@ public final class Mappet implements ModInitializer
         proxy.init();
         proxy.postInit();
         customBlocks.reloadCatalog();
+        customItems.reloadCatalog();
         creativeTabs.reloadCatalog();
         mchorse.mappet.api.blocks.CustomContentHelper.migrateLegacyCreativeTabMembership();
 

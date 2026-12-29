@@ -16,8 +16,9 @@ public final class CustomBlockSync
     {
         NbtCompound blocks = Mappet.customBlocks == null ? new NbtCompound() : Mappet.customBlocks.createSnapshot();
         NbtCompound tabs = Mappet.creativeTabs == null ? new NbtCompound() : Mappet.creativeTabs.createSnapshot();
+        NbtCompound items = Mappet.customItems == null ? new NbtCompound() : Mappet.customItems.createSnapshot();
 
-        return new PacketCustomBlocksSync(blocks, tabs);
+        return new PacketCustomBlocksSync(blocks, tabs, items);
     }
 
     public static void sendTo(ServerPlayerEntity player)

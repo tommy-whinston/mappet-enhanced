@@ -124,6 +124,22 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
 
             CustomBlockSync.broadcast();
         }
+        else if (message.type == ContentType.ITEMS)
+        {
+            if (message.data != null && mchorse.mappet.Mappet.customItems != null)
+            {
+                String savedId = message.rename != null ? message.rename : message.name;
+                mchorse.mappet.api.items.CustomItemData saved =
+                    mchorse.mappet.Mappet.customItems.getDefinition(savedId);
+
+                if (saved != null)
+                {
+                    mchorse.mappet.api.items.RuntimeCustomItems.ensureRegistered(saved);
+                }
+            }
+
+            CustomBlockSync.broadcast();
+        }
         else if (message.type == ContentType.CREATIVE_TABS)
         {
             if (message.data != null && mchorse.mappet.Mappet.creativeTabs != null)

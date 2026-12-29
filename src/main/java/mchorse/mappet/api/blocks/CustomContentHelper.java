@@ -1,6 +1,7 @@
 package mchorse.mappet.api.blocks;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.items.CustomItemData;
 import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.blocks.BlockCustom;
 import mchorse.mappet.blocks.FacadeBlockSupport;
@@ -51,6 +52,16 @@ public final class CustomContentHelper
         return Mappet.customBlocks == null ? null : Mappet.customBlocks.getByRegistryId(registryId);
     }
 
+    public static CustomItemData getItem(String id)
+    {
+        return Mappet.customItems == null ? null : Mappet.customItems.getDefinition(id);
+    }
+
+    public static CustomItemData getItemByRegistryId(String registryId)
+    {
+        return Mappet.customItems == null ? null : Mappet.customItems.getByRegistryId(registryId);
+    }
+
     /** True when the state belongs to a custom block with the given base form. */
     public static boolean isCustomForm(BlockState state, CustomBlockForm form)
     {
@@ -96,6 +107,30 @@ public final class CustomContentHelper
     public static ItemStack stackFor(String registryId)
     {
         return new ItemStack(itemFor(registryId));
+    }
+
+    /** Registry identifier of a custom item, e.g. {@code mappet:custom_item/foo}. */
+    public static Identifier customItemIdentifier(String registryId)
+    {
+        return new Identifier(Mappet.MOD_ID, "custom_item/" + registryId);
+    }
+
+    /** Model path suffix of a custom item, e.g. {@code custom_item/foo}. */
+    public static String customItemPath(String registryId)
+    {
+        return "custom_item/" + registryId;
+    }
+
+    public static Item itemForCustomItem(String registryId)
+    {
+        Item item = Mappet.customItems == null ? null : Mappet.customItems.getItemInstance(registryId);
+
+        return item == null ? Items.PAPER : item;
+    }
+
+    public static ItemStack stackForCustomItem(String registryId)
+    {
+        return new ItemStack(itemForCustomItem(registryId));
     }
 
     public static BlockSoundGroup soundGroup(String id)
@@ -381,6 +416,16 @@ public final class CustomContentHelper
         {
             if (!tab.icon.isEmpty())
             {
+                if (tab.icon.startsWith("item:"))
+                {
+                    CustomItemData item = getItem(tab.icon.substring("item:".length()));
+
+                    if (item != null)
+                    {
+                        return stackForCustomItem(item.registryId);
+                    }
+                }
+
                 CustomBlockData block = getBlock(tab.icon);
 
                 if (block != null)
@@ -408,6 +453,13 @@ public final class CustomContentHelper
                 return stackFor(assigned.get(0).registryId);
             }
 
+            List<CustomItemData> assignedItems = getTabItems(registryId);
+
+            if (!assignedItems.isEmpty())
+            {
+                return stackForCustomItem(assignedItems.get(0).registryId);
+            }
+
             for (String id : tab.blocks)
             {
                 CustomBlockData block = getBlock(id);
@@ -420,6 +472,29 @@ public final class CustomContentHelper
         }
 
         return new ItemStack(Blocks.STONE);
+    }
+
+    /** Custom items assigned to a creative tab through the item editor. */
+    public static List<CustomItemData> getTabItems(String registryId)
+    {
+        List<CustomItemData> result = new ArrayList<CustomItemData>();
+
+        if (registryId == null || registryId.isEmpty() || Mappet.customItems == null)
+        {
+            return result;
+        }
+
+        for (CustomItemData item : Mappet.customItems.getDefinitions())
+        {
+            if (item != null && registryId.equals(item.creativeTab))
+            {
+                result.add(item);
+            }
+        }
+
+        result.sort((a, b) -> String.valueOf(a.getId()).compareTo(String.valueOf(b.getId())));
+
+        return result;
     }
 
     /** Items shown in a custom creative tab, based on blocks assigned to it. */
@@ -440,6 +515,14 @@ public final class CustomContentHelper
             if (block != null && block.registryId != null && added.add(block.registryId))
             {
                 stacks.add(stackFor(block.registryId));
+            }
+        }
+
+        for (CustomItemData item : getTabItems(registryId))
+        {
+            if (item != null && item.registryId != null && added.add("item:" + item.registryId))
+            {
+                stacks.add(stackForCustomItem(item.registryId));
             }
         }
 

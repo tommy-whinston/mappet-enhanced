@@ -36,6 +36,10 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
         "ParticleTexture", "TintType", "Transparent", "RenderType", "HideFluidTexture", "LightOpacity",
         "Waterlogged", "CustomHitbox", "Collidable", "HitboxPos1", "HitboxPos2", "Boxes"
     };
+    private static final String[] VISUAL_ITEM_KEYS = {
+        "RegistryId", "Name", "Texture", "ModelType", "Model", "ExtraInfo", "Rarity", "Glow",
+        "StateProperties", "StateDefinitions", "IsMusicDisc", "DiscDescription"
+    };
 
     private static String lastVisualSignature;
     private static boolean pendingReload;
@@ -43,7 +47,7 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
     @Override
     public void run(ClientPlayerEntity player, PacketCustomBlocksSync message)
     {
-        String visualSignature = visualSignature(message.blocks);
+        String visualSignature = visualSignature(message.blocks, message.items);
         boolean visualChanged = lastVisualSignature != null && !lastVisualSignature.equals(visualSignature);
 
         lastVisualSignature = visualSignature;
@@ -57,6 +61,20 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
                 mchorse.mappet.api.blocks.RuntimeCustomBlocks.ensureActiveBlocks();
 
             registered = !added.isEmpty();
+        }
+
+        if (Mappet.customItems != null)
+        {
+            Mappet.customItems.applySnapshot(message.items);
+            List<mchorse.mappet.items.ItemCustom> addedItems =
+                mchorse.mappet.api.items.RuntimeCustomItems.ensureActiveItems();
+
+            if (!addedItems.isEmpty())
+            {
+                registered = true;
+            }
+
+            mchorse.mappet.api.items.RuntimeCustomItems.refreshAll();
         }
 
         if (Mappet.creativeTabs != null)
@@ -124,33 +142,58 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
         mchorse.mappet.client.RuntimeCustomBlocksClient.ensureModels(client);
     }
 
-    private static String visualSignature(NbtCompound blocks)
+    private static String visualSignature(NbtCompound blocks, NbtCompound items)
     {
-        if (blocks == null)
-        {
-            return "";
-        }
-
-        List<String> ids = new ArrayList<String>(blocks.getKeys());
-
-        Collections.sort(ids);
         StringBuilder builder = new StringBuilder();
 
-        for (String id : ids)
+        if (blocks != null)
         {
-            NbtCompound block = blocks.getCompound(id);
+            List<String> ids = new ArrayList<String>(blocks.getKeys());
 
-            builder.append(id).append('{');
+            Collections.sort(ids);
 
-            for (String key : VISUAL_BLOCK_KEYS)
+            for (String id : ids)
             {
-                if (block.contains(key))
-                {
-                    builder.append(key).append('=').append(block.get(key)).append(';');
-                }
-            }
+                NbtCompound block = blocks.getCompound(id);
 
-            builder.append("}|");
+                builder.append(id).append('{');
+
+                for (String key : VISUAL_BLOCK_KEYS)
+                {
+                    if (block.contains(key))
+                    {
+                        builder.append(key).append('=').append(block.get(key)).append(';');
+                    }
+                }
+
+                builder.append("}|");
+            }
+        }
+
+        builder.append("items|");
+
+        if (items != null)
+        {
+            List<String> ids = new ArrayList<String>(items.getKeys());
+
+            Collections.sort(ids);
+
+            for (String id : ids)
+            {
+                NbtCompound item = items.getCompound(id);
+
+                builder.append(id).append('{');
+
+                for (String key : VISUAL_ITEM_KEYS)
+                {
+                    if (item.contains(key))
+                    {
+                        builder.append(key).append('=').append(item.get(key)).append(';');
+                    }
+                }
+
+                builder.append("}|");
+            }
         }
 
         return builder.toString();
@@ -163,34 +206,64 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
      */
     private static void registerItemModels(MinecraftClient client)
     {
-        if (client == null || client.getItemRenderer() == null || Mappet.customBlocks == null)
+        if (client == null || client.getItemRenderer() == null)
         {
             return;
         }
 
         ItemModels models = client.getItemRenderer().getModels();
 
-        for (BlockCustom block : Mappet.customBlocks.getRegisteredBlocks())
+        if (Mappet.customBlocks != null)
         {
-            Item item = Mappet.customBlocks.getItemInstance(block.getRegistryId());
-
-            if (item == null || item == Items.AIR)
+            for (BlockCustom block : Mappet.customBlocks.getRegisteredBlocks())
             {
-                continue;
+                Item item = Mappet.customBlocks.getItemInstance(block.getRegistryId());
+
+                if (item == null || item == Items.AIR)
+                {
+                    continue;
+                }
+
+                Identifier id = CustomContentHelper.registryIdentifier(block.getRegistryId());
+
+                if (Registries.ITEM.getOrEmpty(id).orElse(null) != item)
+                {
+                    continue;
+                }
+
+                ModelIdentifier modelId = new ModelIdentifier(id, "inventory");
+
+                if (!modelId.equals(models.modelIds.get(Item.getRawId(item))))
+                {
+                    models.putModel(item, modelId);
+                }
             }
+        }
 
-            Identifier id = CustomContentHelper.registryIdentifier(block.getRegistryId());
-
-            if (Registries.ITEM.getOrEmpty(id).orElse(null) != item)
+        if (Mappet.customItems != null)
+        {
+            for (java.util.Map.Entry<String, Item> entry : Mappet.customItems.getRuntimeItems().entrySet())
             {
-                continue;
-            }
+                Item item = entry.getValue();
 
-            ModelIdentifier modelId = new ModelIdentifier(id, "inventory");
+                if (item == null || item == Items.AIR)
+                {
+                    continue;
+                }
 
-            if (!modelId.equals(models.modelIds.get(Item.getRawId(item))))
-            {
-                models.putModel(item, modelId);
+                Identifier id = CustomContentHelper.customItemIdentifier(entry.getKey());
+
+                if (Registries.ITEM.getOrEmpty(id).orElse(null) != item)
+                {
+                    continue;
+                }
+
+                ModelIdentifier modelId = new ModelIdentifier(id, "inventory");
+
+                if (!modelId.equals(models.modelIds.get(Item.getRawId(item))))
+                {
+                    models.putModel(item, modelId);
+                }
             }
         }
     }

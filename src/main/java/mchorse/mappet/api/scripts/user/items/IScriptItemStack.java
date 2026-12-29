@@ -191,4 +191,26 @@ public interface IScriptItemStack
      * Check if this item stack is equal to another item stack.
      */
     public boolean equals(ScriptItemStack other);
+
+    /**
+     * Get a custom item state property value from this stack (for items with
+     * state properties configured in the item editor), or null when the item
+     * has no such property.
+     *
+     * <pre>{@code
+     *    var stack = c.getValue("item_stack");
+     *
+     *    if (stack.getItemState("energy") === "0")
+     *    {
+     *        stack.setItemState("energy", "1");
+     *    }
+     * }</pre>
+     */
+    public String getItemState(String property);
+
+    /**
+     * Set a custom item state property value on this stack. Returns false when
+     * the item has no such property or the value is invalid.
+     */
+    public boolean setItemState(String property, Object value);
 }

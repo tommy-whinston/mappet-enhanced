@@ -14,8 +14,13 @@ public class GuiBlockTextureOverlayPanel extends GuiResourceLocationOverlayPanel
 {
     public GuiBlockTextureOverlayPanel(MinecraftClient mc, Consumer<Identifier> callback)
     {
-        super(mc, IKey.lang("mappet.gui.texture_picker.title"),
-            mchorse.mappet.client.renders.block.CustomBlockTextures.getAvailable(), callback);
+        this(mc, callback, mchorse.mappet.client.renders.block.CustomBlockTextures.getAvailable());
+    }
+
+    public GuiBlockTextureOverlayPanel(MinecraftClient mc, Consumer<Identifier> callback,
+        java.util.Set<Identifier> textures)
+    {
+        super(mc, IKey.lang("mappet.gui.texture_picker.title"), textures, callback);
 
         /* Put the user's own config model textures first so "benz.png" is
            immediately visible near the top instead of after all mod/vanilla

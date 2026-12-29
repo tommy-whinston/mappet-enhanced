@@ -1,0 +1,474 @@
+package mchorse.mappet.api.items;
+
+import mchorse.mappet.api.utils.manager.BaseManager;
+import net.minecraft.item.Item;
+import net.minecraft.nbt.NbtCompound;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * Loads custom item definitions from config/mappet/items. Each definition has
+ * a stable registry slug used by {@code mappet:custom_item/<slug>}.
+ */
+public class CustomItemManager extends BaseManager<CustomItemData>
+{
+    private static final Pattern REGISTRY_ID = Pattern.compile("[a-z0-9_]+");
+
+    private final Map<String, CustomItemData> byId = new HashMap<String, CustomItemData>();
+    private final Map<String, CustomItemData> byRegistryId = new HashMap<String, CustomItemData>();
+    private final Map<String, Item> runtimeItems = new LinkedHashMap<String, Item>();
+
+    public CustomItemManager(File folder)
+    {
+        super(folder);
+    }
+
+    @Override
+    protected CustomItemData createData(String id, NbtCompound tag)
+    {
+        CustomItemData data = new CustomItemData();
+
+        if (tag != null)
+        {
+            data.deserializeNBT(tag);
+        }
+
+        if (data.name == null || data.name.isEmpty())
+        {
+            data.name = id;
+        }
+
+        return data;
+    }
+
+    @Override
+    public CustomItemData load(String id)
+    {
+        CustomItemData data = super.load(id);
+
+        if (data != null)
+        {
+            data.setId(id);
+        }
+
+        return data;
+    }
+
+    public CustomItemData getDefinition(String id)
+    {
+        if (id == null || id.isEmpty())
+        {
+            return null;
+        }
+
+        CustomItemData data = this.byId.get(id);
+
+        if (data == null && this.exists(id))
+        {
+            data = super.load(id);
+
+            if (data != null)
+            {
+                data.setId(id);
+                this.catalog(data);
+            }
+        }
+
+        return data;
+    }
+
+    public CustomItemData getByRegistryId(String registryId)
+    {
+        if (registryId == null || registryId.isEmpty())
+        {
+            return null;
+        }
+
+        return this.byRegistryId.get(registryId);
+    }
+
+    public List<CustomItemData> getDefinitions()
+    {
+        return new ArrayList<CustomItemData>(this.byId.values());
+    }
+
+    public List<String> getDefinitionIds()
+    {
+        List<String> ids = new ArrayList<String>(this.byId.keySet());
+
+        Collections.sort(ids);
+
+        return ids;
+    }
+
+    public void reloadCatalog()
+    {
+        this.cache.clear();
+        this.byId.clear();
+        this.byRegistryId.clear();
+
+        if (this.folder == null)
+        {
+            return;
+        }
+
+        List<String> ids = new ArrayList<String>();
+
+        for (String id : this.getKeys())
+        {
+            if (!id.endsWith("/") && this.getFile(id).isFile())
+            {
+                ids.add(id);
+            }
+        }
+
+        Collections.sort(ids);
+
+        for (String id : ids)
+        {
+            CustomItemData data = super.load(id);
+
+            if (data == null)
+            {
+                continue;
+            }
+
+            data.setId(id);
+            this.catalog(data);
+        }
+    }
+
+    private void catalog(CustomItemData data)
+    {
+        String id = data.getId();
+        String oldRegistry = data.registryId == null ? "" : data.registryId;
+        CustomItemData occupant = this.byRegistryId.get(oldRegistry);
+        String registry = oldRegistry;
+        boolean save = false;
+
+        if (!this.isValidRegistryId(registry) || (occupant != null && !id.equals(occupant.getId())))
+        {
+            registry = this.uniqueRegistryId(this.isValidRegistryId(registry) ? registry : id, id);
+            save = true;
+        }
+
+        CustomItemData existing = this.byId.get(id);
+
+        if (existing != null && existing != data && existing.registryId != null && !existing.registryId.equals(registry))
+        {
+            CustomItemData mapped = this.byRegistryId.get(existing.registryId);
+
+            if (mapped == existing)
+            {
+                this.byRegistryId.remove(existing.registryId);
+            }
+        }
+
+        data.registryId = registry;
+        this.byId.put(id, data);
+        this.byRegistryId.put(registry, data);
+
+        if (save)
+        {
+            this.persist(id, data);
+        }
+    }
+
+    private boolean isValidRegistryId(String registry)
+    {
+        return registry != null && !registry.isEmpty() && REGISTRY_ID.matcher(registry).matches();
+    }
+
+    public static String sanitizeRegistryId(String source)
+    {
+        if (source == null)
+        {
+            return "item";
+        }
+
+        String value = source;
+        int slash = value.lastIndexOf('/');
+
+        if (slash >= 0)
+        {
+            value = value.substring(slash + 1);
+        }
+
+        value = value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "_").replaceAll("_+", "_");
+
+        while (value.startsWith("_"))
+        {
+            value = value.substring(1);
+        }
+
+        while (value.endsWith("_"))
+        {
+            value = value.substring(0, value.length() - 1);
+        }
+
+        return value.isEmpty() ? "item" : value;
+    }
+
+    private String uniqueRegistryId(String source, String selfId)
+    {
+        String base = sanitizeRegistryId(source);
+        String result = base;
+        int index = 2;
+
+        while (this.runtimeOrCatalogOccupied(result, selfId))
+        {
+            result = base + "_" + index;
+            index += 1;
+        }
+
+        return result;
+    }
+
+    private boolean runtimeOrCatalogOccupied(String registry, String selfId)
+    {
+        if (this.runtimeItems.containsKey(registry))
+        {
+            return true;
+        }
+
+        CustomItemData occupant = this.byRegistryId.get(registry);
+
+        return occupant != null && !occupant.getId().equals(selfId);
+    }
+
+    private void persist(String name, CustomItemData data)
+    {
+        try
+        {
+            mchorse.mappet.utils.NBTToJsonLike.write(this.getFile(name), data.serializeNBT());
+            this.cache.remove(name);
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public boolean save(String name, NbtCompound tag)
+    {
+        CustomItemData data = new CustomItemData();
+
+        data.deserializeNBT(tag);
+        data.setId(name);
+
+        CustomItemData existing = this.byId.get(name);
+        String requested = data.registryId == null ? "" : data.registryId;
+        String registry;
+
+        if (existing != null && this.isValidRegistryId(existing.registryId))
+        {
+            registry = existing.registryId;
+        }
+        else if (this.isValidRegistryId(requested))
+        {
+            CustomItemData occupant = this.byRegistryId.get(requested);
+            registry = occupant != null && !name.equals(occupant.getId())
+                ? this.uniqueRegistryId(requested, name) : requested;
+        }
+        else
+        {
+            registry = this.uniqueRegistryId(name, name);
+        }
+
+        data.registryId = registry;
+
+        boolean result = this.persistChecked(name, data);
+
+        if (result)
+        {
+            if (existing != null && existing.registryId != null && !existing.registryId.equals(registry))
+            {
+                CustomItemData mapped = this.byRegistryId.get(existing.registryId);
+
+                if (mapped == existing)
+                {
+                    this.byRegistryId.remove(existing.registryId);
+                }
+            }
+
+            this.byId.put(name, data);
+            this.byRegistryId.put(registry, data);
+        }
+
+        return result;
+    }
+
+    private boolean persistChecked(String name, CustomItemData data)
+    {
+        try
+        {
+            mchorse.mappet.utils.NBTToJsonLike.write(this.getFile(name), data.serializeNBT());
+            this.cache.remove(name);
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+
+        return false;
+    }
+
+    @Override
+    public boolean delete(String name)
+    {
+        CustomItemData existing = this.byId.get(name);
+        boolean result = super.delete(name);
+
+        if (result && existing != null)
+        {
+            this.byId.remove(name);
+
+            CustomItemData mapped = this.byRegistryId.get(existing.registryId);
+
+            if (mapped == existing)
+            {
+                this.byRegistryId.remove(existing.registryId);
+            }
+        }
+
+        return result;
+    }
+
+    @Override
+    public boolean rename(String id, String newId)
+    {
+        boolean result = super.rename(id, newId);
+
+        if (result)
+        {
+            this.cache.remove(newId);
+            this.reloadCatalog();
+            this.renameTabReferences(id, newId, false);
+        }
+
+        return result;
+    }
+
+    public void renameTabReferences(String oldId, String newId, boolean folder)
+    {
+        if (mchorse.mappet.Mappet.creativeTabs == null)
+        {
+            return;
+        }
+
+        String oldPrefix = "item:" + (folder ? oldId + "/" : oldId);
+        String newPrefix = "item:" + (folder ? newId + "/" : newId);
+
+        for (mchorse.mappet.api.blocks.CreativeTabData tab : mchorse.mappet.Mappet.creativeTabs.getTabs())
+        {
+            boolean changed = false;
+
+            if (folder ? tab.icon.startsWith(oldPrefix) : tab.icon.equals(oldPrefix))
+            {
+                tab.icon = newPrefix + tab.icon.substring(oldPrefix.length());
+                changed = true;
+            }
+
+            if (changed)
+            {
+                mchorse.mappet.Mappet.creativeTabs.save(tab.getId(), tab.serializeNBT());
+            }
+        }
+    }
+
+    /* Runtime registrations (common side, populated during mod init). */
+
+    public void registerRuntime(CustomItemData data, Item item)
+    {
+        if (data == null || item == null || !this.isValidRegistryId(data.registryId))
+        {
+            return;
+        }
+
+        this.runtimeItems.put(data.registryId, item);
+    }
+
+    public boolean isRegistered(String registryId)
+    {
+        return registryId != null && this.runtimeItems.containsKey(registryId);
+    }
+
+    public Set<String> getRegisteredRegistryIds()
+    {
+        return Collections.unmodifiableSet(this.runtimeItems.keySet());
+    }
+
+    public Collection<Item> getRegisteredItems()
+    {
+        return this.runtimeItems.values();
+    }
+
+    public Map<String, Item> getRuntimeItems()
+    {
+        return Collections.unmodifiableMap(this.runtimeItems);
+    }
+
+    public Item getItemInstance(String registryId)
+    {
+        return registryId == null ? null : this.runtimeItems.get(registryId);
+    }
+
+    public void applySnapshot(NbtCompound snapshot)
+    {
+        this.byId.clear();
+        this.byRegistryId.clear();
+
+        if (snapshot == null)
+        {
+            return;
+        }
+
+        Set<String> claimed = new HashSet<String>();
+
+        for (String id : snapshot.getKeys())
+        {
+            NbtCompound tag = snapshot.getCompound(id);
+            CustomItemData data = new CustomItemData();
+
+            data.deserializeNBT(tag);
+            data.setId(id);
+
+            String registry = data.registryId == null ? "" : data.registryId;
+
+            if (!this.isValidRegistryId(registry) || claimed.contains(registry))
+            {
+                continue;
+            }
+
+            claimed.add(registry);
+            this.byId.put(id, data);
+            this.byRegistryId.put(registry, data);
+        }
+    }
+
+    public NbtCompound createSnapshot()
+    {
+        NbtCompound snapshot = new NbtCompound();
+
+        for (Map.Entry<String, CustomItemData> entry : this.byId.entrySet())
+        {
+            snapshot.put(entry.getKey(), entry.getValue().serializeNBT());
+        }
+
+        return snapshot;
+    }
+}

@@ -13199,6 +13199,43 @@
             }
           ],
           "annotations": []
+        },
+        {
+          "name": "getItemState",
+          "doc": "Get a custom item state property value from this stack (for items with\nstate properties configured in the item editor), or null when the item\nhas no such property.\n\n<pre>{@code\n   var stack = c.getValue(\"item_stack\");\n\n   if (stack.getItemState(\"energy\") === \"0\")\n   {\n       stack.setItemState(\"energy\", \"1\");\n   }\n}</pre>",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "property",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setItemState",
+          "doc": "Set a custom item state property value on this stack. Returns false when\nthe item has no such property or the value is invalid.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "property",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
         }
       ],
       "fields": []

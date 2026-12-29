@@ -6,6 +6,7 @@ import mchorse.mappet.client.gui.panels.GuiClientSettingsPanel;
 import mchorse.mappet.client.gui.panels.GuiConditionModelPanel;
 import mchorse.mappet.client.gui.panels.GuiCreativeTabsPanel;
 import mchorse.mappet.client.gui.panels.GuiCustomBlocksPanel;
+import mchorse.mappet.client.gui.panels.GuiCustomItemsPanel;
 import mchorse.mappet.client.gui.panels.GuiFactionPanel;
 import mchorse.mappet.client.gui.panels.GuiHUDScenePanel;
 import mchorse.mappet.client.gui.panels.GuiLogPanel;
@@ -45,6 +46,7 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
     public GuiClientScriptPanel clientScript;
     public GuiHUDScenePanel hud;
     public GuiCustomBlocksPanel customBlocks;
+    public GuiCustomItemsPanel customItems;
     public GuiCreativeTabsPanel creativeTabs;
     public GuiLogPanel logs;
 
@@ -110,6 +112,7 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.script.syncSidebarSide();
         this.clientScript.syncSidebarSide();
         this.customBlocks.syncSidebarSide();
+        this.customItems.syncSidebarSide();
         this.creativeTabs.syncSidebarSide();
     }
 
@@ -126,6 +129,7 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.clientScript = new GuiClientScriptPanel(mc, this);
         this.hud = new GuiHUDScenePanel(mc, this);
         this.customBlocks = new GuiCustomBlocksPanel(mc, this);
+        this.customItems = new GuiCustomItemsPanel(mc, this);
         this.creativeTabs = new GuiCreativeTabsPanel(mc, this);
         this.logs = new GuiLogPanel(mc, this);
 
@@ -140,11 +144,13 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.panels.registerPanel(this.hud, IKey.lang("mappet.gui.panels.huds"), Icons.POSE);
         this.panels.registerPanel(this.logs, IKey.lang("mappet.gui.panels.logs"), MPIcons.CONSOLE);
         GuiIconElement blocksButton = this.panels.registerPanel(this.customBlocks, IKey.lang("mappet.gui.panels.blocks"), Icons.BLOCK);
+        GuiIconElement itemsButton = this.panels.registerPanel(this.customItems, IKey.lang("mappet.gui.panels.items"), Icons.MATERIAL);
         GuiIconElement tabsButton = this.panels.registerPanel(this.creativeTabs, IKey.lang("mappet.gui.panels.creative_tabs"), Icons.MORE);
 
         if (this.panels instanceof GuiMappetDashboardPanels mappetPanels)
         {
-            mappetPanels.pinGlobalPanel(blocksButton, 1);
+            mappetPanels.pinGlobalPanel(blocksButton, 2);
+            mappetPanels.pinGlobalPanel(itemsButton, 1);
             mappetPanels.pinGlobalPanel(tabsButton, 0);
         }
 

@@ -39,7 +39,13 @@ public class GuiStatePropertyOverlay extends GuiOverlayPanel
     public GuiStatePropertyOverlay(MinecraftClient mc, Collection<StatePropertyData> existing,
         Consumer<StatePropertyData> callback)
     {
-        super(mc, IKey.lang("mappet.gui.blocks.states.add_title"));
+        this(mc, existing, callback, IKey.lang("mappet.gui.blocks.states.add_title"));
+    }
+
+    public GuiStatePropertyOverlay(MinecraftClient mc, Collection<StatePropertyData> existing,
+        Consumer<StatePropertyData> callback, IKey title)
+    {
+        super(mc, title);
 
         this.existing = existing;
         this.callback = callback;

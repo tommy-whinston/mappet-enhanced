@@ -30,6 +30,7 @@ public final class ContentFactory
             case HUDS -> data = new HUDScene();
             case BLOCKS -> data = new mchorse.mappet.api.blocks.CustomBlockData();
             case CREATIVE_TABS -> data = new mchorse.mappet.api.blocks.CreativeTabData();
+            case ITEMS -> data = new mchorse.mappet.api.items.CustomItemData();
             default -> throw new IllegalArgumentException("Unsupported content type: " + type.getName());
         }
 

@@ -33,6 +33,20 @@ public class PlayerDropEventMixin
                 item.discard();
                 player.getInventory().offerOrDrop(dropped);
             }
+            else if (item.getStack().getItem() instanceof mchorse.mappet.items.ItemCustom custom)
+            {
+                mchorse.mappet.api.items.CustomItemData data = custom.getData();
+
+                if (data != null && !data.triggerDropped.isEmpty())
+                {
+                    ItemStack dropped = item.getStack();
+                    mchorse.mappet.api.utils.DataContext context =
+                        mchorse.mappet.api.items.CustomItemEvents.context(data, dropped, player.getWorld(),
+                            player, null, item.getBlockPos(), null, null, null);
+                    context.set("count", dropped.getCount());
+                    mchorse.mappet.api.items.CustomItemEvents.fire(data.triggerDropped, context);
+                }
+            }
         }
     }
 }

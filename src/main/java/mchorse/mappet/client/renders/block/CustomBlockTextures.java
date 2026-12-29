@@ -30,6 +30,17 @@ public final class CustomBlockTextures
 
     public static Set<Identifier> getAvailable()
     {
+        return getAvailable(false);
+    }
+
+    /** Textures for item sprites: both item and block textures plus config model textures. */
+    public static Set<Identifier> getAvailableForItems()
+    {
+        return getAvailable(true);
+    }
+
+    private static Set<Identifier> getAvailable(boolean includeItemTextures)
+    {
         Set<Identifier> result = new HashSet<Identifier>();
         MinecraftClient mc = MinecraftClient.getInstance();
 
@@ -39,6 +50,15 @@ public final class CustomBlockTextures
                 .findResources("textures/block", id -> id.getPath().endsWith(".png")).keySet())
             {
                 result.add(resource);
+            }
+
+            if (includeItemTextures)
+            {
+                for (Identifier resource : mc.getResourceManager()
+                    .findResources("textures/item", id -> id.getPath().endsWith(".png")).keySet())
+                {
+                    result.add(resource);
+                }
             }
         }
         catch (Exception ignored)

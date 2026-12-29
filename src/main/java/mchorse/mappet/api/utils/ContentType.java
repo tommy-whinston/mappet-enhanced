@@ -200,5 +200,32 @@ public enum ContentType implements IContentType
         public String getName() {
             return "CREATIVE_TABS";
         }
+    },
+    ITEMS()
+    {
+        @Override
+        public IManager<? extends AbstractData> getManager()
+        {
+            return Mappet.customItems;
+        }
+
+        @Override
+        @Environment(EnvType.CLIENT)
+        public GuiMappetDashboardPanel get(GuiMappetDashboard dashboard)
+        {
+            return dashboard.customItems;
+        }
+
+        @Override
+        @Environment(EnvType.CLIENT)
+        public IKey getPickLabel()
+        {
+            return IKey.lang("mappet.gui.overlays.items");
+        }
+
+        @Override
+        public String getName() {
+            return "ITEMS";
+        }
     };
 }

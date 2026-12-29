@@ -9,6 +9,8 @@ import mchorse.mappet.Mappet;
 import mchorse.mappet.api.blocks.CustomBlockData;
 import mchorse.mappet.api.blocks.CustomBlockForm;
 import mchorse.mappet.api.blocks.CustomContentHelper;
+import mchorse.mappet.api.items.CustomItemData;
+import mchorse.mappet.api.items.ItemStateDefinition;
 import mchorse.mappet.blocks.BlockCustom;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -196,6 +198,42 @@ public class CustomBlockPack implements ResourcePack
                     return () -> this.jsonStream(this.itemModelJson(registryId));
                 }
             }
+
+            if (path.startsWith("models/item/custom_item/") && path.endsWith(".json"))
+            {
+                String registryId = this.parseRegisteredItemId(path, "models/item/custom_item/", ".json");
+
+                if (registryId != null)
+                {
+                    return () -> this.jsonStream(this.customItemModelJson(registryId, -1));
+                }
+            }
+
+            if (path.startsWith("models/item/custom_item_state/") && path.endsWith(".json"))
+            {
+                String rest = path.substring("models/item/custom_item_state/".length(), path.length() - ".json".length());
+                int slash = rest.lastIndexOf('/');
+
+                if (slash > 0 && Mappet.customItems != null)
+                {
+                    String registryId = rest.substring(0, slash);
+                    String index = rest.substring(slash + 1);
+
+                    if (registryId.indexOf('/') < 0 && registryId.indexOf("..") < 0
+                        && Mappet.customItems.isRegistered(registryId))
+                    {
+                        try
+                        {
+                            int stateIndex = Integer.parseInt(index);
+
+                            return () -> this.jsonStream(this.customItemModelJson(registryId, stateIndex));
+                        }
+                        catch (Exception ignored)
+                        {
+                        }
+                    }
+                }
+            }
         }
         else if (MODEL_NS.equals(namespace) && path.startsWith(MODEL_TEXTURE_PREFIX) && path.endsWith(".png"))
         {
@@ -208,6 +246,18 @@ public class CustomBlockPack implements ResourcePack
         }
 
         return null;
+    }
+
+    private String parseRegisteredItemId(String path, String prefix, String suffix)
+    {
+        String registryId = path.substring(prefix.length(), path.length() - suffix.length());
+
+        if (registryId.isEmpty() || registryId.contains("/") || registryId.contains(".."))
+        {
+            return null;
+        }
+
+        return Mappet.customItems != null && Mappet.customItems.isRegistered(registryId) ? registryId : null;
     }
 
     private String parseRegisteredId(String path, String prefix, String suffix)
@@ -918,6 +968,74 @@ public class CustomBlockPack implements ResourcePack
         }
 
         return root;
+    }
+
+    /** Item model JSON for a custom item and optional visual state index. */
+    private JsonObject customItemModelJson(String registryId, int stateIndex)
+    {
+        CustomItemData data = CustomContentHelper.getItemByRegistryId(registryId);
+
+        if (data == null)
+        {
+            JsonObject fallback = new JsonObject();
+            JsonObject textures = new JsonObject();
+
+            fallback.addProperty("parent", "minecraft:item/generated");
+            textures.addProperty("layer0", "minecraft:item/paper");
+            fallback.add("textures", textures);
+
+            return fallback;
+        }
+
+        ItemStateDefinition state = stateIndex >= 0 && stateIndex < data.stateDefinitions.size()
+            ? data.stateDefinitions.get(stateIndex) : null;
+        String texture = state != null && isUsableTexture(state.texture) ? state.texture : data.texture;
+        String modelType = state != null && state.modelType != null && !state.modelType.isEmpty()
+            ? CustomItemData.normalizeModelType(state.modelType)
+            : CustomItemData.normalizeModelType(data.modelType);
+        String model = state != null && state.model != null && !state.model.isEmpty() ? state.model : data.model;
+
+        if (modelType.equals("custom") && model != null && !model.isEmpty())
+        {
+            JsonObject loaded = this.loadCustomItemModel(model);
+
+            if (loaded != null)
+            {
+                return loaded;
+            }
+        }
+
+        JsonObject root = new JsonObject();
+        JsonObject textures = new JsonObject();
+
+        root.addProperty("parent", "tool".equals(modelType) ? "minecraft:item/handheld" : "minecraft:item/generated");
+        textures.addProperty("layer0", modelTextureReference(isUsableTexture(texture) ? texture : CustomItemData.DEFAULT_TEXTURE));
+        root.add("textures", textures);
+
+        return root;
+    }
+
+    private JsonObject loadCustomItemModel(String model)
+    {
+        try
+        {
+            File itemsDir = new File(this.modelsDir.getParentFile(), "items");
+            File file = new File(itemsDir, model.trim().replace('\\', '/').replace("..", ""));
+
+            if (!file.isFile())
+            {
+                return null;
+            }
+
+            String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+            JsonElement parsed = new JsonParser().parse(text);
+
+            return parsed != null && parsed.isJsonObject() ? parsed.getAsJsonObject() : null;
+        }
+        catch (Exception ignored)
+        {
+            return null;
+        }
     }
 
     /** First usable side texture/block material, used for flat generated item sprites. */

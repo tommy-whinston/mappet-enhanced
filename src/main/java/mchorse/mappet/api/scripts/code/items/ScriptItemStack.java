@@ -1,15 +1,21 @@
 package mchorse.mappet.api.scripts.code.items;
 
+import mchorse.mappet.Mappet;
+import mchorse.mappet.api.blocks.StatePropertyData;
+import mchorse.mappet.api.items.CustomItemData;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.user.items.IScriptItem;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.utils.MappetText;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 import mchorse.mappet.compat.Constants;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -484,5 +490,118 @@ public class ScriptItemStack implements IScriptItemStack
     public boolean equals(ScriptItemStack other)
     {
         return ItemStack.canCombine(this.stack, other.stack);
+    }
+
+    @Override
+    public String getItemState(String property)
+    {
+        CustomItemData data = this.getCustomItemData();
+        StatePropertyData prop = this.findStateProperty(data, property);
+
+        if (prop == null)
+        {
+            return null;
+        }
+
+        return canonicalStateValue(prop, data.getStateValueRaw(prop.name, this.stack));
+    }
+
+    @Override
+    public boolean setItemState(String property, Object value)
+    {
+        CustomItemData data = this.getCustomItemData();
+        StatePropertyData prop = this.findStateProperty(data, property);
+
+        if (prop == null || value == null)
+        {
+            return false;
+        }
+
+        String canonical = canonicalStateValue(prop, String.valueOf(value));
+
+        if (canonical == null)
+        {
+            return false;
+        }
+
+        NbtCompound tag = this.stack.getOrCreateNbt();
+        NbtCompound states = tag.getCompound(CustomItemData.STATE_TAG);
+
+        states.putString(prop.name, canonical);
+        tag.put(CustomItemData.STATE_TAG, states);
+
+        return true;
+    }
+
+    private CustomItemData getCustomItemData()
+    {
+        if (this.stack.isEmpty() || Mappet.customItems == null)
+        {
+            return null;
+        }
+
+        Identifier id = Registries.ITEM.getId(this.stack.getItem());
+
+        if (id == null || !Mappet.MOD_ID.equals(id.getNamespace())
+            || !id.getPath().startsWith("custom_item/"))
+        {
+            return null;
+        }
+
+        return Mappet.customItems.getByRegistryId(id.getPath().substring("custom_item/".length()));
+    }
+
+    private StatePropertyData findStateProperty(CustomItemData data, String property)
+    {
+        if (data == null || property == null)
+        {
+            return null;
+        }
+
+        for (StatePropertyData prop : data.stateProperties)
+        {
+            if (prop != null && property.equals(prop.name))
+            {
+                prop.normalize();
+
+                return prop;
+            }
+        }
+
+        return null;
+    }
+
+    private static String canonicalStateValue(StatePropertyData prop, String raw)
+    {
+        if (raw == null)
+        {
+            return null;
+        }
+
+        String value = raw.trim();
+
+        if ("logic".equals(prop.type))
+        {
+            return "true".equalsIgnoreCase(value) || "1".equals(value) ? "true" : "false";
+        }
+
+        if ("integer".equals(prop.type))
+        {
+            try
+            {
+                int number = Integer.parseInt(value);
+                number = Math.max(prop.min, Math.min(prop.max, number));
+
+                return String.valueOf(number);
+            }
+            catch (Exception ignored)
+            {
+                return null;
+            }
+        }
+
+        String lower = value.toLowerCase(java.util.Locale.ROOT);
+
+        return prop.getEnumValues().contains(lower) ? lower : null;
     }
 }

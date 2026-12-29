@@ -108,7 +108,7 @@ public final class RegisterHandler
         registerCustomContent();
     }
 
-    /** Registers only the blocks/tabs that actually exist in config. */
+    /** Registers only the blocks/items/tabs that actually exist in config. */
     private static void registerCustomContent()
     {
         if (Mappet.customBlocks != null)
@@ -146,6 +146,32 @@ public final class RegisterHandler
             Mappet.customBlockTile = tile("custom_block",
                 FabricBlockEntityTypeBuilder.create(TileCustomBlock::new,
                     customBlocks.toArray(new mchorse.mappet.blocks.BlockCustom[0])));
+        }
+
+        if (Mappet.customItems != null)
+        {
+            for (String configId : Mappet.customItems.getDefinitionIds())
+            {
+                mchorse.mappet.api.items.CustomItemData data = Mappet.customItems.getDefinition(configId);
+
+                if (data == null || data.registryId == null || data.registryId.isEmpty())
+                {
+                    continue;
+                }
+
+                String path = mchorse.mappet.api.blocks.CustomContentHelper.customItemPath(data.registryId);
+                mchorse.mappet.items.ItemCustom item =
+                    mchorse.mappet.api.items.RuntimeCustomItems.buildItem(data);
+
+                if (item == null)
+                {
+                    continue;
+                }
+
+                item = Registry.register(Registries.ITEM, id(path), item);
+                Mappet.customItems.registerRuntime(data, item);
+                item.syncSettings();
+            }
         }
 
         if (Mappet.creativeTabs != null)

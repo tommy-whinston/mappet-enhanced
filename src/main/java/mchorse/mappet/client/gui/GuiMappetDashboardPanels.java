@@ -84,7 +84,7 @@ public class GuiMappetDashboardPanels extends GuiDashboardPanels
             return;
         }
 
-        int lineY = this.area.ey() - 44;
+        int lineY = this.area.ey() - 64;
 
         GuiDraw.drawRect(x + 4, lineY, x + 16, lineY + 1, 0x66FFFFFF);
     }
