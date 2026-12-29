@@ -1284,18 +1284,23 @@ public class CustomBlockPack implements ResourcePack
     }
 
     /**
-     * Vanilla stairs display transforms, adjusted for the generated model
-     * being authored facing north (vanilla stairs models face east, which is
-     * a 270 degree model yaw difference; display rotations are X then Y, so
-     * the y angles are shifted by +90 to keep the same GUI/held orientation).
+     * Vanilla block/stairs display transforms shifted by -90 degrees around Y.
+     * Generated stairs models face north while vanilla stairs face east (a
+     * 90 degree model yaw difference), so every Y angle is shifted by -90 to
+     * keep the same GUI, held and item-frame orientation.
      */
     private static void addStairsDisplay(JsonObject root)
     {
         JsonObject display = new JsonObject();
 
-        display.add("gui", displayTransform(30, 225, 0, 0, 0, 0, 0.625));
-        display.add("head", displayTransform(0, 0, 0, 0, 0, 0, 1));
-        display.add("thirdperson_lefthand", displayTransform(75, -45, 0, 0, 2.5, 0, 0.375));
+        display.add("gui", displayTransform(30, 45, 0, 0, 0, 0, 0.625));
+        display.add("ground", displayTransform(0, -90, 0, 0, 3, 0, 0.25));
+        display.add("fixed", displayTransform(0, -90, 0, 0, 0, 0, 0.5));
+        display.add("head", displayTransform(0, -180, 0, 0, 0, 0, 1));
+        display.add("thirdperson_righthand", displayTransform(75, -45, 0, 0, 2.5, 0, 0.375));
+        display.add("thirdperson_lefthand", displayTransform(75, 135, 0, 0, 2.5, 0, 0.375));
+        display.add("firstperson_righthand", displayTransform(0, -45, 0, 0, 0, 0, 0.4));
+        display.add("firstperson_lefthand", displayTransform(0, 135, 0, 0, 0, 0, 0.4));
         root.add("display", display);
     }
 
