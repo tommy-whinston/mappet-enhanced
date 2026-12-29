@@ -2318,7 +2318,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             return;
         }
 
-        FacadeBlockSupport.fireEvent(data.triggerNeighborChanged, world, pos, null, null, null, state);
+        FacadeBlockSupport.fireNeighborEvent(data.triggerNeighborChanged, world, pos, neighborPos, neighborBlock, state);
         this.scheduleNext(world, pos, data);
 
         boolean powered = world.isReceivingRedstonePower(pos);
@@ -2505,7 +2505,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             {
                 PlayerEntity player = entity instanceof PlayerEntity found ? found : null;
 
-                FacadeBlockSupport.fireEvent(data.triggerEntityWalk, world, pos, player, null, null, state);
+                FacadeBlockSupport.fireEvent(data.triggerEntityWalk, world, pos, player, entity, null, null, state);
             }
         }
     }
@@ -2536,7 +2536,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
                 PlayerEntity player = entity instanceof PlayerEntity found ? found : null;
 
-                FacadeBlockSupport.fireEvent(data.triggerEntityCollision, world, pos, player, null, null, state);
+                FacadeBlockSupport.fireEvent(data.triggerEntityCollision, world, pos, player, entity, null, null, state);
             }
         }
     }
@@ -2554,7 +2554,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                     ? found : null;
 
                 FacadeBlockSupport.fireEvent(data.triggerProjectileHit, world, hit.getBlockPos(), player,
-                    null, hit.getSide(), state);
+                    projectile, null, hit.getSide(), state);
             }
         }
     }
@@ -2586,7 +2586,8 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                     this.dropCustomBlock(world, pos, droppedState, null, multiplier);
                 }
 
-                FacadeBlockSupport.fireEvent(data.triggerExplosion, world, pos, null, null, null, droppedState);
+                FacadeBlockSupport.fireEvent(data.triggerExplosion, world, pos, null,
+                    explosion == null ? null : explosion.getCausingEntity(), null, null, droppedState);
             }
         }
     }

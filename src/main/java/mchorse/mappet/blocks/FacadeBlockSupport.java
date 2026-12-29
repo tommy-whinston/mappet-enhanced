@@ -15,6 +15,7 @@ import net.minecraft.block.DoorBlock;
 import net.minecraft.block.enums.BlockHalf;
 import net.minecraft.block.enums.DoorHinge;
 import net.minecraft.block.enums.DoubleBlockHalf;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
@@ -203,12 +204,74 @@ public final class FacadeBlockSupport
 
     public static void fireEvent(Trigger trigger, World world, BlockPos pos, PlayerEntity player, Hand hand, Direction face, BlockState state)
     {
+        fireEvent(trigger, world, pos, player, null, hand, face, state, null);
+    }
+
+    public static void fireEvent(Trigger trigger, World world, BlockPos pos, PlayerEntity player, Entity entity, Hand hand,
+        Direction face, BlockState state)
+    {
+        fireEvent(trigger, world, pos, player, entity, hand, face, state, null);
+    }
+
+    /** Fires a trigger with the changed neighbor block and its coordinates. */
+    public static void fireNeighborEvent(Trigger trigger, World world, BlockPos pos, BlockPos neighborPos,
+        Block neighborBlock, BlockState state)
+    {
         if (trigger == null || trigger.isEmpty() || world == null || world.isClient || pos == null)
         {
             return;
         }
 
-        trigger.trigger(createEventContext(world, pos, player, hand, face, state));
+        Map<String, Object> extra = new java.util.HashMap<String, Object>();
+
+        if (neighborPos != null)
+        {
+            extra.put("neighbor_x", neighborPos.getX());
+            extra.put("neighbor_y", neighborPos.getY());
+            extra.put("neighbor_z", neighborPos.getZ());
+        }
+
+        if (neighborBlock != null)
+        {
+            extra.put("neighbor_block", Registries.BLOCK.getId(neighborBlock).toString());
+        }
+
+        fireEvent(trigger, world, pos, null, null, null, null, state, extra);
+    }
+
+    public static void fireEvent(Trigger trigger, World world, BlockPos pos, PlayerEntity player, Entity entity, Hand hand,
+        Direction face, BlockState state, java.util.Map<String, Object> extra)
+    {
+        if (trigger == null || trigger.isEmpty() || world == null || world.isClient || pos == null)
+        {
+            return;
+        }
+
+        DataContext context = createEventContext(world, pos, player, hand, face, state);
+
+        if (entity != null && entity != player && context.object == null)
+        {
+            context.object = entity;
+        }
+
+        if (extra != null)
+        {
+            for (java.util.Map.Entry<String, Object> entry : extra.entrySet())
+            {
+                Object value = entry.getValue();
+
+                if (value instanceof Number number)
+                {
+                    context.set(entry.getKey(), number.doubleValue());
+                }
+                else if (value != null)
+                {
+                    context.set(entry.getKey(), String.valueOf(value));
+                }
+            }
+        }
+
+        trigger.trigger(context);
     }
 
     /** Closes a locked trapdoor, gate or door if it was left open. */

@@ -138,6 +138,12 @@ public class ScriptWorld implements IScriptWorld
     }
 
     @Override
+    public void setBlock(String blockId, int x, int y, int z)
+    {
+        this.setBlock(ScriptBlockState.parse(blockId), x, y, z);
+    }
+
+    @Override
     public void removeBlock(int x, int y, int z)
     {
         if (!this.world.isChunkLoaded(this.pos.set(x, y, z)))

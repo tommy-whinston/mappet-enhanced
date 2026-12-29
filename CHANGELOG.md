@@ -39,6 +39,16 @@
         - `IScriptEvent.isCanceled()` — проверка, отменено ли событие.
         - `IScriptEvent.getCancelReason()` — причина отмены, переданная в `cancel(String reason)`, или `null`.
         - `IScriptBlockState.withState()` — копия состояния блока с изменённым свойством по имени.
+        - `IScriptBlockState.withStates()` — копия состояния блока с несколькими изменёнными свойствами.
+        - `IScriptBlockState.getState()` — значение свойства состояния блока по имени.
+        - `IScriptBlockState.getStates()` — все свойства состояния блока.
+        - `IScriptFactory.createBlockState(String)` — свойства можно указать в скобках после ID блока.
+        - `IScriptWorld.setBlock(String, ...)` — установка блока по ID, в том числе со свойствами в скобках.
+        - `IScriptEvent.getBlockPos()` — целые координаты блока события.
+        - `IScriptEvent.getBlockState()` — состояние блока в позиции события.
+        - `IScriptEvent.getEntity()` — сущность события: игрок, моб, снаряд или источник взрыва.
+        - `IScriptEvent.getNeighborBlockPos()` — позиция изменившегося соседнего блока.
+        - `IScriptEvent.getNeighborBlock()` — ID изменившегося соседнего блока.
     - Клиентское API:
         - `IScriptEvent.isCanceled()` — проверка, отменено ли событие.
         - `IScriptEvent.getCancelReason()` — причина отмены, переданная в `cancel(String reason)`, или `null`.

@@ -9,6 +9,8 @@ import mchorse.mappet.api.scripts.code.entities.ScriptEntity;
 import mchorse.mappet.api.scripts.user.IScriptEvent;
 import mchorse.mappet.api.scripts.user.IScriptServer;
 import mchorse.mappet.api.scripts.user.IScriptWorld;
+import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
+import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.scripts.user.entities.IScriptNpc;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
@@ -108,6 +110,67 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
         else if (object instanceof IScriptNpc)
         {
             return (IScriptNpc) object;
+        }
+
+        return null;
+    }
+
+    @Override
+    public ScriptVector getBlockPos()
+    {
+        if (this.context.pos != null)
+        {
+            return new ScriptVector(this.context.pos);
+        }
+
+        return this.vectorFromValues("x", "y", "z");
+    }
+
+    @Override
+    public IScriptBlockState getBlockState()
+    {
+        ScriptVector pos = this.getBlockPos();
+
+        if (pos == null || this.getWorld() == null)
+        {
+            return null;
+        }
+
+        return this.getWorld().getBlock((int) Math.floor(pos.x), (int) Math.floor(pos.y), (int) Math.floor(pos.z));
+    }
+
+    @Override
+    public IScriptEntity getEntity()
+    {
+        IScriptEntity object = this.getObject();
+
+        return object != null ? object : this.getSubject();
+    }
+
+    @Override
+    public ScriptVector getNeighborBlockPos()
+    {
+        return this.vectorFromValues("neighbor_x", "neighbor_y", "neighbor_z");
+    }
+
+    @Override
+    public String getNeighborBlock()
+    {
+        Object value = this.context.getRawValue("neighbor_block");
+
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private ScriptVector vectorFromValues(String xKey, String yKey, String zKey)
+    {
+        Object x = this.context.getRawValue(xKey);
+        Object y = this.context.getRawValue(yKey);
+        Object z = this.context.getRawValue(zKey);
+
+        if (x instanceof Number && y instanceof Number && z instanceof Number)
+        {
+            return new ScriptVector(((Number) x).doubleValue(), ((Number) y).doubleValue(),
+                ((Number) z).doubleValue());
         }
 
         return null;

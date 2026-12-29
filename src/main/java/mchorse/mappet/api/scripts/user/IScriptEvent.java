@@ -1,6 +1,8 @@
 package mchorse.mappet.api.scripts.user;
 
 import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
+import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
+import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.scripts.user.entities.IScriptNpc;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
@@ -251,6 +253,55 @@ public interface IScriptEvent
      * given function will be called with this context as the only argument.
      */
     public void scheduleScript(int delay, Consumer<IScriptEvent> consumer);
+
+    /**
+     * Get block position of this event as integer coordinates, or null when the
+     * event is not tied to a block.
+     *
+     * <pre>{@code
+     *    var pos = c.getBlockPos();
+     *
+     *    if (pos != null)
+     *    {
+     *        c.getWorld().setBlock("minecraft:gold_block", pos.x, pos.y, pos.z);
+     *    }
+     * }</pre>
+     */
+    public ScriptVector getBlockPos();
+
+    /**
+     * Get the block state at this event's block position, or null when the
+     * event is not tied to a block. An unloaded chunk returns an air state.
+     *
+     * <pre>{@code
+     *    var state = c.getBlockState();
+     *
+     *    if (state != null && state.getState("lit") === "true")
+     *    {
+     *        c.send("Lamp is on");
+     *    }
+     * }</pre>
+     */
+    public IScriptBlockState getBlockState();
+
+    /**
+     * Get the entity involved in this event: the entity that walked on or
+     * collided with the block (including mobs), the projectile that hit it,
+     * the source entity of an explosion, or the player/subject of the event.
+     */
+    public IScriptEntity getEntity();
+
+    /**
+     * Get position of the changed neighbor block for "block neighbor changed"
+     * events, or null for other events.
+     */
+    public ScriptVector getNeighborBlockPos();
+
+    /**
+     * Get registry ID of the changed neighbor block for "block neighbor changed"
+     * events, or null for other events.
+     */
+    public String getNeighborBlock();
 
     /**
      * Execute a command.

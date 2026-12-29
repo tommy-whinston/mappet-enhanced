@@ -3,6 +3,8 @@ package mchorse.mappet.api.scripts.user.blocks;
 import mchorse.mappet.api.scripts.user.IScriptWorld;
 import net.minecraft.block.BlockState;
 
+import java.util.Map;
+
 /**
  * Scripted block state.
  *
@@ -65,6 +67,42 @@ public interface IScriptBlockState
      * }</pre>
      */
     public IScriptBlockState withState(String property, String value);
+
+    /**
+     * Create a copy of this block state with several properties changed.
+     * Invalid properties or values are ignored.
+     *
+     * <pre>{@code
+     *    var state = mappet.createBlockState("minecraft:oak_stairs");
+     *    var flipped = state.withStates({facing: "east", half: "top"});
+     * }</pre>
+     */
+    public IScriptBlockState withStates(Map<String, Object> states);
+
+    /**
+     * Get value of a state property by name, or null when the property is missing.
+     *
+     * <pre>{@code
+     *    var state = c.getWorld().getBlock(x, y, z);
+     *
+     *    if (state.getState("lit") === "true")
+     *    {
+     *        c.send("Lamp is on!");
+     *    }
+     * }</pre>
+     */
+    public String getState(String property);
+
+    /**
+     * Get all state properties of this block state as a map of name to value.
+     *
+     * <pre>{@code
+     *    var states = c.getWorld().getBlock(x, y, z).getStates();
+     *
+     *    c.send("lit = " + states.get("lit") + ", level = " + states.get("level"));
+     * }</pre>
+     */
+    public Map<String, String> getStates();
 
     /**
      * Check whether this block state is same as given block state.

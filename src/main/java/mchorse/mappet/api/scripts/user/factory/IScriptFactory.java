@@ -60,12 +60,15 @@ public interface IScriptFactory
 
 
     /**
-     * Create a block state that can with the default meta value.
+     * Create a block state with the default meta value. Properties can be
+     * given in brackets after the block ID.
      *
      * <pre>{@code
-     * var fence = mappet.createBlockState("minecraft:fence");
+     * var fence = mappet.createBlockState("minecraft:oak_fence");
+     * var stairs = mappet.createBlockState("minecraft:oak_stairs[facing=east,half=top]");
+     * var lamp = mappet.createBlockState("mappet:custom/demo_lamp[lit=true,color=green,level=3]");
      *
-     * // minecraft:fence 0
+     * // minecraft:oak_fence 0
      * c.send(fence.getBlockId() + " " + fence.getMeta());
      * }</pre>
      */

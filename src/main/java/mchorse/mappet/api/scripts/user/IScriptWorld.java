@@ -90,6 +90,16 @@ public interface IScriptWorld
     public void setBlock(IScriptBlockState state, int x, int y, int z);
 
     /**
+     * Set a block at XYZ by registry ID, optionally with properties in brackets.
+     *
+     * <pre>{@code
+     *    c.getWorld().setBlock("minecraft:oak_stairs[facing=east,half=top]", 214, 3, 509);
+     *    c.getWorld().setBlock("mappet:custom/demo_lamp[lit=true,color=green,level=3]", 214, 3, 509);
+     * }</pre>
+     */
+    public void setBlock(String blockId, int x, int y, int z);
+
+    /**
      * Remove a block at given XYZ.
      *
      * <pre>{@code

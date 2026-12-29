@@ -2,6 +2,7 @@ package mchorse.mappet.api.scripts.code.blocks;
 
 import mchorse.mappet.api.scripts.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.registry.Registries;
@@ -10,6 +11,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -62,6 +64,120 @@ public class ScriptBlockState implements IScriptBlockState
     public int getMeta()
     {
         return this.meta;
+    }
+
+    @Override
+    public IScriptBlockState withStates(Map<String, Object> states)
+    {
+        IScriptBlockState result = this;
+
+        if (states != null)
+        {
+            for (Map.Entry<String, Object> entry : states.entrySet())
+            {
+                if (entry.getKey() != null && entry.getValue() != null)
+                {
+                    result = result.withState(entry.getKey(), String.valueOf(entry.getValue()));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    @Override
+    public String getState(String property)
+    {
+        if (this.state == null || property == null)
+        {
+            return null;
+        }
+
+        Property<?> prop = this.state.getBlock().getStateManager().getProperty(property);
+
+        if (prop == null || !this.state.contains(prop))
+        {
+            return null;
+        }
+
+        return propertyName(prop, this.state.get(prop));
+    }
+
+    @Override
+    public Map<String, String> getStates()
+    {
+        Map<String, String> result = new LinkedHashMap<String, String>();
+
+        if (this.state != null)
+        {
+            for (Map.Entry<Property<?>, Comparable<?>> entry : this.state.getEntries().entrySet())
+            {
+                result.put(entry.getKey().getName(), propertyName(entry.getKey(), entry.getValue()));
+            }
+        }
+
+        return result;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static String propertyName(Property property, Comparable value)
+    {
+        return property.name(value);
+    }
+
+    /**
+     * Parses a block state definition like {@code minecraft:oak_stairs[facing=east,half=top]}
+     * or {@code mappet:custom/demo_lamp[lit=true,color=green,level=3]}.
+     */
+    public static IScriptBlockState parse(String definition)
+    {
+        if (definition == null)
+        {
+            return AIR;
+        }
+
+        String value = definition.trim();
+        String properties = "";
+        int bracket = value.indexOf('[');
+
+        if (bracket >= 0 && value.endsWith("]"))
+        {
+            properties = value.substring(bracket + 1, value.length() - 1);
+            value = value.substring(0, bracket).trim();
+        }
+
+        Identifier location = Identifier.tryParse(value);
+
+        if (location == null)
+        {
+            return AIR;
+        }
+
+        Block block = Registries.BLOCK.get(location);
+
+        if (block == null)
+        {
+            return AIR;
+        }
+
+        BlockState state = block.getDefaultState();
+        IScriptBlockState result = ScriptBlockState.create(state);
+
+        if (!properties.isEmpty())
+        {
+            for (String part : properties.split(","))
+            {
+                int equals = part.indexOf('=');
+
+                if (equals > 0)
+                {
+                    result = result.withState(part.substring(0, equals).trim(),
+                        part.substring(equals + 1).trim());
+                }
+            }
+        }
+
+        return result;
     }
 
     @Override

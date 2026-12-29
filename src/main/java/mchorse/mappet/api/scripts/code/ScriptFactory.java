@@ -108,7 +108,7 @@ public class ScriptFactory implements IScriptFactory
     @Override
     public IScriptBlockState createBlockState(String blockId)
     {
-        return createBlockState(blockId, 0);
+        return ScriptBlockState.parse(blockId);
     }
 
     @Override

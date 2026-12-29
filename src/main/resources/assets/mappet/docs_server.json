@@ -344,6 +344,56 @@
           "annotations": []
         },
         {
+          "name": "getBlockPos",
+          "doc": "Get block position of this event as integer coordinates, or null when the\nevent is not tied to a block.\n\n<pre>{@code\n   var pos = c.getBlockPos();\n\n   if (pos != null)\n   {\n       c.getWorld().setBlock(\"minecraft:gold_block\", pos.x, pos.y, pos.z);\n   }\n}</pre>",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getBlockState",
+          "doc": "Get the block state at this event's block position, or null when the\nevent is not tied to a block. An unloaded chunk returns an air state.\n\n<pre>{@code\n   var state = c.getBlockState();\n\n   if (state != null && state.getState(\"lit\") === \"true\")\n   {\n       c.send(\"Lamp is on\");\n   }\n}</pre>",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.blocks.IScriptBlockState",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getEntity",
+          "doc": "Get the entity involved in this event: the entity that walked on or\ncollided with the block (including mobs), the projectile that hit it,\nthe source entity of an explosion, or the player/subject of the event.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getNeighborBlockPos",
+          "doc": "Get position of the changed neighbor block for \"block neighbor changed\"\nevents, or null for other events.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getNeighborBlock",
+          "doc": "Get registry ID of the changed neighbor block for \"block neighbor changed\"\nevents, or null for other events.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "executeCommand",
           "doc": "Execute a command.\n\n<pre>{@code\n   c.executeCommand(\"/kick Creeper501\");\n}</pre>\n\n@return How many successful commands were run. 0 - command errored, 1 - command was successful,\n2 or above - multiple commands were executed using target selectors.",
           "returns": {
@@ -849,6 +899,37 @@
             {
               "name": "state",
               "type": "mchorse.mappet.api.scripts.user.blocks.IScriptBlockState",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setBlock",
+          "doc": "Set a block at XYZ by registry ID, optionally with properties in brackets.\n\n<pre>{@code\n   c.getWorld().setBlock(\"minecraft:oak_stairs[facing=east,half=top]\", 214, 3, 509);\n   c.getWorld().setBlock(\"mappet:custom/demo_lamp[lit=true,color=green,level=3]\", 214, 3, 509);\n}</pre>",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "blockId",
+              "type": "java.lang.String",
               "doc": ""
             },
             {
@@ -3021,6 +3102,48 @@
               "doc": ""
             }
           ],
+          "annotations": []
+        },
+        {
+          "name": "withStates",
+          "doc": "Create a copy of this block state with several properties changed.\nInvalid properties or values are ignored.\n\n<pre>{@code\n   var state = mappet.createBlockState(\"minecraft:oak_stairs\");\n   var flipped = state.withStates({facing: \"east\", half: \"top\"});\n}</pre>",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.blocks.IScriptBlockState",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "states",
+              "type": "java.util.Map<String,Object>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getState",
+          "doc": "Get value of a state property by name, or null when the property is missing.\n\n<pre>{@code\n   var state = c.getWorld().getBlock(x, y, z);\n\n   if (state.getState(\"lit\") === \"true\")\n   {\n       c.send(\"Lamp is on!\");\n   }\n}</pre>",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "property",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getStates",
+          "doc": "Get all state properties of this block state as a map of name to value.\n\n<pre>{@code\n   var states = c.getWorld().getBlock(x, y, z).getStates();\n\n   c.send(\"lit = \" + states.get(\"lit\") + \", level = \" + states.get(\"level\"));\n}</pre>",
+          "returns": {
+            "type": "java.util.Map<String,String>",
+            "doc": ""
+          },
+          "arguments": [],
           "annotations": []
         },
         {
@@ -11270,7 +11393,7 @@
         },
         {
           "name": "createBlockState",
-          "doc": "Create a block state that can with the default meta value.\n\n<pre>{@code\nvar fence = mappet.createBlockState(\"minecraft:fence\");\n\n// minecraft:fence 0\nc.send(fence.getBlockId() + \" \" + fence.getMeta());\n}</pre>",
+          "doc": "Create a block state with the default meta value. Properties can be\ngiven in brackets after the block ID.\n\n<pre>{@code\nvar fence = mappet.createBlockState(\"minecraft:oak_fence\");\nvar stairs = mappet.createBlockState(\"minecraft:oak_stairs[facing=east,half=top]\");\nvar lamp = mappet.createBlockState(\"mappet:custom/demo_lamp[lit=true,color=green,level=3]\");\n\n// minecraft:oak_fence 0\nc.send(fence.getBlockId() + \" \" + fence.getMeta());\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.blocks.IScriptBlockState",
             "doc": ""
