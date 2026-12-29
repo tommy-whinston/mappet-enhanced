@@ -969,9 +969,9 @@ public class GuiCustomItemEditor extends GuiElement
         }
 
         GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
-            IKey.lang("mappet.gui.items.model_picker"), true, labels, value ->
+            IKey.lang("mappet.gui.items.model_picker"), false, labels, value ->
         {
-            if (value == null || this.data == null)
+            if (value == null || value.isEmpty() || this.data == null)
             {
                 return;
             }

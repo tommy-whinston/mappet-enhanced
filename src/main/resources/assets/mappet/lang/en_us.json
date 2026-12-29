@@ -231,7 +231,7 @@
     "mappet.gui.blocks.section_drops":  "Drops and tools",
     "mappet.gui.blocks.section_characteristics":  "Block characteristics",
     "mappet.gui.blocks.section_entity_inventory":  "Block entity inventory",
-    "mappet.gui.blocks.triggers_hint":  "Click “Action” to configure the block event.",
+    "mappet.gui.blocks.triggers_hint":  "Click “Edit actions” to configure the block event.",
     "mappet.gui.blocks.tab.states":  "States",
     "mappet.gui.blocks.tab.entity":  "Entity",
     "mappet.gui.blocks.section_states":  "Custom block properties",
@@ -1466,7 +1466,7 @@
     "mappet.gui.blocks.condition_place_label":  "Block placement condition:",
     "mappet.gui.blocks.condition_bonemeal_label":  "Bone meal usage condition:",
     "mappet.gui.blocks.condition_drop_label":  "Additional drop condition:",
-    "mappet.gui.blocks.trigger_call":  "Action: %s",
+    "mappet.gui.blocks.trigger_call":  "Edit actions (%s)",
     "mappet.gui.blocks.trigger_unset":  "(not set)",
     "mappet.gui.blocks.map_color.lichen_green":  "Glow lichen",
     "mappet.gui.panels.items":  "Items",
@@ -1607,7 +1607,7 @@
     "mappet.gui.items.states.condition_always":  "always",
     "mappet.gui.items.states.condition_custom":  "conditions: %s",
     "mappet.gui.items.states.condition_button":  "Condition: %s",
-    "mappet.gui.items.triggers_hint":  "Event cards: available variables and action picker. Canceling with c.cancel() prevents the action where applicable.",
+    "mappet.gui.items.triggers_hint":  "Event cards: available variables and the “Edit actions” button. Canceling with c.cancel() prevents the action where applicable.",
     "mappet.gui.items.trigger.use":  "On item use (right click)",
     "mappet.gui.items.trigger.use_block":  "On right click block with item",
     "mappet.gui.items.trigger.crafted":  "On item crafted",
@@ -1629,5 +1629,5 @@
     "mappet.gui.items.trigger_tip.projectile":  "Called when a projectile is shot from the item.",
     "mappet.gui.items.trigger_tip.dropped":  "Called when the player drops the item.",
     "mappet.gui.items.trigger_unset":  "(not set)",
-    "mappet.gui.items.trigger_call":  "Action: %s"
+    "mappet.gui.items.trigger_call":  "Edit actions (%s)"
 }

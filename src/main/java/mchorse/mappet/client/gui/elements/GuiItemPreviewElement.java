@@ -68,5 +68,9 @@ public class GuiItemPreviewElement extends GuiElement
         matrices.scale(scale, scale, 1F);
         context.drawContext.drawItem(stack, -8, -8);
         matrices.pop();
+
+        /* drawItem buffers into DrawContext's vertex consumers; flush now so
+           overlays opened later are drawn above the preview, not below it. */
+        context.drawContext.draw();
     }
 }
