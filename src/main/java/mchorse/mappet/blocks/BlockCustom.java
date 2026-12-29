@@ -3355,8 +3355,10 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         }
 
         VoxelShape shape = form == CustomBlockForm.FULL
-            ? (data.customHitbox ? CustomContentHelper.hitboxShape(data, state) : VoxelShapes.fullCube())
-            : computeFormShape(state, data, true);
+            ? (data.customHitbox
+                ? this.cachedHitboxShape(data, state, null, null, this.collisionShapeCache)
+                : VoxelShapes.fullCube())
+            : this.collisionShapeCache.computeIfAbsent(state, key -> computeFormShape(state, data, true));
 
         if (shape.isEmpty())
         {

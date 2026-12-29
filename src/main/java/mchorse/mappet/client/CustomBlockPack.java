@@ -2511,63 +2511,100 @@ public class CustomBlockPack implements ResourcePack
             return;
         }
 
-        if (BLOCK_NS.equals(namespace) && Mappet.customBlocks != null)
+        if (BLOCK_NS.equals(namespace))
         {
-            for (String registryId : Mappet.customBlocks.getRegisteredRegistryIds())
+            if (Mappet.customBlocks != null)
             {
-                List<String> paths = new ArrayList<String>();
-
-                paths.add("blockstates/custom/" + registryId + ".json");
-                paths.add("models/block/custom/" + registryId + ".json");
-                paths.add("models/item/custom/" + registryId + ".json");
-
-                CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
-
-                if (data != null && (data.model == null || data.model.isEmpty()))
+                for (String registryId : Mappet.customBlocks.getRegisteredRegistryIds())
                 {
-                    CustomBlockForm form = CustomBlockForm.byName(data.form);
-                    String[] suffixes = switch (form)
-                    {
-                        case STAIRS -> new String[] {
-                            "_inner_left", "_inner_right", "_outer_left", "_outer_right",
-                            "_top", "_top_inner_left", "_top_inner_right", "_top_outer_left", "_top_outer_right"
-                        };
-                        case SLAB -> new String[] {"_top", "_double"};
-                        case DOOR -> new String[] {"_left", "_right", "_left_open", "_right_open"};
-                        case FENCE -> new String[] {
-                            "_post", "_side_north", "_side_east", "_side_south", "_side_west", "_inventory"
-                        };
-                        case PANE -> new String[] {
-                            "_post", "_side_north", "_side_east", "_side_south", "_side_west",
-                            "_noside_north", "_noside_east", "_noside_south", "_noside_west", "_inventory"
-                        };
-                        case WALL -> new String[] {
-                            "_post", "_side_north", "_side_east", "_side_south", "_side_west",
-                            "_side_tall_north", "_side_tall_east", "_side_tall_south", "_side_tall_west", "_inventory"
-                        };
-                        case TRAPDOOR -> new String[] {"_top", "_open"};
-                        case FENCE_GATE -> new String[] {"_open", "_wall", "_wall_open"};
-                        case PRESSURE_PLATE -> new String[] {"_pressed"};
-                        case BUTTON -> new String[] {"_pressed", "_inventory"};
-                        default -> new String[0];
-                    };
+                    List<String> paths = new ArrayList<String>();
 
-                    for (String suffix : suffixes)
+                    paths.add("blockstates/custom/" + registryId + ".json");
+                    paths.add("models/block/custom/" + registryId + ".json");
+                    paths.add("models/item/custom/" + registryId + ".json");
+
+                    CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
+
+                    if (data != null && (data.model == null || data.model.isEmpty()))
                     {
-                        paths.add("models/block/custom/" + registryId + suffix + ".json");
+                        CustomBlockForm form = CustomBlockForm.byName(data.form);
+                        String[] suffixes = switch (form)
+                        {
+                            case STAIRS -> new String[] {
+                                "_inner_left", "_inner_right", "_outer_left", "_outer_right",
+                                "_top", "_top_inner_left", "_top_inner_right", "_top_outer_left", "_top_outer_right"
+                            };
+                            case SLAB -> new String[] {"_top", "_double"};
+                            case DOOR -> new String[] {"_left", "_right", "_left_open", "_right_open"};
+                            case FENCE -> new String[] {
+                                "_post", "_side_north", "_side_east", "_side_south", "_side_west", "_inventory"
+                            };
+                            case PANE -> new String[] {
+                                "_post", "_side_north", "_side_east", "_side_south", "_side_west",
+                                "_noside_north", "_noside_east", "_noside_south", "_noside_west", "_inventory"
+                            };
+                            case WALL -> new String[] {
+                                "_post", "_side_north", "_side_east", "_side_south", "_side_west",
+                                "_side_tall_north", "_side_tall_east", "_side_tall_south", "_side_tall_west", "_inventory"
+                            };
+                            case TRAPDOOR -> new String[] {"_top", "_open"};
+                            case FENCE_GATE -> new String[] {"_open", "_wall", "_wall_open"};
+                            case PRESSURE_PLATE -> new String[] {"_pressed"};
+                            case BUTTON -> new String[] {"_pressed", "_inventory"};
+                            default -> new String[0];
+                        };
+
+                        for (String suffix : suffixes)
+                        {
+                            paths.add("models/block/custom/" + registryId + suffix + ".json");
+                        }
+                    }
+
+                    for (String path : paths)
+                    {
+                        if (path.startsWith(prefix))
+                        {
+                            Identifier resourceId = new Identifier(BLOCK_NS, path);
+                            InputSupplier<InputStream> supplier = this.open(type, resourceId);
+
+                            if (supplier != null)
+                            {
+                                consumer.accept(resourceId, supplier);
+                            }
+                        }
                     }
                 }
+            }
 
-                for (String path : paths)
+            if (Mappet.customItems != null)
+            {
+                for (String registryId : Mappet.customItems.getRegisteredRegistryIds())
                 {
-                    if (path.startsWith(prefix))
-                    {
-                        Identifier resourceId = new Identifier(BLOCK_NS, path);
-                        InputSupplier<InputStream> supplier = this.open(type, resourceId);
+                    List<String> paths = new ArrayList<String>();
 
-                        if (supplier != null)
+                    paths.add("models/item/custom_item/" + registryId + ".json");
+
+                    CustomItemData itemData = CustomContentHelper.getItemByRegistryId(registryId);
+
+                    if (itemData != null)
+                    {
+                        for (int i = 0; i < itemData.stateDefinitions.size(); i++)
                         {
-                            consumer.accept(resourceId, supplier);
+                            paths.add("models/item/custom_item_state/" + registryId + "/" + i + ".json");
+                        }
+                    }
+
+                    for (String path : paths)
+                    {
+                        if (path.startsWith(prefix))
+                        {
+                            Identifier resourceId = new Identifier(BLOCK_NS, path);
+                            InputSupplier<InputStream> supplier = this.open(type, resourceId);
+
+                            if (supplier != null)
+                            {
+                                consumer.accept(resourceId, supplier);
+                            }
                         }
                     }
                 }
@@ -2584,6 +2621,7 @@ public class CustomBlockPack implements ResourcePack
         String texturePrefix = modelTexturePrefix(prefix);
         Set<String> seen = new HashSet<String>();
 
+        this.collectTextureFiles(this.modelsDir.getParentFile(), "models/", MODEL_TEXTURE_PREFIX, texturePrefix, consumer, seen);
         this.collectTextureFiles(this.modelsDir, "models/", MODEL_TEXTURE_PREFIX, texturePrefix, consumer, seen);
         this.collectTextureFiles(new File(new File(this.configRoot, "blockbuster"), "models"), "blockbuster/",
             MODEL_TEXTURE_PREFIX, texturePrefix, consumer, seen);

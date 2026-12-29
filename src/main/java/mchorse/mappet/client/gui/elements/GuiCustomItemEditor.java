@@ -460,9 +460,38 @@ public class GuiCustomItemEditor extends GuiElement
         return scroll;
     }
 
-    private GuiLabel note(String key)
+    private GuiElement note(String key)
     {
-        return Elements.label(IKey.lang(key)).color(0x999999);
+        return new GuiWrappedNote(this.mc, I18n.translate(key));
+    }
+
+    /** Wrapped muted hint text that fits inside a column instead of clipping. */
+    private class GuiWrappedNote extends GuiElement
+    {
+        private final String text;
+
+        GuiWrappedNote(MinecraftClient mc, String text)
+        {
+            super(mc);
+
+            this.text = text == null ? "" : text;
+            int pixelWidth = mc.textRenderer.getWidth(this.text);
+            int lines = Math.max(1, (int) Math.ceil(pixelWidth / 320.0));
+
+            this.flex().h(lines * 10 + 2);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            if (this.area.w <= 0 || this.area.h <= 0)
+            {
+                return;
+            }
+
+            GuiDraw.drawMultiText(this.font, this.text, this.area.x, this.area.y, 0x999999,
+                Math.max(20, this.area.w), 10);
+        }
     }
 
     private GuiLabel textLabel(String key)
