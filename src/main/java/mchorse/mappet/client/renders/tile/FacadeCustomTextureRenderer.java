@@ -39,29 +39,19 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFacade>
 {
+    /* Tiny outward step so the custom texture wins over coplanar geometry
+       (micro-pixel offset, small enough not to reopen visible seams). */
+    private static final float OFFSET = 0.0005F;
+
     /*
-     * Entity render layers run minecraft_mix_light in their vertex shader:
-     * the vertex color is multiplied by a directional light factor derived
-     * from the normal (0.4 + 0.6 * |L . n| for world rendering). Passing the
-     * world light direction itself as the normal makes that factor exactly 1,
-     * so the vanilla faceShade applied in the vertex color is not darkened a
-     * second time and matches neighbouring chunk-mesh faces.
+     * Entity render layers apply minecraft_mix_light in their vertex shader,
+     * which multiplies the vertex color by a directional factor derived from
+     * the normal. Vanilla block faces get their brightness from the chunk
+     * shader alone, so the custom-texture vertex color stays white and lets
+     * the entity shader do the shading; only down faces get a small manual
+     * factor to end up at vanilla's 0.5 bottom shade.
      */
-    private static final float LIGHT_DIR_X;
-    private static final float LIGHT_DIR_Y;
-    private static final float LIGHT_DIR_Z;
-
-    static
-    {
-        float x = 0.2F;
-        float y = 1F;
-        float z = -0.7F;
-        float length = (float) Math.sqrt(x * x + y * y + z * z);
-
-        LIGHT_DIR_X = x / length;
-        LIGHT_DIR_Y = y / length;
-        LIGHT_DIR_Z = z / length;
-    }
+    private static final float DOWN_COLOR = 0.565F;
 
     private static final Map<BlockState, List<BakedQuad>> TEMPLATE_CACHE = new ConcurrentHashMap<>();
     private static final Map<TemplateQuadKey, List<RenderQuad>> RENDER_QUADS_CACHE = new ConcurrentHashMap<>();
@@ -158,24 +148,25 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
                 lights[faceId] = faceLight;
             }
 
-            float shade = quad.shade();
+            float nx = quad.nx();
+            float ny = quad.ny();
+            float nz = quad.nz();
+            float color = face == Direction.DOWN ? DOWN_COLOR : 1F;
             float[] positions = quad.positions();
             float[] uvs = quad.uvs();
 
             for (int i = 0; i < 4; i++)
             {
-                /* Keep the exact template coordinates: an outward offset opens
-                   a see-through hairline gap at seams with neighbours. */
-                float x = positions[i * 3];
-                float y = positions[i * 3 + 1];
-                float z = positions[i * 3 + 2];
+                float x = positions[i * 3] + nx * OFFSET;
+                float y = positions[i * 3 + 1] + ny * OFFSET;
+                float z = positions[i * 3 + 2] + nz * OFFSET;
 
                 buffer.vertex(matrix, x, y, z)
-                    .color(shade, shade, shade, 1F)
+                    .color(color, color, color, 1F)
                     .texture(uvs[i * 2], uvs[i * 2 + 1])
                     .overlay(overlay)
                     .light(faceLight)
-                    .normal(entry.getNormalMatrix(), LIGHT_DIR_X, LIGHT_DIR_Y, LIGHT_DIR_Z)
+                    .normal(entry.getNormalMatrix(), nx, ny, nz)
                     .next();
             }
         }
