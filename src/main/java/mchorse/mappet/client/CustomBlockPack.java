@@ -1009,7 +1009,12 @@ public class CustomBlockPack implements ResourcePack
 
             if (loaded != null)
             {
-                return loaded;
+                JsonObject built = this.buildCustomItemModel(loaded, texture);
+
+                if (built != null)
+                {
+                    return built;
+                }
             }
         }
 
@@ -1021,6 +1026,86 @@ public class CustomBlockPack implements ResourcePack
         root.add("textures", textures);
 
         return root;
+    }
+
+    /**
+     * Converts a config JSON model with elements into an item model using the
+     * item's selected texture on every face and vanilla block-item display
+     * transforms.
+     */
+    private JsonObject buildCustomItemModel(JsonObject model, String texture)
+    {
+        try
+        {
+            JsonArray elements = this.findCustomModelElements(model, new HashSet<String>(), 0);
+
+            if (elements == null || elements.size() == 0)
+            {
+                return null;
+            }
+
+            String ref = modelTextureReference(isUsableTexture(texture) ? texture : CustomItemData.DEFAULT_TEXTURE);
+            JsonArray patched = new JsonArray();
+
+            for (JsonElement rawElement : elements)
+            {
+                if (!rawElement.isJsonObject())
+                {
+                    continue;
+                }
+
+                JsonObject element = rawElement.getAsJsonObject().deepCopy();
+                JsonElement rawFaces = element.get("faces");
+
+                if (rawFaces != null && rawFaces.isJsonObject())
+                {
+                    JsonObject faces = new JsonObject();
+
+                    for (java.util.Map.Entry<String, JsonElement> entry : rawFaces.getAsJsonObject().entrySet())
+                    {
+                        if (!entry.getValue().isJsonObject())
+                        {
+                            continue;
+                        }
+
+                        JsonObject face = entry.getValue().getAsJsonObject().deepCopy();
+
+                        face.addProperty("texture", "#mappet_item");
+                        faces.add(entry.getKey(), face);
+                    }
+
+                    element.add("faces", faces);
+                }
+
+                patched.add(element);
+            }
+
+            if (patched.size() == 0)
+            {
+                return null;
+            }
+
+            JsonObject root = new JsonObject();
+            JsonObject textures = new JsonObject();
+            JsonElement display = model.get("display");
+
+            root.addProperty("parent", "minecraft:block/block");
+            textures.addProperty("mappet_item", ref);
+            textures.addProperty("particle", ref);
+            root.add("textures", textures);
+            root.add("elements", patched);
+
+            if (display != null && display.isJsonObject())
+            {
+                root.add("display", display.deepCopy());
+            }
+
+            return root;
+        }
+        catch (Exception ignored)
+        {
+            return null;
+        }
     }
 
     private JsonObject loadCustomItemModel(String model)

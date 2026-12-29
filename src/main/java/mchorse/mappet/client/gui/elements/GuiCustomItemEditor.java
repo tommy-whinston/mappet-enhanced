@@ -921,6 +921,18 @@ public class GuiCustomItemEditor extends GuiElement
                     this.data.modelType = "custom";
                     this.data.model = path;
                     this.modelButton.label = this.modelLabel();
+
+                    if (this.data.texture == null || this.data.texture.isEmpty()
+                        || CustomItemData.DEFAULT_TEXTURE.equals(this.data.texture))
+                    {
+                        Identifier linked = CustomBlockTextures.getModelTexture(path);
+
+                        if (linked != null)
+                        {
+                            this.data.texture = linked.toString();
+                            this.textureButton.label = this.textureLabel();
+                        }
+                    }
                 }
                 else
                 {
