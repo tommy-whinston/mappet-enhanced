@@ -99,7 +99,7 @@ public class ClientScriptWorld implements IScriptWorld
     @Override
     public IScriptBlockState createBlockState(String blockId)
     {
-        return this.createBlockState(blockId, 0);
+        return ClientScriptBlockState.parse(blockId);
     }
 
     @Override

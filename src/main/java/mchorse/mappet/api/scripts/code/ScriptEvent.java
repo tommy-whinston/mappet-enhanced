@@ -36,6 +36,7 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
 
     private IScriptEntity subject;
     private IScriptEntity object;
+    private IScriptEntity projectile;
     private IScriptWorld world;
     private IScriptServer server;
 
@@ -151,6 +152,17 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
         IScriptEntity object = this.getObject();
 
         return object != null ? object : this.getSubject();
+    }
+
+    @Override
+    public IScriptEntity getProjectile()
+    {
+        if (this.projectile == null && this.context.projectile != null)
+        {
+            this.projectile = ScriptEntity.create(this.context.projectile);
+        }
+
+        return this.projectile;
     }
 
     @Override

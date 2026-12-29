@@ -374,6 +374,16 @@
           "annotations": []
         },
         {
+          "name": "getProjectile",
+          "doc": "Get the projectile that hit the block in a projectile hit event, or null\nfor other events.\n\n<pre>{@code\n   var projectile = c.getProjectile();\n\n   if (projectile != null)\n   {\n       c.send(\"Hit by \" + projectile.getEntityId());\n   }\n}</pre>",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "getNeighborBlockPos",
           "doc": "Get position of the changed neighbor block for \"block neighbor changed\"\nevents, or null for other events.",
           "returns": {
@@ -3075,9 +3085,29 @@
         },
         {
           "name": "getMeta",
-          "doc": "Get meta value of this state (it will always be between 0 and 15).\n\n<pre>{@code\n   var andesite = mappet.createBlockState(\"minecraft:stone\", 5);\n\n   // This will print \"Andesite's meta is 5\"\n   c.getSubject().send(\"Andesite's meta is \" + andesite.getMeta());\n}</pre>",
+          "doc": "Get the state index (meta) of this state in the block's state list.\nFor blocks without properties it is between 0 and 15, but blocks with\nproperties (including custom blocks) can have many more states.\nPrefer comparing individual properties via {@link #getState(String)} or\n{@link #isSameState(IScriptBlockState, String...)}.\n\n<pre>{@code\n   var andesite = mappet.createBlockState(\"minecraft:stone\", 5);\n\n   // This will print \"Andesite's meta is 5\"\n   c.getSubject().send(\"Andesite's meta is \" + andesite.getMeta());\n}</pre>",
           "returns": {
             "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getCustomId",
+          "doc": "Get the ID of the custom block from the block editor, or null for\nregular (non-custom) blocks.\n\n<pre>{@code\n   var state = c.getWorld().getBlock(x, y, z);\n\n   if (state.getCustomId() === \"demo_lamp\")\n   {\n       c.send(\"This is the demo lamp block\");\n   }\n}</pre>",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getForm",
+          "doc": "Get the form name of this block: {@code full}, {@code stairs}, {@code slab},\n{@code door} and so on. Regular full blocks return {@code full}.\n\n<pre>{@code\n   var state = c.getWorld().getBlock(x, y, z);\n\n   c.send(\"Form: \" + state.getForm());\n}</pre>",
+          "returns": {
+            "type": "java.lang.String",
             "doc": ""
           },
           "arguments": [],
@@ -3144,6 +3174,48 @@
             "doc": ""
           },
           "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "hasState",
+          "doc": "Check whether this block state has the given property with the given value.\n\n<pre>{@code\n   var state = c.getWorld().getBlock(x, y, z);\n\n   if (state.hasState(\"lit\", \"true\"))\n   {\n       c.send(\"Lamp is on!\");\n   }\n}</pre>",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "property",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isSameState",
+          "doc": "Check whether this block state has the same block and the same values of\nthe given properties. When no properties are given, compares the whole state.\n\n<pre>{@code\n   var state = c.getWorld().getBlock(x, y, z);\n   var lamp = mappet.createBlockState(\"mappet:custom/demo_lamp[lit=true,color=green,level=3]\");\n\n   // Compares only lit and color, ignoring level\n   if (state.isSameState(lamp, \"lit\", \"color\"))\n   {\n       c.send(\"Lamp is on and green\");\n   }\n}</pre>",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "state",
+              "type": "mchorse.mappet.api.scripts.user.blocks.IScriptBlockState",
+              "doc": ""
+            },
+            {
+              "name": "properties",
+              "type": "java.lang.String...",
+              "doc": ""
+            }
+          ],
           "annotations": []
         },
         {

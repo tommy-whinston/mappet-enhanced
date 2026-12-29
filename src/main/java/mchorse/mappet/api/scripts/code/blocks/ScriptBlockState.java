@@ -1,7 +1,10 @@
 package mchorse.mappet.api.scripts.code.blocks;
 
+import mchorse.mappet.api.blocks.CustomBlockData;
 import mchorse.mappet.api.scripts.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
+import mchorse.mappet.blocks.BlockCustom;
+import mchorse.mappet.utils.FacadeForm;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -67,6 +70,32 @@ public class ScriptBlockState implements IScriptBlockState
     }
 
     @Override
+    public String getCustomId()
+    {
+        if (this.state.getBlock() instanceof BlockCustom custom)
+        {
+            CustomBlockData data = custom.getDefinition();
+
+            return data == null ? null : data.getId();
+        }
+
+        return null;
+    }
+
+    @Override
+    public String getForm()
+    {
+        if (this.state.getBlock() instanceof BlockCustom custom)
+        {
+            CustomBlockData data = custom.getDefinition();
+
+            return data == null || data.form == null || data.form.isEmpty() ? "full" : data.form;
+        }
+
+        return FacadeForm.of(this.state).asString();
+    }
+
+    @Override
     public IScriptBlockState withStates(Map<String, Object> states)
     {
         IScriptBlockState result = this;
@@ -117,6 +146,56 @@ public class ScriptBlockState implements IScriptBlockState
         }
 
         return result;
+    }
+
+    @Override
+    public boolean hasState(String property, String value)
+    {
+        if (property == null || value == null)
+        {
+            return false;
+        }
+
+        String current = this.getState(property);
+
+        return current != null && current.equals(value.trim());
+    }
+
+    @Override
+    public boolean isSameState(IScriptBlockState state, String... properties)
+    {
+        if (!(state instanceof ScriptBlockState other) || this.state == null || other.state == null)
+        {
+            return false;
+        }
+
+        if (this.state.getBlock() != other.state.getBlock())
+        {
+            return false;
+        }
+
+        if (properties == null || properties.length == 0)
+        {
+            return this.state.equals(other.state);
+        }
+
+        for (String property : properties)
+        {
+            if (property == null)
+            {
+                continue;
+            }
+
+            String mine = this.getState(property);
+            String theirs = other.getState(property);
+
+            if (mine == null || !mine.equals(theirs))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

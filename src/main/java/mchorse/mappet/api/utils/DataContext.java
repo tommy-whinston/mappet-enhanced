@@ -29,6 +29,7 @@ public class DataContext
     public BlockPos pos;
     public Entity subject;
     public Entity object;
+    public Entity projectile;
 
     /**
      * Block state that should be returned by {@code IScriptEvent.getBlockState()}
@@ -306,6 +307,7 @@ public class DataContext
 
         context.subject = this.subject;
         context.object = this.object;
+        context.projectile = this.projectile;
         context.eventState = this.eventState;
         context.pos = this.pos;
         context.world = this.world;

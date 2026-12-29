@@ -240,6 +240,29 @@ public final class FacadeBlockSupport
         return context;
     }
 
+    /** Fires a projectile hit trigger, exposing the projectile via getProjectile(). */
+    public static DataContext fireProjectileEvent(Trigger trigger, World world, BlockPos pos, PlayerEntity player,
+        Entity projectile, Direction face, BlockState state)
+    {
+        if (trigger == null || trigger.isEmpty() || world == null || world.isClient || pos == null)
+        {
+            return null;
+        }
+
+        DataContext context = createEventContext(world, pos, player, null, face, state);
+
+        context.projectile = projectile;
+
+        if (projectile != null && projectile != player && context.object == null)
+        {
+            context.object = projectile;
+        }
+
+        trigger.trigger(context);
+
+        return context;
+    }
+
     /** Fires a trigger with the changed neighbor block and its coordinates. */
     public static DataContext fireNeighborEvent(Trigger trigger, World world, BlockPos pos, BlockPos neighborPos,
         Block neighborBlock, BlockState state)

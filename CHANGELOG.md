@@ -43,16 +43,24 @@
         - `IScriptBlockState.withStates()` — копия состояния блока с несколькими изменёнными свойствами.
         - `IScriptBlockState.getState()` — значение свойства состояния блока по имени.
         - `IScriptBlockState.getStates()` — все свойства состояния блока.
+        - `IScriptBlockState.hasState()` — проверка значения свойства состояния блока.
+        - `IScriptBlockState.isSameState()` — сравнение блоков по выбранным свойствам, а не по индексу состояния.
+        - `IScriptBlockState.getCustomId()` — ID кастомного блока из редактора или `null` для обычных блоков.
+        - `IScriptBlockState.getForm()` — форма блока (`full`, `stairs`, `slab`, `door` и т.д.).
+        - Уточнена документация `IScriptBlockState.getMeta()`: у блоков со свойствами индекс состояния может быть больше 15.
         - `IScriptFactory.createBlockState(String)` — свойства можно указать в скобках после ID блока.
         - `IScriptWorld.setBlock(String, ...)` — установка блока по ID, в том числе со свойствами в скобках.
         - `IScriptEvent.getBlockPos()` — целые координаты блока события.
         - `IScriptEvent.getBlockState()` — состояние блока в позиции события.
         - `IScriptEvent.getEntity()` — сущность события: игрок, моб, снаряд или источник взрыва.
+        - `IScriptEvent.getProjectile()` — снаряд в событии попадания снаряда.
         - `IScriptEvent.getNeighborBlockPos()` — позиция изменившегося соседнего блока.
         - `IScriptEvent.getNeighborBlock()` — ID изменившегося соседнего блока.
         - `IScriptTileEntity.hasInventory()` — есть ли у блоковой сущности инвентарь.
         - `IScriptTileEntity.getInventory()` — инвентарь блоковой сущности, включая кастомные блоки с инвентарём.
     - Клиентское API:
+        - `IScriptBlockState.withState()`, `withStates()`, `getState()`, `getStates()`, `hasState()`, `isSameState()`, `getCustomId()`, `getForm()` — свойства состояний и форма блока в клиентских скриптах.
+        - `IScriptWorld.createBlockState(String)` и `setBlock(String, ...)` в клиентских скриптах поддерживают свойства в скобках после ID блока.
         - `IScriptEvent.isCanceled()` — проверка, отменено ли событие.
         - `IScriptEvent.getCancelReason()` — причина отмены, переданная в `cancel(String reason)`, или `null`.
         - `MappetClientIntegration.runClientTriggerResult()` — запуск клиентского триггера с возвратом отмены и её причины.

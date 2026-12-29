@@ -27,12 +27,137 @@
         },
         {
           "name": "getMeta",
-          "doc": "Block state meta/index.",
+          "doc": "State index in the block's state list (can exceed 15 for blocks with properties).",
           "returns": {
             "type": "int",
             "doc": ""
           },
           "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getCustomId",
+          "doc": "Custom block editor ID, or null for non-custom blocks.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getForm",
+          "doc": "Block form name: full, stairs, slab, door, etc.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "withState",
+          "doc": "Copy of this state with one property changed; returns this state when invalid.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "property",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "withStates",
+          "doc": "Copy of this state with several properties changed; invalid entries are ignored.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "states",
+              "type": "java.util.Map<String,Object>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getState",
+          "doc": "Value of the given property, or null when the property is missing.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "property",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getStates",
+          "doc": "All state properties as a name to value map.",
+          "returns": {
+            "type": "java.util.Map<String,String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "hasState",
+          "doc": "Whether the given property has the given value.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "property",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isSameState",
+          "doc": "Whether both states have the same block and values of the listed properties.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "state",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
+              "doc": ""
+            },
+            {
+              "name": "properties",
+              "type": "java.lang.String...",
+              "doc": ""
+            }
+          ],
           "annotations": []
         },
         {

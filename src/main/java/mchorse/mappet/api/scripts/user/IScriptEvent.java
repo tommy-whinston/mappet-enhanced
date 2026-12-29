@@ -298,6 +298,21 @@ public interface IScriptEvent
     public IScriptEntity getEntity();
 
     /**
+     * Get the projectile that hit the block in a projectile hit event, or null
+     * for other events.
+     *
+     * <pre>{@code
+     *    var projectile = c.getProjectile();
+     *
+     *    if (projectile != null)
+     *    {
+     *        c.send("Hit by " + projectile.getEntityId());
+     *    }
+     * }</pre>
+     */
+    public IScriptEntity getProjectile();
+
+    /**
      * Get position of the changed neighbor block for "block neighbor changed"
      * events, or null for other events.
      */

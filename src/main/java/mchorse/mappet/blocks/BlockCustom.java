@@ -2589,8 +2589,8 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 PlayerEntity player = projectile != null && projectile.getOwner() instanceof PlayerEntity found
                     ? found : null;
 
-                FacadeBlockSupport.fireEvent(data.triggerProjectileHit, world, hit.getBlockPos(), player,
-                    projectile, null, hit.getSide(), state);
+                FacadeBlockSupport.fireProjectileEvent(data.triggerProjectileHit, world, hit.getBlockPos(), player,
+                    projectile, hit.getSide(), state);
             }
         }
     }

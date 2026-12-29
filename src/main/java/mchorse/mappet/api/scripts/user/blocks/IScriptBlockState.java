@@ -44,7 +44,11 @@ public interface IScriptBlockState
     public String getBlockId();
 
     /**
-     * Get meta value of this state (it will always be between 0 and 15).
+     * Get the state index (meta) of this state in the block's state list.
+     * For blocks without properties it is between 0 and 15, but blocks with
+     * properties (including custom blocks) can have many more states.
+     * Prefer comparing individual properties via {@link #getState(String)} or
+     * {@link #isSameState(IScriptBlockState, String...)}.
      *
      * <pre>{@code
      *    var andesite = mappet.createBlockState("minecraft:stone", 5);
@@ -54,6 +58,33 @@ public interface IScriptBlockState
      * }</pre>
      */
     public int getMeta();
+
+    /**
+     * Get the ID of the custom block from the block editor, or null for
+     * regular (non-custom) blocks.
+     *
+     * <pre>{@code
+     *    var state = c.getWorld().getBlock(x, y, z);
+     *
+     *    if (state.getCustomId() === "demo_lamp")
+     *    {
+     *        c.send("This is the demo lamp block");
+     *    }
+     * }</pre>
+     */
+    public String getCustomId();
+
+    /**
+     * Get the form name of this block: {@code full}, {@code stairs}, {@code slab},
+     * {@code door} and so on. Regular full blocks return {@code full}.
+     *
+     * <pre>{@code
+     *    var state = c.getWorld().getBlock(x, y, z);
+     *
+     *    c.send("Form: " + state.getForm());
+     * }</pre>
+     */
+    public String getForm();
 
     /**
      * Create a copy of this block state with the given property changed.
@@ -103,6 +134,37 @@ public interface IScriptBlockState
      * }</pre>
      */
     public Map<String, String> getStates();
+
+    /**
+     * Check whether this block state has the given property with the given value.
+     *
+     * <pre>{@code
+     *    var state = c.getWorld().getBlock(x, y, z);
+     *
+     *    if (state.hasState("lit", "true"))
+     *    {
+     *        c.send("Lamp is on!");
+     *    }
+     * }</pre>
+     */
+    public boolean hasState(String property, String value);
+
+    /**
+     * Check whether this block state has the same block and the same values of
+     * the given properties. When no properties are given, compares the whole state.
+     *
+     * <pre>{@code
+     *    var state = c.getWorld().getBlock(x, y, z);
+     *    var lamp = mappet.createBlockState("mappet:custom/demo_lamp[lit=true,color=green,level=3]");
+     *
+     *    // Compares only lit and color, ignoring level
+     *    if (state.isSameState(lamp, "lit", "color"))
+     *    {
+     *        c.send("Lamp is on and green");
+     *    }
+     * }</pre>
+     */
+    public boolean isSameState(IScriptBlockState state, String... properties);
 
     /**
      * Check whether this block state is same as given block state.
