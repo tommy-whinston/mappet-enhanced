@@ -1151,7 +1151,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         {
             float x = emitter.x(i);
             float y = emitter.y(i);
-            float z = emitter.z(i) + 0.40625F;
+            float z = emitter.z(i) - 0.40625F;
             float rx = 0.5F + diagonal * (x - z);
             float rz = 0.5F + diagonal * (x + z - 1F);
 

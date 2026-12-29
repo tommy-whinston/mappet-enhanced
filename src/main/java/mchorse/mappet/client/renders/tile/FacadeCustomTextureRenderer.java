@@ -39,7 +39,6 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFacade>
 {
-    private static final float OFFSET = 0.001F;
     private static final Map<BlockState, List<BakedQuad>> TEMPLATE_CACHE = new ConcurrentHashMap<>();
     private static final Map<TemplateQuadKey, List<RenderQuad>> RENDER_QUADS_CACHE = new ConcurrentHashMap<>();
     private static final ThreadLocal<RenderScratch> SCRATCH = ThreadLocal.withInitial(RenderScratch::new);
@@ -144,9 +143,11 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
 
             for (int i = 0; i < 4; i++)
             {
-                float x = positions[i * 3] + nx * OFFSET;
-                float y = positions[i * 3 + 1] + ny * OFFSET;
-                float z = positions[i * 3 + 2] + nz * OFFSET;
+                /* Keep the exact template coordinates: an outward offset opens
+                   a see-through hairline gap at seams with neighbours. */
+                float x = positions[i * 3];
+                float y = positions[i * 3 + 1];
+                float z = positions[i * 3 + 2];
 
                 buffer.vertex(matrix, x, y, z)
                     .color(shade, shade, shade, 1F)

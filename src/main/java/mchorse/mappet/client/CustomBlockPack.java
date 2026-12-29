@@ -1027,7 +1027,7 @@ public class CustomBlockPack implements ResourcePack
         CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
         CustomBlockForm form = data == null ? CustomBlockForm.FULL : CustomBlockForm.byName(data.form);
         boolean customModel = data != null && data.model != null && !data.model.isEmpty();
-        boolean flatSprite = data != null && !customModel && (form.isDoor() || form.isPane());
+        boolean flatSprite = data != null && !customModel && form.isPane();
 
         if (data != null && isUsableTexture(data.itemTexture))
         {
@@ -1045,9 +1045,13 @@ public class CustomBlockPack implements ResourcePack
                 root.addProperty("render_type", "translucent");
             }
         }
+        else if (data != null && !customModel && form.isDoor())
+        {
+            return this.doorItemModel(data);
+        }
         else if (flatSprite)
         {
-            /* MCreator door/pane item template: flat generated sprite using
+            /* MCreator pane item template: flat generated sprite using
                the block's main texture, rendered with the block layer. */
             JsonObject textures = new JsonObject();
             String ref = this.itemTextureReference(data);
@@ -1087,6 +1091,130 @@ public class CustomBlockPack implements ResourcePack
         }
 
         return root;
+    }
+
+    /**
+     * Generated door item model: both halves stacked into a two-block-tall
+     * door standing upright in the inventory, with each half using its own
+     * face textures (same as the in-world door models).
+     */
+    private JsonObject doorItemModel(CustomBlockData data)
+    {
+        ResolvedFaceRefs lower = this.resolveFaceRefs(data, false);
+        ResolvedFaceRefs upper = this.resolveFaceRefs(data, true);
+        boolean any = false;
+
+        for (Direction side : Direction.values())
+        {
+            any |= lower.refs[side.getId()] != null || upper.refs[side.getId()] != null;
+        }
+
+        if (!any)
+        {
+            for (Direction side : Direction.values())
+            {
+                lower.refs[side.getId()] = "mappet:block/facade";
+                upper.refs[side.getId()] = "mappet:block/facade";
+            }
+        }
+
+        JsonObject root = new JsonObject();
+        JsonObject textures = new JsonObject();
+        String particle = isUsableTexture(data.particleTexture)
+            ? modelTextureReference(data.particleTexture) : lower.fallback;
+
+        root.addProperty("parent", "minecraft:block/block");
+        textures.addProperty("particle", particle);
+
+        for (Direction side : Direction.values())
+        {
+            if (lower.refs[side.getId()] != null)
+            {
+                textures.addProperty("lower_" + side.getName(), lower.refs[side.getId()]);
+            }
+
+            if (upper.refs[side.getId()] != null)
+            {
+                textures.addProperty("upper_" + side.getName(), upper.refs[side.getId()]);
+            }
+        }
+
+        JsonArray elements = new JsonArray();
+
+        /* Centred around the 8,8,8 model pivot: the two halves span y -8..24
+           and the panel sits on the model's centre line. */
+        this.addDoorItemBox(elements, lower.refs, -8D, 8D, "lower");
+        this.addDoorItemBox(elements, upper.refs, 8D, 24D, "upper");
+
+        JsonObject display = new JsonObject();
+
+        display.add("gui", displayTransform(20, 20, 0, 0, 0, 0, 0.45));
+        display.add("ground", displayTransform(90, 0, 0, 0, 3, 0, 0.25));
+        display.add("fixed", displayTransform(0, 0, 0, 0, 0, 0, 0.4));
+        display.add("thirdperson_righthand", displayTransform(75, 45, 0, 0, 2.5, 0, 0.375));
+        display.add("firstperson_righthand", displayTransform(0, 45, 0, 0, 0, 0, 0.4));
+        display.add("firstperson_lefthand", displayTransform(0, 225, 0, 0, 0, 0, 0.4));
+
+        root.add("textures", textures);
+        root.add("elements", elements);
+        root.add("display", display);
+
+        return root;
+    }
+
+    private void addDoorItemBox(JsonArray elements, String[] refs, double fromY, double toY, String prefix)
+    {
+        /* UVs match the block model panel (facing north, left hinge, closed). */
+        double[] uvFrom = {0D, 0D, 13D};
+        double[] uvTo = {16D, 16D, 16D};
+        double[] from = {0D, fromY, 6.5D};
+        double[] to = {16D, toY, 9.5D};
+        JsonObject faces = new JsonObject();
+
+        for (String faceName : new String[] {"down", "up", "north", "south", "west", "east"})
+        {
+            Direction side = faceDirection(faceName);
+            String ref = refs[side.getId()];
+
+            if (ref == null)
+            {
+                continue;
+            }
+
+            JsonObject face = new JsonObject();
+            JsonArray uv = new JsonArray();
+            double[] uvValues = faceUv(faceName, uvFrom, uvTo);
+
+            for (double value : uvValues)
+            {
+                addNumber(uv, value);
+            }
+
+            face.add("uv", uv);
+            face.addProperty("texture", "#" + prefix + "_" + faceName);
+            face.addProperty("tintindex", 6 + side.getId());
+            faces.add(faceName, face);
+        }
+
+        if (faces.size() == 0)
+        {
+            return;
+        }
+
+        JsonObject element = new JsonObject();
+        JsonArray fromArray = new JsonArray();
+        JsonArray toArray = new JsonArray();
+
+        for (int i = 0; i < 3; i++)
+        {
+            addNumber(fromArray, from[i]);
+            addNumber(toArray, to[i]);
+        }
+
+        element.add("from", fromArray);
+        element.add("to", toArray);
+        element.add("faces", faces);
+        elements.add(element);
     }
 
     /** Item model JSON for a custom item and optional visual state index. */
@@ -1281,6 +1409,64 @@ public class CustomBlockPack implements ResourcePack
         };
     }
 
+    private static final class ResolvedFaceRefs
+    {
+        final String[] refs = new String[6];
+        final boolean[] materialFaces = new boolean[6];
+        String fallback = "mappet:block/facade";
+    }
+
+    /** Resolves the face sprites of a block (or a door upper half) for generated models. */
+    private ResolvedFaceRefs resolveFaceRefs(CustomBlockData data, boolean upperDoor)
+    {
+        ResolvedFaceRefs resolved = new ResolvedFaceRefs();
+        String fallback = null;
+
+        for (Direction side : Direction.values())
+        {
+            String texture = data.getTexture(side, upperDoor);
+            String block = data.getBlockMaterial(side, upperDoor);
+            String ref = null;
+
+            if (isUsableTexture(texture))
+            {
+                ref = modelTextureReference(texture);
+            }
+            else if (block != null && !block.isEmpty() && !isAirId(block))
+            {
+                resolved.materialFaces[side.getId()] = true;
+                ref = resolveBlockTexture(block, data.getSourceFace(side, upperDoor));
+
+                if (ref == null)
+                {
+                    unresolvedBlockMaterials = true;
+                }
+            }
+
+            resolved.refs[side.getId()] = ref;
+
+            if (fallback == null && ref != null)
+            {
+                fallback = ref;
+            }
+        }
+
+        if (fallback != null)
+        {
+            resolved.fallback = fallback;
+        }
+
+        for (Direction side : Direction.values())
+        {
+            if (resolved.refs[side.getId()] == null && resolved.materialFaces[side.getId()])
+            {
+                resolved.refs[side.getId()] = resolved.fallback;
+            }
+        }
+
+        return resolved;
+    }
+
     private InputSupplier<InputStream> blockModel(String registryId, String suffix)
     {
         CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
@@ -1296,52 +1482,9 @@ public class CustomBlockPack implements ResourcePack
 
         CustomBlockForm form = CustomBlockForm.byName(data.form);
         boolean upperDoor = form.isDoor() && suffix.endsWith("_top");
-        String[] refs = new String[6];
-        boolean[] materialFaces = new boolean[6];
-        String fallback = null;
-
-        for (Direction side : Direction.values())
-        {
-            String texture = data.getTexture(side, upperDoor);
-            String block = data.getBlockMaterial(side, upperDoor);
-            String ref = null;
-
-            if (isUsableTexture(texture))
-            {
-                ref = modelTextureReference(texture);
-            }
-            else if (block != null && !block.isEmpty() && !isAirId(block))
-            {
-                materialFaces[side.getId()] = true;
-                ref = resolveBlockTexture(block, data.getSourceFace(side, upperDoor));
-
-                if (ref == null)
-                {
-                    unresolvedBlockMaterials = true;
-                }
-            }
-
-            refs[side.getId()] = ref;
-
-            if (fallback == null && ref != null)
-            {
-                fallback = ref;
-            }
-        }
-
-        if (fallback == null)
-        {
-            fallback = "mappet:block/facade";
-        }
-
-        for (Direction side : Direction.values())
-        {
-            if (refs[side.getId()] == null && materialFaces[side.getId()])
-            {
-                refs[side.getId()] = fallback;
-            }
-        }
-
+        ResolvedFaceRefs faceRefs = this.resolveFaceRefs(data, upperDoor);
+        String[] refs = faceRefs.refs;
+        String fallback = faceRefs.fallback;
         String particleRef = isUsableTexture(data.particleTexture)
             ? modelTextureReference(data.particleTexture) : fallback;
 

@@ -139,7 +139,7 @@ public final class FacadeItemRenderer
                 else if (doorGui)
                 {
                     float diagonal = 0.70710678F;
-                    float rz = z + 0.40625F;
+                    float rz = z - 0.40625F;
                     float rx = 0.5F + diagonal * (x - rz);
                     float tz = 0.5F + diagonal * (x + rz - 1F);
 
