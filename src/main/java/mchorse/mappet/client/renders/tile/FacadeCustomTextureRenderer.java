@@ -76,13 +76,16 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
     private static final ThreadLocal<RenderScratch> SCRATCH = ThreadLocal.withInitial(RenderScratch::new);
 
     private record TemplateQuadKey(BlockState templateState, FacadeForm form) {}
-    private record RenderQuad(Direction face, Direction cullFace, float[] positions, float[] uvs) {}
+    private record RenderQuad(Direction face, Direction cullFace, float[] positions, float[] uvs, boolean onBlockFace) {}
 
     private static final class RenderScratch
     {
-        final float[] weights = new float[4];
+        final FacadeSmoothLighting.Workspace lighting = new FacadeSmoothLighting.Workspace();
         final RenderLayer[] layers = new RenderLayer[6];
         final VertexConsumer[] buffers = new VertexConsumer[6];
+        boolean lightValid;
+        Direction lightFace;
+        boolean lightOnFace;
     }
 
     @Override
@@ -112,6 +115,7 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
         Matrix4f matrix = entry.getPositionMatrix();
         BlockPos pos = tile.getPos();
         RenderScratch scratch = SCRATCH.get();
+        scratch.lightValid = false;
         RenderLayer[] layers = scratch.layers;
         VertexConsumer[] buffers = scratch.buffers;
 
@@ -157,9 +161,17 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
 
             float[] positions = quad.positions();
             float[] uvs = quad.uvs();
-            boolean onBlockFace = FacadeSmoothLighting.isOnBlockFace(positions, face);
-            FacadeSmoothLighting.FaceData faceData = FacadeSmoothLighting.compute(tile.getWorld(), pos, face, onBlockFace, true);
-            float[] weights = scratch.weights;
+            FacadeSmoothLighting.Workspace lighting = scratch.lighting;
+
+            if (!scratch.lightValid || scratch.lightFace != face || scratch.lightOnFace != quad.onBlockFace())
+            {
+                FacadeSmoothLighting.compute(lighting, tile.getWorld(), pos, face, quad.onBlockFace(), true);
+                scratch.lightFace = face;
+                scratch.lightOnFace = quad.onBlockFace();
+                scratch.lightValid = true;
+            }
+
+            float[] weights = lighting.weights;
 
             for (int i = 0; i < 4; i++)
             {
@@ -169,8 +181,8 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
 
                 FacadeSmoothLighting.weights(face, x, y, z, weights);
 
-                float shade = faceData.ao(weights) * SHADE_COMPENSATION;
-                int vertexLight = faceData.light(weights);
+                float shade = FacadeSmoothLighting.ao(lighting, weights) * SHADE_COMPENSATION;
+                int vertexLight = FacadeSmoothLighting.light(lighting, weights);
 
                 /* Keep the exact template coordinates: an outward offset opens
                    a see-through hairline gap at seams with neighbours. */
@@ -323,7 +335,8 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
             positions[i * 3 + 2] = FacadeBakedModel.quadZ(quad, i);
         }
 
-        result.add(new RenderQuad(face, cullFace, positions, uv(quad, form, face)));
+        result.add(new RenderQuad(face, cullFace, positions, uv(quad, form, face),
+            FacadeSmoothLighting.isOnBlockFace(positions, face)));
     }
 
     /** Called when models are reloaded, so cached template quads never outlive their sprites. */

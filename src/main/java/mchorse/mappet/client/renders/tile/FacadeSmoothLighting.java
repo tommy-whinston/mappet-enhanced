@@ -12,10 +12,24 @@ import net.minecraft.world.LightType;
  * custom texture. The math mirrors the vanilla chunk mesher as used by Indium
  * (Sodium), so custom-texture faces receive the same face shade, corner
  * ambient occlusion and smooth lightmap as the block faces around them.
+ *
+ * <p>All scratch storage lives in {@link Workspace}, so rendering a face does
+ * not allocate anything.</p>
  */
 final class FacadeSmoothLighting
 {
     private static final Direction[][] NEIGHBORS = new Direction[6][];
+
+    private static final int C0 = 0;
+    private static final int C1 = 1;
+    private static final int C2 = 2;
+    private static final int C3 = 3;
+    private static final int K0 = 4;
+    private static final int K1 = 5;
+    private static final int K2 = 6;
+    private static final int K3 = 7;
+    private static final int CENTER = 8;
+    private static final int ORIGIN = 9;
 
     static
     {
@@ -27,44 +41,23 @@ final class FacadeSmoothLighting
         NEIGHBORS[Direction.EAST.getId()] = new Direction[] { Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH };
     }
 
-    private static final class Cell
+    static final class Workspace
     {
-        int light;
-        float ao;
-        boolean opaque;
-        boolean fullOpaque;
-        boolean emissive;
-    }
-
-    static final class FaceData
-    {
+        final BlockPos.Mutable pos = new BlockPos.Mutable();
+        final float[] weights = new float[4];
         final float[] ao = new float[4];
         final int[] light = new int[4];
-
-        float ao(float[] weights)
-        {
-            return this.ao[0] * weights[0] + this.ao[1] * weights[1] + this.ao[2] * weights[2] + this.ao[3] * weights[3];
-        }
-
-        int light(float[] weights)
-        {
-            float block = 0F;
-            float sky = 0F;
-
-            for (int i = 0; i < 4; i++)
-            {
-                block += (this.light[i] & 0xFFFF) * weights[i];
-                sky += ((this.light[i] >>> 16) & 0xFFFF) * weights[i];
-            }
-
-            return (((int) sky) & 0xFF) << 16 | (((int) block) & 0xFF);
-        }
+        private final int[] cellLight = new int[10];
+        private final float[] cellAo = new float[10];
+        private final boolean[] cellOpaque = new boolean[10];
+        private final boolean[] cellFullOpaque = new boolean[10];
+        private final boolean[] cellEmissive = new boolean[10];
     }
 
     private FacadeSmoothLighting()
     {}
 
-    static FaceData compute(BlockRenderView world, BlockPos pos, Direction face, boolean onBlockFace, boolean shaded)
+    static void compute(Workspace ws, BlockRenderView world, BlockPos pos, Direction face, boolean onBlockFace, boolean shaded)
     {
         int x = pos.getX();
         int y = pos.getY();
@@ -73,85 +66,163 @@ final class FacadeSmoothLighting
         int ly = y + (onBlockFace ? face.getOffsetY() : 0);
         int lz = z + (onBlockFace ? face.getOffsetZ() : 0);
         Direction[] n = NEIGHBORS[face.getId()];
+        int n0x = n[0].getOffsetX();
+        int n0y = n[0].getOffsetY();
+        int n0z = n[0].getOffsetZ();
+        int n1x = n[1].getOffsetX();
+        int n1y = n[1].getOffsetY();
+        int n1z = n[1].getOffsetZ();
+        int n2x = n[2].getOffsetX();
+        int n2y = n[2].getOffsetY();
+        int n2z = n[2].getOffsetZ();
+        int n3x = n[3].getOffsetX();
+        int n3y = n[3].getOffsetY();
+        int n3z = n[3].getOffsetZ();
 
-        Cell c0 = sample(world, lx + n[0].getOffsetX(), ly + n[0].getOffsetY(), lz + n[0].getOffsetZ());
-        Cell c1 = sample(world, lx + n[1].getOffsetX(), ly + n[1].getOffsetY(), lz + n[1].getOffsetZ());
-        Cell c2 = sample(world, lx + n[2].getOffsetX(), ly + n[2].getOffsetY(), lz + n[2].getOffsetZ());
-        Cell c3 = sample(world, lx + n[3].getOffsetX(), ly + n[3].getOffsetY(), lz + n[3].getOffsetZ());
+        sample(ws, world, lx + n0x, ly + n0y, lz + n0z, C0);
+        sample(ws, world, lx + n1x, ly + n1y, lz + n1z, C1);
+        sample(ws, world, lx + n2x, ly + n2y, lz + n2z, C2);
+        sample(ws, world, lx + n3x, ly + n3y, lz + n3z, C3);
 
-        Cell corner0 = c2.opaque && c0.opaque ? c0 : sample(world,
-            lx + n[0].getOffsetX() + n[2].getOffsetX(), ly + n[0].getOffsetY() + n[2].getOffsetY(), lz + n[0].getOffsetZ() + n[2].getOffsetZ());
-        Cell corner1 = c3.opaque && c0.opaque ? c0 : sample(world,
-            lx + n[0].getOffsetX() + n[3].getOffsetX(), ly + n[0].getOffsetY() + n[3].getOffsetY(), lz + n[0].getOffsetZ() + n[3].getOffsetZ());
-        Cell corner2 = c2.opaque && c1.opaque ? c1 : sample(world,
-            lx + n[1].getOffsetX() + n[2].getOffsetX(), ly + n[1].getOffsetY() + n[2].getOffsetY(), lz + n[1].getOffsetZ() + n[2].getOffsetZ());
-        Cell corner3 = c3.opaque && c1.opaque ? c1 : sample(world,
-            lx + n[1].getOffsetX() + n[3].getOffsetX(), ly + n[1].getOffsetY() + n[3].getOffsetY(), lz + n[1].getOffsetZ() + n[3].getOffsetZ());
+        if (ws.cellOpaque[C2] && ws.cellOpaque[C0])
+        {
+            copyCell(ws, C0, K0);
+        }
+        else
+        {
+            sample(ws, world, lx + n0x + n2x, ly + n0y + n2y, lz + n0z + n2z, K0);
+        }
 
-        Cell center = sample(world, lx, ly, lz);
+        if (ws.cellOpaque[C3] && ws.cellOpaque[C0])
+        {
+            copyCell(ws, C0, K1);
+        }
+        else
+        {
+            sample(ws, world, lx + n0x + n3x, ly + n0y + n3y, lz + n0z + n3z, K1);
+        }
+
+        if (ws.cellOpaque[C2] && ws.cellOpaque[C1])
+        {
+            copyCell(ws, C1, K2);
+        }
+        else
+        {
+            sample(ws, world, lx + n1x + n2x, ly + n1y + n2y, lz + n1z + n2z, K2);
+        }
+
+        if (ws.cellOpaque[C3] && ws.cellOpaque[C1])
+        {
+            copyCell(ws, C1, K3);
+        }
+        else
+        {
+            sample(ws, world, lx + n1x + n3x, ly + n1y + n3y, lz + n1z + n3z, K3);
+        }
+
+        sample(ws, world, lx, ly, lz, CENTER);
+
         int centerLight;
         boolean centerEmissive;
 
-        if (onBlockFace && center.fullOpaque)
+        if (onBlockFace && ws.cellFullOpaque[CENTER])
         {
-            Cell origin = sample(world, x, y, z);
-
-            centerLight = origin.light;
-            centerEmissive = origin.emissive;
+            sample(ws, world, x, y, z, ORIGIN);
+            centerLight = ws.cellLight[ORIGIN];
+            centerEmissive = ws.cellEmissive[ORIGIN];
         }
         else
         {
-            centerLight = center.light;
-            centerEmissive = center.emissive;
+            centerLight = ws.cellLight[CENTER];
+            centerEmissive = ws.cellEmissive[CENTER];
         }
 
-        float aoCenter = center.ao;
+        float aoCenter = ws.cellAo[CENTER];
         float worldBrightness = world.getBrightness(face, shaded);
-        FaceData data = new FaceData();
 
-        data.ao[0] = ((c3.ao + c0.ao + corner1.ao + aoCenter) * 0.25F) * worldBrightness;
-        data.ao[1] = ((c2.ao + c0.ao + corner0.ao + aoCenter) * 0.25F) * worldBrightness;
-        data.ao[2] = ((c2.ao + c1.ao + corner2.ao + aoCenter) * 0.25F) * worldBrightness;
-        data.ao[3] = ((c3.ao + c1.ao + corner3.ao + aoCenter) * 0.25F) * worldBrightness;
+        ws.ao[0] = ((ws.cellAo[C3] + ws.cellAo[C0] + ws.cellAo[K1] + aoCenter) * 0.25F) * worldBrightness;
+        ws.ao[1] = ((ws.cellAo[C2] + ws.cellAo[C0] + ws.cellAo[K0] + aoCenter) * 0.25F) * worldBrightness;
+        ws.ao[2] = ((ws.cellAo[C2] + ws.cellAo[C1] + ws.cellAo[K2] + aoCenter) * 0.25F) * worldBrightness;
+        ws.ao[3] = ((ws.cellAo[C3] + ws.cellAo[C1] + ws.cellAo[K3] + aoCenter) * 0.25F) * worldBrightness;
 
-        data.light[0] = cornerBrightness(c3.light, c0.light, corner1.light, centerLight,
-            c3.emissive, c0.emissive, corner1.emissive, centerEmissive);
-        data.light[1] = cornerBrightness(c2.light, c0.light, corner0.light, centerLight,
-            c2.emissive, c0.emissive, corner0.emissive, centerEmissive);
-        data.light[2] = cornerBrightness(c2.light, c1.light, corner2.light, centerLight,
-            c2.emissive, c1.emissive, corner2.emissive, centerEmissive);
-        data.light[3] = cornerBrightness(c3.light, c1.light, corner3.light, centerLight,
-            c3.emissive, c1.emissive, corner3.emissive, centerEmissive);
-
-        return data;
+        ws.light[0] = cornerBrightness(ws.cellLight[C3], ws.cellLight[C0], ws.cellLight[K1], centerLight,
+            ws.cellEmissive[C3], ws.cellEmissive[C0], ws.cellEmissive[K1], centerEmissive);
+        ws.light[1] = cornerBrightness(ws.cellLight[C2], ws.cellLight[C0], ws.cellLight[K0], centerLight,
+            ws.cellEmissive[C2], ws.cellEmissive[C0], ws.cellEmissive[K0], centerEmissive);
+        ws.light[2] = cornerBrightness(ws.cellLight[C2], ws.cellLight[C1], ws.cellLight[K2], centerLight,
+            ws.cellEmissive[C2], ws.cellEmissive[C1], ws.cellEmissive[K2], centerEmissive);
+        ws.light[3] = cornerBrightness(ws.cellLight[C3], ws.cellLight[C1], ws.cellLight[K3], centerLight,
+            ws.cellEmissive[C3], ws.cellEmissive[C1], ws.cellEmissive[K3], centerEmissive);
     }
 
-    private static Cell sample(BlockRenderView world, int x, int y, int z)
+    static float ao(Workspace ws, float[] weights)
     {
-        BlockPos pos = new BlockPos(x, y, z);
-        BlockState state = world.getBlockState(pos);
-        int luminance = state.getLuminance();
-        boolean fullOpaque = state.isOpaqueFullCube(world, pos);
-        Cell cell = new Cell();
+        return ws.ao[0] * weights[0] + ws.ao[1] * weights[1] + ws.ao[2] * weights[2] + ws.ao[3] * weights[3];
+    }
 
-        cell.fullOpaque = fullOpaque;
-        cell.opaque = state.shouldBlockVision(world, pos) && state.getOpacity(world, pos) != 0;
-        cell.emissive = state.hasEmissiveLighting(world, pos);
-        cell.ao = luminance == 0 ? state.getAmbientOcclusionLightLevel(world, pos) : 1F;
+    static int light(Workspace ws, float[] weights)
+    {
+        float block = 0F;
+        float sky = 0F;
+
+        for (int i = 0; i < 4; i++)
+        {
+            block += (ws.light[i] & 0xFFFF) * weights[i];
+            sky += ((ws.light[i] >>> 16) & 0xFFFF) * weights[i];
+        }
+
+        return (((int) sky) & 0xFF) << 16 | (((int) block) & 0xFF);
+    }
+
+    private static void sample(Workspace ws, BlockRenderView world, int x, int y, int z, int slot)
+    {
+        ws.pos.set(x, y, z);
+
+        BlockState state = world.getBlockState(ws.pos);
+
+        if (state.isAir())
+        {
+            ws.cellFullOpaque[slot] = false;
+            ws.cellOpaque[slot] = false;
+            ws.cellEmissive[slot] = false;
+            ws.cellAo[slot] = 1F;
+
+            int block = world.getLightLevel(LightType.BLOCK, ws.pos);
+            int sky = world.getLightLevel(LightType.SKY, ws.pos);
+
+            ws.cellLight[slot] = LightmapTextureManager.pack(block, sky);
+
+            return;
+        }
+
+        int luminance = state.getLuminance();
+        boolean fullOpaque = state.isOpaqueFullCube(world, ws.pos);
+
+        ws.cellFullOpaque[slot] = fullOpaque;
+        ws.cellOpaque[slot] = state.shouldBlockVision(world, ws.pos) && state.getOpacity(world, ws.pos) != 0;
+        ws.cellEmissive[slot] = state.hasEmissiveLighting(world, ws.pos);
+        ws.cellAo[slot] = luminance == 0 ? state.getAmbientOcclusionLightLevel(world, ws.pos) : 1F;
 
         if (fullOpaque && luminance == 0)
         {
-            cell.light = 0;
+            ws.cellLight[slot] = 0;
         }
         else
         {
-            int block = Math.max(world.getLightLevel(LightType.BLOCK, pos), luminance);
-            int sky = world.getLightLevel(LightType.SKY, pos);
+            int block = Math.max(world.getLightLevel(LightType.BLOCK, ws.pos), luminance);
+            int sky = world.getLightLevel(LightType.SKY, ws.pos);
 
-            cell.light = LightmapTextureManager.pack(block, sky);
+            ws.cellLight[slot] = LightmapTextureManager.pack(block, sky);
         }
+    }
 
-        return cell;
+    private static void copyCell(Workspace ws, int from, int to)
+    {
+        ws.cellLight[to] = ws.cellLight[from];
+        ws.cellAo[to] = ws.cellAo[from];
+        ws.cellOpaque[to] = ws.cellOpaque[from];
+        ws.cellFullOpaque[to] = ws.cellFullOpaque[from];
+        ws.cellEmissive[to] = ws.cellEmissive[from];
     }
 
     private static int cornerBrightness(int a, int b, int c, int d, boolean aem, boolean bem, boolean cem, boolean dem)
