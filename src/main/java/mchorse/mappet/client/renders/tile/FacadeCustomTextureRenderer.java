@@ -11,7 +11,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRenderer;
 import net.minecraft.client.render.model.BakedModel;
 import net.minecraft.client.render.model.BakedQuad;
@@ -44,12 +43,21 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
      * the vertex color is multiplied by a directional light factor derived
      * from the normal (0.4 + 0.6 * |L . n| for world rendering). Passing the
      * world light direction itself as the normal makes that factor exactly 1,
-     * so the vanilla faceShade applied in the vertex color is not darkened a
-     * second time and matches neighbouring chunk-mesh faces.
+     * so the smooth lighting applied in the vertex color and lightmap is not
+     * darkened a second time.
      */
     private static final float LIGHT_DIR_X;
     private static final float LIGHT_DIR_Y;
     private static final float LIGHT_DIR_Z;
+
+    /*
+     * Sodium/Indium's terrain shader samples the lightmap a little below the
+     * centre of the brightest texel, so full-sky chunk-mesh faces come out a
+     * few percent darker than the entity shader's exact texel lookup. This
+     * compensation keeps custom-texture faces at the same brightness as the
+     * chunk-mesh blocks next to them.
+     */
+    private static final float SHADE_COMPENSATION = 0.9673F;
 
     static
     {
@@ -68,12 +76,11 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
     private static final ThreadLocal<RenderScratch> SCRATCH = ThreadLocal.withInitial(RenderScratch::new);
 
     private record TemplateQuadKey(BlockState templateState, FacadeForm form) {}
-    private record RenderQuad(Direction face, Direction cullFace, float[] positions, float[] uvs,
-        float nx, float ny, float nz, float shade) {}
+    private record RenderQuad(Direction face, Direction cullFace, float[] positions, float[] uvs) {}
 
     private static final class RenderScratch
     {
-        final int[] lights = new int[6];
+        final float[] weights = new float[4];
         final RenderLayer[] layers = new RenderLayer[6];
         final VertexConsumer[] buffers = new VertexConsumer[6];
     }
@@ -105,13 +112,11 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
         Matrix4f matrix = entry.getPositionMatrix();
         BlockPos pos = tile.getPos();
         RenderScratch scratch = SCRATCH.get();
-        int[] lights = scratch.lights;
         RenderLayer[] layers = scratch.layers;
         VertexConsumer[] buffers = scratch.buffers;
 
         for (int i = 0; i < 6; i++)
         {
-            lights[i] = -1;
             layers[i] = null;
             buffers[i] = null;
         }
@@ -150,35 +155,30 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
                 buffers[faceId] = buffer;
             }
 
-            int faceLight = lights[faceId];
-
-            if (faceLight == -1)
-            {
-                faceLight = lightAt(tile, pos.offset(face), light);
-                lights[faceId] = faceLight;
-            }
-
-            /* Indium's chunk-mesh brightness for neighbouring blocks comes out
-               around 12% below the raw vanilla face shade, so scale ours down
-               the same way to make adjacent custom-texture and material faces
-               match exactly. */
-            float shade = quad.shade() * 0.88F;
             float[] positions = quad.positions();
             float[] uvs = quad.uvs();
+            boolean onBlockFace = FacadeSmoothLighting.isOnBlockFace(positions, face);
+            FacadeSmoothLighting.FaceData faceData = FacadeSmoothLighting.compute(tile.getWorld(), pos, face, onBlockFace, true);
+            float[] weights = scratch.weights;
 
             for (int i = 0; i < 4; i++)
             {
-                /* Keep the exact template coordinates: an outward offset opens
-                   a see-through hairline gap at seams with neighbours. */
                 float x = positions[i * 3];
                 float y = positions[i * 3 + 1];
                 float z = positions[i * 3 + 2];
 
+                FacadeSmoothLighting.weights(face, x, y, z, weights);
+
+                float shade = faceData.ao(weights) * SHADE_COMPENSATION;
+                int vertexLight = faceData.light(weights);
+
+                /* Keep the exact template coordinates: an outward offset opens
+                   a see-through hairline gap at seams with neighbours. */
                 buffer.vertex(matrix, x, y, z)
                     .color(shade, shade, shade, 1F)
                     .texture(uvs[i * 2], uvs[i * 2 + 1])
                     .overlay(overlay)
-                    .light(faceLight)
+                    .light(vertexLight)
                     .normal(entry.getNormalMatrix(), LIGHT_DIR_X, LIGHT_DIR_Y, LIGHT_DIR_Z)
                     .next();
             }
@@ -225,21 +225,6 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
         }
 
         return result;
-    }
-
-    /** Light of the cell in front of the face, matching vanilla block lighting. */
-    private static int lightAt(TileFacade tile, BlockPos pos, int fallback)
-    {
-        try
-        {
-            BlockState state = tile.getWorld().getBlockState(pos);
-
-            return WorldRenderer.getLightmapCoordinates(tile.getWorld(), state, pos);
-        }
-        catch (Exception ignored)
-        {
-            return fallback;
-        }
     }
 
     /**
@@ -338,8 +323,7 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
             positions[i * 3 + 2] = FacadeBakedModel.quadZ(quad, i);
         }
 
-        result.add(new RenderQuad(face, cullFace, positions, uv(quad, form, face),
-            face.getOffsetX(), face.getOffsetY(), face.getOffsetZ(), FacadeBakedModel.faceShade(face)));
+        result.add(new RenderQuad(face, cullFace, positions, uv(quad, form, face)));
     }
 
     /** Called when models are reloaded, so cached template quads never outlive their sprites. */
