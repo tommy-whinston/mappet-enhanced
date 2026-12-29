@@ -158,7 +158,11 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
                 lights[faceId] = faceLight;
             }
 
-            float shade = quad.shade();
+            /* Indium's chunk-mesh brightness for neighbouring blocks comes out
+               around 12% below the raw vanilla face shade, so scale ours down
+               the same way to make adjacent custom-texture and material faces
+               match exactly. */
+            float shade = quad.shade() * 0.88F;
             float[] positions = quad.positions();
             float[] uvs = quad.uvs();
 
