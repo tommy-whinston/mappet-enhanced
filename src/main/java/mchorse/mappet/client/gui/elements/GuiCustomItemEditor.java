@@ -12,6 +12,7 @@ import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.client.gui.conditions.GuiConditionOverlayPanel;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
 import mchorse.mappet.client.gui.utils.overlays.GuiBlockTextureOverlayPanel;
+import mchorse.mappet.client.gui.utils.overlays.GuiCreativeTabsOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiStatePropertyOverlay;
@@ -248,7 +249,7 @@ public class GuiCustomItemEditor extends GuiElement
             }
         });
         this.rarityButton = new GuiButtonElement(mc, this.rarityLabel(), b -> this.openRarityMenu());
-        this.creativeTabButton = new GuiButtonElement(mc, this.creativeTabLabel(), b -> this.openCreativeTabMenu());
+        this.creativeTabButton = new GuiButtonElement(mc, this.creativeTabLabel(), b -> this.openCreativeTabSelector());
         this.animationButton = new GuiButtonElement(mc, this.animationLabel(), b -> this.openAnimationMenu());
         this.maxStackSize = new GuiTrackpadElement(mc, v ->
         {
@@ -1268,87 +1269,30 @@ public class GuiCustomItemEditor extends GuiElement
 
     private IKey creativeTabLabel()
     {
-        String id = this.data == null || this.data.creativeTab == null ? "" : this.data.creativeTab;
-        String name = "";
-
-        if (!id.isEmpty() && Mappet.creativeTabs != null)
-        {
-            CreativeTabData tab = Mappet.creativeTabs.getByRegistryId(id);
-
-            if (tab != null)
-            {
-                name = tab.title == null || tab.title.isEmpty() ? tab.getId() : tab.title;
-            }
-            else
-            {
-                name = id;
-            }
-        }
+        String summary = this.data == null ? "" : CustomContentHelper.creativeTabsSummary(this.data.creativeTabs);
 
         return IKey.str(I18n.translate("mappet.gui.items.creative_tab_button",
-            name.isEmpty() ? I18n.translate("mappet.gui.items.creative_tab_none") : name));
+            summary.isEmpty() ? I18n.translate("mappet.gui.items.creative_tab_none") : summary));
     }
 
-    private void openCreativeTabMenu()
+    private void openCreativeTabSelector()
     {
         if (this.data == null || !this.editable)
         {
             return;
         }
 
-        GuiSimpleContextMenu menu = new GuiSimpleContextMenu(this.mc).shadow();
-        String current = this.data.creativeTab == null ? "" : this.data.creativeTab;
-        IKey none = IKey.lang("mappet.gui.items.creative_tab_none");
-        Runnable clear = () ->
+        GuiCreativeTabsOverlayPanel overlay = new GuiCreativeTabsOverlayPanel(this.mc, this.data.creativeTabs, tabs ->
         {
             if (this.data != null && this.editable)
             {
-                this.data.creativeTab = "";
+                this.data.creativeTabs.clear();
+                this.data.creativeTabs.addAll(tabs);
                 this.creativeTabButton.label = this.creativeTabLabel();
             }
-        };
+        });
 
-        if (current.isEmpty())
-        {
-            menu.action(Icons.SAVED, none, clear);
-        }
-        else
-        {
-            menu.action(Icons.REMOVE, none, clear);
-        }
-
-        if (Mappet.creativeTabs != null)
-        {
-            for (CreativeTabData tab : Mappet.creativeTabs.getTabsSorted())
-            {
-                String title = tab.title == null || tab.title.isEmpty() ? tab.getId() : tab.title;
-                IKey label = IKey.str(title);
-                Runnable action = () ->
-                {
-                    if (this.data != null && this.editable)
-                    {
-                        this.data.creativeTab = tab.registryId;
-                        this.creativeTabButton.label = this.creativeTabLabel();
-                    }
-                };
-
-                if (tab.registryId != null && tab.registryId.equals(current))
-                {
-                    menu.action(Icons.SAVED, label, action);
-                }
-                else
-                {
-                    menu.action(label, action);
-                }
-            }
-        }
-
-        GuiContext context = GuiBase.getCurrent();
-
-        if (context != null && !context.hasContextMenu())
-        {
-            context.setContextMenu(menu);
-        }
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.42F, 0.72F);
     }
 
     private void pickContainerItem(ItemStack stack)
@@ -1827,7 +1771,8 @@ public class GuiCustomItemEditor extends GuiElement
         this.titleLabel.label = IKey.format("mappet.gui.items.editor_title_named", title);
 
         String registryId = this.effectiveRegistryId();
-        this.previewItemId.label = IKey.str(registryId.isEmpty() ? "" : "mappet:custom_item/" + registryId);
+        this.previewItemId.label = IKey.str(registryId.isEmpty() ? ""
+            : mchorse.mappet.api.blocks.CustomContentHelper.customItemIdentifier(registryId).toString());
     }
 
     private void updateItemSlotLabels()

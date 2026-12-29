@@ -60,6 +60,7 @@ import mchorse.mclib.config.Config;
 import mchorse.mclib.config.ConfigBuilder;
 import mchorse.mclib.config.values.ValueBoolean;
 import mchorse.mclib.config.values.ValueInt;
+import mchorse.mclib.config.values.ValueString;
 import mchorse.mclib.events.RegisterConfigEvent;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -80,6 +81,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
+import java.util.Locale;
 import java.util.logging.Handler;
 
 /** Mappet's Fabric 1.20.1 entry point. */
@@ -142,6 +144,9 @@ public final class Mappet implements ModInitializer
     public static CreativeTabManager creativeTabs;
 
     public static ValueBoolean generalDataCaching;
+    public static ValueString idNamespace;
+    /** Sanitized ID namespace captured at startup; empty keeps legacy mappet:custom/... ids. */
+    public static String customNamespace = "";
     public static ValueBoolean loadCustomSoundsOnLogin;
     public static ValueBoolean npcsPeacefulDamage;
     public static ValueBoolean npcsToolOnlyOP;
@@ -165,6 +170,7 @@ public final class Mappet implements ModInitializer
         ConfigBuilder builder = event.createBuilder(MOD_ID);
         builder.category("general");
         generalDataCaching = builder.getBoolean("data_caching", true);
+        idNamespace = builder.getString("id_namespace", "");
         enableForgeTriggers = builder.getBoolean("enable_forge_triggers", false);
         loadCustomSoundsOnLogin = builder.getBoolean("load_custom_sounds_on_login", true);
         npcsPeacefulDamage = builder.category("npc").getBoolean("peaceful_damage", true);
@@ -189,6 +195,37 @@ public final class Mappet implements ModInitializer
         builder.getCategory().markClientSide();
     }
 
+    /** Accepts a namespace like "mymod", "mymod:" or "mymod:block"; empty keeps legacy IDs. */
+    private static String sanitizeNamespace(String value)
+    {
+        if (value == null)
+        {
+            return "";
+        }
+
+        String result = value.trim().toLowerCase(Locale.ROOT);
+        int colon = result.indexOf(':');
+
+        if (colon >= 0)
+        {
+            result = result.substring(0, colon);
+        }
+
+        result = result.replaceAll("[^a-z0-9_.-]", "_");
+
+        while (result.startsWith("_"))
+        {
+            result = result.substring(1);
+        }
+
+        while (result.endsWith("_") || result.endsWith(".") || result.endsWith("-"))
+        {
+            result = result.substring(0, result.length() - 1);
+        }
+
+        return result;
+    }
+
     private static void registerConfig()
     {
         RegisterConfigEvent event = new RegisterConfigEvent(FabricLoader.getInstance().getConfigDir().toFile());
@@ -211,6 +248,7 @@ public final class Mappet implements ModInitializer
         instance = this;
         proxy = new CommonProxy();
         registerConfig();
+        customNamespace = sanitizeNamespace(idNamespace == null ? "" : idNamespace.get());
 
         CommonProxy.configFolder = new File(
             net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().toFile().getAbsolutePath(), MOD_ID);

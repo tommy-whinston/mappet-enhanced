@@ -1,5 +1,6 @@
 package mchorse.mappet.api.items;
 
+import mchorse.mappet.api.blocks.CustomContentHelper;
 import mchorse.mappet.api.blocks.StatePropertyData;
 import mchorse.mappet.api.conditions.Condition;
 import mchorse.mappet.api.triggers.Trigger;
@@ -7,6 +8,7 @@ import mchorse.mappet.api.utils.AbstractData;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtString;
 import net.minecraft.nbt.NbtString;
 import net.minecraft.util.UseAction;
 
@@ -28,8 +30,8 @@ public class CustomItemData extends AbstractData
     /** Stable registry slug assigned when the definition is created. */
     public String registryId = "";
     public String name = "Custom item";
-    /** Registry slug of the creative tab this item belongs to, or empty. */
-    public String creativeTab = "";
+    /** Creative tabs this item is shown in (custom tab registry ids or vanilla group ids). */
+    public final List<String> creativeTabs = new ArrayList<String>();
 
     /* Display */
     public String texture = DEFAULT_TEXTURE;
@@ -114,6 +116,7 @@ public class CustomItemData extends AbstractData
 
     public CustomItemData()
     {
+        this.creativeTabs.add(CustomContentHelper.DEFAULT_CREATIVE_TAB);
     }
 
     public static String normalizeRarity(String value)
@@ -224,13 +227,29 @@ public class CustomItemData extends AbstractData
         return null;
     }
 
+    public boolean hasCreativeTab(String id)
+    {
+        return id != null && this.creativeTabs.contains(id);
+    }
+
     public NbtCompound serializeNBT()
     {
         NbtCompound tag = new NbtCompound();
 
         tag.putString("RegistryId", this.registryId == null ? "" : this.registryId);
         tag.putString("Name", this.name == null ? "" : this.name);
-        tag.putString("CreativeTab", this.creativeTab == null ? "" : this.creativeTab);
+        tag.putString("CreativeTab", this.creativeTabs.isEmpty() ? "" : this.creativeTabs.get(0));
+        NbtList creativeTabsTag = new NbtList();
+
+        for (String tab : this.creativeTabs)
+        {
+            if (tab != null && !tab.isEmpty())
+            {
+                creativeTabsTag.add(NbtString.of(tab));
+            }
+        }
+
+        tag.put("CreativeTabs", creativeTabsTag);
         tag.putString("Texture", this.texture == null ? DEFAULT_TEXTURE : this.texture);
         tag.putString("ModelType", normalizeModelType(this.modelType));
         tag.putString("Model", this.model == null ? "" : this.model);
@@ -327,7 +346,35 @@ public class CustomItemData extends AbstractData
     {
         this.registryId = tag.getString("RegistryId");
         this.name = tag.contains("Name") ? tag.getString("Name") : "Custom item";
-        this.creativeTab = tag.getString("CreativeTab");
+        this.creativeTabs.clear();
+
+        if (tag.contains("CreativeTabs", 9))
+        {
+            NbtList tabsTag = tag.getList("CreativeTabs", 8);
+
+            for (int i = 0; i < tabsTag.size(); i++)
+            {
+                String tab = tabsTag.getString(i);
+
+                if (!tab.isEmpty() && !this.creativeTabs.contains(tab))
+                {
+                    this.creativeTabs.add(tab);
+                }
+            }
+        }
+        else if (tag.contains("CreativeTab"))
+        {
+            String tab = tag.getString("CreativeTab");
+
+            if (!tab.isEmpty())
+            {
+                this.creativeTabs.add(tab);
+            }
+        }
+        else
+        {
+            this.creativeTabs.add(CustomContentHelper.DEFAULT_CREATIVE_TAB);
+        }
         this.texture = tag.contains("Texture") ? tag.getString("Texture") : DEFAULT_TEXTURE;
         this.modelType = normalizeModelType(tag.contains("ModelType") ? tag.getString("ModelType") : "normal");
         this.model = tag.getString("Model");

@@ -242,6 +242,13 @@ public final class CustomModelBounds
             return null;
         }
 
+        Identifier parentId = Identifier.tryParse(value.contains(":") ? value : "minecraft:" + value);
+
+        if (mchorse.mappet.api.blocks.CustomContentHelper.isGeneratedBlockModelId(parentId))
+        {
+            return null;
+        }
+
         String namespace = "minecraft";
         String path = value;
         int colon = value.indexOf(':');

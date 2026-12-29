@@ -124,8 +124,8 @@ public final class RegisterHandler
                     continue;
                 }
 
-                String path = mchorse.mappet.api.blocks.CustomContentHelper.registryPath(data.registryId);
                 final String registryId = data.registryId;
+                Identifier blockId = mchorse.mappet.api.blocks.CustomContentHelper.registryIdentifier(registryId);
                 mchorse.mappet.blocks.BlockCustom block =
                     mchorse.mappet.api.blocks.RuntimeCustomBlocks.buildBlock(data);
 
@@ -134,8 +134,8 @@ public final class RegisterHandler
                     continue;
                 }
 
-                block = block(path, block);
-                mchorse.mappet.items.BlockItemCustom item = Registry.register(Registries.ITEM, id(path),
+                block = Registry.register(Registries.BLOCK, blockId, block);
+                mchorse.mappet.items.BlockItemCustom item = Registry.register(Registries.ITEM, blockId,
                     mchorse.mappet.api.blocks.RuntimeCustomBlocks.buildItem(block));
 
                 customBlocks.add(block);
@@ -159,7 +159,7 @@ public final class RegisterHandler
                     continue;
                 }
 
-                String path = mchorse.mappet.api.blocks.CustomContentHelper.customItemPath(data.registryId);
+                Identifier itemId = mchorse.mappet.api.blocks.CustomContentHelper.customItemIdentifier(data.registryId);
                 mchorse.mappet.items.ItemCustom item =
                     mchorse.mappet.api.items.RuntimeCustomItems.buildItem(data);
 
@@ -168,7 +168,7 @@ public final class RegisterHandler
                     continue;
                 }
 
-                item = Registry.register(Registries.ITEM, id(path), item);
+                item = Registry.register(Registries.ITEM, itemId, item);
                 Mappet.customItems.registerRuntime(data, item);
                 item.syncSettings();
             }
@@ -198,6 +198,8 @@ public final class RegisterHandler
                 Mappet.creativeTabs.registerRuntimeTab(data, group);
             }
         }
+
+        mchorse.mappet.api.blocks.CustomContentHelper.registerCreativeIntegration();
     }
 
     private static <T extends Block> T block(String name, T block) { return Registry.register(Registries.BLOCK, id(name), block); }

@@ -172,74 +172,83 @@ public class CustomBlockPack implements ResourcePack
         String namespace = id.getNamespace();
         String path = id.getPath();
 
-        if (BLOCK_NS.equals(namespace))
+        if (CustomContentHelper.resourceNamespace().equals(namespace))
         {
-            if (path.startsWith("blockstates/custom/") && path.endsWith(".json"))
+            if (CustomContentHelper.usesLegacyIds())
             {
-                String registryId = this.parseRegisteredId(path, "blockstates/custom/", ".json");
-
-                if (registryId != null)
+                if (path.startsWith("blockstates/custom/") && path.endsWith(".json"))
                 {
-                    return () -> this.jsonStream(this.blockstateJson(registryId));
-                }
-            }
+                    String registryId = this.parseRegisteredId(path, "blockstates/custom/", ".json");
 
-            if (path.startsWith("models/block/custom/") && path.endsWith(".json"))
-            {
-                String[] parsed = this.parseCustomModelPath(path);
-
-                if (parsed != null)
-                {
-                    String registryId = parsed[0];
-                    String suffix = parsed[1];
-
-                    return this.blockModel(registryId, suffix);
-                }
-            }
-
-            if (path.startsWith("models/item/custom/") && path.endsWith(".json"))
-            {
-                String registryId = this.parseRegisteredId(path, "models/item/custom/", ".json");
-
-                if (registryId != null)
-                {
-                    return () -> this.jsonStream(this.itemModelJson(registryId));
-                }
-            }
-
-            if (path.startsWith("models/item/custom_item/") && path.endsWith(".json"))
-            {
-                String registryId = this.parseRegisteredItemId(path, "models/item/custom_item/", ".json");
-
-                if (registryId != null)
-                {
-                    return () -> this.jsonStream(this.customItemModelJson(registryId, -1));
-                }
-            }
-
-            if (path.startsWith("models/item/custom_item_state/") && path.endsWith(".json"))
-            {
-                String rest = path.substring("models/item/custom_item_state/".length(), path.length() - ".json".length());
-                int slash = rest.lastIndexOf('/');
-
-                if (slash > 0 && Mappet.customItems != null)
-                {
-                    String registryId = rest.substring(0, slash);
-                    String index = rest.substring(slash + 1);
-
-                    if (registryId.indexOf('/') < 0 && registryId.indexOf("..") < 0
-                        && Mappet.customItems.isRegistered(registryId))
+                    if (registryId != null)
                     {
-                        try
-                        {
-                            int stateIndex = Integer.parseInt(index);
+                        return () -> this.jsonStream(this.blockstateJson(registryId));
+                    }
+                }
 
-                            return () -> this.jsonStream(this.customItemModelJson(registryId, stateIndex));
-                        }
-                        catch (Exception ignored)
+                if (path.startsWith("models/block/custom/") && path.endsWith(".json"))
+                {
+                    String[] parsed = this.parseCustomModelPath(path, "models/block/custom/");
+
+                    if (parsed != null)
+                    {
+                        return this.blockModel(parsed[0], parsed[1]);
+                    }
+                }
+
+                if (path.startsWith("models/item/custom/") && path.endsWith(".json"))
+                {
+                    String registryId = this.parseRegisteredId(path, "models/item/custom/", ".json");
+
+                    if (registryId != null)
+                    {
+                        return () -> this.jsonStream(this.itemModelJson(registryId));
+                    }
+                }
+
+                if (path.startsWith("models/item/custom_item/") && path.endsWith(".json"))
+                {
+                    String registryId = this.parseRegisteredItemId(path, "models/item/custom_item/", ".json");
+
+                    if (registryId != null)
+                    {
+                        return () -> this.jsonStream(this.customItemModelJson(registryId, -1));
+                    }
+                }
+
+                if (path.startsWith("models/item/custom_item_state/") && path.endsWith(".json"))
+                {
+                    String rest = path.substring("models/item/custom_item_state/".length(), path.length() - ".json".length());
+                    int slash = rest.lastIndexOf('/');
+
+                    if (slash > 0 && Mappet.customItems != null)
+                    {
+                        String registryId = rest.substring(0, slash);
+                        String index = rest.substring(slash + 1);
+
+                        if (registryId.indexOf('/') < 0 && registryId.indexOf("..") < 0
+                            && Mappet.customItems.isRegistered(registryId))
                         {
+                            try
+                            {
+                                int stateIndex = Integer.parseInt(index);
+
+                                return () -> this.jsonStream(this.customItemModelJson(registryId, stateIndex));
+                            }
+                            catch (Exception ignored)
+                            {
+                            }
                         }
                     }
+                }
+            }
+            else
+            {
+                InputSupplier<InputStream> configured = this.openConfiguredResources(path);
+
+                if (configured != null)
+                {
+                    return configured;
                 }
             }
         }
@@ -280,10 +289,101 @@ public class CustomBlockPack implements ResourcePack
         return Mappet.customBlocks != null && Mappet.customBlocks.isRegistered(registryId) ? registryId : null;
     }
 
-    /** Parses {@code models/block/custom/<id><suffix>.json} into registry id and model suffix. */
-    private String[] parseCustomModelPath(String path)
+    /** Serves generated resources in the configured ID namespace (without custom/ path prefixes). */
+    private InputSupplier<InputStream> openConfiguredResources(String path)
     {
-        String rest = path.substring("models/block/custom/".length(), path.length() - ".json".length());
+        if (path.startsWith("blockstates/") && path.endsWith(".json") && path.indexOf('/', "blockstates/".length()) < 0)
+        {
+            String registryId = this.parseRegisteredId(path, "blockstates/", ".json");
+
+            if (registryId != null)
+            {
+                return () -> this.jsonStream(this.blockstateJson(registryId));
+            }
+        }
+
+        if (path.startsWith("models/block/") && path.endsWith(".json"))
+        {
+            String[] parsed = this.parseCustomModelPath(path, "models/block/");
+
+            if (parsed != null)
+            {
+                return this.blockModel(parsed[0], parsed[1]);
+            }
+        }
+
+        if (path.startsWith("models/item/") && path.endsWith(".json"))
+        {
+            String rest = path.substring("models/item/".length(), path.length() - ".json".length());
+            int slash = rest.indexOf('/');
+
+            if (slash > 0)
+            {
+                String itemPath = rest.substring(0, slash);
+                String state = rest.substring(slash + 1);
+
+                if (state.startsWith("state_"))
+                {
+                    String registryId = this.findItemRegistryIdByPath(itemPath);
+
+                    if (registryId != null)
+                    {
+                        try
+                        {
+                            int stateIndex = Integer.parseInt(state.substring("state_".length()));
+
+                            if (stateIndex >= 0)
+                            {
+                                return () -> this.jsonStream(this.customItemModelJson(registryId, stateIndex));
+                            }
+                        }
+                        catch (Exception ignored)
+                        {
+                        }
+                    }
+                }
+
+                return null;
+            }
+
+            if (Mappet.customBlocks != null && Mappet.customBlocks.isRegistered(rest))
+            {
+                return () -> this.jsonStream(this.itemModelJson(rest));
+            }
+
+            String itemRegistryId = this.findItemRegistryIdByPath(rest);
+
+            if (itemRegistryId != null)
+            {
+                return () -> this.jsonStream(this.customItemModelJson(itemRegistryId, -1));
+            }
+        }
+
+        return null;
+    }
+
+    private String findItemRegistryIdByPath(String itemPath)
+    {
+        if (Mappet.customItems == null || itemPath == null || itemPath.contains(".."))
+        {
+            return null;
+        }
+
+        for (String registryId : Mappet.customItems.getRegisteredRegistryIds())
+        {
+            if (CustomContentHelper.customItemPath(registryId).equals(itemPath))
+            {
+                return registryId;
+            }
+        }
+
+        return null;
+    }
+
+    /** Parses {@code <prefix><id><suffix>.json} into registry id and model suffix. */
+    private String[] parseCustomModelPath(String path, String prefix)
+    {
+        String rest = path.substring(prefix.length(), path.length() - ".json".length());
 
         if (rest.isEmpty() || rest.contains("/") || rest.contains("..") || Mappet.customBlocks == null)
         {
@@ -328,7 +428,7 @@ public class CustomBlockPack implements ResourcePack
         JsonObject root = new JsonObject();
         JsonObject variants = new JsonObject();
         List<String> keys = new ArrayList<String>();
-        String base = "mappet:block/custom/" + registryId;
+        String base = CustomContentHelper.blockModelId(registryId);
 
         keys.add("");
 
@@ -698,7 +798,7 @@ public class CustomBlockPack implements ResourcePack
     {
         JsonObject root = new JsonObject();
         JsonArray multipart = new JsonArray();
-        String base = "mappet:block/custom/" + registryId;
+        String base = CustomContentHelper.blockModelId(registryId);
         String[] sides = {"north", "east", "south", "west"};
 
         if (form == CustomBlockForm.WALL)
@@ -950,7 +1050,7 @@ public class CustomBlockPack implements ResourcePack
         }
         else
         {
-            String parent = "mappet:block/custom/" + registryId;
+            String parent = CustomContentHelper.blockModelId(registryId);
 
             if (!customModel && form.isDoor())
             {
@@ -1460,7 +1560,7 @@ public class CustomBlockPack implements ResourcePack
             Identifier id = parent.contains(":") ? Identifier.tryParse(parent)
                 : new Identifier("minecraft", parent);
 
-            if (id == null || (BLOCK_NS.equals(id.getNamespace()) && id.getPath().startsWith("block/custom/")))
+            if (id == null || CustomContentHelper.isGeneratedBlockModelId(id))
             {
                 return null;
             }
@@ -2511,7 +2611,9 @@ public class CustomBlockPack implements ResourcePack
             return;
         }
 
-        if (BLOCK_NS.equals(namespace))
+        String contentNamespace = CustomContentHelper.resourceNamespace();
+
+        if (contentNamespace.equals(namespace))
         {
             if (Mappet.customBlocks != null)
             {
@@ -2519,9 +2621,9 @@ public class CustomBlockPack implements ResourcePack
                 {
                     List<String> paths = new ArrayList<String>();
 
-                    paths.add("blockstates/custom/" + registryId + ".json");
-                    paths.add("models/block/custom/" + registryId + ".json");
-                    paths.add("models/item/custom/" + registryId + ".json");
+                    paths.add(CustomContentHelper.blockstatePath(registryId));
+                    paths.add(CustomContentHelper.blockModelPath(registryId, ""));
+                    paths.add(CustomContentHelper.blockItemModelPath(registryId));
 
                     CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
 
@@ -2556,7 +2658,7 @@ public class CustomBlockPack implements ResourcePack
 
                         for (String suffix : suffixes)
                         {
-                            paths.add("models/block/custom/" + registryId + suffix + ".json");
+                            paths.add(CustomContentHelper.blockModelPath(registryId, suffix));
                         }
                     }
 
@@ -2564,7 +2666,7 @@ public class CustomBlockPack implements ResourcePack
                     {
                         if (path.startsWith(prefix))
                         {
-                            Identifier resourceId = new Identifier(BLOCK_NS, path);
+                            Identifier resourceId = new Identifier(contentNamespace, path);
                             InputSupplier<InputStream> supplier = this.open(type, resourceId);
 
                             if (supplier != null)
@@ -2582,7 +2684,7 @@ public class CustomBlockPack implements ResourcePack
                 {
                     List<String> paths = new ArrayList<String>();
 
-                    paths.add("models/item/custom_item/" + registryId + ".json");
+                    paths.add(CustomContentHelper.customItemModelPath(registryId));
 
                     CustomItemData itemData = CustomContentHelper.getItemByRegistryId(registryId);
 
@@ -2590,7 +2692,7 @@ public class CustomBlockPack implements ResourcePack
                     {
                         for (int i = 0; i < itemData.stateDefinitions.size(); i++)
                         {
-                            paths.add("models/item/custom_item_state/" + registryId + "/" + i + ".json");
+                            paths.add(CustomContentHelper.customItemStateModelPath(registryId, i));
                         }
                     }
 
@@ -2598,7 +2700,7 @@ public class CustomBlockPack implements ResourcePack
                     {
                         if (path.startsWith(prefix))
                         {
-                            Identifier resourceId = new Identifier(BLOCK_NS, path);
+                            Identifier resourceId = new Identifier(contentNamespace, path);
                             InputSupplier<InputStream> supplier = this.open(type, resourceId);
 
                             if (supplier != null)
@@ -2694,7 +2796,7 @@ public class CustomBlockPack implements ResourcePack
 
         Set<String> namespaces = new HashSet<String>();
 
-        namespaces.add(BLOCK_NS);
+        namespaces.add(CustomContentHelper.resourceNamespace());
         namespaces.add(MODEL_NS);
 
         return namespaces;

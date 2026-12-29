@@ -16,6 +16,7 @@ import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.client.gui.conditions.GuiConditionOverlayPanel;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
 import mchorse.mappet.client.gui.utils.overlays.GuiBlockTextureOverlayPanel;
+import mchorse.mappet.client.gui.utils.overlays.GuiCreativeTabsOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
 import mchorse.mappet.mixins.BlockModelsAccessor;
@@ -236,6 +237,7 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiButtonElement clearButton;
     private final GuiButtonElement applyButton;
     private final GuiButtonElement applyAllButton;
+    private final GuiButtonElement copyBlockButton;
     private final GuiButtonElement modelButton;
     private final GuiButtonElement itemTextureButton;
     private final GuiButtonElement particleTextureButton;
@@ -396,6 +398,9 @@ public class GuiCustomBlockEditor extends GuiElement
             b -> this.applyCurrentFace());
         this.applyAllButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.apply_all"),
             b -> this.applyAll());
+        this.copyBlockButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.facade.copy_block"),
+            b -> this.copyWholeBlock());
+        this.copyBlockButton.tooltip(IKey.lang("mappet.gui.facade.copy_block_tooltip"));
 
         this.materialButtonsRow.add(this.textureButton, this.clearButton, this.applyButton,
             this.applyAllButton);
@@ -641,7 +646,7 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.name.tooltip(IKey.lang("mappet.gui.blocks.name_tooltip"));
-        this.creativeTabButton = new GuiButtonElement(mc, this.creativeTabLabel(), b -> this.openCreativeTabMenu());
+        this.creativeTabButton = new GuiButtonElement(mc, this.creativeTabLabel(), b -> this.openCreativeTabSelector());
         this.creativeTabButton.tooltip(IKey.lang("mappet.gui.blocks.creative_tab_tooltip"));
 
         this.hardness = new GuiTrackpadElement(mc, v ->
@@ -1185,6 +1190,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.materialButtonsRow.flex().h(20);
         this.layoutEqual(this.materialButtonsRow, 4, this.textureButton, this.clearButton,
             this.applyButton, this.applyAllButton);
+        this.copyBlockButton.flex().h(20);
 
         this.sourceTop.flex().h(20);
         this.sourceBottom.flex().h(20);
@@ -1208,6 +1214,7 @@ public class GuiCustomBlockEditor extends GuiElement
             this.faceRow.marginTop(1),
             this.materialRow.marginTop(2),
             this.materialButtonsRow.marginTop(2),
+            this.copyBlockButton.marginTop(2),
             this.textLabel("mappet.gui.blocks.section_texture_side").marginTop(3),
             this.sourceTop.marginTop(1),
             this.sourceBottom.marginTop(1)
@@ -1254,25 +1261,10 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private IKey creativeTabLabel()
     {
-        String id = this.data == null || this.data.creativeTab == null ? "" : this.data.creativeTab;
-        String name = "";
-
-        if (!id.isEmpty() && Mappet.creativeTabs != null)
-        {
-            CreativeTabData tab = Mappet.creativeTabs.getByRegistryId(id);
-
-            if (tab != null)
-            {
-                name = tab.title == null || tab.title.isEmpty() ? tab.getId() : tab.title;
-            }
-            else
-            {
-                name = id;
-            }
-        }
+        String summary = this.data == null ? "" : CustomContentHelper.creativeTabsSummary(this.data.creativeTabs);
 
         return IKey.str(I18n.translate("mappet.gui.blocks.creative_tab_button",
-            name.isEmpty() ? I18n.translate("mappet.gui.blocks.creative_tab_none") : name));
+            summary.isEmpty() ? I18n.translate("mappet.gui.blocks.creative_tab_none") : summary));
     }
 
     private void updateCreativeTabButton()
@@ -1280,66 +1272,24 @@ public class GuiCustomBlockEditor extends GuiElement
         this.creativeTabButton.label = this.creativeTabLabel();
     }
 
-    private void openCreativeTabMenu()
+    private void openCreativeTabSelector()
     {
         if (this.data == null || !this.editable)
         {
             return;
         }
 
-        GuiSimpleContextMenu menu = new GuiSimpleContextMenu(this.mc).shadow();
-        String current = this.data.creativeTab == null ? "" : this.data.creativeTab;
-        IKey none = IKey.lang("mappet.gui.blocks.creative_tab_none");
-        Runnable clear = () ->
+        GuiCreativeTabsOverlayPanel overlay = new GuiCreativeTabsOverlayPanel(this.mc, this.data.creativeTabs, tabs ->
         {
             if (this.data != null && this.editable)
             {
-                this.data.creativeTab = "";
+                this.data.creativeTabs.clear();
+                this.data.creativeTabs.addAll(tabs);
                 this.updateCreativeTabButton();
             }
-        };
+        });
 
-        if (current.isEmpty())
-        {
-            menu.action(Icons.SAVED, none, clear);
-        }
-        else
-        {
-            menu.action(Icons.REMOVE, none, clear);
-        }
-
-        if (Mappet.creativeTabs != null)
-        {
-            for (CreativeTabData tab : Mappet.creativeTabs.getTabsSorted())
-            {
-                String title = tab.title == null || tab.title.isEmpty() ? tab.getId() : tab.title;
-                IKey label = IKey.str(title);
-                Runnable action = () ->
-                {
-                    if (this.data != null && this.editable)
-                    {
-                        this.data.creativeTab = tab.registryId;
-                        this.updateCreativeTabButton();
-                    }
-                };
-
-                if (tab.registryId != null && tab.registryId.equals(current))
-                {
-                    menu.action(Icons.SAVED, label, action);
-                }
-                else
-                {
-                    menu.action(label, action);
-                }
-            }
-        }
-
-        GuiContext context = GuiBase.getCurrent();
-
-        if (context != null && !context.hasContextMenu())
-        {
-            context.setContextMenu(menu);
-        }
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.42F, 0.72F);
     }
 
     private IKey rotationLabel()
@@ -3266,6 +3216,23 @@ public class GuiCustomBlockEditor extends GuiElement
         this.invalidatePreviews();
     }
 
+    /** Copies the selected block's own top/bottom/side textures onto all six faces at once. */
+    private void copyWholeBlock()
+    {
+        if (this.data == null || !this.editable || this.selectedTexture != null || this.selectedState == null
+            || this.selectedState.isAir() || this.selectedBlockId == null || this.selectedBlockId.isEmpty())
+        {
+            return;
+        }
+
+        for (Direction side : Direction.values())
+        {
+            this.writeFace(side, null, this.selectedState, this.selectedBlockId, side);
+        }
+
+        this.invalidatePreviews();
+    }
+
     private void writeFace(Direction side, Identifier texture, BlockState state, String blockId, Direction source)
     {
         if (this.data == null)
@@ -3612,6 +3579,13 @@ public class GuiCustomBlockEditor extends GuiElement
             : this.selectedState.isAir() ? "" : String.valueOf(Registries.BLOCK.getId(this.selectedState.getBlock())));
         this.loading = wasLoading;
         this.updateSourceButtons();
+
+        if (this.copyBlockButton != null)
+        {
+            this.copyBlockButton.setEnabled(this.editable && this.selectedTexture == null
+                && this.selectedState != null && !this.selectedState.isAir()
+                && this.selectedBlockId != null && !this.selectedBlockId.isEmpty());
+        }
     }
 
     @Override

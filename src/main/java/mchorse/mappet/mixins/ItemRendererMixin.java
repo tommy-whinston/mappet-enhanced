@@ -43,7 +43,8 @@ public class ItemRendererMixin
         }
 
         ModelIdentifier modelId = new ModelIdentifier(
-            new Identifier("mappet", "custom_item_state/" + item.getRegistryId() + "/" + index), "inventory");
+            mchorse.mappet.api.blocks.CustomContentHelper.customItemStateIdentifier(item.getRegistryId(), index),
+            "inventory");
         BakedModel model = MinecraftClient.getInstance().getItemRenderer().getModels().getModelManager().getModel(modelId);
 
         if (model != null)

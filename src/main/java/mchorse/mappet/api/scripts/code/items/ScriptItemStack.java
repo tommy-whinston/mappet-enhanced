@@ -540,15 +540,12 @@ public class ScriptItemStack implements IScriptItemStack
             return null;
         }
 
-        Identifier id = Registries.ITEM.getId(this.stack.getItem());
-
-        if (id == null || !Mappet.MOD_ID.equals(id.getNamespace())
-            || !id.getPath().startsWith("custom_item/"))
+        if (this.stack.getItem() instanceof mchorse.mappet.items.ItemCustom custom)
         {
-            return null;
+            return Mappet.customItems.getByRegistryId(custom.getRegistryId());
         }
 
-        return Mappet.customItems.getByRegistryId(id.getPath().substring("custom_item/".length()));
+        return null;
     }
 
     private StatePropertyData findStateProperty(CustomItemData data, String property)

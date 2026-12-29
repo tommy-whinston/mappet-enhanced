@@ -7,6 +7,7 @@ import mchorse.mappet.utils.NBTUtils;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtString;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
@@ -30,8 +31,8 @@ public class CustomBlockData extends AbstractData
     /** Stable registry slug assigned when the definition is created. */
     public String registryId = "";
     public String name = "Custom block";
-    /** Registry slug of the creative tab this block belongs to, or empty. */
-    public String creativeTab = "";
+    /** Creative tabs this block is shown in (custom tab registry ids or vanilla group ids). */
+    public final List<String> creativeTabs = new ArrayList<String>();
     public String model = "";
     public final String[] textures = new String[6];
     public final String[] blocks = new String[6];
@@ -147,6 +148,7 @@ public class CustomBlockData extends AbstractData
         }
 
         this.facesInitialized = true;
+        this.creativeTabs.add(CustomContentHelper.DEFAULT_CREATIVE_TAB);
     }
 
     public static String normalizePistonReaction(String value)
@@ -214,14 +216,29 @@ public class CustomBlockData extends AbstractData
         this.sourceFaces[side.getId()] = source == null ? side.getId() : source.getId();
     }
 
-    @Override
+    public boolean hasCreativeTab(String id)
+    {
+        return id != null && this.creativeTabs.contains(id);
+    }
+
     public NbtCompound serializeNBT()
     {
         NbtCompound tag = new NbtCompound();
 
         tag.putString("RegistryId", this.registryId == null ? "" : this.registryId);
         tag.putString("Name", this.name == null ? "" : this.name);
-        tag.putString("CreativeTab", this.creativeTab == null ? "" : this.creativeTab);
+        tag.putString("CreativeTab", this.creativeTabs.isEmpty() ? "" : this.creativeTabs.get(0));
+        NbtList creativeTabsTag = new NbtList();
+
+        for (String tab : this.creativeTabs)
+        {
+            if (tab != null && !tab.isEmpty())
+            {
+                creativeTabsTag.add(NbtString.of(tab));
+            }
+        }
+
+        tag.put("CreativeTabs", creativeTabsTag);
         tag.putString("Model", this.model == null ? "" : this.model);
 
         NbtCompound texturesTag = new NbtCompound();
@@ -374,7 +391,36 @@ public class CustomBlockData extends AbstractData
     {
         this.registryId = tag.getString("RegistryId");
         this.name = tag.contains("Name") ? tag.getString("Name") : "Custom block";
-        this.creativeTab = tag.getString("CreativeTab");
+        this.creativeTabs.clear();
+
+        if (tag.contains("CreativeTabs", 9))
+        {
+            NbtList tabsTag = tag.getList("CreativeTabs", 8);
+
+            for (int i = 0; i < tabsTag.size(); i++)
+            {
+                String tab = tabsTag.getString(i);
+
+                if (!tab.isEmpty() && !this.creativeTabs.contains(tab))
+                {
+                    this.creativeTabs.add(tab);
+                }
+            }
+        }
+        else if (tag.contains("CreativeTab"))
+        {
+            String tab = tag.getString("CreativeTab");
+
+            if (!tab.isEmpty())
+            {
+                this.creativeTabs.add(tab);
+            }
+        }
+        else
+        {
+            this.creativeTabs.add(CustomContentHelper.DEFAULT_CREATIVE_TAB);
+        }
+
         this.model = tag.getString("Model");
 
         NbtCompound texturesTag = tag.getCompound("Textures");

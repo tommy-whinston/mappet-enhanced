@@ -5,6 +5,7 @@ import mchorse.mappet.api.items.CustomItemData;
 import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.blocks.BlockCustom;
 import mchorse.mappet.blocks.FacadeBlockSupport;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.player.PlayerEntity;
@@ -29,6 +30,8 @@ import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -38,6 +41,10 @@ import java.util.Set;
 /** Runtime glue between config definitions, registered blocks/items and creative tabs. */
 public final class CustomContentHelper
 {
+    public static final String DEFAULT_CREATIVE_TAB = "mappet:main";
+
+    public record CreativeTabOption(String id, String label) {}
+
     private static final Map<String, BlockSoundGroup> SOUND_GROUPS = new HashMap<String, BlockSoundGroup>();
 
     private CustomContentHelper() {}
@@ -85,16 +92,276 @@ public final class CustomContentHelper
         return Mappet.creativeTabs == null ? null : Mappet.creativeTabs.getByRegistryId(registryId);
     }
 
-    /** Registry identifier of a custom block/item, e.g. {@code mappet:custom/foo}. */
-    public static Identifier registryIdentifier(String registryId)
+    /** All creative tabs the editor can assign: custom tabs plus selectable vanilla/modded groups. */
+    public static List<CreativeTabOption> getSelectableCreativeTabs()
     {
-        return new Identifier(Mappet.MOD_ID, "custom/" + registryId);
+        List<CreativeTabOption> result = new ArrayList<CreativeTabOption>();
+        Set<String> seen = new HashSet<String>();
+
+        if (Mappet.creativeTabs != null)
+        {
+            for (CreativeTabData tab : Mappet.creativeTabs.getTabsSorted())
+            {
+                if (tab == null || tab.registryId == null || tab.registryId.isEmpty())
+                {
+                    continue;
+                }
+
+                String title = tab.title == null || tab.title.isEmpty() ? tab.getId() : tab.title;
+
+                if (seen.add(tab.registryId))
+                {
+                    result.add(new CreativeTabOption(tab.registryId, title));
+                }
+            }
+        }
+
+        for (ItemGroup group : Registries.ITEM_GROUP)
+        {
+            Identifier id = Registries.ITEM_GROUP.getId(group);
+
+            if (id == null)
+            {
+                continue;
+            }
+
+            if ("minecraft".equals(id.getNamespace())
+                && ("hotbar".equals(id.getPath()) || "search".equals(id.getPath()) || "inventory".equals(id.getPath())))
+            {
+                continue;
+            }
+
+            if (Mappet.MOD_ID.equals(id.getNamespace()) && id.getPath().startsWith("tab/"))
+            {
+                continue;
+            }
+
+            String key = id.toString();
+
+            if (seen.add(key))
+            {
+                String label = group.getDisplayName().getString();
+
+                result.add(new CreativeTabOption(key, label == null || label.isEmpty() ? key : label));
+            }
+        }
+
+        return result;
     }
 
-    /** Model/blockstate path suffix of a custom block, e.g. {@code custom/foo}. */
+    public static String creativeTabDisplayName(String id)
+    {
+        if (id == null || id.isEmpty())
+        {
+            return "";
+        }
+
+        CreativeTabData tab = getTabByRegistryId(id);
+
+        if (tab != null)
+        {
+            return tab.title == null || tab.title.isEmpty() ? tab.getId() : tab.title;
+        }
+
+        Identifier groupId = Identifier.tryParse(id);
+
+        if (groupId != null)
+        {
+            ItemGroup group = Registries.ITEM_GROUP.getOrEmpty(groupId).orElse(null);
+
+            if (group != null)
+            {
+                String label = group.getDisplayName().getString();
+
+                if (label != null && !label.isEmpty())
+                {
+                    return label;
+                }
+            }
+        }
+
+        return id;
+    }
+
+    public static String creativeTabsSummary(Collection<String> ids)
+    {
+        List<String> names = new ArrayList<String>();
+
+        if (ids != null)
+        {
+            for (String id : ids)
+            {
+                if (id != null && !id.isEmpty())
+                {
+                    names.add(creativeTabDisplayName(id));
+                }
+            }
+        }
+
+        if (names.isEmpty())
+        {
+            return "";
+        }
+
+        if (names.size() <= 2)
+        {
+            return String.join(", ", names);
+        }
+
+        return names.get(0) + ", " + names.get(1) + " +" + (names.size() - 2);
+    }
+
+    /** Adds custom blocks/items to a vanilla/modded creative group from their assigned tab list. */
+    public static void addCustomContentToGroup(ItemGroup group, ItemGroup.Entries entries)
+    {
+        if (group == null || entries == null)
+        {
+            return;
+        }
+
+        Identifier groupId = Registries.ITEM_GROUP.getId(group);
+
+        if (groupId == null)
+        {
+            return;
+        }
+
+        if (Mappet.MOD_ID.equals(groupId.getNamespace()) && groupId.getPath().startsWith("tab/"))
+        {
+            return;
+        }
+
+        String key = groupId.toString();
+
+        if (Mappet.customBlocks != null)
+        {
+            List<CustomBlockData> blocks = Mappet.customBlocks.getDefinitions();
+            blocks.sort(Comparator.comparing(block -> String.valueOf(block.getId())));
+
+            for (CustomBlockData block : blocks)
+            {
+                if (block != null && block.hasCreativeTab(key) && block.registryId != null
+                    && Mappet.customBlocks.getBlockInstance(block.registryId) != null)
+                {
+                    entries.add(stackFor(block.registryId));
+                }
+            }
+        }
+
+        if (Mappet.customItems != null)
+        {
+            List<CustomItemData> items = Mappet.customItems.getDefinitions();
+            items.sort(Comparator.comparing(item -> String.valueOf(item.getId())));
+
+            for (CustomItemData item : items)
+            {
+                if (item != null && item.hasCreativeTab(key) && item.registryId != null
+                    && Mappet.customItems.getItemInstance(item.registryId) != null)
+                {
+                    entries.add(stackForCustomItem(item.registryId));
+                }
+            }
+        }
+    }
+
+    public static void registerCreativeIntegration()
+    {
+        ItemGroupEvents.MODIFY_ENTRIES_ALL.register((group, entries) -> addCustomContentToGroup(group, entries));
+    }
+
+    public static final String LEGACY_BLOCK_PREFIX = "custom/";
+    public static final String LEGACY_ITEM_PREFIX = "custom_item/";
+    public static final String LEGACY_ITEM_STATE_PREFIX = "custom_item_state/";
+
+    /** Configured ID namespace, or empty when legacy mappet:custom/... identifiers are kept. */
+    public static String customNamespace()
+    {
+        return Mappet.customNamespace == null ? "" : Mappet.customNamespace;
+    }
+
+    public static boolean usesLegacyIds()
+    {
+        return customNamespace().isEmpty();
+    }
+
+    /** Resource namespace used by the generated resource pack. */
+    public static String resourceNamespace()
+    {
+        return usesLegacyIds() ? Mappet.MOD_ID : customNamespace();
+    }
+
+    /** Registry identifier of a custom block, e.g. {@code mappet:custom/foo} or {@code mymod:foo}. */
+    public static Identifier registryIdentifier(String registryId)
+    {
+        if (usesLegacyIds())
+        {
+            return new Identifier(Mappet.MOD_ID, LEGACY_BLOCK_PREFIX + registryId);
+        }
+
+        return new Identifier(resourceNamespace(), registryId);
+    }
+
+    /** Model/blockstate path suffix of a custom block, e.g. {@code custom/foo} or {@code foo}. */
     public static String registryPath(String registryId)
     {
-        return "custom/" + registryId;
+        return usesLegacyIds() ? LEGACY_BLOCK_PREFIX + registryId : registryId;
+    }
+
+    /** Model identifier base of a generated custom block model. */
+    public static String blockModelId(String registryId)
+    {
+        return usesLegacyIds() ? Mappet.MOD_ID + ":block/" + LEGACY_BLOCK_PREFIX + registryId
+            : resourceNamespace() + ":block/" + registryId;
+    }
+
+    public static boolean isGeneratedBlockModelId(Identifier id)
+    {
+        if (id == null || !resourceNamespace().equals(id.getNamespace()))
+        {
+            return false;
+        }
+
+        return usesLegacyIds() ? id.getPath().startsWith("block/" + LEGACY_BLOCK_PREFIX)
+            : id.getPath().startsWith("block/");
+    }
+
+    public static String blockstatePath(String registryId)
+    {
+        return usesLegacyIds() ? "blockstates/" + LEGACY_BLOCK_PREFIX + registryId + ".json"
+            : "blockstates/" + registryId + ".json";
+    }
+
+    public static String blockModelPath(String registryId, String suffix)
+    {
+        return usesLegacyIds() ? "models/block/" + LEGACY_BLOCK_PREFIX + registryId + suffix + ".json"
+            : "models/block/" + registryId + suffix + ".json";
+    }
+
+    public static String blockItemModelPath(String registryId)
+    {
+        return usesLegacyIds() ? "models/item/" + LEGACY_BLOCK_PREFIX + registryId + ".json"
+            : "models/item/" + registryId + ".json";
+    }
+
+    public static String customItemModelPath(String registryId)
+    {
+        return "models/item/" + customItemPath(registryId) + ".json";
+    }
+
+    public static String customItemStatePath(String registryId, int index)
+    {
+        return usesLegacyIds() ? LEGACY_ITEM_STATE_PREFIX + registryId + "/" + index
+            : customItemPath(registryId) + "/state_" + index;
+    }
+
+    public static String customItemStateModelPath(String registryId, int index)
+    {
+        return "models/item/" + customItemStatePath(registryId, index) + ".json";
+    }
+
+    public static Identifier customItemStateIdentifier(String registryId, int index)
+    {
+        return new Identifier(resourceNamespace(), customItemStatePath(registryId, index));
     }
 
     public static Item itemFor(String registryId)
@@ -109,16 +376,74 @@ public final class CustomContentHelper
         return new ItemStack(itemFor(registryId));
     }
 
-    /** Registry identifier of a custom item, e.g. {@code mappet:custom_item/foo}. */
+    /** Registry identifier of a custom item, e.g. {@code mappet:custom_item/foo} or {@code mymod:foo}. */
     public static Identifier customItemIdentifier(String registryId)
     {
-        return new Identifier(Mappet.MOD_ID, "custom_item/" + registryId);
+        if (usesLegacyIds())
+        {
+            return new Identifier(Mappet.MOD_ID, LEGACY_ITEM_PREFIX + registryId);
+        }
+
+        return new Identifier(resourceNamespace(), customItemPath(registryId));
     }
 
-    /** Model path suffix of a custom item, e.g. {@code custom_item/foo}. */
+    /** Model path suffix of a custom item, e.g. {@code custom_item/foo} or {@code foo}. */
     public static String customItemPath(String registryId)
     {
-        return "custom_item/" + registryId;
+        if (usesLegacyIds())
+        {
+            return LEGACY_ITEM_PREFIX + registryId;
+        }
+
+        /* Keep the already registered path stable even if a block with the same slug is added later. */
+        if (Mappet.customItems != null)
+        {
+            Item registered = Mappet.customItems.getItemInstance(registryId);
+            Identifier registeredId = registered == null ? null : Registries.ITEM.getId(registered);
+
+            if (registeredId != null && resourceNamespace().equals(registeredId.getNamespace()))
+            {
+                return registeredId.getPath();
+            }
+        }
+
+        String base = registryId == null || registryId.isEmpty() ? "item" : registryId;
+        String path = base;
+        int suffix = 1;
+
+        while (customItemPathOccupied(path, registryId))
+        {
+            path = base + "_item" + (suffix > 1 ? suffix : "");
+            suffix += 1;
+        }
+
+        return path;
+    }
+
+    /**
+     * Avoids an item ID clashing with a block ID (block items share the block
+     * identifier) or with an already registered non-custom item of that name.
+     */
+    private static boolean customItemPathOccupied(String path, String registryId)
+    {
+        if (Mappet.customBlocks != null && Mappet.customBlocks.getByRegistryId(path) != null)
+        {
+            return true;
+        }
+
+        Item existing = Registries.ITEM.getOrEmpty(new Identifier(resourceNamespace(), path)).orElse(null);
+
+        if (existing == null)
+        {
+            return false;
+        }
+
+        if (existing instanceof mchorse.mappet.items.ItemCustom custom)
+        {
+            return registryId == null || !registryId.equals(custom.getRegistryId());
+        }
+
+        return true;
     }
 
     public static Item itemForCustomItem(String registryId)
@@ -397,7 +722,7 @@ public final class CustomContentHelper
 
         for (CustomBlockData block : Mappet.customBlocks.getDefinitions())
         {
-            if (block != null && registryId.equals(block.creativeTab))
+            if (block != null && block.hasCreativeTab(registryId))
             {
                 result.add(block);
             }
@@ -486,7 +811,7 @@ public final class CustomContentHelper
 
         for (CustomItemData item : Mappet.customItems.getDefinitions())
         {
-            if (item != null && registryId.equals(item.creativeTab))
+            if (item != null && item.hasCreativeTab(registryId))
             {
                 result.add(item);
             }
@@ -567,9 +892,9 @@ public final class CustomContentHelper
             {
                 CustomBlockData block = Mappet.customBlocks.getDefinition(blockId);
 
-                if (block != null && (block.creativeTab == null || block.creativeTab.isEmpty()))
+                if (block != null && !block.hasCreativeTab(tab.registryId))
                 {
-                    block.creativeTab = tab.registryId;
+                    block.creativeTabs.add(tab.registryId);
                     Mappet.customBlocks.save(blockId, block.serializeNBT());
                 }
             }
@@ -632,7 +957,7 @@ public final class CustomContentHelper
         }
         else if (data != null && data.registryId != null)
         {
-            context.set("block", Mappet.MOD_ID + ":custom/" + data.registryId);
+            context.set("block", registryIdentifier(data.registryId).toString());
         }
 
         return context;
