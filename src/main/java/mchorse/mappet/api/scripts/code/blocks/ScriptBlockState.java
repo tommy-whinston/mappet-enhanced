@@ -5,11 +5,13 @@ import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.registry.Registries;
+import net.minecraft.state.property.Property;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 public class ScriptBlockState implements IScriptBlockState
 {
@@ -60,6 +62,37 @@ public class ScriptBlockState implements IScriptBlockState
     public int getMeta()
     {
         return this.meta;
+    }
+
+    @Override
+    public IScriptBlockState withState(String property, String value)
+    {
+        if (this.state == null || property == null || value == null)
+        {
+            return this;
+        }
+
+        Property<?> prop = this.state.getBlock().getStateManager().getProperty(property);
+
+        if (prop == null || !this.state.contains(prop))
+        {
+            return this;
+        }
+
+        Optional<?> parsed = prop.parse(value.trim());
+
+        if (parsed.isEmpty())
+        {
+            return this;
+        }
+
+        return ScriptBlockState.create(withProperty(this.state, prop, parsed.get()));
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static BlockState withProperty(BlockState state, Property property, Object value)
+    {
+        return state.with(property, (Comparable) value);
     }
 
     @Override

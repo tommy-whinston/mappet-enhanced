@@ -54,6 +54,19 @@ public interface IScriptBlockState
     public int getMeta();
 
     /**
+     * Create a copy of this block state with the given property changed.
+     * Returns this state unchanged when the property or value is invalid.
+     *
+     * <pre>{@code
+     *    var state = c.getWorld().getBlock(x, y, z);
+     *    var next = state.withState("lit", "true").withState("level", "3");
+     *
+     *    c.getWorld().setBlock(next, x, y, z);
+     * }</pre>
+     */
+    public IScriptBlockState withState(String property, String value);
+
+    /**
      * Check whether this block state is same as given block state.
      *
      * <pre>{@code

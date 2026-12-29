@@ -38,6 +38,7 @@
     - Серверное API:
         - `IScriptEvent.isCanceled()` — проверка, отменено ли событие.
         - `IScriptEvent.getCancelReason()` — причина отмены, переданная в `cancel(String reason)`, или `null`.
+        - `IScriptBlockState.withState()` — копия состояния блока с изменённым свойством по имени.
     - Клиентское API:
         - `IScriptEvent.isCanceled()` — проверка, отменено ли событие.
         - `IScriptEvent.getCancelReason()` — причина отмены, переданная в `cancel(String reason)`, или `null`.

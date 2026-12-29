@@ -3003,6 +3003,27 @@
           "annotations": []
         },
         {
+          "name": "withState",
+          "doc": "Create a copy of this block state with the given property changed.\nReturns this state unchanged when the property or value is invalid.\n\n<pre>{@code\n   var state = c.getWorld().getBlock(x, y, z);\n   var next = state.withState(\"lit\", \"true\").withState(\"level\", \"3\");\n\n   c.getWorld().setBlock(next, x, y, z);\n}</pre>",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.blocks.IScriptBlockState",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "property",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "isSame",
           "doc": "Check whether this block state is same as given block state.\n\n<pre>{@code\n   var andesite = mappet.createBlockState(\"minecraft:stone\", 5);\n\n   if (c.getWorld().getBlock(214, 3, 511).isSame(andesite))\n   {\n       c.getSubject().send(\"Block at (214, 3, 511) is indeed andesite!\");\n   }\n}</pre>",
           "returns": {
