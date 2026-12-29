@@ -37,7 +37,9 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     private BlockSoundGroup soundGroup;
     private Direction facing = Direction.NORTH;
     private boolean locked;
-    private boolean rotateByView;
+    private String rotationMode = mchorse.mappet.utils.FacadeRotation.NONE;
+    private String rotationFront = Direction.NORTH.getName();
+    private String rotationUp = Direction.UP.getName();
     private boolean customHitbox;
     private boolean collidable = true;
     private Vec3d hitboxPos1 = Vec3d.ZERO;
@@ -134,6 +136,12 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     public boolean isLocked()
     {
         return this.locked;
+    }
+
+    /** Face rotation mode applied when a new block is placed. */
+    public String getRotationMode()
+    {
+        return this.rotationMode;
     }
 
     /** Whether the block uses a custom outline and collision box. */
@@ -306,9 +314,9 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
                 changed = true;
             }
 
-            if (partner.rotateByView != this.rotateByView)
+            if (!Objects.equals(partner.rotationMode, this.rotationMode))
             {
-                partner.rotateByView = this.rotateByView;
+                partner.rotationMode = this.rotationMode;
                 changed = true;
             }
 
@@ -430,7 +438,9 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         }
 
         tag.putString("Facing", this.facing.getName());
-        tag.putBoolean("RotateByView", this.rotateByView);
+        tag.putString("RotationMode", this.rotationMode);
+        tag.putString("RotationFront", this.rotationFront);
+        tag.putString("RotationUp", this.rotationUp);
         tag.putBoolean("CustomHitbox", this.customHitbox);
         tag.putBoolean("Collidable", this.collidable);
         tag.put("HitboxPos1", NBTUtils.vec3dTo(this.hitboxPos1));
@@ -447,7 +457,22 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     private void readFacadeNbt(NbtCompound tag)
     {
         this.locked = tag.getBoolean("Locked");
-        this.rotateByView = tag.getBoolean("RotateByView");
+        String rotation = tag.contains("RotationMode") ? tag.getString("RotationMode")
+            : (tag.getBoolean("RotateByView") ? mchorse.mappet.utils.FacadeRotation.Y_PLAYER
+            : mchorse.mappet.utils.FacadeRotation.NONE);
+        this.rotationMode = mchorse.mappet.utils.FacadeRotation.normalize(rotation);
+        Direction rotationFront = mchorse.mappet.utils.FacadeRotation.directionByName(tag.getString("RotationFront"));
+        Direction rotationUp = mchorse.mappet.utils.FacadeRotation.directionByName(tag.getString("RotationUp"));
+
+        if (rotationFront == null || rotationUp == null || rotationFront.getAxis() == rotationUp.getAxis())
+        {
+            Direction legacyFacing = mchorse.mappet.utils.FacadeRotation.directionByName(tag.getString("Facing"));
+            rotationFront = legacyFacing != null && legacyFacing.getAxis().isHorizontal() ? legacyFacing : Direction.NORTH;
+            rotationUp = Direction.UP;
+        }
+
+        this.rotationFront = rotationFront.getName();
+        this.rotationUp = rotationUp.getName();
         this.customHitbox = tag.getBoolean("CustomHitbox");
         this.collidable = !tag.contains("Collidable") || tag.getBoolean("Collidable");
         this.hitboxPos1 = sanitizeHitboxPoint(tag.contains("HitboxPos1") ? NBTUtils.vec3dFrom(tag.get("HitboxPos1")) : null, 0D);

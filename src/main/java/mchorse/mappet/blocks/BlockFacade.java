@@ -113,7 +113,7 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
         }
 
         for (String key : new String[] {"TriggerPlace", "TriggerBreak", "TriggerInteract", "TriggerClick", "TriggerEdit",
-            "CustomHitbox", "Collidable", "HitboxPos1", "HitboxPos2"})
+            "RotationMode", "RotationFront", "RotationUp", "CustomHitbox", "Collidable", "HitboxPos1", "HitboxPos2"})
         {
             if (!Objects.equals(held.get(key), existing.get(key)))
             {

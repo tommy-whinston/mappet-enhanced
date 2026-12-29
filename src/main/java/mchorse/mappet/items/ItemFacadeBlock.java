@@ -5,6 +5,7 @@ import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.blocks.FacadeBlockSupport;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.utils.FacadeForm;
+import mchorse.mappet.utils.FacadeRotation;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -83,7 +84,7 @@ public class ItemFacadeBlock extends BlockItem
             if (result.isAccepted())
             {
                 this.finishDoorPlacement(context);
-                this.finishViewPlacement(context);
+                this.finishPlacementRotation(context);
                 this.firePlaceEvent(context);
             }
 
@@ -96,8 +97,6 @@ public class ItemFacadeBlock extends BlockItem
             this.placementPos.remove();
         }
     }
-
-    private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 
     private void firePlaceEvent(ItemPlacementContext context)
     {
@@ -130,146 +129,60 @@ public class ItemFacadeBlock extends BlockItem
         }
     }
 
-    /** Rotates face materials of forms without a facing state to match the player's view on placement. */
-    private void finishViewPlacement(ItemPlacementContext context)
+    /** Applies the configured rotation mode to the face materials of the newly placed tile. */
+    private void finishPlacementRotation(ItemPlacementContext context)
     {
-        FacadeForm form = BlockFacade.formOf(context.getStack());
-
-        if (form.usesFacing())
-        {
-            return;
-        }
-
         BlockPos pos = this.placementPos.get();
         World world = context.getWorld();
 
-        if (pos == null || !(world.getBlockEntity(pos) instanceof TileFacade tile))
+        if (pos == null)
         {
             return;
         }
 
-        NbtCompound tag = tile.writeFacadeNbt(new NbtCompound());
+        BlockState state = world.getBlockState(pos);
 
-        if (!tag.getBoolean("RotateByView"))
+        if (state.getBlock() == Mappet.facadeDoorBlock)
         {
-            return;
-        }
+            BlockPos lowerPos = state.get(DoorBlock.HALF) == DoubleBlockHalf.UPPER ? pos.down() : pos;
 
-        NbtCompound rotated = tag.copy();
-        boolean changed = false;
-        Direction look = context.getHorizontalPlayerFacing();
-
-        if (look != null && look.getAxis().isHorizontal())
-        {
-            Direction target = look.getOpposite();
-            Direction stored = this.horizontalByName(tag.getString("Facing"));
-            int from = 0;
-            int to = 0;
-
-            if (stored == null)
-            {
-                stored = Direction.NORTH;
-            }
-
-            for (int i = 0; i < HORIZONTAL.length; i++)
-            {
-                if (HORIZONTAL[i] == stored)
-                {
-                    from = i;
-                }
-
-                if (HORIZONTAL[i] == target)
-                {
-                    to = i;
-                }
-            }
-
-            int steps = (to - from + HORIZONTAL.length) % HORIZONTAL.length;
-
-            if (steps != 0)
-            {
-                for (int i = 0; i < HORIZONTAL.length; i++)
-                {
-                    Direction fromSide = HORIZONTAL[i];
-                    Direction toSide = HORIZONTAL[(i + steps) % HORIZONTAL.length];
-
-                    if (tag.contains(fromSide.getName()))
-                    {
-                        rotated.put(toSide.getName(), tag.getCompound(fromSide.getName()).copy());
-                    }
-                }
-
-                changed = true;
-            }
-
-            rotated.putString("Facing", target.getName());
-        }
-
-        /*
-         * A full cube placed against a vertical side tips over by 90 degrees
-         * like a vanilla log pillar: its top face moves onto the outward side
-         * and its bottom face onto the side touching the clicked block.
-         */
-        if (form == FacadeForm.FULL)
-        {
-            Direction placementSide = context.getSide();
-
-            if (placementSide != null && placementSide.getAxis().isHorizontal())
-            {
-                rotated = this.tipFaces(rotated, placementSide);
-                changed = true;
-            }
-        }
-
-        if (!changed)
-        {
-            return;
-        }
-
-        tile.apply(rotated);
-        world.updateListeners(pos, world.getBlockState(pos), world.getBlockState(pos),
-            Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
-    }
-
-    private NbtCompound tipFaces(NbtCompound tag, Direction outward)
-    {
-        Direction opposite = outward.getOpposite();
-        NbtCompound tipped = tag.copy();
-
-        this.copyFace(tag, tipped, Direction.UP, outward);
-        this.copyFace(tag, tipped, Direction.DOWN, opposite);
-        this.copyFace(tag, tipped, opposite, Direction.UP);
-        this.copyFace(tag, tipped, outward, Direction.DOWN);
-
-        return tipped;
-    }
-
-    private void copyFace(NbtCompound source, NbtCompound target, Direction from, Direction to)
-    {
-        if (source.contains(from.getName()))
-        {
-            target.put(to.getName(), source.getCompound(from.getName()).copy());
+            this.rotatePlacedTile(world, lowerPos, context);
+            this.rotatePlacedTile(world, lowerPos.up(), context);
         }
         else
         {
-            target.remove(to.getName());
+            this.rotatePlacedTile(world, pos, context);
         }
     }
 
-    private Direction horizontalByName(String name)
+    private boolean rotatePlacedTile(World world, BlockPos pos, ItemPlacementContext context)
     {
-        if (name != null && !name.isEmpty())
+        if (!(world.getBlockEntity(pos) instanceof TileFacade tile))
         {
-            for (Direction direction : HORIZONTAL)
-            {
-                if (direction.getName().equals(name))
-                {
-                    return direction;
-                }
-            }
+            return false;
         }
 
-        return null;
+        NbtCompound tag = tile.writeFacadeNbt(new NbtCompound());
+        String mode = FacadeRotation.normalize(tag.getString("RotationMode"));
+
+        if (FacadeRotation.NONE.equals(mode))
+        {
+            return false;
+        }
+
+        NbtCompound rotated = FacadeRotation.rotateFaces(tag, mode, context.getSide(),
+            context.getHorizontalPlayerFacing(), context.getPlayerLookDirection());
+
+        if (tag.equals(rotated))
+        {
+            return false;
+        }
+
+        tile.apply(rotated);
+        BlockState state = world.getBlockState(pos);
+        world.updateListeners(pos, state, state, Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
+
+        return true;
     }
 
     /**
