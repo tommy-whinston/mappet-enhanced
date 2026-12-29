@@ -567,8 +567,8 @@ public class GuiCustomItemEditor extends GuiElement
         );
 
         scroll.add(this.twoColumns(
-            this.columnStack(visual),
-            this.columnStack(previewGroup, glow, extra)
+            this.columnStack(previewGroup, visual),
+            this.columnStack(glow, extra)
         ));
     }
 
