@@ -66,7 +66,7 @@ public final class CustomBlockTextures
         }
 
         File config = CommonProxy.configFolder;
-        File models = new File(config, "models/blocks");
+        File models = new File(config, "models");
 
         collect(result, models, "models/");
         collect(result, new File(new File(config, "blockbuster"), "models"), "blockbuster/");
@@ -78,7 +78,7 @@ public final class CustomBlockTextures
     public static List<String> getModels()
     {
         List<String> models = new ArrayList<String>();
-        File folder = new File(CommonProxy.configFolder, "models/blocks");
+        File folder = new File(CommonProxy.configFolder, "models");
 
         if (folder == null || !folder.isDirectory())
         {
@@ -142,12 +142,17 @@ public final class CustomBlockTextures
             return null;
         }
 
-        File root = new File(config, "models/blocks");
-        File modelFile = safeChild(root, model.trim().replace('\\', '/'));
+        File root = new File(config, "models");
+        File modelFile = CustomBlockPack.resolveModelFile(model, false);
 
         if (modelFile == null || !modelFile.isFile())
         {
-            return null;
+            modelFile = safeChild(new File(root, "blocks"), model.trim().replace('\\', '/'));
+
+            if (modelFile == null || !modelFile.isFile())
+            {
+                return null;
+            }
         }
 
         File folder = modelFile.getParentFile();
@@ -353,12 +358,19 @@ public final class CustomBlockTextures
             return false;
         }
 
-        File modelsRoot = new File(config, "models/blocks");
+        File modelsRoot = new File(config, "models");
         File file = null;
 
         if (relative.startsWith("models/"))
         {
-            file = safeChild(modelsRoot, relative.substring("models/".length()) + ".png");
+            String texturePath = relative.substring("models/".length()) + ".png";
+
+            file = safeChild(modelsRoot, texturePath);
+
+            if (file == null || !file.isFile())
+            {
+                file = safeChild(new File(modelsRoot, "blocks"), texturePath);
+            }
         }
         else if (relative.startsWith("blockbuster/"))
         {

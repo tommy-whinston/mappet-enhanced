@@ -1027,10 +1027,9 @@ public class CustomBlockPack implements ResourcePack
     {
         try
         {
-            File itemsDir = new File(this.modelsDir.getParentFile(), "items");
-            File file = new File(itemsDir, model.trim().replace('\\', '/').replace("..", ""));
+            File file = resolveModelFile(model, true);
 
-            if (!file.isFile())
+            if (file == null || !file.isFile())
             {
                 return null;
             }
@@ -2285,8 +2284,17 @@ public class CustomBlockPack implements ResourcePack
         return value;
     }
 
-    private File modelFile(String model)
+    /**
+     * Resolves a JSON model relative to config/mappet/models first, then falls
+     * back to the legacy blocks/ or items/ subfolders for old configs.
+     */
+    public static File resolveModelFile(String model, boolean forItem)
     {
+        if (model == null || model.trim().isEmpty() || CommonProxy.configFolder == null)
+        {
+            return null;
+        }
+
         String path = model.trim().replace('\\', '/');
 
         if (path.startsWith("/") || path.contains(".."))
@@ -2299,20 +2307,79 @@ public class CustomBlockPack implements ResourcePack
             path += ".json";
         }
 
+        File root = new File(CommonProxy.configFolder, "models");
+        File file = safeChildFile(root, path);
+
+        if (file != null && file.isFile())
+        {
+            return file;
+        }
+
+        File first = new File(root, forItem ? "items" : "blocks");
+        File second = new File(root, forItem ? "blocks" : "items");
+
+        file = safeChildFile(first, path);
+
+        if (file != null && file.isFile())
+        {
+            return file;
+        }
+
+        file = safeChildFile(second, path);
+
+        return file != null && file.isFile() ? file : null;
+    }
+
+    private static File safeChildFile(File root, String path)
+    {
+        if (root == null || path == null || path.isEmpty() || path.contains(".."))
+        {
+            return null;
+        }
+
         try
         {
-            File file = new File(this.modelsDir, path);
+            File file = new File(root, path);
+            String rootPath = root.getCanonicalPath();
+            String filePath = file.getCanonicalPath();
 
-            if (file.getCanonicalPath().startsWith(this.modelsDir.getCanonicalPath()))
+            if (!filePath.equals(rootPath) && !filePath.startsWith(rootPath + File.separator))
             {
-                return file;
+                return null;
             }
+
+            return file;
         }
         catch (IOException ignored)
         {
+            return null;
+        }
+    }
+
+    private File modelFile(String model)
+    {
+        File resolved = resolveModelFile(model, false);
+
+        if (resolved != null)
+        {
+            return resolved;
         }
 
-        return null;
+        String path = model == null ? "" : model.trim().replace('\\', '/');
+
+        if (path.isEmpty() || path.startsWith("/") || path.contains(".."))
+        {
+            return null;
+        }
+
+        if (!path.endsWith(".json"))
+        {
+            path += ".json";
+        }
+
+        File file = safeChildFile(this.modelsDir, path);
+
+        return file;
     }
 
     private File textureFile(String relative)
@@ -2324,7 +2391,16 @@ public class CustomBlockPack implements ResourcePack
 
         if (relative.startsWith("models/"))
         {
-            return new File(this.modelsDir, relative.substring("models/".length()));
+            String path = relative.substring("models/".length());
+            File root = new File(CommonProxy.configFolder, "models");
+            File file = new File(root, path);
+
+            if (file.isFile())
+            {
+                return file;
+            }
+
+            return new File(this.modelsDir, path);
         }
 
         if (relative.startsWith("blockbuster/"))

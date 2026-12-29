@@ -855,25 +855,7 @@ public class GuiCustomItemEditor extends GuiElement
 
     private List<String> itemModels()
     {
-        List<String> models = new ArrayList<String>();
-        File folder = new File(CommonProxy.configFolder, "models/items");
-
-        if (folder.isDirectory())
-        {
-            try
-            {
-                Files.walk(folder.toPath()).filter(Files::isRegularFile)
-                    .filter(path -> path.toString().toLowerCase(Locale.ROOT).endsWith(".json"))
-                    .forEach(path -> models.add(folder.toPath().relativize(path).toString().replace('\\', '/')));
-            }
-            catch (Exception ignored)
-            {
-            }
-        }
-
-        Collections.sort(models);
-
-        return models;
+        return CustomBlockTextures.getModels();
     }
 
     /** Opens the model picker for the item or for one of its visual states. */
