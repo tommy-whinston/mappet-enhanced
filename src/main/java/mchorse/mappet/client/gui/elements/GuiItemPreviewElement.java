@@ -69,8 +69,11 @@ public class GuiItemPreviewElement extends GuiElement
         context.drawContext.drawItem(stack, -8, -8);
         matrices.pop();
 
-        /* drawItem buffers into DrawContext's vertex consumers; flush now so
-           overlays opened later are drawn above the preview, not below it. */
+        /* The item render layer enables depth testing and writes z=150 depth,
+           which would punch through all later McLib GuiDraw rectangles
+           (overlays, backgrounds). Flush the item and clear the depth buffer
+           so the preview stays under every following GUI element. */
         context.drawContext.draw();
+        GuiDraw.clearDepth();
     }
 }
