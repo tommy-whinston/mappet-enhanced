@@ -22,9 +22,27 @@ public abstract class WorldRendererMixin
     private void mappet$facadeBreakEffects(int event, BlockPos pos, int data, CallbackInfo ci)
     {
         if (event != 2001 || this.world == null) return;
-        if (!(this.world.getBlockEntity(pos) instanceof TileFacade tile)) return;
 
         BlockState broken = Block.getStateFromRawId(data);
+
+        if (!(this.world.getBlockEntity(pos) instanceof TileFacade tile))
+        {
+            /*
+             * Creative clients predict the break locally: Block.onBreak has
+             * already spawned the material particles and sound while the tile
+             * still existed. The server repeats the 2001 event afterwards with
+             * the tile already gone, and letting vanilla handle it would play
+             * the default facade sound and spawn particles with the fallback
+             * (missing) facade texture.
+             */
+            if (broken.getBlock() instanceof IFacadeBlock)
+            {
+                ci.cancel();
+            }
+
+            return;
+        }
+
         BlockState facadeState = broken.getBlock() instanceof IFacadeBlock ? broken : this.world.getBlockState(pos);
 
         if (!(facadeState.getBlock() instanceof IFacadeBlock)) return;
