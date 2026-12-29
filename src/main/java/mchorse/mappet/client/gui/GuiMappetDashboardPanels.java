@@ -10,24 +10,43 @@ import net.minecraft.client.MinecraftClient;
 
 /**
  * Dashboard panels with a transparent background for the HUD editor, so the
- * world and the edited HUD remain visible behind the controls.
+ * world and the edited HUD remain visible behind the controls. Global content
+ * panels (blocks, items, creative tabs) live in a horizontal bottom bar.
  */
 public class GuiMappetDashboardPanels extends GuiDashboardPanels
 {
+    public static final int BOTTOM_BAR_HEIGHT = 22;
+
     public GuiMappetDashboardPanels(MinecraftClient mc)
     {
         super(mc);
+
+        this.view.flex().relative(this).xy(20, 0).w(1F, -20).h(1F, -BOTTOM_BAR_HEIGHT);
     }
 
-    /** Pins a global (not world/server-bound) panel button to the bottom of the left icon strip. */
-    public void pinGlobalPanel(GuiIconElement button, int slotFromBottom)
+    /** Places a global panel button in the horizontal bottom bar, left to right. */
+    public void pinGlobalPanel(GuiIconElement button, int slotFromLeft)
     {
         if (button == null)
         {
             return;
         }
 
-        button.flex().relative(this).xy(2, 0).y(1F, -18 - slotFromBottom * 20).wh(16, 16);
+        button.flex().relative(this).xy(4 + slotFromLeft * 20, 0).y(1F, -19).wh(16, 16);
+    }
+
+    @Override
+    public void draw(GuiContext context)
+    {
+        if (this.area.w > 0 && this.area.h > 0)
+        {
+            int top = this.area.ey() - BOTTOM_BAR_HEIGHT;
+
+            GuiDraw.drawRect(this.area.x, top, this.area.ex(), this.area.ey(), 0xFF111317);
+            GuiDraw.drawRect(this.area.x, top, this.area.ex(), top + 1, 0xFF2A2E35);
+        }
+
+        super.draw(context);
     }
 
     @Override
@@ -44,6 +63,8 @@ public class GuiMappetDashboardPanels extends GuiDashboardPanels
     @Override
     protected void drawBackground(GuiContext context, int x, int y, int w, int h)
     {
+        int visibleH = Math.max(0, h - BOTTOM_BAR_HEIGHT);
+
         if (this.view.delegate instanceof GuiHUDScenePanel)
         {
             if (this.buttons.isVisible())
@@ -52,11 +73,11 @@ public class GuiMappetDashboardPanels extends GuiDashboardPanels
 
                 if (this.direction == Direction.LEFT)
                 {
-                    GuiDraw.drawRect(this.area.x, this.area.y, this.area.x + size, this.area.ey(), 0xFF111111);
+                    GuiDraw.drawRect(this.area.x, this.area.y, this.area.x + size, this.area.y + visibleH, 0xFF111111);
                 }
                 else if (this.direction == Direction.RIGHT)
                 {
-                    GuiDraw.drawRect(this.area.ex() - size, this.area.y, this.area.ex(), this.area.ey(), 0xFF111111);
+                    GuiDraw.drawRect(this.area.ex() - size, this.area.y, this.area.ex(), this.area.y + visibleH, 0xFF111111);
                 }
                 else if (this.direction == Direction.TOP)
                 {
@@ -68,24 +89,9 @@ public class GuiMappetDashboardPanels extends GuiDashboardPanels
                 }
             }
 
-            this.drawGlobalSeparator(x);
-
             return;
         }
 
-        super.drawBackground(context, x, y, w, h);
-        this.drawGlobalSeparator(x);
-    }
-
-    private void drawGlobalSeparator(int x)
-    {
-        if (this.direction != Direction.LEFT || !this.buttons.isVisible() || this.area.h < 254)
-        {
-            return;
-        }
-
-        int lineY = this.area.ey() - 64;
-
-        GuiDraw.drawRect(x + 4, lineY, x + 16, lineY + 1, 0x66FFFFFF);
+        super.drawBackground(context, x, y, w, visibleH);
     }
 }

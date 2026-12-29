@@ -149,9 +149,9 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
 
         if (this.panels instanceof GuiMappetDashboardPanels mappetPanels)
         {
-            mappetPanels.pinGlobalPanel(blocksButton, 2);
+            mappetPanels.pinGlobalPanel(blocksButton, 0);
             mappetPanels.pinGlobalPanel(itemsButton, 1);
-            mappetPanels.pinGlobalPanel(tabsButton, 0);
+            mappetPanels.pinGlobalPanel(tabsButton, 2);
         }
 
         this.panels.setPanel(this.settings);
