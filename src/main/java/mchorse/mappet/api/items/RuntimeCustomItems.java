@@ -58,7 +58,8 @@ public final class RuntimeCustomItems
 
             try
             {
-                Item registeredItem = RuntimeCustomBlocks.registerUnfrozen(Registries.ITEM, id, buildItem(data));
+                Item registeredItem = RuntimeCustomBlocks.registerUnfrozenIntrusive(Registries.ITEM, id,
+                    () -> buildItem(data));
 
                 if (!(registeredItem instanceof ItemCustom item))
                 {

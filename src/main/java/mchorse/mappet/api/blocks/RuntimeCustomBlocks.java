@@ -171,6 +171,13 @@ public final class RuntimeCustomBlocks
         return withUnfrozen(registry, () -> Registry.register(registry, id, value));
     }
 
+    /** Builds and registers a value in a frozen simple registry, restoring its intrusive holder map. */
+    public static <T> T registerUnfrozenIntrusive(Registry<T> registry, Identifier id,
+        java.util.function.Supplier<T> builder)
+    {
+        return withUnfrozen(registry, () -> Registry.register(registry, id, builder.get()), true);
+    }
+
     /** Registers a definition that was not part of the startup config. */
     public static BlockCustom ensureRegistered(CustomBlockData data)
     {
