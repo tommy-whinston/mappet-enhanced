@@ -200,6 +200,7 @@ public class GuiCustomBlockEditor extends GuiElement
     private Object lastPreviewModels;
     private boolean selectionPinned;
     private int activeTab = TAB_DISPLAY;
+    private final List<GuiPairRow> pairRows = new ArrayList<GuiPairRow>();
     private Direction targetSide = Direction.NORTH;
     private Direction sourceFace = Direction.NORTH;
     private Identifier selectedTexture;
@@ -1086,6 +1087,82 @@ public class GuiCustomBlockEditor extends GuiElement
         return panel;
     }
 
+    /** Cell of an aligned row: the whole cell plus the box that gets the height filler. */
+    private static class PairCell
+    {
+        final GuiElement element;
+        final GuiElement stretchBox;
+
+        PairCell(GuiElement element, GuiElement stretchBox)
+        {
+            this.element = element;
+            this.stretchBox = stretchBox;
+        }
+    }
+
+    private PairCell boxCell(GuiElement box)
+    {
+        return new PairCell(box, box);
+    }
+
+    private PairCell stackCell(GuiElement... boxes)
+    {
+        return new PairCell(this.columnStack(boxes), boxes[boxes.length - 1]);
+    }
+
+    private GuiElement pairRow(PairCell left, PairCell right)
+    {
+        GuiPairRow row = new GuiPairRow(this.mc, left, right);
+
+        this.pairRows.add(row);
+
+        return row;
+    }
+
+    private void refreshPairs()
+    {
+        for (GuiPairRow row : this.pairRows)
+        {
+            row.refresh();
+        }
+    }
+
+    /** Row that keeps both group boxes the same height, adding an invisible filler inside the shorter one. */
+    private class GuiPairRow extends GuiElement
+    {
+        private final PairCell left;
+        private final PairCell right;
+        private final GuiElement leftSpacer;
+        private final GuiElement rightSpacer;
+
+        GuiPairRow(MinecraftClient mc, PairCell left, PairCell right)
+        {
+            super(mc);
+
+            this.left = left;
+            this.right = right;
+            this.leftSpacer = new GuiElement(mc);
+            this.rightSpacer = new GuiElement(mc);
+            this.leftSpacer.flex().h(0);
+            this.rightSpacer.flex().h(0);
+            left.stretchBox.add(this.leftSpacer);
+            right.stretchBox.add(this.rightSpacer);
+            this.add(left.element, right.element);
+            this.flex().row(12);
+            this.refresh();
+        }
+
+        void refresh()
+        {
+            int leftBase = this.left.element.flex().getH() - this.leftSpacer.flex().getH() - 4;
+            int rightBase = this.right.element.flex().getH() - this.rightSpacer.flex().getH() - 4;
+            int max = Math.max(leftBase, rightBase);
+
+            this.leftSpacer.flex().h(Math.max(0, max - leftBase));
+            this.rightSpacer.flex().h(Math.max(0, max - rightBase));
+        }
+    }
+
     private void buildDisplayTab(int header)
     {
         GuiScrollElement scroll = this.tabScrolls[TAB_DISPLAY];
@@ -1164,10 +1241,8 @@ public class GuiCustomBlockEditor extends GuiElement
             this.addExtraInfoButton.marginTop(2)
         );
 
-        scroll.add(this.twoColumns(
-            this.columnStack(textures, base),
-            this.columnStack(rotation, render, extra)
-        ));
+        scroll.add(this.pairRow(this.boxCell(textures), this.stackCell(rotation, render)));
+        scroll.add(this.pairRow(this.boxCell(base), this.boxCell(extra)).marginTop(3));
     }
 
     private IKey tintLabel()
@@ -1637,10 +1712,7 @@ public class GuiCustomBlockEditor extends GuiElement
             actionSounds.marginTop(1)
         );
 
-        scroll.add(this.twoColumns(
-            this.columnStack(general),
-            this.columnStack(drops, sounds)
-        ));
+        scroll.add(this.pairRow(this.boxCell(general), this.stackCell(drops, sounds)));
     }
 
     private void buildAdvancedTab(int header)
@@ -1685,10 +1757,7 @@ public class GuiCustomBlockEditor extends GuiElement
             this.note("mappet.gui.blocks.bone_meal_tooltip").marginTop(2)
         );
 
-        scroll.add(this.twoColumns(
-            this.columnStack(advanced),
-            this.columnStack(redstone, boneMeal)
-        ));
+        scroll.add(this.pairRow(this.boxCell(advanced), this.stackCell(redstone, boneMeal)));
     }
 
     private IKey pistonLabel()
@@ -1778,7 +1847,7 @@ public class GuiCustomBlockEditor extends GuiElement
         {
             GuiElement row = new GuiElement(this.mc);
 
-            row.flex().h(76);
+            row.flex().h(88);
 
             for (int col = 0; col < columns; col++)
             {
@@ -1792,7 +1861,7 @@ public class GuiCustomBlockEditor extends GuiElement
                 GuiEventCard card = new GuiEventCard(this.mc, index);
 
                 card.flex().relative(row).x(col / (float) columns, 2).y(0)
-                    .w(1F / columns, -6).h(76);
+                    .w(1F / columns, -6).h(88);
                 row.add(card);
             }
 
@@ -1955,6 +2024,7 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         }
 
+        this.refreshPairs();
         this.resize();
     }
 
@@ -3650,13 +3720,11 @@ public class GuiCustomBlockEditor extends GuiElement
 
             this.index = index;
 
-            GuiLabel title = Elements.label(IKey.lang(TRIGGER_LABELS[index])).color(0xffffff);
             GuiTriggerElement trigger = GuiCustomBlockEditor.this.triggerElements[index];
 
-            title.tooltip(IKey.lang(TRIGGER_TIP_KEYS[index]));
-            title.flex().relative(this).xy(8, 5).w(1F, -16).h(9);
+            this.tooltip(IKey.lang(TRIGGER_TIP_KEYS[index]));
             trigger.flex().relative(this).x(8).y(1F, -25).w(1F, -16).h(20);
-            this.add(title, trigger);
+            this.add(trigger);
         }
 
         private int chipColor(String chip)
@@ -3734,7 +3802,12 @@ public class GuiCustomBlockEditor extends GuiElement
             GuiDraw.drawRect(x, y + h - 1, x + w, y + h, border);
             GuiDraw.drawRect(x, y, x + 1, y + h, border);
             GuiDraw.drawRect(x + w - 1, y, x + w, y + h, border);
-            this.drawChips(context, x + 8, y + 18, w - 16, y + h - 27);
+
+            String title = I18n.translate(TRIGGER_LABELS[this.index]);
+            int titleHeight = GuiDraw.drawMultiText(this.font, title, x + 8, y + 5, 0xffffff,
+                Math.max(20, w - 16), 10);
+
+            this.drawChips(context, x + 8, y + 5 + titleHeight + 3, w - 16, y + h - 27);
             super.draw(context);
         }
     }

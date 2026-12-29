@@ -1503,6 +1503,7 @@
     "mappet.gui.items.section_main":  "Основные свойства",
     "mappet.gui.items.section_special":  "Особые свойства",
     "mappet.gui.items.section_combat":  "Боевые свойства",
+    "mappet.gui.items.section_combat_usage":  "Боевые свойства и использование",
     "mappet.gui.items.section_usage":  "Использование",
     "mappet.gui.items.section_remainder":  "Остаток после крафта",
     "mappet.gui.items.field.name":  "Имя в игре",

@@ -1503,6 +1503,7 @@
     "mappet.gui.items.section_main":  "Main properties",
     "mappet.gui.items.section_special":  "Special properties",
     "mappet.gui.items.section_combat":  "Combat properties",
+    "mappet.gui.items.section_combat_usage":  "Combat properties and usage",
     "mappet.gui.items.section_usage":  "Usage",
     "mappet.gui.items.section_remainder":  "Crafting remainder",
     "mappet.gui.items.field.name":  "In-game name",
