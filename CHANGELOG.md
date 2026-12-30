@@ -224,7 +224,6 @@
 - Fabric Loader 0.16.14+
 - Fabric API 0.92.6+
 - Blockbuster 2.7.3-1.20.1+
-- Java 17+
 
 ## Версия 1.3.1
 
