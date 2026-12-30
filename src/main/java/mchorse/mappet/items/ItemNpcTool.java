@@ -52,12 +52,7 @@ public class ItemNpcTool extends Item
     {
         if (!player.getWorld().isClient && target instanceof EntityNpc)
         {
-            if (Mappet.npcsToolOnlyOP.get() && !OpHelper.isPlayerOp((ServerPlayerEntity) player))
-            {
-                return super.useOnEntity(stack, player, target, hand);
-            }
-
-            if (Mappet.npcsToolOnlyCreative.get() && !player.isCreative())
+            if (!(player instanceof ServerPlayerEntity serverPlayer) || !OpHelper.isPlayerOp(serverPlayer))
             {
                 return super.useOnEntity(stack, player, target, hand);
             }
@@ -84,12 +79,7 @@ public class ItemNpcTool extends Item
     {
         if (!worldIn.isClient)
         {
-            if (Mappet.npcsToolOnlyOP.get() && !OpHelper.isPlayerOp((ServerPlayerEntity) playerIn))
-            {
-                return super.use(worldIn, playerIn, handIn);
-            }
-
-            if (Mappet.npcsToolOnlyCreative.get() && !playerIn.isCreative())
+            if (!(playerIn instanceof ServerPlayerEntity serverPlayer) || !OpHelper.isPlayerOp(serverPlayer))
             {
                 return super.use(worldIn, playerIn, handIn);
             }
@@ -144,12 +134,7 @@ public class ItemNpcTool extends Item
 
         if (!worldIn.isClient)
         {
-            if (Mappet.npcsToolOnlyOP.get() && !OpHelper.isPlayerOp((ServerPlayerEntity) player))
-            {
-                return ActionResult.PASS;
-            }
-
-            if (Mappet.npcsToolOnlyCreative.get() && !player.isCreative())
+            if (!(player instanceof ServerPlayerEntity serverPlayer) || !OpHelper.isPlayerOp(serverPlayer))
             {
                 return ActionResult.PASS;
             }

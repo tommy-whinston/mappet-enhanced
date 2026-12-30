@@ -155,10 +155,7 @@ public final class KeyboardHandler
 
         while (dashboard.wasPressed())
         {
-            if (
-                OpHelper.isPlayerOp() &&
-                (!Mappet.dashboardOnlyCreative.get() || mc.player.getAbilities().creativeMode)
-            )
+            if (OpHelper.isPlayerOp())
             {
                 mc.setScreen(GuiMappetDashboard.get(mc));
             }

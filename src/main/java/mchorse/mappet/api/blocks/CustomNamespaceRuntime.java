@@ -160,7 +160,12 @@ public final class CustomNamespaceRuntime
             {
                 for (Remap<?> remap : remaps)
                 {
-                    remap(remap);
+                    if (!remap(remap))
+                    {
+                        Mappet.customNamespace = current;
+                        Mappet.LOGGER.warn("Could not remap custom content ID to {}", remap.newId());
+                        return false;
+                    }
                 }
             }
             catch (Exception e)

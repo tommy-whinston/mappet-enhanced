@@ -151,12 +151,9 @@ public final class Mappet implements ModInitializer
     /** Registered by MappetClient to refresh baked models after a live namespace change. */
     public static Runnable clientNamespaceRefresh;
     private static String namespaceRawSeen = "";
-    private static int namespaceRawTicks;
+    private static volatile boolean namespaceRecipesDirty;
     public static ValueBoolean loadCustomSoundsOnLogin;
     public static ValueBoolean npcsPeacefulDamage;
-    public static ValueBoolean npcsToolOnlyOP;
-    public static ValueBoolean npcsToolOnlyCreative;
-    public static ValueBoolean dashboardOnlyCreative;
     public static ValueBoolean eventUseServerForCommands;
     public static ValueBoolean enableForgeTriggers;
     public static ValueBoolean updateNotifications;
@@ -175,13 +172,9 @@ public final class Mappet implements ModInitializer
         ConfigBuilder builder = event.createBuilder(MOD_ID);
         builder.category("general");
         generalDataCaching = builder.getBoolean("data_caching", true);
-        idNamespace = builder.getString("id_namespace", "");
         enableForgeTriggers = builder.getBoolean("enable_forge_triggers", false);
         loadCustomSoundsOnLogin = builder.getBoolean("load_custom_sounds_on_login", true);
         npcsPeacefulDamage = builder.category("npc").getBoolean("peaceful_damage", true);
-        npcsToolOnlyOP = builder.getBoolean("tool_only_op", true);
-        npcsToolOnlyCreative = builder.getBoolean("tool_only_creative", false);
-        dashboardOnlyCreative = builder.getBoolean("dashboard_only_creative", false);
         eventUseServerForCommands = builder.category("events").getBoolean("use_server_for_commands", false);
         journalButtonX = builder.category("gui").getInt("journal_button_x", 0, 0, 300);
         journalButtonY = builder.getInt("journal_button_y", 0, 0, 300);
@@ -198,9 +191,15 @@ public final class Mappet implements ModInitializer
         smoothAnimations = builder.getBoolean("smooth_animations", true);
         smoothness = builder.getInt("smoothness", 5, 1, 10);
         builder.getCategory().markClientSide();
+
+        builder.category("content_ids");
+        idNamespace = builder.getString("id_namespace", "");
     }
 
-    /** Polls the config value; applies a changed namespace after a short typing pause. */
+    /**
+     * Polls the locally edited config value (not the stale server-synced copy)
+     * and applies a changed namespace immediately on the next tick.
+     */
     public static synchronized void tickCustomNamespace()
     {
         if (idNamespace == null)
@@ -208,36 +207,112 @@ public final class Mappet implements ModInitializer
             return;
         }
 
-        String raw = idNamespace.get();
-        raw = raw == null ? "" : raw;
+        String raw = rawNamespaceValue();
 
-        if (!raw.equals(namespaceRawSeen))
+        if (raw.equals(namespaceRawSeen))
         {
-            namespaceRawSeen = raw;
-            namespaceRawTicks = 30;
             return;
         }
 
-        if (namespaceRawTicks > 0)
+        namespaceRawSeen = raw;
+
+        String next = sanitizeNamespace(raw);
+
+        if (next.equals(customNamespace))
         {
-            namespaceRawTicks--;
+            return;
+        }
 
-            if (namespaceRawTicks == 0)
+        if (mchorse.mappet.api.blocks.CustomContentHelper.applyCustomNamespace(next))
+        {
+            LOGGER.info("Changed custom content ID namespace to '{}'",
+                next.isEmpty() ? "mappet:custom (legacy)" : next);
+            namespaceRecipesDirty = true;
+
+            if (clientNamespaceRefresh != null)
             {
-                String next = sanitizeNamespace(raw);
+                clientNamespaceRefresh.run();
+            }
+        }
+        else
+        {
+            LOGGER.warn("Could not change custom content ID namespace to '{}'", next);
+        }
+    }
 
-                if (!next.equals(customNamespace)
-                    && mchorse.mappet.api.blocks.CustomContentHelper.applyCustomNamespace(next))
+    /** Reads the locally edited config value; McLib's get() prefers the stale server copy. */
+    private static String rawNamespaceValue()
+    {
+        if (idNamespace == null)
+        {
+            return "";
+        }
+
+        Object local;
+
+        try
+        {
+            local = ((mchorse.mappet.mixins.GenericBaseValueAccessor) (Object) idNamespace)
+                .mappet$getLocalValue();
+        }
+        catch (Throwable ignored)
+        {
+            local = idNamespace.get();
+        }
+
+        return local == null ? "" : String.valueOf(local);
+    }
+
+    /** Moves the old general.id_namespace value into the new content_ids config section. */
+    private static void migrateIdNamespaceConfig()
+    {
+        mchorse.mclib.config.Config config = mchorse.mclib.McLib.proxy.configs.modules.get(MOD_ID);
+
+        if (config == null || config.file == null || !config.file.isFile())
+        {
+            return;
+        }
+
+        try (java.io.Reader reader = java.nio.file.Files.newBufferedReader(config.file.toPath(),
+            java.nio.charset.StandardCharsets.UTF_8))
+        {
+            com.google.gson.JsonElement parsed = com.google.gson.JsonParser.parseReader(reader);
+
+            if (!parsed.isJsonObject())
+            {
+                return;
+            }
+
+            com.google.gson.JsonObject root = parsed.getAsJsonObject();
+            com.google.gson.JsonElement content = root.get("content_ids");
+
+            if (content != null && content.isJsonObject()
+                && content.getAsJsonObject().has("id_namespace"))
+            {
+                return;
+            }
+
+            com.google.gson.JsonElement general = root.get("general");
+
+            if (general != null && general.isJsonObject())
+            {
+                com.google.gson.JsonElement old = general.getAsJsonObject().get("id_namespace");
+
+                if (old != null && old.isJsonPrimitive())
                 {
-                    LOGGER.info("Changed custom content ID namespace to '{}'",
-                        next.isEmpty() ? "mappet:custom (legacy)" : next);
+                    String value = old.getAsString();
 
-                    if (clientNamespaceRefresh != null)
+                    if (value != null && !value.isEmpty())
                     {
-                        clientNamespaceRefresh.run();
+                        idNamespace.set(value);
+                        config.save();
                     }
                 }
             }
+        }
+        catch (Exception e)
+        {
+            LOGGER.warn("Failed to migrate id_namespace config", e);
         }
     }
 
@@ -286,6 +361,7 @@ public final class Mappet implements ModInitializer
         }
 
         McLib.proxy.configs.reload();
+        migrateIdNamespaceConfig();
     }
 
     @Override
@@ -294,7 +370,7 @@ public final class Mappet implements ModInitializer
         instance = this;
         proxy = new CommonProxy();
         registerConfig();
-        namespaceRawSeen = idNamespace == null || idNamespace.get() == null ? "" : idNamespace.get();
+        namespaceRawSeen = rawNamespaceValue();
         customNamespace = sanitizeNamespace(namespaceRawSeen);
 
         CommonProxy.configFolder = new File(
@@ -327,6 +403,13 @@ public final class Mappet implements ModInitializer
         ServerTickEvents.END_SERVER_TICK.register(server ->
         {
             tickCustomNamespace();
+
+            if (namespaceRecipesDirty && Mappet.server != null)
+            {
+                namespaceRecipesDirty = false;
+                mchorse.mappet.api.recipes.CustomRecipes.applyAndSync(Mappet.server);
+            }
+
             FacadeSyncQueue.flush();
             ClientScriptSync.tick();
         });
