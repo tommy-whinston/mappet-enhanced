@@ -1,5 +1,6 @@
 package mchorse.mappet.mixins;
 
+import mchorse.mappet.blocks.BlockCustom;
 import mchorse.mappet.blocks.IFacadeBlock;
 import mchorse.mappet.client.renders.block.FacadeBakedModel;
 import mchorse.mappet.client.renders.block.FacadeParticleContext;
@@ -55,6 +56,12 @@ public abstract class BlockDustParticleMixin
     private void mappet$facadeParticles(ClientWorld world, double x, double y, double z,
         double velocityX, double velocityY, double velocityZ, BlockState state, BlockPos pos, CallbackInfo ci)
     {
+        if (state.getBlock() instanceof BlockCustom customBlock)
+        {
+            this.mappet$customBlockParticles(world, state, pos, customBlock, x, y, z);
+            return;
+        }
+
         if (!(state.getBlock() instanceof IFacadeBlock) && !state.isAir())
         {
             return;
@@ -104,6 +111,30 @@ public abstract class BlockDustParticleMixin
             this.mappet$customTexture = particle.texture();
         }
         else
+        {
+            ((SpriteBillboardParticleAccessor) (Object) this).setSprite(particle.sprite());
+        }
+
+        this.mappet$applyFacadeTint(particle.tint());
+    }
+
+    /** Uses the broken custom block's face material/texture instead of the model particle sprite. */
+    private void mappet$customBlockParticles(ClientWorld world, BlockState state, BlockPos pos, BlockCustom block,
+        double x, double y, double z)
+    {
+        Direction face = this.mappet$findShapeFace(world, pos, state, x, y, z);
+        FacadeBakedModel.FacadeParticle particle = FacadeBakedModel.getCustomBlockParticle(block, face, world, pos);
+
+        if (particle == null)
+        {
+            return;
+        }
+
+        if (particle.texture() != null)
+        {
+            this.mappet$customTexture = particle.texture();
+        }
+        else if (particle.sprite() != null)
         {
             ((SpriteBillboardParticleAccessor) (Object) this).setSprite(particle.sprite());
         }
@@ -249,9 +280,11 @@ public abstract class BlockDustParticleMixin
     /** Closest face of the facade shape bounds to the particle position. */
     private Direction mappet$findFace(ClientWorld world, TileFacade tile, double x, double y, double z)
     {
-        BlockPos pos = tile.getPos();
-        BlockState state = tile.getCachedState();
+        return this.mappet$findShapeFace(world, tile.getPos(), tile.getCachedState(), x, y, z);
+    }
 
+    private Direction mappet$findShapeFace(ClientWorld world, BlockPos pos, BlockState state, double x, double y, double z)
+    {
         /*
          * Breaking a block spawns crumbs across its whole volume. Using each
          * crumb's nearest box face would mix textures of all six faces, so most

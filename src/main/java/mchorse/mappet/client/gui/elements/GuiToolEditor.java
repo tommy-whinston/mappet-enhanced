@@ -654,7 +654,7 @@ public class GuiToolEditor extends GuiElement
 
         if ("custom".equals(this.data.modelType) && this.data.model != null && !this.data.model.isEmpty())
         {
-            return "JSON: " + this.data.model;
+            return CustomBlockTextures.modelPickerLabel(this.data.model);
         }
 
         return I18n.translate("tool".equals(this.data.modelType)
@@ -682,7 +682,7 @@ public class GuiToolEditor extends GuiElement
 
         for (String model : CustomBlockTextures.getModels())
         {
-            labels.add("JSON: " + model);
+            labels.add(CustomBlockTextures.modelPickerLabel(model));
         }
 
         GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
@@ -703,9 +703,9 @@ public class GuiToolEditor extends GuiElement
                 this.data.modelType = "normal";
                 this.data.model = "";
             }
-            else if (value.startsWith("JSON: "))
+            else if (CustomBlockTextures.isModelPickerLabel(value))
             {
-                String path = value.substring("JSON: ".length());
+                String path = CustomBlockTextures.parseModelPickerLabel(value);
                 this.data.modelType = "custom";
                 this.data.model = path;
 

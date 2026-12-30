@@ -3121,20 +3121,48 @@ public class GuiCustomBlockEditor extends GuiElement
             return;
         }
 
+        List<String> labels = new ArrayList<String>();
+
+        for (String model : CustomBlockTextures.getModels())
+        {
+            labels.add(CustomBlockTextures.modelPickerLabel(model));
+        }
+
         GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
-            IKey.lang("mappet.gui.blocks.model_picker"), true, CustomBlockTextures.getModels(), value ->
+            IKey.lang("mappet.gui.blocks.model_picker"), true, labels, value ->
         {
             if (this.data != null)
             {
-                this.data.model = value == null ? "" : value;
-                this.applyModelTexture(this.data.model);
+                String model;
+
+                if (value == null || value.isEmpty())
+                {
+                    model = "";
+                }
+                else if (CustomBlockTextures.isModelPickerLabel(value))
+                {
+                    model = CustomBlockTextures.parseModelPickerLabel(value);
+                }
+                else
+                {
+                    model = value;
+                }
+
+                this.data.model = model;
+
+                if (!model.isEmpty())
+                {
+                    this.applyModelTexture(model);
+                }
+
                 this.updateModelButton();
                 this.updateHitboxControls();
                 this.invalidatePreviews();
             }
         });
 
-        overlay.set(this.data.model == null ? "" : this.data.model);
+        overlay.set(this.data.model == null || this.data.model.isEmpty() ? ""
+            : CustomBlockTextures.modelPickerLabel(this.data.model));
         GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.7F);
     }
 

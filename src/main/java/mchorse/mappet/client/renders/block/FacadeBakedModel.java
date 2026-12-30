@@ -1,6 +1,9 @@
 package mchorse.mappet.client.renders.block;
 
+import mchorse.mappet.api.blocks.CustomBlockData;
+import mchorse.mappet.blocks.BlockCustom;
 import mchorse.mappet.blocks.BlockFacade;
+import mchorse.mappet.client.CustomBlockTint;
 import mchorse.mappet.client.renders.tile.FacadeCustomTextureRenderer;
 import mchorse.mappet.mixins.MinecraftClientAccessor;
 import mchorse.mappet.mixins.SpriteContentsAccessor;
@@ -51,6 +54,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.BlockRenderView;
+import net.minecraft.world.BlockView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -735,6 +739,93 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         FacadeParticle particle = getFacadeParticle(tile, preferredSide);
 
         return particle == null ? null : particle.sprite();
+    }
+
+    /**
+     * Particle sprite and tint for a custom block: the material or texture
+     * painted on the broken face, including the source block's tint.
+     */
+    public static FacadeParticle getCustomBlockParticle(BlockCustom block, Direction preferredSide, BlockRenderView view,
+        BlockPos pos)
+    {
+        CustomBlockData data = block == null ? null : block.getDefinition();
+
+        if (data == null)
+        {
+            return null;
+        }
+
+        FacadeParticle particle = customBlockParticleFor(block, data, preferredSide, view, pos);
+
+        if (particle != null)
+        {
+            return particle;
+        }
+
+        for (Direction side : Direction.values())
+        {
+            if (side == preferredSide)
+            {
+                continue;
+            }
+
+            particle = customBlockParticleFor(block, data, side, view, pos);
+
+            if (particle != null)
+            {
+                return particle;
+            }
+        }
+
+        return null;
+    }
+
+    private static FacadeParticle customBlockParticleFor(BlockCustom block, CustomBlockData data, Direction side,
+        BlockRenderView view, BlockPos pos)
+    {
+        if (side == null)
+        {
+            return null;
+        }
+
+        BlockView blockView = view instanceof BlockView ? (BlockView) view : null;
+        int tint = CustomBlockTint.blockFaceTint(block, data, block.getDefaultState(), blockView, pos,
+            CustomBlockTint.FACE_TINT_OFFSET + side.getId());
+
+        if (CustomBlockTint.isUsableTexture(data.getTexture(side)))
+        {
+            Identifier id = Identifier.tryParse(data.getTexture(side));
+
+            if (id == null)
+            {
+                return null;
+            }
+
+            Sprite atlasSprite = resolveAtlasSprite(id);
+
+            if (atlasSprite != null)
+            {
+                return new FacadeParticle(atlasSprite, null, tint);
+            }
+
+            return new FacadeParticle(null, FacadeTextures.resolve(id), tint);
+        }
+
+        BlockState material = CustomBlockTint.materialState(data.getBlockMaterial(side));
+
+        if (material == null)
+        {
+            return null;
+        }
+
+        FaceTexture texture = resolveFaceTexture(material, data.getSourceFace(side), Random.create());
+
+        if (texture == null)
+        {
+            return null;
+        }
+
+        return new FacadeParticle(texture.sprite(), null, tint);
     }
 
     /**

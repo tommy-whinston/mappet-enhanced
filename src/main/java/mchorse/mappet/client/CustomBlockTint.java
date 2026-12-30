@@ -228,7 +228,7 @@ public final class CustomBlockTint
         return texture != null && !texture.isEmpty() && !"air".equals(texture) && !"minecraft:air".equals(texture);
     }
 
-    private static BlockState materialState(String blockId)
+    public static BlockState materialState(String blockId)
     {
         if (!isUsableTexture(blockId))
         {

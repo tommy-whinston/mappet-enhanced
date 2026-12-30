@@ -36,8 +36,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Runtime resource pack exposing models, blockstates and config textures for
@@ -98,6 +100,8 @@ public class CustomBlockPack implements ResourcePack
 
         return suffixes;
     }
+
+    private static final Map<String, File> CONFIG_TEXTURE_FILES = new ConcurrentHashMap<String, File>();
 
     private static volatile boolean unresolvedBlockMaterials;
     private static volatile boolean materialRetryScheduled;
@@ -415,11 +419,21 @@ public class CustomBlockPack implements ResourcePack
         return null;
     }
 
+    private static boolean isMeshModel(String model)
+    {
+        File file = resolveModelFile(model, false);
+
+        return file != null && file.isFile()
+            && mchorse.mappet.client.renders.block.ConfigMeshParser.isMeshKind(
+                mchorse.mappet.client.renders.block.ConfigMeshParser.detect(file));
+    }
+
     private JsonObject blockstateJson(String registryId)
     {
         CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
         CustomBlockForm form = data == null ? CustomBlockForm.FULL : CustomBlockForm.byName(data.form);
         boolean customModel = data != null && data.model != null && !data.model.isEmpty();
+        boolean meshModel = customModel && isMeshModel(data.model);
         BlockCustom block = Mappet.customBlocks == null ? null : Mappet.customBlocks.getBlockInstance(registryId);
 
         if (!customModel && form.usesConnections())
@@ -468,6 +482,12 @@ public class CustomBlockPack implements ResourcePack
                     {
                         /* MCreator custom model convention: model faces east. */
                         this.putStairsVariant(variant, base, key, true);
+
+                        if (meshModel)
+                        {
+                            /* Mesh models already bake the variant rotation; UV locking is unsupported for them. */
+                            variant.remove("uvlock");
+                        }
                     }
                     else
                     {
@@ -672,7 +692,10 @@ public class CustomBlockPack implements ResourcePack
                             variant.addProperty("y", gateY);
                         }
 
-                        variant.addProperty("uvlock", true);
+                        if (!meshModel)
+                        {
+                            variant.addProperty("uvlock", true);
+                        }
                     }
                     break;
 
@@ -725,7 +748,11 @@ public class CustomBlockPack implements ResourcePack
                     else if (key.contains("face=wall"))
                     {
                         buttonX = 90;
-                        variant.addProperty("uvlock", true);
+
+                        if (!meshModel)
+                        {
+                            variant.addProperty("uvlock", true);
+                        }
                     }
 
                     if (buttonX != 0)
@@ -1100,8 +1127,8 @@ public class CustomBlockPack implements ResourcePack
      */
     private JsonObject doorItemModel(CustomBlockData data)
     {
-        ResolvedFaceRefs lower = this.resolveFaceRefs(data, false);
-        ResolvedFaceRefs upper = this.resolveFaceRefs(data, true);
+        ResolvedFaceRefs lower = resolveFaceRefs(data, false);
+        ResolvedFaceRefs upper = resolveFaceRefs(data, true);
         boolean any = false;
 
         for (Direction side : Direction.values())
@@ -1416,8 +1443,21 @@ public class CustomBlockPack implements ResourcePack
         String fallback = "mappet:block/facade";
     }
 
+    /** Sprite references and particle texture for a block model in a mesh format. */
+    public record ResolvedModelTextures(String[] faceRefs, String particleRef) {}
+
     /** Resolves the face sprites of a block (or a door upper half) for generated models. */
-    private ResolvedFaceRefs resolveFaceRefs(CustomBlockData data, boolean upperDoor)
+    public static ResolvedModelTextures resolveModelTextures(CustomBlockData data, boolean upperDoor)
+    {
+        ResolvedFaceRefs resolved = resolveFaceRefs(data, upperDoor);
+        String particle = isUsableTexture(data.particleTexture)
+            ? modelTextureReference(data.particleTexture) : resolved.fallback;
+
+        return new ResolvedModelTextures(resolved.refs, particle);
+    }
+
+    /** Resolves the face sprites of a block (or a door upper half) for generated models. */
+    private static ResolvedFaceRefs resolveFaceRefs(CustomBlockData data, boolean upperDoor)
     {
         ResolvedFaceRefs resolved = new ResolvedFaceRefs();
         String fallback = null;
@@ -1482,7 +1522,7 @@ public class CustomBlockPack implements ResourcePack
 
         CustomBlockForm form = CustomBlockForm.byName(data.form);
         boolean upperDoor = form.isDoor() && suffix.endsWith("_top");
-        ResolvedFaceRefs faceRefs = this.resolveFaceRefs(data, upperDoor);
+        ResolvedFaceRefs faceRefs = resolveFaceRefs(data, upperDoor);
         String[] refs = faceRefs.refs;
         String fallback = faceRefs.fallback;
         String particleRef = isUsableTexture(data.particleTexture)
@@ -1584,7 +1624,7 @@ public class CustomBlockPack implements ResourcePack
      * generated shapes, so face texture slots are remapped by this yaw to make
      * the default state's world faces match the editor's face buttons.
      */
-    private static int customModelDefaultYaw(CustomBlockForm form)
+    public static int customModelDefaultYaw(CustomBlockForm form)
     {
         return switch (form)
         {
@@ -2652,8 +2692,10 @@ public class CustomBlockPack implements ResourcePack
     }
 
     /**
-     * Resolves a JSON model relative to config/mappet/models first, then falls
-     * back to the legacy blocks/ or items/ subfolders for old configs.
+     * Resolves a config model file. Models prefixed with {@code blockbuster/}
+     * or {@code chameleon/} live in those mods' config model folders; other
+     * paths are relative to config/mappet/models, then the legacy blocks/ or
+     * items/ subfolders.
      */
     public static File resolveModelFile(String model, boolean forItem)
     {
@@ -2669,17 +2711,47 @@ public class CustomBlockPack implements ResourcePack
             return null;
         }
 
-        if (!path.endsWith(".json"))
+        File config = CommonProxy.configFolder;
+        File root;
+        boolean external = false;
+
+        if (path.startsWith("blockbuster/"))
+        {
+            root = new File(new File(config, "blockbuster"), "models");
+            path = path.substring("blockbuster/".length());
+            external = true;
+        }
+        else if (path.startsWith("chameleon/"))
+        {
+            root = new File(new File(config, "chameleon"), "models");
+            path = path.substring("chameleon/".length());
+            external = true;
+        }
+        else
+        {
+            root = new File(config, "models");
+        }
+
+        if (path.isEmpty())
+        {
+            return null;
+        }
+
+        if (!hasFileExtension(path))
         {
             path += ".json";
         }
 
-        File root = new File(CommonProxy.configFolder, "models");
         File file = safeChildFile(root, path);
 
         if (file != null && file.isFile())
         {
             return file;
+        }
+
+        if (external)
+        {
+            return null;
         }
 
         File first = new File(root, forItem ? "items" : "blocks");
@@ -2695,6 +2767,12 @@ public class CustomBlockPack implements ResourcePack
         file = safeChildFile(second, path);
 
         return file != null && file.isFile() ? file : null;
+    }
+
+    private static boolean hasFileExtension(String path)
+    {
+        int slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+        return path.indexOf('.', slash + 1) >= 0;
     }
 
     private static File safeChildFile(File root, String path)
@@ -2739,7 +2817,7 @@ public class CustomBlockPack implements ResourcePack
             return null;
         }
 
-        if (!path.endsWith(".json"))
+        if (!hasFileExtension(path))
         {
             path += ".json";
         }
@@ -2751,38 +2829,133 @@ public class CustomBlockPack implements ResourcePack
 
     private File textureFile(String relative)
     {
-        if (relative == null || relative.contains(".."))
+        return configTextureFile(relative);
+    }
+
+    /**
+     * Maps a sanitized model texture path (after {@link #MODEL_TEXTURE_PREFIX})
+     * back to the PNG file in config/mappet, config/blockbuster or
+     * config/chameleon. Paths with characters invalid in resource identifiers
+     * are sanitized with a hash suffix and registered while collecting files.
+     */
+    public static File configTextureFile(String relative)
+    {
+        if (relative == null || relative.contains("..") || CommonProxy.configFolder == null)
         {
             return null;
         }
 
+        File mapped = CONFIG_TEXTURE_FILES.get(relative);
+
+        if (mapped != null && mapped.isFile())
+        {
+            return mapped;
+        }
+
+        File config = CommonProxy.configFolder;
+
         if (relative.startsWith("models/"))
         {
             String path = relative.substring("models/".length());
-            File root = new File(CommonProxy.configFolder, "models");
-            File file = new File(root, path);
+            File root = new File(config, "models");
+            File file = safeChildFile(root, path);
 
-            if (file.isFile())
+            if (file != null && file.isFile())
             {
                 return file;
             }
 
-            return new File(this.modelsDir, path);
+            return safeChildFile(new File(root, "blocks"), path);
         }
 
         if (relative.startsWith("blockbuster/"))
         {
-            return new File(new File(new File(this.configRoot, "blockbuster"), "models"),
+            return safeChildFile(new File(new File(config, "blockbuster"), "models"),
                 relative.substring("blockbuster/".length()));
         }
 
         if (relative.startsWith("chameleon/"))
         {
-            return new File(new File(new File(this.configRoot, "chameleon"), "models"),
+            return safeChildFile(new File(new File(config, "chameleon"), "models"),
                 relative.substring("chameleon/".length()));
         }
 
         return null;
+    }
+
+    /** Makes a config texture path valid for a resource identifier, keeping valid paths unchanged. */
+    public static String sanitizeModelTexturePath(String path)
+    {
+        if (path == null || path.isEmpty())
+        {
+            return path;
+        }
+
+        StringBuilder builder = new StringBuilder(path.length());
+        boolean changed = false;
+
+        for (int i = 0; i < path.length(); i++)
+        {
+            char c = path.charAt(i);
+
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '/' || c == '_' || c == '-' || c == '.')
+            {
+                builder.append(c);
+            }
+            else
+            {
+                char lower = Character.toLowerCase(c);
+
+                if ((lower >= 'a' && lower <= 'z') || (lower >= '0' && lower <= '9'))
+                {
+                    builder.append(lower);
+                }
+                else
+                {
+                    builder.append('_');
+                }
+
+                changed = true;
+            }
+        }
+
+        String sanitized = builder.toString();
+
+        if (!changed && sanitized.equals(path))
+        {
+            return path;
+        }
+
+        int dot = sanitized.lastIndexOf('.');
+        int slash = sanitized.lastIndexOf('/');
+        String hash = Integer.toHexString(path.hashCode());
+
+        if (dot > slash)
+        {
+            return sanitized.substring(0, dot) + "_" + hash + sanitized.substring(dot);
+        }
+
+        return sanitized + "_" + hash;
+    }
+
+    /** Identifier for a config model texture under the block atlas. */
+    public static Identifier modelTextureIdentifier(String rootPrefix, String relative)
+    {
+        if (relative == null || relative.isEmpty())
+        {
+            return null;
+        }
+
+        String combined = (rootPrefix == null ? "" : rootPrefix) + relative;
+
+        try
+        {
+            return new Identifier(MODEL_NS, MODEL_TEXTURE_PREFIX + sanitizeModelTexturePath(combined));
+        }
+        catch (Exception ignored)
+        {
+            return null;
+        }
     }
 
     @Override
@@ -2911,6 +3084,12 @@ public class CustomBlockPack implements ResourcePack
         }
 
         String texturePrefix = modelTexturePrefix(prefix);
+
+        if (!MODEL_TEXTURE_PREFIX.startsWith(texturePrefix) && !texturePrefix.startsWith(MODEL_TEXTURE_PREFIX))
+        {
+            return;
+        }
+
         Set<String> seen = new HashSet<String>();
 
         this.collectTextureFiles(this.modelsDir.getParentFile(), "models/", MODEL_TEXTURE_PREFIX, texturePrefix, consumer, seen);
@@ -2944,13 +3123,14 @@ public class CustomBlockPack implements ResourcePack
             return;
         }
 
-        try
+        try (java.util.stream.Stream<java.nio.file.Path> paths = Files.walk(folder.toPath()))
         {
-            Files.walk(folder.toPath()).filter(Files::isRegularFile)
+            paths.filter(Files::isRegularFile)
                 .filter(path -> path.toString().toLowerCase().endsWith(".png"))
                 .forEach(path -> {
                     String relative = folder.toPath().relativize(path).toString().replace('\\', '/');
-                    String resourcePath = resourceRoot + idPrefix + relative;
+                    String sanitized = sanitizeModelTexturePath(idPrefix + relative);
+                    String resourcePath = resourceRoot + sanitized;
 
                     if (!resourcePath.startsWith(prefix))
                     {
@@ -2963,6 +3143,8 @@ public class CustomBlockPack implements ResourcePack
 
                         if (seen.add(resourceId.toString()))
                         {
+                            File file = path.toFile();
+                            CONFIG_TEXTURE_FILES.put(sanitized, file);
                             consumer.accept(resourceId, () -> Files.newInputStream(path));
                         }
                     }

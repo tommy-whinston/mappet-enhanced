@@ -102,6 +102,18 @@ public class MappetClient implements ClientModInitializer
         ModelLoadingPlugin.register(context ->
         {
             FacadeBakedModel.clearSpriteCache();
+            mchorse.mappet.client.renders.block.ConfigMeshParser.clearCache();
+
+            try
+            {
+                context.addModels(mchorse.mappet.client.renders.block.ConfigMeshModels.extraItemModels());
+            }
+            catch (Throwable ignored)
+            {
+            }
+
+            context.resolveModel().register(modelContext ->
+                mchorse.mappet.client.renders.block.ConfigMeshModels.resolve(modelContext.id()));
             context.modifyModelAfterBake().register((model, modelContext) ->
                 isFacadeModel(modelContext.id()) ? new FacadeBakedModel(model) : model);
         });

@@ -1294,7 +1294,7 @@ public class GuiCustomItemEditor extends GuiElement
 
         if ("custom".equals(this.data.modelType) && this.data.model != null && !this.data.model.isEmpty())
         {
-            return IKey.format("mappet.gui.items.model_button", "JSON: " + this.data.model);
+            return IKey.format("mappet.gui.items.model_button", CustomBlockTextures.modelPickerLabel(this.data.model));
         }
 
         return IKey.format("mappet.gui.items.model_button",
@@ -1344,7 +1344,7 @@ public class GuiCustomItemEditor extends GuiElement
 
         for (String model : this.itemModels())
         {
-            labels.add("JSON: " + model);
+            labels.add(CustomBlockTextures.modelPickerLabel(model));
         }
 
         GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
@@ -1381,9 +1381,9 @@ public class GuiCustomItemEditor extends GuiElement
                     state.model = "";
                 }
             }
-            else if (value.startsWith("JSON: "))
+            else if (CustomBlockTextures.isModelPickerLabel(value))
             {
-                String path = value.substring("JSON: ".length());
+                String path = CustomBlockTextures.parseModelPickerLabel(value);
 
                 if (state == null)
                 {
@@ -1424,7 +1424,7 @@ public class GuiCustomItemEditor extends GuiElement
         {
             if ("custom".equals(this.data.modelType) && this.data.model != null && !this.data.model.isEmpty())
             {
-                overlay.set("JSON: " + this.data.model);
+                overlay.set(CustomBlockTextures.modelPickerLabel(this.data.model));
             }
             else
             {
@@ -1438,7 +1438,7 @@ public class GuiCustomItemEditor extends GuiElement
 
             if ("custom".equals(type) && !model.isEmpty())
             {
-                overlay.set("JSON: " + model);
+                overlay.set(CustomBlockTextures.modelPickerLabel(model));
             }
             else
             {
@@ -1972,7 +1972,7 @@ public class GuiCustomItemEditor extends GuiElement
 
         if ("custom".equals(type) && state.model != null && !state.model.isEmpty())
         {
-            value = "JSON: " + state.model;
+            value = CustomBlockTextures.modelPickerLabel(state.model);
         }
         else
         {

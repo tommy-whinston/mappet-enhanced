@@ -58,6 +58,15 @@ public final class CustomModelBounds
             return null;
         }
 
+        if (path.startsWith("blockbuster/"))
+        {
+            root = new File(new File(config, "blockbuster"), "models");
+        }
+        else if (path.startsWith("chameleon/"))
+        {
+            root = new File(new File(config, "chameleon"), "models");
+        }
+
         /* Model paths chosen in the editor are relative to config/mappet/models
            (e.g. "blocks/benz.json"), while older configs store them relative to
            models/blocks ("benz.json"). resolveModelFile handles both layouts. */
@@ -66,6 +75,26 @@ public final class CustomModelBounds
         if (file == null || !file.isFile())
         {
             return null;
+        }
+
+        if (ConfigMeshParser.isMeshKind(ConfigMeshParser.detect(file)))
+        {
+            ConfigMesh mesh = ConfigMeshParser.parseMesh(file);
+
+            if (mesh == null)
+            {
+                return null;
+            }
+
+            double minX = floorClamp(mesh.minX);
+            double minY = floorClamp(mesh.minY);
+            double minZ = floorClamp(mesh.minZ);
+            double maxX = ceilClamp(mesh.maxX);
+            double maxY = ceilClamp(mesh.maxY);
+            double maxZ = ceilClamp(mesh.maxZ);
+
+            return maxX > minX && maxY > minY && maxZ > minZ
+                ? List.of(new Bounds(minX, minY, minZ, maxX, maxY, maxZ)) : null;
         }
 
         try
