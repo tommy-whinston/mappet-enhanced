@@ -1344,6 +1344,11 @@ public class GuiCustomBlockEditor extends GuiElement
 
         for (CustomBlockForm form : CustomBlockForm.values())
         {
+            if (form == CustomBlockForm.PLANT)
+            {
+                continue;
+            }
+
             IKey label = IKey.lang("mappet.gui.blocks.form." + form.id);
             Runnable action = () -> this.setForm(form);
 
@@ -2643,36 +2648,7 @@ public class GuiCustomBlockEditor extends GuiElement
 
     private void updateTriggerLabels()
     {
-        for (int i = 0; i < this.triggerElements.length; i++)
-        {
-            GuiTriggerElement element = this.triggerElements[i];
-
-            if (element == null || element.open == null)
-            {
-                continue;
-            }
-
-            Trigger trigger = this.triggerFor(i);
-            String summary;
-
-            if (trigger == null || trigger.blocks.isEmpty())
-            {
-                summary = I18n.translate("mappet.gui.blocks.trigger_unset");
-            }
-            else
-            {
-                summary = trigger.blocks.get(0).stringify();
-
-                if (trigger.blocks.size() > 1)
-                {
-                    summary = summary + " +" + (trigger.blocks.size() - 1);
-                }
-
-                summary = this.mc.textRenderer.trimToWidth(summary, 190);
-            }
-
-            element.open.label = IKey.str(I18n.translate("mappet.gui.blocks.trigger_call", summary));
-        }
+        /* Trigger buttons update their own "Edit actions (N)" label. */
     }
 
     private void updateAuxTextureButtons()

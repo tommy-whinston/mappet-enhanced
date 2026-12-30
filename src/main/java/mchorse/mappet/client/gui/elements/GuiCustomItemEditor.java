@@ -2170,28 +2170,7 @@ public class GuiCustomItemEditor extends GuiElement
 
     private void updateTriggerLabels()
     {
-        for (int i = 0; i < this.triggerElements.length; i++)
-        {
-            GuiTriggerElement element = this.triggerElements[i];
-
-            if (element == null || element.open == null)
-            {
-                continue;
-            }
-
-            Trigger trigger = this.triggerFor(i);
-            String summary = this.triggerSummary(trigger, I18n.translate("mappet.gui.items.trigger_unset"));
-
-            element.open.label = IKey.str(I18n.translate("mappet.gui.items.trigger_call", summary));
-        }
-
-        if (this.dispenseAction != null && this.dispenseAction.open != null)
-        {
-            String summary = this.triggerSummary(this.data == null ? null : this.data.triggerDispense,
-                I18n.translate("mappet.gui.items.dispense_action_default"));
-
-            this.dispenseAction.open.label = IKey.str(I18n.translate("mappet.gui.items.trigger_call", summary));
-        }
+        /* Trigger buttons update their own "Edit actions (N)" label. */
     }
 
     private Trigger triggerFor(int index)

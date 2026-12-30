@@ -47,19 +47,7 @@ public class GuiCustomBlocksPanel extends GuiMappetDashboardPanel<CustomBlockDat
 
     protected java.util.List<String> filterNames(java.util.List<String> names)
     {
-        java.util.List<String> filtered = new java.util.ArrayList<String>();
-
-        for (String name : names)
-        {
-            CustomBlockData data = Mappet.customBlocks == null ? null : Mappet.customBlocks.getDefinition(name);
-
-            if (data == null || CustomBlockForm.byName(data.form) != CustomBlockForm.PLANT)
-            {
-                filtered.add(name);
-            }
-        }
-
-        return filtered;
+        return names;
     }
 
     @Override

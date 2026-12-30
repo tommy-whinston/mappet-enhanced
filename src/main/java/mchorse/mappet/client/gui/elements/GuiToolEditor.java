@@ -78,8 +78,19 @@ public class GuiToolEditor extends GuiElement
     };
     private static final int TRIGGER_CARDS = 8;
     private static final String TRIGGER_UNSUPPORTED_KEY = "mappet.gui.tools.trigger.swing";
+    private static final String[][] TRIGGER_CHIPS = {
+        {"x", "y", "z", "world", "entity", "itemstack"},
+        {"x", "y", "z", "world", "entity", "itemstack", "direction", "blockstate"},
+        {"x", "y", "z", "world", "entity", "itemstack"},
+        {"x", "y", "z", "world", "entity", "itemstack", "blockstate"},
+        {"x", "y", "z", "world", "entity", "sourceentity", "itemstack"},
+        {"x", "y", "z", "world", "entity", "itemstack", "slot"},
+        {"x", "y", "z", "world", "entity", "itemstack", "slot"},
+        {"x", "y", "z", "world", "entity", "itemstack"}
+    };
 
     private static List<String> ALL_BLOCK_IDS;
+    private static List<String> ALL_ITEM_IDS;
 
     private CustomItemData data;
     private boolean editable;
@@ -228,16 +239,8 @@ public class GuiToolEditor extends GuiElement
         this.repairEmptyLabel = Elements.label(IKey.lang("mappet.gui.tools.repair_empty")).color(0x999999);
         this.repairList = new GuiElement(mc);
         this.repairList.flex().column(3).vertical().stretch();
-        this.addRepairButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.tools.repair_add"), b ->
-        {
-            if (this.data != null && this.editable)
-            {
-                List<String> entries = this.repairEntries();
-                entries.add("");
-                this.saveRepairEntries(entries);
-                this.rebuildRepairList();
-            }
-        });
+        this.addRepairButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.tools.repair_add"),
+            b -> this.openRepairItemPicker());
         this.blockingModelButton = new GuiButtonElement(mc, this.blockingModelLabel(), b ->
             this.openChoiceMenu(this.currentBlockingModel(), CustomItemData.BLOCKING_MODELS,
                 value -> IKey.lang("mappet.gui.items.blocking." + value), value ->
@@ -426,7 +429,7 @@ public class GuiToolEditor extends GuiElement
         for (int start = 0; start < TRIGGER_CARDS; start += columns)
         {
             GuiElement row = new GuiElement(this.mc);
-            row.flex().h(62);
+            row.flex().h(88);
 
             for (int col = 0; col < columns; col++)
             {
@@ -439,7 +442,7 @@ public class GuiToolEditor extends GuiElement
 
                 GuiElement card = index < TRIGGER_LABELS.length
                     ? new TriggerCard(this.mc, index) : new UnsupportedCard(this.mc);
-                card.flex().relative(row).x(col / (float) columns, 2).y(0).w(1F / columns, -6).h(62);
+                card.flex().relative(row).x(col / (float) columns, 2).y(0).w(1F / columns, -6).h(88);
                 row.add(card);
             }
 
@@ -860,6 +863,54 @@ public class GuiToolEditor extends GuiElement
         }
     }
 
+    private static List<String> allItemIds()
+    {
+        if (ALL_ITEM_IDS == null)
+        {
+            List<String> ids = new ArrayList<String>();
+
+            for (Item item : Registries.ITEM)
+            {
+                if (item != Items.AIR)
+                {
+                    ids.add(Registries.ITEM.getId(item).toString());
+                }
+            }
+
+            Collections.sort(ids);
+            ALL_ITEM_IDS = Collections.unmodifiableList(ids);
+        }
+
+        return ALL_ITEM_IDS;
+    }
+
+    private void openRepairItemPicker()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
+            IKey.lang("mappet.gui.tools.repair_picker"), false, allItemIds(), value ->
+        {
+            if (this.data != null && value != null && !value.isEmpty())
+            {
+                List<String> entries = this.repairEntries();
+
+                if (!entries.contains(value))
+                {
+                    entries.add(value);
+                    this.saveRepairEntries(entries);
+                    this.rebuildRepairList();
+                }
+            }
+        });
+
+        overlay.set("");
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.75F);
+    }
+
     private void rebuildRepairList()
     {
         this.repairList.removeAll();
@@ -1153,35 +1204,68 @@ public class GuiToolEditor extends GuiElement
 
     private void updateTriggerLabels()
     {
-        for (int i = 0; i < this.triggerElements.length; i++)
+        /* Trigger buttons update their own "Edit actions (N)" label. */
+    }
+
+    private static int chipColor(String chip)
+    {
+        switch (chip)
         {
-            GuiTriggerElement element = this.triggerElements[i];
+            case "x":
+            case "y":
+            case "z":
+                return 0xFF5B3E73;
+            case "world":
+                return 0xFF2F6B46;
+            case "block":
+            case "blockstate":
+            case "state_*":
+                return 0xFF475E36;
+            case "player":
+            case "entity":
+            case "sourceentity":
+                return 0xFF7A5128;
+            case "hand":
+            case "face":
+            case "direction":
+                return 0xFF2B5F7A;
+            default:
+                return 0xFF444C56;
+        }
+    }
 
-            if (element == null || element.open == null)
+    private void drawTriggerChips(GuiContext context, int index, int startX, int startY, int maxWidth, int maxY)
+    {
+        if (index < 0 || index >= TRIGGER_CHIPS.length)
+        {
+            return;
+        }
+
+        String[] chips = TRIGGER_CHIPS[index];
+        int cx = startX;
+        int cy = startY;
+
+        for (String chip : chips)
+        {
+            int cw = this.font.getWidth(chip) + 8;
+
+            if (cx + cw > startX + maxWidth)
             {
-                continue;
+                cx = startX;
+                cy += 11;
             }
 
-            Trigger trigger = this.triggerFor(i);
-            String summary;
-
-            if (trigger == null || trigger.blocks.isEmpty())
+            if (cy + 10 > maxY)
             {
-                summary = I18n.translate("mappet.gui.items.trigger_unset");
-            }
-            else
-            {
-                summary = trigger.blocks.get(0).stringify();
-
-                if (trigger.blocks.size() > 1)
-                {
-                    summary = summary + " +" + (trigger.blocks.size() - 1);
-                }
-
-                summary = this.mc.textRenderer.trimToWidth(summary, 160);
+                break;
             }
 
-            element.open.label = IKey.str(I18n.translate("mappet.gui.items.trigger_call", summary));
+            int color = chipColor(chip);
+
+            GuiDraw.drawRect(cx, cy, cx + cw, cy + 10, 0xFF11161C);
+            GuiDraw.drawRect(cx + 1, cy + 1, cx + cw - 1, cy + 9, color);
+            context.drawContext.drawTextWithShadow(this.font, chip, cx + 4, cy + 1, 0xfff0f0f0);
+            cx += cw + 3;
         }
     }
 
@@ -1225,8 +1309,15 @@ public class GuiToolEditor extends GuiElement
             GuiDraw.drawRect(x + w - 1, y, x + w, y + h, border);
 
             String title = I18n.translate(TRIGGER_LABELS[this.index]);
-            GuiDraw.drawMultiText(this.font, title, x + 6, y + 5, 0xffffff, Math.max(20, w - 12), 10);
+            int titleHeight = GuiDraw.drawMultiText(this.font, title, x + 6, y + 5, 0xffffff,
+                Math.max(20, w - 12), 10);
+            this.drawChips(context, x + 6, y + 5 + titleHeight + 3, w - 12, y + h - 27);
             super.draw(context);
+        }
+
+        private void drawChips(GuiContext context, int startX, int startY, int maxWidth, int maxY)
+        {
+            GuiToolEditor.this.drawTriggerChips(context, this.index, startX, startY, maxWidth, maxY);
         }
     }
 
@@ -1257,7 +1348,9 @@ public class GuiToolEditor extends GuiElement
             GuiDraw.drawRect(x + w - 1, y, x + w, y + h, 0xFF23272D);
 
             String title = I18n.translate(TRIGGER_UNSUPPORTED_KEY);
-            GuiDraw.drawMultiText(this.font, title, x + 6, y + 5, 0xFF777777, Math.max(20, w - 12), 10);
+            int titleHeight = GuiDraw.drawMultiText(this.font, title, x + 6, y + 5, 0xFF777777,
+                Math.max(20, w - 12), 10);
+            GuiToolEditor.this.drawTriggerChips(context, 7, x + 6, y + 5 + titleHeight + 3, w - 12, y + h - 19);
             context.drawContext.drawTextWithShadow(this.font, I18n.translate("mappet.gui.tools.trigger_unsupported"),
                 x + 6, y + h - 15, 0xFF666666);
         }

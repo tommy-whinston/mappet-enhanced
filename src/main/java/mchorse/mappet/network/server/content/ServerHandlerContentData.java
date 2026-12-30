@@ -108,7 +108,7 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
             ClientScriptSync.broadcast();
         }
 
-        if (message.type == ContentType.BLOCKS || message.type == ContentType.PLANTS)
+        if (message.type == ContentType.BLOCKS)
         {
             if (message.data != null && mchorse.mappet.Mappet.customBlocks != null)
             {

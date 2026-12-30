@@ -1,6 +1,7 @@
 package mchorse.mappet.client.gui.utils.overlays;
 
 import mchorse.mappet.api.blocks.CustomContentHelper;
+import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
@@ -87,7 +88,8 @@ public class GuiCreativeTabsOverlayPanel extends GuiOverlayPanel
                 }
             }
 
-            GuiToggleElement row = new GuiToggleElement(this.mc, IKey.str(option.label()), b ->
+            GuiElement row = new GuiElement(this.mc);
+            GuiToggleElement toggle = new GuiToggleElement(this.mc, IKey.str(option.label()), b ->
             {
                 if (b.isToggled())
                 {
@@ -99,9 +101,12 @@ public class GuiCreativeTabsOverlayPanel extends GuiOverlayPanel
                 }
             });
 
-            row.tooltip(IKey.str(option.id()));
-            row.toggled(this.selected.contains(option.id()));
+            toggle.tooltip(IKey.str(option.id()));
+            toggle.toggled(this.selected.contains(option.id()));
             row.flex().h(16);
+            /* Leave room for the scrollbar on the right so it doesn't overlap switches. */
+            toggle.flex().relative(row).xy(0, 0).w(1F, -16).h(16);
+            row.add(toggle);
             this.list.add(row);
         }
 

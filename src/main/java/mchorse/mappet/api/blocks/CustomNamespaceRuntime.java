@@ -230,7 +230,7 @@ public final class CustomNamespaceRuntime
             keyToEntry.remove(oldKey);
         }
 
-        ((RegistryEntryReferenceAccessor) entry).mappet$setRegistryKey(newKey);
+        ((RegistryEntryReferenceAccessor) entry).mappet$setRegistryKeyDirect(newKey);
 
         /* Keep the old identifier as a lookup alias for unloaded inventories and old commands. */
         idToEntry.put(newId, entry);

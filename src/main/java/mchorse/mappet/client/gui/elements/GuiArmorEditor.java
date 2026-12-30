@@ -42,6 +42,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Direction;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** Armor editor modeled after MCreator's Armor mod element (four pieces in one entry). */
@@ -62,6 +63,14 @@ public class GuiArmorEditor extends GuiElement
         "mappet.gui.armor.trigger.leggings",
         "mappet.gui.armor.trigger.boots"
     };
+    private static final String[][] TRIGGER_CHIPS = {
+        {"x", "y", "z", "world", "entity", "itemstack"},
+        {"x", "y", "z", "world", "entity", "itemstack"},
+        {"x", "y", "z", "world", "entity", "itemstack"},
+        {"x", "y", "z", "world", "entity", "itemstack"}
+    };
+
+    private static List<String> ALL_ITEM_IDS;
 
     private CustomItemData data;
     private boolean editable;
@@ -274,16 +283,8 @@ public class GuiArmorEditor extends GuiElement
         this.repairEmptyLabel = Elements.label(IKey.lang("mappet.gui.armor.repair_empty")).color(0x999999);
         this.repairList = new GuiElement(mc);
         this.repairList.flex().column(3).vertical().stretch();
-        this.addRepairButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.armor.repair_add"), b ->
-        {
-            if (this.data != null && this.editable)
-            {
-                List<String> entries = this.repairEntries();
-                entries.add("");
-                this.saveRepairEntries(entries);
-                this.rebuildRepairList();
-            }
-        });
+        this.addRepairButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.armor.repair_add"),
+            b -> this.openRepairItemPicker());
 
         /* Triggers */
         for (int i = 0; i < TRIGGER_LABELS.length; i++)
@@ -515,7 +516,7 @@ public class GuiArmorEditor extends GuiElement
         for (int start = 0; start < TRIGGER_LABELS.length; start += columns)
         {
             GuiElement row = new GuiElement(this.mc);
-            row.flex().h(64);
+            row.flex().h(92);
 
             for (int col = 0; col < columns; col++)
             {
@@ -527,7 +528,7 @@ public class GuiArmorEditor extends GuiElement
                 }
 
                 TriggerCard card = new TriggerCard(this.mc, index);
-                card.flex().relative(row).x(col / (float) columns, 2).y(0).w(1F / columns, -4).h(64);
+                card.flex().relative(row).x(col / (float) columns, 2).y(0).w(1F / columns, -4).h(92);
                 row.add(card);
             }
 
@@ -1248,6 +1249,54 @@ public class GuiArmorEditor extends GuiElement
         }
     }
 
+    private static List<String> allItemIds()
+    {
+        if (ALL_ITEM_IDS == null)
+        {
+            List<String> ids = new ArrayList<String>();
+
+            for (Item item : Registries.ITEM)
+            {
+                if (item != Items.AIR)
+                {
+                    ids.add(Registries.ITEM.getId(item).toString());
+                }
+            }
+
+            Collections.sort(ids);
+            ALL_ITEM_IDS = Collections.unmodifiableList(ids);
+        }
+
+        return ALL_ITEM_IDS;
+    }
+
+    private void openRepairItemPicker()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
+            IKey.lang("mappet.gui.armor.repair_picker"), false, allItemIds(), value ->
+        {
+            if (this.data != null && value != null && !value.isEmpty())
+            {
+                List<String> entries = this.repairEntries();
+
+                if (!entries.contains(value))
+                {
+                    entries.add(value);
+                    this.saveRepairEntries(entries);
+                    this.rebuildRepairList();
+                }
+            }
+        });
+
+        overlay.set("");
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.75F);
+    }
+
     private void rebuildRepairList()
     {
         this.repairList.removeAll();
@@ -1367,36 +1416,7 @@ public class GuiArmorEditor extends GuiElement
 
     private void updateTriggerLabels()
     {
-        for (int i = 0; i < this.triggerElements.length; i++)
-        {
-            GuiTriggerElement element = this.triggerElements[i];
-
-            if (element == null || element.open == null)
-            {
-                continue;
-            }
-
-            Trigger trigger = this.triggerFor(i);
-            String summary;
-
-            if (trigger == null || trigger.blocks.isEmpty())
-            {
-                summary = I18n.translate("mappet.gui.items.trigger_unset");
-            }
-            else
-            {
-                summary = trigger.blocks.get(0).stringify();
-
-                if (trigger.blocks.size() > 1)
-                {
-                    summary = summary + " +" + (trigger.blocks.size() - 1);
-                }
-
-                summary = this.mc.textRenderer.trimToWidth(summary, 160);
-            }
-
-            element.open.label = IKey.str(I18n.translate("mappet.gui.items.trigger_call", summary));
-        }
+        /* Trigger buttons update their own "Edit actions (N)" label. */
     }
 
     private class TriggerCard extends GuiElement
@@ -1439,8 +1459,73 @@ public class GuiArmorEditor extends GuiElement
             GuiDraw.drawRect(x + w - 1, y, x + w, y + h, border);
 
             String title = I18n.translate(TRIGGER_LABELS[this.index]);
-            GuiDraw.drawMultiText(this.font, title, x + 6, y + 5, 0xffffff, Math.max(20, w - 12), 10);
+            int titleHeight = GuiDraw.drawMultiText(this.font, title, x + 6, y + 5, 0xffffff,
+                Math.max(20, w - 12), 10);
+            GuiArmorEditor.this.drawTriggerChips(context, this.index, x + 6, y + 5 + titleHeight + 3,
+                w - 12, y + h - 27);
             super.draw(context);
+        }
+    }
+
+    private static int chipColor(String chip)
+    {
+        switch (chip)
+        {
+            case "x":
+            case "y":
+            case "z":
+                return 0xFF5B3E73;
+            case "world":
+                return 0xFF2F6B46;
+            case "block":
+            case "blockstate":
+            case "state_*":
+                return 0xFF475E36;
+            case "player":
+            case "entity":
+            case "sourceentity":
+                return 0xFF7A5128;
+            case "hand":
+            case "face":
+            case "direction":
+                return 0xFF2B5F7A;
+            default:
+                return 0xFF444C56;
+        }
+    }
+
+    private void drawTriggerChips(GuiContext context, int index, int startX, int startY, int maxWidth, int maxY)
+    {
+        if (index < 0 || index >= TRIGGER_CHIPS.length)
+        {
+            return;
+        }
+
+        String[] chips = TRIGGER_CHIPS[index];
+        int cx = startX;
+        int cy = startY;
+
+        for (String chip : chips)
+        {
+            int cw = this.font.getWidth(chip) + 8;
+
+            if (cx + cw > startX + maxWidth)
+            {
+                cx = startX;
+                cy += 11;
+            }
+
+            if (cy + 10 > maxY)
+            {
+                break;
+            }
+
+            int color = chipColor(chip);
+
+            GuiDraw.drawRect(cx, cy, cx + cw, cy + 10, 0xFF11161C);
+            GuiDraw.drawRect(cx + 1, cy + 1, cx + cw - 1, cy + 9, color);
+            context.drawContext.drawTextWithShadow(this.font, chip, cx + 4, cy + 1, 0xfff0f0f0);
+            cx += cw + 3;
         }
     }
 
