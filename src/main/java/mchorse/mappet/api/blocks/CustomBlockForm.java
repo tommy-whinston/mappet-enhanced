@@ -112,22 +112,39 @@ public enum CustomBlockForm
             return FULL;
         }
 
+        /* Fast path: canonical ids stored in definitions need no allocation. */
+        CustomBlockForm direct = byExactName(name);
+
+        if (direct != null)
+        {
+            return direct;
+        }
+
         String value = name.trim().toLowerCase(Locale.ROOT);
 
-        /* Legacy split slab forms from earlier 1.4.2 builds. */
-        if ("slab_top".equals(value) || "slab_bottom".equals(value) || "slab_double".equals(value))
-        {
-            return SLAB;
-        }
+        direct = byExactName(value);
 
-        for (CustomBlockForm form : values())
-        {
-            if (form.id.equals(value))
-            {
-                return form;
-            }
-        }
+        return direct == null ? FULL : direct;
+    }
 
-        return FULL;
+    private static CustomBlockForm byExactName(String value)
+    {
+        return switch (value)
+        {
+            case "full" -> FULL;
+            case "stairs" -> STAIRS;
+            case "slab", "slab_top", "slab_bottom", "slab_double" -> SLAB;
+            case "fence" -> FENCE;
+            case "wall" -> WALL;
+            case "leaves" -> LEAVES;
+            case "trapdoor" -> TRAPDOOR;
+            case "pane" -> PANE;
+            case "door" -> DOOR;
+            case "fence_gate" -> FENCE_GATE;
+            case "end_rod" -> END_ROD;
+            case "pressure_plate" -> PRESSURE_PLATE;
+            case "button" -> BUTTON;
+            default -> null;
+        };
     }
 }

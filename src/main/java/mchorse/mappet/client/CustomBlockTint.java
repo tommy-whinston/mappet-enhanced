@@ -33,6 +33,7 @@ public final class CustomBlockTint
     public static final int FACE_TINT_OFFSET = 6;
 
     private static final Map<String, BlockState> MATERIAL_STATES = new ConcurrentHashMap<String, BlockState>();
+    private static final ThreadLocal<Random> FACE_RANDOM = ThreadLocal.withInitial(() -> Random.create(42L));
     private static final net.minecraft.world.biome.ColorResolver SKY_COLOR =
         (biome, x, z) -> biome.getSkyColor();
     private static final net.minecraft.world.biome.ColorResolver FOG_COLOR =
@@ -74,7 +75,7 @@ public final class CustomBlockTint
 
             BlockRenderView view = world instanceof BlockRenderView renderView ? renderView : null;
             FacadeBakedModel.FaceTexture texture = FacadeBakedModel.resolveFaceTexture(material,
-                data.getSourceFace(side), Random.create(42L));
+                data.getSourceFace(side), FACE_RANDOM.get());
 
             if (texture == null || texture.sprite() == null)
             {

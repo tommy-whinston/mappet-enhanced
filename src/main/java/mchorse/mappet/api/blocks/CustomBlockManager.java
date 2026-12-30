@@ -29,6 +29,8 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
 
     private final Map<String, CustomBlockData> byId = new HashMap<String, CustomBlockData>();
     private final Map<String, CustomBlockData> byRegistryId = new HashMap<String, CustomBlockData>();
+    /** Bumped whenever the definition catalogs change, so blocks can cache their definition. */
+    private volatile int catalogVersion;
 
     /* Runtime instances registered during mod initialization. */
     private final Map<String, BlockCustom> runtimeBlocks = new LinkedHashMap<String, BlockCustom>();
@@ -104,6 +106,12 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
         return this.byRegistryId.get(registryId);
     }
 
+    /** Version of the definition catalogs; changes whenever definitions are added, replaced or removed. */
+    public int getCatalogVersion()
+    {
+        return this.catalogVersion;
+    }
+
     public List<CustomBlockData> getDefinitions()
     {
         return new ArrayList<CustomBlockData>(this.byId.values());
@@ -126,6 +134,7 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
 
         if (this.folder == null)
         {
+            this.catalogVersion++;
             return;
         }
 
@@ -153,6 +162,8 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
             data.setId(id);
             this.catalog(data);
         }
+
+        this.catalogVersion++;
     }
 
     /** Assigns/validates the stable registry id and puts the data into catalogs. */
@@ -195,6 +206,7 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
         data.registryId = registry;
         this.byId.put(id, data);
         this.byRegistryId.put(registry, data);
+        this.catalogVersion++;
 
         if (save)
         {
@@ -322,6 +334,7 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
 
             this.byId.put(name, data);
             this.byRegistryId.put(registry, data);
+            this.catalogVersion++;
         }
 
         return result;
@@ -360,6 +373,8 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
             {
                 this.byRegistryId.remove(existing.registryId);
             }
+
+            this.catalogVersion++;
         }
 
         return result;
@@ -467,6 +482,7 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
 
         if (snapshot == null)
         {
+            this.catalogVersion++;
             return;
         }
 
@@ -491,6 +507,8 @@ public class CustomBlockManager extends BaseManager<CustomBlockData>
             this.byId.put(id, data);
             this.byRegistryId.put(registry, data);
         }
+
+        this.catalogVersion++;
     }
 
     public NbtCompound createSnapshot()

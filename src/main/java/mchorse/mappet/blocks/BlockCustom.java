@@ -4,6 +4,7 @@ import mchorse.mappet.Mappet;
 import mchorse.mappet.api.blocks.BoundingBoxData;
 import mchorse.mappet.api.blocks.CustomBlockData;
 import mchorse.mappet.api.blocks.CustomBlockForm;
+import mchorse.mappet.api.blocks.CustomBlockManager;
 import mchorse.mappet.api.blocks.CustomContentHelper;
 import mchorse.mappet.api.blocks.StatePropertyData;
 import mchorse.mappet.api.blocks.StringStateProperty;
@@ -117,7 +118,12 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     private final Map<String, Property<?>> stateProperties = new LinkedHashMap<String, Property<?>>();
     private final Map<BlockState, VoxelShape> outlineShapeCache = new ConcurrentHashMap<BlockState, VoxelShape>();
     private final Map<BlockState, VoxelShape> collisionShapeCache = new ConcurrentHashMap<BlockState, VoxelShape>();
+    private final Map<BlockState, VoxelShape> cullingShapeCache = new ConcurrentHashMap<BlockState, VoxelShape>();
     private volatile String initializedCacheSignature;
+    private volatile CustomBlockData cachedDefinition;
+    private volatile int cachedDefinitionVersion = -1;
+    private volatile BlockSoundGroup cachedSoundGroup;
+    private volatile int cachedSoundVersion = -1;
 
     private static final WoodType GATE_WOOD_TYPE = WoodType.OAK;
     private static final ThreadLocal<BlockPos> SUPPRESSED_PLACE_TRIGGER = new ThreadLocal<BlockPos>();
@@ -372,6 +378,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         this.applyStateDefaults(data);
         this.outlineShapeCache.clear();
         this.collisionShapeCache.clear();
+        this.cullingShapeCache.clear();
         this.initializeStateCaches();
     }
 
@@ -435,6 +442,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         this.outlineShapeCache.clear();
         this.collisionShapeCache.clear();
+        this.cullingShapeCache.clear();
         this.initializeStateCaches();
 
         return true;
@@ -1999,7 +2007,26 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
     public CustomBlockData getDefinition()
     {
-        return CustomContentHelper.getBlockByRegistryId(this.registryId);
+        CustomBlockManager manager = Mappet.customBlocks;
+
+        if (manager == null)
+        {
+            return null;
+        }
+
+        int version = manager.getCatalogVersion();
+
+        if (this.cachedDefinitionVersion == version)
+        {
+            return this.cachedDefinition;
+        }
+
+        CustomBlockData data = manager.getByRegistryId(this.registryId);
+
+        this.cachedDefinition = data;
+        this.cachedDefinitionVersion = version;
+
+        return data;
     }
 
     @Override
@@ -2669,10 +2696,17 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     @Override
     public BlockSoundGroup getSoundGroup(BlockState state)
     {
+        CustomBlockManager manager = Mappet.customBlocks;
+        int version = manager == null ? -1 : manager.getCatalogVersion();
         CustomBlockData data = this.getDefinition();
 
         if (data != null)
         {
+            if (this.cachedSoundGroup != null && this.cachedSoundVersion == version)
+            {
+                return this.cachedSoundGroup;
+            }
+
             BlockSoundGroup fallback = super.getSoundGroup(state);
 
             if (data.sound != null && !data.sound.isEmpty())
@@ -2696,13 +2730,16 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
             if (custom)
             {
-                return new BlockSoundGroup(1F, 1F,
+                base = new BlockSoundGroup(1F, 1F,
                     resolveSound(data.soundBreak, base.getBreakSound()),
                     resolveSound(data.soundStep, base.getStepSound()),
                     resolveSound(data.soundPlace, base.getPlaceSound()),
                     resolveSound(data.soundHit, base.getHitSound()),
                     resolveSound(data.soundFall, base.getFallSound()));
             }
+
+            this.cachedSoundGroup = base;
+            this.cachedSoundVersion = version;
 
             return base;
         }
@@ -3269,56 +3306,72 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         {
             CustomBlockForm form = CustomBlockForm.byName(data.form);
 
-            if (form.isFence())
+            if (form.isFence() || form.isFenceGate())
             {
-                VoxelShape shape = VoxelShapes.cuboid(6D / 16D, 0D, 6D / 16D, 10D / 16D, 1D, 10D / 16D);
+                VoxelShape cached = this.cullingShapeCache.get(state);
 
-                for (Direction direction : Direction.values())
+                if (cached != null)
                 {
-                    if (!direction.getAxis().isHorizontal())
-                    {
-                        continue;
-                    }
-
-                    BooleanProperty property = connectionProperty(direction);
-
-                    if (property == null || !state.contains(property) || !state.get(property))
-                    {
-                        continue;
-                    }
-
-                    /* Vanilla FenceBlock culling shapes: 2px rails from y 6 to 15. */
-                    VoxelShape arm = switch (direction)
-                    {
-                        case NORTH -> VoxelShapes.cuboid(7D / 16D, 6D / 16D, 0D, 9D / 16D, 15D / 16D, 9D / 16D);
-                        case SOUTH -> VoxelShapes.cuboid(7D / 16D, 6D / 16D, 7D / 16D, 9D / 16D, 15D / 16D, 1D);
-                        case WEST -> VoxelShapes.cuboid(0D, 6D / 16D, 7D / 16D, 9D / 16D, 15D / 16D, 9D / 16D);
-                        default -> VoxelShapes.cuboid(7D / 16D, 6D / 16D, 7D / 16D, 1D, 15D / 16D, 9D / 16D);
-                    };
-
-                    shape = VoxelShapes.union(shape, arm);
+                    return cached;
                 }
 
-                return shape;
-            }
+                if (form.isFence())
+                {
+                    VoxelShape shape = VoxelShapes.cuboid(6D / 16D, 0D, 6D / 16D, 10D / 16D, 1D, 10D / 16D);
 
-            if (form.isFenceGate())
-            {
+                    for (Direction direction : Direction.values())
+                    {
+                        if (!direction.getAxis().isHorizontal())
+                        {
+                            continue;
+                        }
+
+                        BooleanProperty property = connectionProperty(direction);
+
+                        if (property == null || !state.contains(property) || !state.get(property))
+                        {
+                            continue;
+                        }
+
+                        /* Vanilla FenceBlock culling shapes: 2px rails from y 6 to 15. */
+                        VoxelShape arm = switch (direction)
+                        {
+                            case NORTH -> VoxelShapes.cuboid(7D / 16D, 6D / 16D, 0D, 9D / 16D, 15D / 16D, 9D / 16D);
+                            case SOUTH -> VoxelShapes.cuboid(7D / 16D, 6D / 16D, 7D / 16D, 9D / 16D, 15D / 16D, 1D);
+                            case WEST -> VoxelShapes.cuboid(0D, 6D / 16D, 7D / 16D, 9D / 16D, 15D / 16D, 9D / 16D);
+                            default -> VoxelShapes.cuboid(7D / 16D, 6D / 16D, 7D / 16D, 1D, 15D / 16D, 9D / 16D);
+                        };
+
+                        shape = VoxelShapes.union(shape, arm);
+                    }
+
+                    this.cullingShapeCache.put(state, shape);
+
+                    return shape;
+                }
+
                 boolean inWall = state.contains(Properties.IN_WALL) && state.get(Properties.IN_WALL);
                 double y1 = inWall ? 2D / 16D : 5D / 16D;
                 double y2 = inWall ? 13D / 16D : 1D;
                 boolean axisZ = horizontalFacing(state).getAxis() == Direction.Axis.Z;
+                VoxelShape shape;
 
                 if (axisZ)
                 {
-                    return VoxelShapes.union(
+                    shape = VoxelShapes.union(
                         VoxelShapes.cuboid(0D, y1, 7D / 16D, 2D / 16D, y2, 9D / 16D),
                         VoxelShapes.cuboid(14D / 16D, y1, 7D / 16D, 1D, y2, 9D / 16D));
                 }
+                else
+                {
+                    shape = VoxelShapes.union(
+                        VoxelShapes.cuboid(7D / 16D, y1, 0D, 9D / 16D, y2, 2D / 16D),
+                        VoxelShapes.cuboid(7D / 16D, y1, 14D / 16D, 9D / 16D, y2, 1D));
+                }
 
-                return VoxelShapes.union(
-                    VoxelShapes.cuboid(7D / 16D, y1, 0D, 9D / 16D, y2, 2D / 16D),
-                    VoxelShapes.cuboid(7D / 16D, y1, 14D / 16D, 9D / 16D, y2, 1D));
+                this.cullingShapeCache.put(state, shape);
+
+                return shape;
             }
         }
 
@@ -3358,11 +3411,23 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             return false;
         }
 
-        VoxelShape shape = form == CustomBlockForm.FULL
-            ? (data.customHitbox
+        VoxelShape shape;
+
+        if (form == CustomBlockForm.FULL)
+        {
+            shape = data.customHitbox
                 ? this.cachedHitboxShape(data, state, null, null, this.collisionShapeCache)
-                : VoxelShapes.fullCube())
-            : this.collisionShapeCache.computeIfAbsent(state, key -> computeFormShape(state, data, true));
+                : VoxelShapes.fullCube();
+        }
+        else
+        {
+            shape = this.collisionShapeCache.get(state);
+
+            if (shape == null)
+            {
+                shape = this.collisionShapeCache.computeIfAbsent(state, key -> computeFormShape(key, data, true));
+            }
+        }
 
         if (shape.isEmpty())
         {
@@ -3514,7 +3579,14 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 : VoxelShapes.fullCube();
         }
 
-        return this.outlineShapeCache.computeIfAbsent(state, key -> computeFormShape(state, data, false));
+        VoxelShape cached = this.outlineShapeCache.get(state);
+
+        if (cached != null)
+        {
+            return cached;
+        }
+
+        return this.outlineShapeCache.computeIfAbsent(state, key -> computeFormShape(key, data, false));
     }
 
     @Override
@@ -3541,7 +3613,14 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 : VoxelShapes.fullCube();
         }
 
-        return this.collisionShapeCache.computeIfAbsent(state, key -> computeFormShape(state, data, true));
+        VoxelShape cached = this.collisionShapeCache.get(state);
+
+        if (cached != null)
+        {
+            return cached;
+        }
+
+        return this.collisionShapeCache.computeIfAbsent(state, key -> computeFormShape(key, data, true));
     }
 
     /**
