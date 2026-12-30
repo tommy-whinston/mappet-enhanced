@@ -1915,7 +1915,6 @@
     "mappet.gui.tools.trigger.inventory_tick":  "Каждый тик в инвентаре",
     "mappet.gui.tools.trigger.held_tick":  "Каждый тик в руке",
     "mappet.gui.tools.trigger.swing":  "При взмахе сущности предметом",
-    "mappet.gui.tools.trigger_unsupported":  "Не поддерживается",
     "mappet.gui.tools.info.empty":  "Выберите или создайте инструмент слева",
     "mappet.gui.armor.tab.display":  "Отображение",
     "mappet.gui.armor.tab.properties":  "Свойства",

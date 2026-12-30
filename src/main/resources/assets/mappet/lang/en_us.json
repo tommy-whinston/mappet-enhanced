@@ -1915,7 +1915,6 @@
     "mappet.gui.tools.trigger.inventory_tick":  "Every tick in inventory",
     "mappet.gui.tools.trigger.held_tick":  "Every tick in hand",
     "mappet.gui.tools.trigger.swing":  "When entity swings item",
-    "mappet.gui.tools.trigger_unsupported":  "Not supported",
     "mappet.gui.tools.info.empty":  "Select or create a tool on the left",
     "mappet.gui.armor.tab.display":  "Display",
     "mappet.gui.armor.tab.properties":  "Properties",

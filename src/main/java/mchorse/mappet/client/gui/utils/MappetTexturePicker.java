@@ -1,5 +1,6 @@
 package mchorse.mappet.client.gui.utils;
 
+import mchorse.mappet.client.CustomBlockPack;
 import mchorse.mappet.client.renders.block.CustomBlockTextures;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTexturePicker;
@@ -15,6 +16,7 @@ import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -46,24 +48,31 @@ public final class MappetTexturePicker
 
         GuiTexturePicker picker = new GuiTexturePicker(mc, value ->
         {
-            Identifier id = null;
-
-            if (value != null)
+            if (value == null)
             {
-                id = Identifier.tryParse(value.toString());
-
-                if (id == null)
+                if (callback != null)
                 {
-                    try
-                    {
-                        id = value.toIdentifier();
-                    }
-                    catch (Exception ignored)
-                    {}
+                    callback.accept(null);
                 }
+
+                return;
             }
 
-            if (callback != null)
+            Identifier id = Identifier.tryParse(value.toString());
+
+            if (id == null)
+            {
+                try
+                {
+                    id = value.toIdentifier();
+                }
+                catch (Exception ignored)
+                {}
+            }
+
+            /* Ignore unsupported values (e.g. multi-skin composites) instead
+               of clearing the currently selected texture. */
+            if (id != null && callback != null)
             {
                 callback.accept(id);
             }
@@ -104,6 +113,19 @@ public final class MappetTexturePicker
             list.add(texture);
         }
 
+        Iterator<Map.Entry<String, MappetTextureTree>> iterator = TREES.entrySet().iterator();
+
+        while (iterator.hasNext())
+        {
+            Map.Entry<String, MappetTextureTree> entry = iterator.next();
+
+            if (!byNamespace.containsKey(entry.getKey()))
+            {
+                ROOT.root.getRawEntries().remove(entry.getValue().root);
+                iterator.remove();
+            }
+        }
+
         for (Map.Entry<String, List<Identifier>> entry : byNamespace.entrySet())
         {
             String namespace = entry.getKey();
@@ -120,7 +142,28 @@ public final class MappetTexturePicker
             tree.populate(entry.getValue());
         }
 
-        ROOT.root.getRawEntries().sort(FileTree.SORTER);
+        ROOT.root.getRawEntries().sort((a, b) ->
+        {
+            int priorityA = namespacePriority(a.title);
+            int priorityB = namespacePriority(b.title);
+
+            return priorityA != priorityB ? Integer.compare(priorityA, priorityB) : FileTree.SORTER.compare(a, b);
+        });
+    }
+
+    private static int namespacePriority(String namespace)
+    {
+        if (CustomBlockPack.MODEL_NS.equals(namespace))
+        {
+            return 0;
+        }
+
+        if ("minecraft".equals(namespace))
+        {
+            return 1;
+        }
+
+        return 2;
     }
 
     private static class MappetTextureTree extends FileTree
@@ -190,14 +233,6 @@ public final class MappetTexturePicker
 
             String name = segments[segments.length - 1];
             ResourceLocation resource = RLUtils.create(this.namespace, path);
-
-            for (AbstractEntry entry : folder.getRawEntries())
-            {
-                if (entry instanceof FileEntry && entry.title.equals(name))
-                {
-                    return;
-                }
-            }
 
             folder.getRawEntries().add(new FileEntry(name, null, resource));
         }

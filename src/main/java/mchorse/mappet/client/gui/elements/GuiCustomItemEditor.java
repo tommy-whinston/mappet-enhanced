@@ -1213,39 +1213,29 @@ public class GuiCustomItemEditor extends GuiElement
             return;
         }
 
-        List<String> ids = new ArrayList<String>();
+        String current = layer == 1
+            ? (this.data.armorTexture1 == null ? "" : this.data.armorTexture1)
+            : (this.data.armorTexture2 == null ? "" : this.data.armorTexture2);
+        Identifier currentId = current.isEmpty() ? null : Identifier.tryParse(current);
 
-        for (Identifier id : CustomBlockTextures.getArmorTextures())
-        {
-            ids.add(id.toString());
-        }
-
-        Collections.sort(ids);
-
-        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
-            IKey.format("mappet.gui.items.armor_texture_picker", layer), true, ids, value ->
+        MappetTexturePicker.open(this.mc, currentId, texture ->
         {
             if (this.data != null)
             {
+                String value = texture == null ? "" : texture.toString();
+
                 if (layer == 1)
                 {
-                    this.data.armorTexture1 = value == null ? "" : value;
+                    this.data.armorTexture1 = value;
                     this.armorTexture1Button.label = this.armorTextureLabel(1);
                 }
                 else
                 {
-                    this.data.armorTexture2 = value == null ? "" : value;
+                    this.data.armorTexture2 = value;
                     this.armorTexture2Button.label = this.armorTextureLabel(2);
                 }
             }
         });
-
-        String current = layer == 1
-            ? (this.data.armorTexture1 == null ? "" : this.data.armorTexture1)
-            : (this.data.armorTexture2 == null ? "" : this.data.armorTexture2);
-
-        overlay.set(current);
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.75F);
     }
 
     private String effectiveRegistryId()

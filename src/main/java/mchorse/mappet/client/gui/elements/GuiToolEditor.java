@@ -78,8 +78,6 @@ public class GuiToolEditor extends GuiElement
         "mappet.gui.items.trigger_tip.held_tick",
         "mappet.gui.items.trigger_tip.swing"
     };
-    private static final int TRIGGER_CARDS = 8;
-    private static final String TRIGGER_UNSUPPORTED_KEY = "mappet.gui.tools.trigger.swing";
     private static final String[][] TRIGGER_CHIPS = {
         {"x", "y", "z", "world", "entity", "itemstack"},
         {"x", "y", "z", "world", "entity", "itemstack", "direction", "blockstate"},
@@ -428,7 +426,7 @@ public class GuiToolEditor extends GuiElement
 
         triggers.add(this.label("mappet.gui.items.triggers_hint"));
 
-        for (int start = 0; start < TRIGGER_CARDS; start += columns)
+        for (int start = 0; start < TRIGGER_LABELS.length; start += columns)
         {
             GuiElement row = new GuiElement(this.mc);
             row.flex().h(88);
@@ -437,13 +435,12 @@ public class GuiToolEditor extends GuiElement
             {
                 int index = start + col;
 
-                if (index >= TRIGGER_CARDS)
+                if (index >= TRIGGER_LABELS.length)
                 {
                     break;
                 }
 
-                GuiElement card = index < TRIGGER_LABELS.length
-                    ? new TriggerCard(this.mc, index) : new UnsupportedCard(this.mc);
+                GuiElement card = new TriggerCard(this.mc, index);
                 card.flex().relative(row).x(col / (float) columns, 2).y(0).w(1F / columns, -6).h(88);
                 row.add(card);
             }
@@ -1319,41 +1316,6 @@ public class GuiToolEditor extends GuiElement
         private void drawChips(GuiContext context, int startX, int startY, int maxWidth, int maxY)
         {
             GuiToolEditor.this.drawTriggerChips(context, this.index, startX, startY, maxWidth, maxY);
-        }
-    }
-
-    private class UnsupportedCard extends GuiElement
-    {
-        UnsupportedCard(MinecraftClient mc)
-        {
-            super(mc);
-        }
-
-        @Override
-        public void draw(GuiContext context)
-        {
-            int x = this.area.x;
-            int y = this.area.y;
-            int w = this.area.w;
-            int h = this.area.h;
-
-            if (w <= 0 || h <= 0)
-            {
-                return;
-            }
-
-            context.drawContext.fill(x, y, x + w, y + h, 0xFF090B0E);
-            GuiDraw.drawRect(x, y, x + w, y + 1, 0xFF23272D);
-            GuiDraw.drawRect(x, y + h - 1, x + w, y + h, 0xFF23272D);
-            GuiDraw.drawRect(x, y, x + 1, y + h, 0xFF23272D);
-            GuiDraw.drawRect(x + w - 1, y, x + w, y + h, 0xFF23272D);
-
-            String title = I18n.translate(TRIGGER_UNSUPPORTED_KEY);
-            int titleHeight = GuiDraw.drawMultiText(this.font, title, x + 6, y + 5, 0xFF777777,
-                Math.max(20, w - 12), 10);
-            GuiToolEditor.this.drawTriggerChips(context, 7, x + 6, y + 5 + titleHeight + 3, w - 12, y + h - 19);
-            context.drawContext.drawTextWithShadow(this.font, I18n.translate("mappet.gui.tools.trigger_unsupported"),
-                x + 6, y + h - 15, 0xFF666666);
         }
     }
 
