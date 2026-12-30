@@ -4,6 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import mchorse.mappet.CommonProxy;
+import mchorse.mappet.client.CustomBlockPack;
 import net.minecraft.util.math.Direction;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -15,10 +17,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -110,12 +114,12 @@ public final class ConfigMeshParser
         return kind == Kind.OBJ || kind == Kind.BLOCKBUSTER || kind == Kind.CHAMELEON;
     }
 
-    /** Parsed mesh of a config model, or null when the file is not a mesh model or cannot be parsed. */
+    /** Parsed mesh of a config model, or null when the file is not a supported model or cannot be parsed. */
     public static ConfigMesh parseMesh(File file)
     {
         Kind kind = detect(file);
 
-        if (!isMeshKind(kind))
+        if (kind == Kind.UNKNOWN)
         {
             return null;
         }
@@ -142,9 +146,13 @@ public final class ConfigMeshParser
             {
                 mesh = parseChameleon(file);
             }
-            else
+            else if (kind == Kind.BLOCKBUSTER)
             {
                 mesh = parseBlockbuster(file);
+            }
+            else
+            {
+                mesh = parseVanillaJson(file);
             }
         }
         catch (Throwable ignored)
@@ -182,7 +190,7 @@ public final class ConfigMeshParser
             this.quads.add(new ConfigMesh.Quad(vertices, nearestDirection(normal[0], normal[1], normal[2])));
         }
 
-        ConfigMesh build()
+        ConfigMesh build(boolean normalize)
         {
             if (this.quads.isEmpty())
             {
@@ -209,11 +217,20 @@ public final class ConfigMeshParser
                 }
             }
 
-            /* OBJ files exported in pixel units (16 units per block) are scaled down. */
-            float scale = Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ)) > 4F ? 0.0625F : 1F;
-            float dx = 0.5F - (minX + maxX) * 0.5F * scale;
-            float dy = -minY * scale;
-            float dz = 0.5F - (minZ + maxZ) * 0.5F * scale;
+            float scale = 1F;
+            float dx = 0F;
+            float dy = 0F;
+            float dz = 0F;
+
+            if (normalize)
+            {
+                /* OBJ files exported in pixel units (16 units per block) are scaled down. */
+                scale = Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ)) > 4F ? 0.0625F : 1F;
+                dx = 0.5F - (minX + maxX) * 0.5F * scale;
+                dy = -minY * scale;
+                dz = 0.5F - (minZ + maxZ) * 0.5F * scale;
+            }
+
             List<ConfigMesh.Quad> normalized = new ArrayList<ConfigMesh.Quad>(this.quads.size());
             minX = Float.POSITIVE_INFINITY;
             minY = Float.POSITIVE_INFINITY;
@@ -406,7 +423,7 @@ public final class ConfigMeshParser
             }
         }
 
-        return builder.build();
+        return builder.build(true);
     }
 
     private static int parseIndex(String raw, int count)
@@ -539,7 +556,7 @@ public final class ConfigMeshParser
             renderGeoBone(rootBone, new Matrix4f(), builder, textureWidth, textureHeight);
         }
 
-        return builder.build();
+        return builder.build(true);
     }
 
     private static void renderGeoBone(GeoBone bone, Matrix4f parent, MeshBuilder builder, int textureWidth, int textureHeight)
@@ -945,7 +962,7 @@ public final class ConfigMeshParser
             renderBlockbusterLimb(rootLimb, world, builder, textureWidth, textureHeight);
         }
 
-        return builder.build();
+        return builder.build(true);
     }
 
     private static JsonObject choosePose(JsonObject poses)
@@ -1092,6 +1109,380 @@ public final class ConfigMeshParser
     }
 
     /* ------------------------------------------------------------------ */
+    /* Vanilla Java JSON models (elements)                                 */
+    /* ------------------------------------------------------------------ */
+
+    private record VanillaRotation(float originX, float originY, float originZ, int axis, float angle) {}
+
+    private static ConfigMesh parseVanillaJson(File file)
+    {
+        JsonObject root = readJson(file);
+
+        if (root == null)
+        {
+            return null;
+        }
+
+        JsonArray elements = findVanillaElements(file, root, new HashSet<String>(), 0);
+
+        if (elements == null || elements.size() == 0)
+        {
+            return null;
+        }
+
+        MeshBuilder builder = new MeshBuilder();
+
+        for (JsonElement rawElement : elements)
+        {
+            if (rawElement == null || !rawElement.isJsonObject())
+            {
+                continue;
+            }
+
+            JsonObject element = rawElement.getAsJsonObject();
+            float[] from = readVector(element.get("from"), 0F, 0F, 0F);
+            float[] to = readVector(element.get("to"), 0F, 0F, 0F);
+            float fx0 = Math.min(from[0], to[0]);
+            float fy0 = Math.min(from[1], to[1]);
+            float fz0 = Math.min(from[2], to[2]);
+            float fx1 = Math.max(from[0], to[0]);
+            float fy1 = Math.max(from[1], to[1]);
+            float fz1 = Math.max(from[2], to[2]);
+            float x0 = fx0 / 16F;
+            float y0 = fy0 / 16F;
+            float z0 = fz0 / 16F;
+            float x1 = fx1 / 16F;
+            float y1 = fy1 / 16F;
+            float z1 = fz1 / 16F;
+            VanillaRotation rotation = readVanillaRotation(element.get("rotation"));
+            JsonElement facesElement = element.get("faces");
+
+            if (facesElement == null || !facesElement.isJsonObject())
+            {
+                continue;
+            }
+
+            for (Map.Entry<String, JsonElement> entry : facesElement.getAsJsonObject().entrySet())
+            {
+                Direction direction = vanillaDirection(entry.getKey());
+
+                if (direction == null || entry.getValue() == null || !entry.getValue().isJsonObject())
+                {
+                    continue;
+                }
+
+                JsonObject face = entry.getValue().getAsJsonObject();
+                float u1;
+                float v1;
+                float u2;
+                float v2;
+                float[] uv = readVector4(face.get("uv"));
+
+                if (uv != null)
+                {
+                    u1 = uv[0] / 16F;
+                    v1 = uv[1] / 16F;
+                    u2 = uv[2] / 16F;
+                    v2 = uv[3] / 16F;
+                }
+                else
+                {
+                    float[] auto = autoVanillaUv(direction, fx0, fy0, fz0, fx1, fy1, fz1);
+
+                    u1 = auto[0] / 16F;
+                    v1 = auto[1] / 16F;
+                    u2 = auto[2] / 16F;
+                    v2 = auto[3] / 16F;
+                }
+
+                int uvRotation = readInt(face.get("rotation"), 0);
+                ConfigMesh.Vertex[] vertices = vanillaFaceVertices(direction, x0, y0, z0, x1, y1, z1, u1, v1, u2, v2,
+                    uvRotation);
+
+                if (rotation != null)
+                {
+                    for (int i = 0; i < vertices.length; i++)
+                    {
+                        vertices[i] = rotateVertex(vertices[i], rotation);
+                    }
+                }
+
+                builder.addQuad(vertices);
+            }
+        }
+
+        return builder.build(false);
+    }
+
+    private static JsonArray findVanillaElements(File modelFile, JsonObject model, Set<String> visited, int depth)
+    {
+        if (model == null || depth > 32)
+        {
+            return null;
+        }
+
+        JsonElement elements = model.get("elements");
+
+        if (elements != null && elements.isJsonArray())
+        {
+            return elements.getAsJsonArray();
+        }
+
+        JsonElement parentElement = model.get("parent");
+
+        if (parentElement == null || !parentElement.isJsonPrimitive())
+        {
+            return null;
+        }
+
+        String parent = parentElement.getAsString();
+
+        if (parent == null || parent.isEmpty() || !visited.add(parent))
+        {
+            return null;
+        }
+
+        File parentFile = resolveVanillaParent(modelFile, parent);
+
+        if (parentFile == null)
+        {
+            return null;
+        }
+
+        return findVanillaElements(parentFile, readJson(parentFile), visited, depth + 1);
+    }
+
+    private static File resolveVanillaParent(File modelFile, String parent)
+    {
+        String value = parent.trim().replace('\\', '/');
+
+        if (value.isEmpty() || value.contains(".."))
+        {
+            return null;
+        }
+
+        int colon = value.indexOf(':');
+
+        if (colon >= 0)
+        {
+            value = value.substring(colon + 1);
+        }
+
+        if (value.endsWith(".json"))
+        {
+            value = value.substring(0, value.length() - 5);
+        }
+
+        if (value.isEmpty())
+        {
+            return null;
+        }
+
+        List<File> candidates = new ArrayList<File>();
+        File folder = modelFile.getParentFile();
+
+        if (folder != null)
+        {
+            candidates.add(new File(folder, value + ".json"));
+            int slash = value.lastIndexOf('/');
+
+            if (slash >= 0)
+            {
+                candidates.add(new File(folder, value.substring(slash + 1) + ".json"));
+            }
+        }
+
+        File config = CommonProxy.configFolder;
+
+        if (config != null)
+        {
+            candidates.add(new File(new File(config, "models"), value + ".json"));
+            candidates.add(new File(new File(config, "models/blocks"), value + ".json"));
+        }
+
+        File configRoot = CustomBlockPack.configRootFolder();
+
+        if (configRoot != null)
+        {
+            candidates.add(new File(new File(configRoot, "blockbuster/models"), value + ".json"));
+            candidates.add(new File(new File(configRoot, "chameleon/models"), value + ".json"));
+        }
+
+        for (File candidate : candidates)
+        {
+            if (candidate != null && candidate.isFile())
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private static VanillaRotation readVanillaRotation(JsonElement element)
+    {
+        if (element == null || !element.isJsonObject())
+        {
+            return null;
+        }
+
+        JsonObject object = element.getAsJsonObject();
+        float angle = readFloat(object.get("angle"), 0F);
+
+        if (angle == 0F)
+        {
+            return null;
+        }
+
+        float[] origin = readVector(object.get("origin"), 8F, 8F, 8F);
+        String axisName = readString(object.get("axis"), "y");
+        int axis = switch (axisName.toLowerCase(Locale.ROOT))
+        {
+            case "x" -> 0;
+            case "z" -> 2;
+            default -> 1;
+        };
+
+        return new VanillaRotation(origin[0] / 16F, origin[1] / 16F, origin[2] / 16F, axis, angle);
+    }
+
+    private static ConfigMesh.Vertex rotateVertex(ConfigMesh.Vertex vertex, VanillaRotation rotation)
+    {
+        if (vertex == null || rotation == null)
+        {
+            return vertex;
+        }
+
+        float ox = rotation.originX();
+        float oy = rotation.originY();
+        float oz = rotation.originZ();
+        float x = vertex.x() - ox;
+        float y = vertex.y() - oy;
+        float z = vertex.z() - oz;
+        double radians = Math.toRadians(rotation.angle());
+        float cos = (float) Math.cos(radians);
+        float sin = (float) Math.sin(radians);
+
+        switch (rotation.axis())
+        {
+            case 0 -> {
+                float ny = y * cos - z * sin;
+                float nz = y * sin + z * cos;
+                y = ny;
+                z = nz;
+            }
+            case 1 -> {
+                float nx = x * cos + z * sin;
+                float nz = -x * sin + z * cos;
+                x = nx;
+                z = nz;
+            }
+            default -> {
+                float nx = x * cos - y * sin;
+                float ny = x * sin + y * cos;
+                x = nx;
+                y = ny;
+            }
+        }
+
+        return new ConfigMesh.Vertex(x + ox, y + oy, z + oz, vertex.u(), vertex.v());
+    }
+
+    private static ConfigMesh.Vertex[] vanillaFaceVertices(Direction face, float x0, float y0, float z0, float x1,
+        float y1, float z1, float u1, float v1, float u2, float v2, int uvRotation)
+    {
+        float[][] pos;
+        float[][] uv;
+
+        switch (face)
+        {
+            case NORTH -> {
+                pos = new float[][] {{x1, y0, z0}, {x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}};
+                uv = new float[][] {{u1, v2}, {u2, v2}, {u2, v1}, {u1, v1}};
+            }
+            case SOUTH -> {
+                pos = new float[][] {{x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1}};
+                uv = new float[][] {{u1, v2}, {u2, v2}, {u2, v1}, {u1, v1}};
+            }
+            case WEST -> {
+                pos = new float[][] {{x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}, {x0, y1, z0}};
+                uv = new float[][] {{u1, v2}, {u2, v2}, {u2, v1}, {u1, v1}};
+            }
+            case EAST -> {
+                pos = new float[][] {{x1, y0, z1}, {x1, y0, z0}, {x1, y1, z0}, {x1, y1, z1}};
+                uv = new float[][] {{u1, v2}, {u2, v2}, {u2, v1}, {u1, v1}};
+            }
+            case UP -> {
+                pos = new float[][] {{x1, y1, z0}, {x0, y1, z0}, {x0, y1, z1}, {x1, y1, z1}};
+                uv = new float[][] {{u1, v2}, {u2, v2}, {u2, v1}, {u1, v1}};
+            }
+            default -> {
+                pos = new float[][] {{x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1}};
+                uv = new float[][] {{u2, v1}, {u1, v1}, {u1, v2}, {u2, v2}};
+            }
+        }
+
+        if (uvRotation != 0)
+        {
+            float cu = (u1 + u2) * 0.5F;
+            float cv = (v1 + v2) * 0.5F;
+            int steps = ((uvRotation / 90) % 4 + 4) % 4;
+
+            for (float[] pair : uv)
+            {
+                float du = pair[0] - cu;
+                float dv = pair[1] - cv;
+
+                for (int i = 0; i < steps; i++)
+                {
+                    float tmp = du;
+                    du = -dv;
+                    dv = tmp;
+                }
+
+                pair[0] = cu + du;
+                pair[1] = cv + dv;
+            }
+        }
+
+        ConfigMesh.Vertex[] vertices = new ConfigMesh.Vertex[4];
+
+        for (int i = 0; i < 4; i++)
+        {
+            vertices[i] = new ConfigMesh.Vertex(pos[i][0], pos[i][1], pos[i][2], uv[i][0], uv[i][1]);
+        }
+
+        return vertices;
+    }
+
+    private static float[] autoVanillaUv(Direction face, float x1, float y1, float z1, float x2, float y2, float z2)
+    {
+        return switch (face)
+        {
+            case DOWN -> new float[] {x1, 16F - z2, x2, 16F - z1};
+            case UP -> new float[] {x1, z1, x2, z2};
+            case NORTH -> new float[] {x1, 16F - y2, x2, 16F - y1};
+            case SOUTH -> new float[] {16F - x2, 16F - y2, 16F - x1, 16F - y1};
+            case WEST -> new float[] {z1, 16F - y2, z2, 16F - y1};
+            default -> new float[] {16F - z2, 16F - y2, 16F - z1, 16F - y1};
+        };
+    }
+
+    private static Direction vanillaDirection(String name)
+    {
+        return switch (name == null ? "" : name.toLowerCase(Locale.ROOT))
+        {
+            case "down" -> Direction.DOWN;
+            case "up" -> Direction.UP;
+            case "north" -> Direction.NORTH;
+            case "south" -> Direction.SOUTH;
+            case "west" -> Direction.WEST;
+            case "east" -> Direction.EAST;
+            default -> null;
+        };
+    }
+
+    /* ------------------------------------------------------------------ */
     /* JSON helpers                                                        */
     /* ------------------------------------------------------------------ */
 
@@ -1182,6 +1573,30 @@ public final class ConfigMeshParser
         }
 
         return new float[] {fx, fy, fz};
+    }
+
+    private static float[] readVector4(JsonElement element)
+    {
+        if (element != null && element.isJsonArray())
+        {
+            JsonArray array = element.getAsJsonArray();
+
+            if (array.size() >= 4)
+            {
+                try
+                {
+                    return new float[] {
+                        array.get(0).getAsFloat(), array.get(1).getAsFloat(),
+                        array.get(2).getAsFloat(), array.get(3).getAsFloat()
+                    };
+                }
+                catch (Throwable ignored)
+                {
+                }
+            }
+        }
+
+        return null;
     }
 
     private static float[] readVector2(JsonElement element, float fx, float fy)

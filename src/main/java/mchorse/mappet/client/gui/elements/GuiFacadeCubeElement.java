@@ -2,8 +2,10 @@ package mchorse.mappet.client.gui.elements;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.mappet.client.renders.block.FacadeBakedModel;
+import mchorse.mappet.client.renders.block.FacadeMeshRenderer;
 import mchorse.mappet.client.renders.block.FacadeTextures;
 import mchorse.mappet.tile.TileFacade;
+import mchorse.mappet.utils.FacadeForm;
 import mchorse.mclib.McLib;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
@@ -61,12 +63,19 @@ public class GuiFacadeCubeElement extends GuiElement
     /** One shape template rendered in the preview. */
     public record PreviewPart(BlockState templateState, float yOffset,
         Function<Direction, TileFacade.FaceRenderData> faces, boolean fallbackDominant, boolean interactive,
-        String tintType)
+        String tintType, String model, FacadeForm form)
     {
         public PreviewPart(BlockState templateState, float yOffset,
             Function<Direction, TileFacade.FaceRenderData> faces, boolean fallbackDominant, boolean interactive)
         {
-            this(templateState, yOffset, faces, fallbackDominant, interactive, null);
+            this(templateState, yOffset, faces, fallbackDominant, interactive, null, null, null);
+        }
+
+        public PreviewPart(BlockState templateState, float yOffset,
+            Function<Direction, TileFacade.FaceRenderData> faces, boolean fallbackDominant, boolean interactive,
+            String tintType)
+        {
+            this(templateState, yOffset, faces, fallbackDominant, interactive, tintType, null, null);
         }
     }
 
@@ -737,6 +746,26 @@ public class GuiFacadeCubeElement extends GuiElement
                 }
 
                 FacePreview[] previews = this.resolvePreviews(part, mc, pos);
+                List<QuadDef> meshQuads = this.createMeshQuads(part, partIndex, previews);
+
+                if (meshQuads != null)
+                {
+                    for (QuadDef def : meshQuads)
+                    {
+                        for (int i = 0; i < 4; i++)
+                        {
+                            maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3]));
+                            maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3 + 1]));
+                            maxExtent = Math.max(maxExtent, Math.abs(def.vertices[i * 3 + 2]));
+                            minY = Math.min(minY, def.vertices[i * 3 + 1]);
+                        }
+
+                        this.geometry.add(def);
+                    }
+
+                    continue;
+                }
+
                 List<BakedQuad> quads = this.collectQuads(part.templateState());
 
                 for (BakedQuad quad : quads)
@@ -866,6 +895,60 @@ public class GuiFacadeCubeElement extends GuiElement
         }
 
         return quads;
+    }
+
+    private List<QuadDef> createMeshQuads(PreviewPart part, int partIndex, FacePreview[] previews)
+    {
+        if (part.model() == null || part.model().isEmpty() || part.form() == null)
+        {
+            return null;
+        }
+
+        List<FacadeMeshRenderer.PreviewQuad> quads = FacadeMeshRenderer.previewQuads(part.model(), part.form(),
+            part.templateState());
+
+        if (quads.isEmpty())
+        {
+            return null;
+        }
+
+        List<QuadDef> result = new ArrayList<QuadDef>(quads.size());
+
+        for (FacadeMeshRenderer.PreviewQuad quad : quads)
+        {
+            float[] source = quad.positions();
+            float[] vertices = new float[12];
+
+            for (int i = 0; i < 4; i++)
+            {
+                vertices[i * 3] = (source[i * 3] - 0.5F) * 2F;
+                vertices[i * 3 + 1] = (source[i * 3 + 1] + part.yOffset() - 0.5F) * 2F;
+                vertices[i * 3 + 2] = (source[i * 3 + 2] - 0.5F) * 2F;
+            }
+
+            float ax = vertices[3] - vertices[0];
+            float ay = vertices[4] - vertices[1];
+            float az = vertices[5] - vertices[2];
+            float bx = vertices[6] - vertices[0];
+            float by = vertices[7] - vertices[1];
+            float bz = vertices[8] - vertices[2];
+            float nx = ay * bz - az * by;
+            float ny = az * bx - ax * bz;
+            float nz = ax * by - ay * bx;
+
+            if (nx == 0F && ny == 0F && nz == 0F)
+            {
+                continue;
+            }
+
+            Direction slot = quad.slot() == null ? Direction.NORTH : quad.slot();
+            Direction previewFace = slot;
+
+            result.add(new QuadDef(previewFace, partIndex, part.interactive(), previews[slot.getId()],
+                vertices, quad.uvs(), nx, ny, nz));
+        }
+
+        return result;
     }
 
     private QuadDef createQuad(BakedQuad quad, PreviewPart part, int partIndex, FacePreview[] previews)

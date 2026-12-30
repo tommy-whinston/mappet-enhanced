@@ -2,6 +2,7 @@ package mchorse.mappet.client.renders.tile;
 
 import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.client.renders.block.FacadeBakedModel;
+import mchorse.mappet.client.renders.block.FacadeMeshRenderer;
 import mchorse.mappet.client.renders.block.FacadeTextures;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.utils.FacadeForm;
@@ -112,6 +113,14 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
 
         BlockState state = tile.getCachedState();
         FacadeForm form = FacadeForm.of(state);
+        String model = tile.getModel();
+
+        if (model != null && !model.isEmpty() && FacadeMeshRenderer.getMesh(model) != null)
+        {
+            this.renderMesh(tile, state, form, model, customMask, matrices, consumers, overlay);
+            return;
+        }
+
         List<RenderQuad> quads = renderQuads(BlockFacade.template(state), form);
 
         if (quads.isEmpty())
@@ -209,6 +218,128 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
                     .next();
             }
         }
+    }
+
+    private void renderMesh(TileFacade tile, BlockState state, FacadeForm form, String model, int customMask,
+        MatrixStack matrices, VertexConsumerProvider consumers, int overlay)
+    {
+        BlockPos pos = tile.getPos();
+        List<FacadeMeshRenderer.PreviewQuad> quads = FacadeMeshRenderer.previewQuads(model, form, state);
+
+        if (quads.isEmpty())
+        {
+            return;
+        }
+
+        MatrixStack.Entry entry = matrices.peek();
+        Matrix4f matrix = entry.getPositionMatrix();
+        RenderScratch scratch = SCRATCH.get();
+        scratch.lightValid = false;
+        RenderLayer[] layers = scratch.layers;
+        VertexConsumer[] buffers = scratch.buffers;
+
+        for (int i = 0; i < 6; i++)
+        {
+            layers[i] = null;
+            buffers[i] = null;
+        }
+
+        for (FacadeMeshRenderer.PreviewQuad quad : quads)
+        {
+            Direction slot = quad.slot();
+            int faceId = slot.getId();
+
+            if ((customMask & (1 << faceId)) == 0)
+            {
+                continue;
+            }
+
+            Identifier texture = tile.getTexture(slot);
+
+            if (texture == null)
+            {
+                continue;
+            }
+
+            RenderLayer layer = layers[faceId];
+
+            if (layer == null)
+            {
+                layer = FacadeTextures.layerFor(texture, false);
+                layers[faceId] = layer;
+            }
+
+            VertexConsumer buffer = buffers[faceId];
+
+            if (buffer == null)
+            {
+                buffer = consumers.getBuffer(layer);
+                buffers[faceId] = buffer;
+            }
+
+            float[] positions = quad.positions();
+            float[] uvs = quad.uvs();
+            Direction lightFace = geometricFace(positions);
+            FacadeSmoothLighting.Workspace lighting = scratch.lighting;
+
+            if (!scratch.lightValid || scratch.lightFace != lightFace)
+            {
+                FacadeSmoothLighting.compute(lighting, tile.getWorld(), pos, lightFace, false, true);
+                scratch.lightFace = lightFace;
+                scratch.lightOnFace = false;
+                scratch.lightValid = true;
+            }
+
+            float[] weights = lighting.weights;
+
+            for (int i = 0; i < 4; i++)
+            {
+                float x = positions[i * 3];
+                float y = positions[i * 3 + 1];
+                float z = positions[i * 3 + 2];
+
+                FacadeSmoothLighting.weights(lightFace, x, y, z, weights);
+
+                float shade = FacadeSmoothLighting.ao(lighting, weights) * SHADE_COMPENSATION;
+                int vertexLight = FacadeSmoothLighting.light(lighting, weights);
+
+                buffer.vertex(matrix, x, y, z)
+                    .color(shade, shade, shade, 1F)
+                    .texture(uvs[i * 2], uvs[i * 2 + 1])
+                    .overlay(overlay)
+                    .light(vertexLight)
+                    .normal(entry.getNormalMatrix(), LIGHT_DIR_X, LIGHT_DIR_Y, LIGHT_DIR_Z)
+                    .next();
+            }
+        }
+    }
+
+    private static Direction geometricFace(float[] p)
+    {
+        float ax = p[3] - p[0];
+        float ay = p[4] - p[1];
+        float az = p[5] - p[2];
+        float bx = p[6] - p[0];
+        float by = p[7] - p[1];
+        float bz = p[8] - p[2];
+        float nx = ay * bz - az * by;
+        float ny = az * bx - ax * bz;
+        float nz = ax * by - ay * bx;
+        float anx = Math.abs(nx);
+        float any = Math.abs(ny);
+        float anz = Math.abs(nz);
+
+        if (anx >= any && anx >= anz)
+        {
+            return nx > 0F ? Direction.EAST : Direction.WEST;
+        }
+
+        if (any >= anz)
+        {
+            return ny > 0F ? Direction.UP : Direction.DOWN;
+        }
+
+        return nz > 0F ? Direction.SOUTH : Direction.NORTH;
     }
 
     /**

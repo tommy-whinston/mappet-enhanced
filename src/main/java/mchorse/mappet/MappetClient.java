@@ -103,6 +103,7 @@ public class MappetClient implements ClientModInitializer
         {
             FacadeBakedModel.clearSpriteCache();
             mchorse.mappet.client.renders.block.ConfigMeshParser.clearCache();
+            mchorse.mappet.client.renders.block.FacadeMeshRenderer.clearCache();
 
             try
             {

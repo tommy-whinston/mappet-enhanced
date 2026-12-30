@@ -32,12 +32,13 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 {
     /** A face shows either a block material (face of its model) or a direct texture. */
     public record FaceRenderData(BlockState state, Identifier texture, Direction sourceFace) {}
-    public record FacadeRenderData(FaceRenderData[] faces) {}
+    public record FacadeRenderData(FaceRenderData[] faces, String model) {}
 
     private final BlockState[] materials = new BlockState[6];
     private final Identifier[] textures = new Identifier[6];
     private final Direction[] sourceFaces = new Direction[6];
     private BlockState dominantMaterial = Blocks.AIR.getDefaultState();
+    private String model = "";
     private Identifier sound;
     private BlockSoundGroup soundGroup;
     private Direction facing = Direction.NORTH;
@@ -104,6 +105,12 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     public BlockState getDominantMaterial()
     {
         return this.dominantMaterial;
+    }
+
+    /** Selected custom model path (Java JSON, OBJ, Blockbuster or Chameleon), or empty for the form shape. */
+    public String getModel()
+    {
+        return this.model;
     }
 
     /** Selected custom sound event, or null when the block derives its sound from the applied faces. */
@@ -356,6 +363,13 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
                 changed = true;
             }
 
+            if (!Objects.equals(partner.model, this.model))
+            {
+                partner.model = this.model;
+                partner.renderData = null;
+                changed = true;
+            }
+
             changed |= this.syncTrigger(this.triggerPlace, partner.triggerPlace);
             changed |= this.syncTrigger(this.triggerBreak, partner.triggerBreak);
             changed |= this.syncTrigger(this.triggerInteract, partner.triggerInteract);
@@ -468,6 +482,15 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
         tag.putBoolean("Locked", this.locked);
 
+        if (this.model != null && !this.model.isEmpty())
+        {
+            tag.putString("Model", this.model);
+        }
+        else
+        {
+            tag.remove("Model");
+        }
+
         if (this.sound != null)
         {
             tag.putString("Sound", this.sound.toString());
@@ -493,6 +516,13 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     private boolean readFacadeNbt(NbtCompound tag)
     {
         boolean facesChanged = false;
+        String newModel = tag.getString("Model");
+
+        if (!Objects.equals(this.model, newModel))
+        {
+            this.model = newModel == null ? "" : newModel;
+            facesChanged = true;
+        }
 
         this.locked = tag.getBoolean("Locked");
         String rotation = tag.contains("RotationMode") ? tag.getString("RotationMode")
@@ -687,7 +717,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
                 faces[side.getId()] = new FaceRenderData(this.getMaterial(side), this.getTexture(side), this.getSourceFace(side));
             }
 
-            data = new FacadeRenderData(faces);
+            data = new FacadeRenderData(faces, this.model);
             this.renderData = data;
         }
 

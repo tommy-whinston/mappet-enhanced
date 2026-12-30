@@ -13,6 +13,8 @@ import mchorse.mappet.client.gui.utils.GuiVecPosElement;
 import mchorse.mappet.client.gui.utils.MappetTexturePicker;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
+import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
+import mchorse.mappet.client.renders.block.CustomBlockTextures;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
 import mchorse.mappet.tile.TileFacade;
@@ -159,6 +161,7 @@ public class GuiFacadeScreen extends GuiBase
     private final GuiButtonElement applyButton;
     private final GuiButtonElement applyAllButton;
     private final GuiButtonElement copyBlockButton;
+    private final GuiButtonElement modelButton;
     private final GuiButtonElement formButton;
     private final GuiButtonElement rotationButton;
     private final GuiButtonElement soundButton;
@@ -273,6 +276,10 @@ public class GuiFacadeScreen extends GuiBase
             button -> this.copyBlockTexture());
         this.copyBlockButton.tooltip(IKey.lang("mappet.gui.facade.copy_block_tooltip"));
         this.materialButtonsRow.add(this.textureButton, this.clearButton, this.applyButton, this.applyAllButton);
+
+        this.modelButton = new GuiButtonElement(mc, this.modelButtonLabel(),
+            button -> this.openModelPicker());
+        this.modelButton.tooltip(IKey.lang("mappet.gui.blocks.model_tooltip"));
 
         this.formButton = new GuiButtonElement(mc, this.formButtonLabel(FacadeForm.FULL),
             button -> this.openFormMenu());
@@ -617,7 +624,9 @@ public class GuiFacadeScreen extends GuiBase
         );
 
         GuiElement shapeGroup = this.groupBox("mappet.gui.facade.section_shape", header,
-            this.textLabel("mappet.gui.facade.form_label"),
+            this.textLabel("mappet.gui.blocks.model"),
+            this.modelButton.marginTop(1),
+            this.textLabel("mappet.gui.facade.form_label").marginTop(3),
             this.formButton.marginTop(1),
             this.textLabel("mappet.gui.blocks.rotation_label").marginTop(3),
             this.rotationButton.marginTop(1),
@@ -794,6 +803,11 @@ public class GuiFacadeScreen extends GuiBase
 
         this.loadingSettings = false;
         this.updateHitboxControls();
+
+        if (this.modelButton != null)
+        {
+            this.modelButton.label = this.modelButtonLabel();
+        }
     }
 
     private void writeSettingsToTag()
@@ -898,6 +912,91 @@ public class GuiFacadeScreen extends GuiBase
     private void updateFormButton()
     {
         this.formButton.label = this.formButtonLabel(this.selectedForm);
+    }
+
+    private IKey modelButtonLabel()
+    {
+        String model = this.message.tag.getString("Model");
+
+        return IKey.format("mappet.gui.blocks.model_button",
+            model.isEmpty() ? I18n.translate("mappet.gui.blocks.no_model")
+                : CustomBlockTextures.modelPickerLabel(model));
+    }
+
+    private void openModelPicker()
+    {
+        List<String> labels = new ArrayList<String>();
+
+        for (String model : CustomBlockTextures.getModels())
+        {
+            labels.add(CustomBlockTextures.modelPickerLabel(model));
+        }
+
+        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
+            IKey.lang("mappet.gui.blocks.model_picker"), true, labels, value ->
+        {
+            String model;
+
+            if (value == null || value.isEmpty())
+            {
+                model = "";
+            }
+            else if (CustomBlockTextures.isModelPickerLabel(value))
+            {
+                model = CustomBlockTextures.parseModelPickerLabel(value);
+            }
+            else
+            {
+                model = value;
+            }
+
+            if (model.isEmpty())
+            {
+                this.message.tag.remove("Model");
+            }
+            else
+            {
+                this.message.tag.putString("Model", model);
+                this.applyModelTexture(model);
+            }
+
+            this.modelButton.label = this.modelButtonLabel();
+            this.cube.invalidate();
+            this.syncPreview();
+            this.setStatus(I18n.translate("mappet.gui.blocks.model_button",
+                model.isEmpty() ? I18n.translate("mappet.gui.blocks.no_model")
+                    : CustomBlockTextures.modelPickerLabel(model)));
+        });
+
+        String current = this.message.tag.getString("Model");
+
+        overlay.set(current.isEmpty() ? "" : CustomBlockTextures.modelPickerLabel(current));
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.75F);
+    }
+
+    private void applyModelTexture(String model)
+    {
+        Identifier texture = CustomBlockTextures.getModelTexture(model);
+
+        if (texture == null)
+        {
+            return;
+        }
+
+        for (Direction side : Direction.values())
+        {
+            NbtCompound existing = this.message.tag.getCompound(side.getName());
+            NbtCompound face = new NbtCompound();
+
+            face.putString("Texture", texture.toString());
+            face.putInt("SourceFace", existing.contains("SourceFace") ? existing.getInt("SourceFace") : side.getId());
+            this.message.tag.put(side.getName(), face);
+        }
+
+        this.selectedTexture = texture;
+        this.selectedState = Blocks.AIR.getDefaultState();
+        this.selectionPinned = true;
+        this.refreshMaterial();
     }
 
     private String currentRotationMode()
@@ -1135,6 +1234,8 @@ public class GuiFacadeScreen extends GuiBase
 
     private List<GuiFacadeCubeElement.PreviewPart> previewParts()
     {
+        String model = this.message.tag.getString("Model");
+
         if (this.selectedForm == FacadeForm.DOOR)
         {
             try
@@ -1146,20 +1247,22 @@ public class GuiFacadeScreen extends GuiBase
 
                 return List.of(
                     new GuiFacadeCubeElement.PreviewPart(lowerTemplate, -0.5F,
-                        upperEdited ? this::getPartnerFaceData : this::getTargetFaceData, true, !upperEdited),
+                        upperEdited ? this::getPartnerFaceData : this::getTargetFaceData, true, !upperEdited,
+                        null, model, FacadeForm.DOOR),
                     new GuiFacadeCubeElement.PreviewPart(upperTemplate, 0.5F,
-                        upperEdited ? this::getTargetFaceData : this::getPartnerFaceData, true, upperEdited)
+                        upperEdited ? this::getTargetFaceData : this::getPartnerFaceData, true, upperEdited,
+                        null, model, FacadeForm.DOOR)
                 );
             }
             catch (Exception ignored)
             {
                 return List.of(new GuiFacadeCubeElement.PreviewPart(Blocks.STONE.getDefaultState(), 0F,
-                    this::getTargetFaceData, false, true));
+                    this::getTargetFaceData, false, true, null, model, FacadeForm.DOOR));
             }
         }
 
         return List.of(new GuiFacadeCubeElement.PreviewPart(this.previewTemplateState(), 0F,
-            this::getTargetFaceData, this.selectedForm != FacadeForm.FULL, true));
+            this::getTargetFaceData, this.selectedForm != FacadeForm.FULL, true, null, model, this.selectedForm));
     }
 
     private List<GuiFacadeCubeElement.PreviewPart> hitboxPreviewParts()
@@ -1170,7 +1273,7 @@ public class GuiFacadeScreen extends GuiBase
         for (GuiFacadeCubeElement.PreviewPart part : parts)
         {
             result.add(new GuiFacadeCubeElement.PreviewPart(part.templateState(), part.yOffset(), part.faces(),
-                part.fallbackDominant(), false, part.tintType()));
+                part.fallbackDominant(), false, part.tintType(), part.model(), part.form()));
         }
 
         return result;

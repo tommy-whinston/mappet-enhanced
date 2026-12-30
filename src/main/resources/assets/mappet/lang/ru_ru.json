@@ -153,7 +153,7 @@
     "mappet.gui.blocks.tabs_info.empty":  "Выберите вкладку слева или создайте новую",
     "mappet.gui.blocks.name":  "Название",
     "mappet.gui.blocks.model":  "Модель блока",
-    "mappet.gui.blocks.model_tooltip":  "JSON-модель из config/mappet/models/blocks; пусто — куб из текстур граней. PNG рядом с моделью автоматически применяется ко всем граням.",
+    "mappet.gui.blocks.model_tooltip":  "Модель JSON, OBJ, Blockbuster или Chameleon из config/mappet/models, config/blockbuster/models и config/chameleon/models; пусто — обычная форма. PNG модели применяется ко всем граням автоматически.",
     "mappet.gui.blocks.model_picker":  "Выбрать модель",
     "mappet.gui.blocks.model_button":  "Модель: %s",
     "mappet.gui.blocks.no_model":  "Куб по текстурам",

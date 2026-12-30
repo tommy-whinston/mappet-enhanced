@@ -153,7 +153,7 @@
     "mappet.gui.blocks.tabs_info.empty":  "Select a tab on the left or create a new one",
     "mappet.gui.blocks.name":  "Name",
     "mappet.gui.blocks.model":  "Block model",
-    "mappet.gui.blocks.model_tooltip":  "JSON model from config/mappet/models/blocks; empty - a cube from face textures. The PNG next to the model is applied to all faces automatically.",
+    "mappet.gui.blocks.model_tooltip":  "JSON, OBJ, Blockbuster or Chameleon model from config/mappet/models, config/blockbuster/models and config/chameleon/models; empty - the normal shape. The model PNG is applied to all faces automatically.",
     "mappet.gui.blocks.model_picker":  "Choose model",
     "mappet.gui.blocks.model_button":  "Model: %s",
     "mappet.gui.blocks.no_model":  "Cube from textures",

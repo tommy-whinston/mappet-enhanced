@@ -149,6 +149,12 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         }
 
         QuadEmitter emitter = context.getEmitter();
+
+        if (FacadeMeshRenderer.emitBlock(emitter, facadeData, state, view, pos, randomSupplier))
+        {
+            return;
+        }
+
         FacadeForm form = FacadeForm.of(state);
 
         if (form == FacadeForm.FULL)
@@ -960,7 +966,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         }
     }
 
-    private static RenderMaterial materialFor(FaceLayer layer)
+    public static RenderMaterial materialFor(FaceLayer layer)
     {
         RenderMaterial cached = MATERIAL_CACHE.get(layer);
 
@@ -1194,6 +1200,11 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
 
         QuadEmitter emitter = context.getEmitter();
         FacadeForm form = BlockFacade.formOf(stack);
+
+        if (FacadeMeshRenderer.emitItem(emitter, tag, form, context))
+        {
+            return;
+        }
 
         if (form == FacadeForm.FULL)
         {
