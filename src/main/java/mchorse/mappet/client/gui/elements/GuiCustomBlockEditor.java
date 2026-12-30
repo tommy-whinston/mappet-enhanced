@@ -174,7 +174,7 @@ public class GuiCustomBlockEditor extends GuiElement
     };
     private static final String[] TOOL_OPTIONS = {"Not specified", "pickaxe", "axe", "shovel", "hoe"};
     private static final String[] TIER_OPTIONS = {"NONE", "STONE", "IRON", "DIAMOND"};
-    private static final String[] ACTION_SOUNDS = {"break", "step", "place", "hit", "fall"};
+    private static final String[] ACTION_SOUNDS = {"break", "step", "place", "hit", "fall", "open", "close"};
     private static final String[] BOX_TIPS = {
         "mappet.gui.blocks.box_tip.min_x", "mappet.gui.blocks.box_tip.min_y", "mappet.gui.blocks.box_tip.min_z",
         "mappet.gui.blocks.box_tip.max_x", "mappet.gui.blocks.box_tip.max_y", "mappet.gui.blocks.box_tip.max_z"
@@ -2654,7 +2654,9 @@ public class GuiCustomBlockEditor extends GuiElement
             case 1: return this.data.soundStep;
             case 2: return this.data.soundPlace;
             case 3: return this.data.soundHit;
-            default: return this.data.soundFall;
+            case 4: return this.data.soundFall;
+            case 5: return this.data.soundOpen;
+            default: return this.data.soundClose;
         }
     }
 
@@ -2671,7 +2673,9 @@ public class GuiCustomBlockEditor extends GuiElement
             case 1: this.data.soundStep = value; break;
             case 2: this.data.soundPlace = value; break;
             case 3: this.data.soundHit = value; break;
-            default: this.data.soundFall = value; break;
+            case 4: this.data.soundFall = value; break;
+            case 5: this.data.soundOpen = value; break;
+            default: this.data.soundClose = value; break;
         }
     }
 

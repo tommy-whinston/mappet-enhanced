@@ -604,7 +604,15 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
 
         if (directTexture != null)
         {
-            return new FacadeParticle(null, FacadeTextures.resolve(directTexture), -1);
+            Identifier resolved = FacadeTextures.resolve(directTexture);
+            Sprite atlasSprite = resolveAtlasSprite(resolved);
+
+            if (atlasSprite != null)
+            {
+                return new FacadeParticle(atlasSprite, null, -1);
+            }
+
+            return new FacadeParticle(null, resolved, -1);
         }
 
         BlockState material = tile.getMaterial(side);
@@ -631,6 +639,63 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         FacadeParticle particle = getFacadeParticle(tile, preferredSide);
 
         return particle == null ? null : particle.sprite();
+    }
+
+    /**
+     * Sprite for a custom facade texture when the image is stitched into the
+     * block atlas. Texture-picker files that live under {@code textures/block}
+     * (including runtime pack files served by {@link mchorse.mappet.client.CustomBlockPack})
+     * are part of the block atlas, so particles can use them through the
+     * regular terrain sheet instead of a separate direct-texture sheet.
+     */
+    private static Sprite resolveAtlasSprite(Identifier texture)
+    {
+        if (texture == null)
+        {
+            return null;
+        }
+
+        String path = texture.getPath();
+
+        if (!path.startsWith("textures/") || !path.endsWith(".png"))
+        {
+            return null;
+        }
+
+        Identifier spriteId = new Identifier(texture.getNamespace(),
+            path.substring("textures/".length(), path.length() - ".png".length()));
+
+        try
+        {
+            MinecraftClient mc = MinecraftClient.getInstance();
+
+            if (mc == null || mc.getBakedModelManager() == null)
+            {
+                return null;
+            }
+
+            Sprite sprite = mc.getBakedModelManager()
+                .getAtlas(net.minecraft.client.texture.SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE)
+                .getSprite(spriteId);
+
+            if (sprite == null)
+            {
+                return null;
+            }
+
+            SpriteContents contents = sprite.getContents();
+
+            if (contents == null || !spriteId.equals(contents.getId()))
+            {
+                return null;
+            }
+
+            return sprite;
+        }
+        catch (Exception ignored)
+        {
+            return null;
+        }
     }
 
     private static FaceLayer resolveLayer(BlockState material, Sprite sprite)

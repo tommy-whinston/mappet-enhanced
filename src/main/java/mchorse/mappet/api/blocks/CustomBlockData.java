@@ -80,6 +80,9 @@ public class CustomBlockData extends AbstractData
     public String soundPlace = "";
     public String soundHit = "";
     public String soundFall = "";
+    /** Door/trapdoor/gate open and close sounds; empty uses the material's default door sounds. */
+    public String soundOpen = "";
+    public String soundClose = "";
     public boolean waterlogged = false;
     public boolean bothSides = false;
     /** MCreator "has transparent parts" toggle; false renders with the solid layer. */
@@ -376,6 +379,8 @@ public class CustomBlockData extends AbstractData
         tag.putString("SoundPlace", this.soundPlace == null ? "" : this.soundPlace);
         tag.putString("SoundHit", this.soundHit == null ? "" : this.soundHit);
         tag.putString("SoundFall", this.soundFall == null ? "" : this.soundFall);
+        tag.putString("SoundOpen", this.soundOpen == null ? "" : this.soundOpen);
+        tag.putString("SoundClose", this.soundClose == null ? "" : this.soundClose);
         tag.putBoolean("Waterlogged", this.waterlogged);
         tag.putBoolean("BothSides", this.bothSides);
         tag.putBoolean("Transparent", this.transparent);
@@ -641,6 +646,8 @@ public class CustomBlockData extends AbstractData
         this.soundPlace = tag.getString("SoundPlace");
         this.soundHit = tag.getString("SoundHit");
         this.soundFall = tag.getString("SoundFall");
+        this.soundOpen = tag.getString("SoundOpen");
+        this.soundClose = tag.getString("SoundClose");
         this.waterlogged = tag.getBoolean("Waterlogged");
         this.bothSides = tag.getBoolean("BothSides");
         this.transparent = tag.contains("Transparent") && tag.getBoolean("Transparent");

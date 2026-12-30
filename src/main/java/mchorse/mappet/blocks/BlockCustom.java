@@ -1618,29 +1618,33 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         return isWoodenMaterial(data) ? 30 : 20;
     }
 
-    private static void playToggleSound(World world, BlockPos pos, SoundEvent sound)
+    private static void playToggleSound(World world, BlockPos pos, SoundEvent sound, PlayerEntity player)
     {
-        world.playSound(null, pos, sound, SoundCategory.BLOCKS, 1.0F,
+        world.playSound(player, pos, sound, SoundCategory.BLOCKS, 1.0F,
             (world.getRandom().nextFloat() * 0.1F) + 0.9F);
     }
 
-    private static void playDoorSound(World world, BlockPos pos, boolean open, CustomBlockData data)
+    private static void playDoorSound(World world, BlockPos pos, boolean open, CustomBlockData data, PlayerEntity player)
     {
         BlockSetType type = doorSetType(data);
+        SoundEvent fallback = open ? type.doorOpen() : type.doorClose();
 
-        playToggleSound(world, pos, open ? type.doorOpen() : type.doorClose());
+        playToggleSound(world, pos, resolveSound(open ? data.soundOpen : data.soundClose, fallback), player);
     }
 
-    private static void playTrapdoorSound(World world, BlockPos pos, boolean open, CustomBlockData data)
+    private static void playTrapdoorSound(World world, BlockPos pos, boolean open, CustomBlockData data, PlayerEntity player)
     {
         BlockSetType type = doorSetType(data);
+        SoundEvent fallback = open ? type.trapdoorOpen() : type.trapdoorClose();
 
-        playToggleSound(world, pos, open ? type.trapdoorOpen() : type.trapdoorClose());
+        playToggleSound(world, pos, resolveSound(open ? data.soundOpen : data.soundClose, fallback), player);
     }
 
-    private static void playGateSound(World world, BlockPos pos, boolean open)
+    private static void playGateSound(World world, BlockPos pos, boolean open, CustomBlockData data, PlayerEntity player)
     {
-        playToggleSound(world, pos, open ? GATE_WOOD_TYPE.fenceGateOpen() : GATE_WOOD_TYPE.fenceGateClose());
+        SoundEvent fallback = open ? GATE_WOOD_TYPE.fenceGateOpen() : GATE_WOOD_TYPE.fenceGateClose();
+
+        playToggleSound(world, pos, resolveSound(data == null ? "" : (open ? data.soundOpen : data.soundClose), fallback), player);
     }
 
     private static void playButtonSound(World world, BlockPos pos, boolean on, CustomBlockData data)
@@ -2381,7 +2385,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             {
                 if (state.get(Properties.OPEN) != doorPowered)
                 {
-                    playDoorSound(world, pos, doorPowered, data);
+                    playDoorSound(world, pos, doorPowered, data, null);
                     world.emitGameEvent(null, doorPowered ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
                 }
 
@@ -2401,7 +2405,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 if (state.get(Properties.OPEN) != powered)
                 {
                     updated = updated.with(Properties.OPEN, powered);
-                    playTrapdoorSound(world, pos, powered, data);
+                    playTrapdoorSound(world, pos, powered, data, null);
                     world.emitGameEvent(null, powered ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
                 }
 
@@ -2426,7 +2430,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
                 if (wasOpen != powered)
                 {
-                    playGateSound(world, pos, powered);
+                    playGateSound(world, pos, powered, data, null);
                     world.emitGameEvent(null, powered ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
                 }
             }
@@ -4314,17 +4318,15 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                     boolean open = !state.get(Properties.OPEN);
                     BlockState toggled = state.with(Properties.OPEN, open);
 
-                    if (!world.isClient)
+                    if (!world.isClient && this.isInteractCanceled(data, world, pos, player, hand, face, toggled))
                     {
-                        if (this.isInteractCanceled(data, world, pos, player, hand, face, toggled))
-                        {
-                            return ActionResult.CONSUME;
-                        }
-
-                        world.setBlockState(pos, toggled, 10);
-                        playDoorSound(world, pos, open, data);
-                        world.emitGameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
+                        return ActionResult.CONSUME;
                     }
+
+                    /* Toggle on both sides like vanilla DoorBlock so the other half opens instantly. */
+                    world.setBlockState(pos, toggled, 10);
+                    playDoorSound(world, pos, open, data, player);
+                    world.emitGameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
 
                     return ActionResult.success(world.isClient);
                 }
@@ -4336,23 +4338,20 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                     boolean open = !state.get(Properties.OPEN);
                     BlockState toggled = state.with(Properties.OPEN, open);
 
-                    if (!world.isClient)
+                    if (!world.isClient && this.isInteractCanceled(data, world, pos, player, hand, face, toggled))
                     {
-                        if (this.isInteractCanceled(data, world, pos, player, hand, face, toggled))
-                        {
-                            return ActionResult.CONSUME;
-                        }
-
-                        world.setBlockState(pos, toggled, Block.NOTIFY_LISTENERS);
-
-                        if (state.contains(Properties.WATERLOGGED) && state.get(Properties.WATERLOGGED))
-                        {
-                            world.scheduleFluidTick(pos, Fluids.WATER, Fluids.WATER.getTickRate(world));
-                        }
-
-                        playTrapdoorSound(world, pos, open, data);
-                        world.emitGameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
+                        return ActionResult.CONSUME;
                     }
+
+                    world.setBlockState(pos, toggled, 10);
+
+                    if (state.contains(Properties.WATERLOGGED) && state.get(Properties.WATERLOGGED))
+                    {
+                        world.scheduleFluidTick(pos, Fluids.WATER, Fluids.WATER.getTickRate(world));
+                    }
+
+                    playTrapdoorSound(world, pos, open, data, player);
+                    world.emitGameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
 
                     return ActionResult.success(world.isClient);
                 }
@@ -4360,38 +4359,35 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             else if (form.isFenceGate() && state.contains(Properties.OPEN)
                 && state.contains(Properties.HORIZONTAL_FACING))
             {
-                if (!world.isClient)
+                BlockState toggled = state;
+                boolean open;
+
+                if (state.get(Properties.OPEN))
                 {
-                    BlockState toggled = state;
-                    boolean open;
-
-                    if (state.get(Properties.OPEN))
-                    {
-                        toggled = state.with(Properties.OPEN, false);
-                        open = false;
-                    }
-                    else
-                    {
-                        Direction playerFacing = player.getHorizontalFacing();
-
-                        if (state.get(Properties.HORIZONTAL_FACING) == playerFacing.getOpposite())
-                        {
-                            toggled = toggled.with(Properties.HORIZONTAL_FACING, playerFacing);
-                        }
-
-                        toggled = toggled.with(Properties.OPEN, true);
-                        open = true;
-                    }
-
-                    if (this.isInteractCanceled(data, world, pos, player, hand, face, toggled))
-                    {
-                        return ActionResult.CONSUME;
-                    }
-
-                    world.setBlockState(pos, toggled, 10);
-                    playGateSound(world, pos, open);
-                    world.emitGameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
+                    toggled = state.with(Properties.OPEN, false);
+                    open = false;
                 }
+                else
+                {
+                    Direction playerFacing = player.getHorizontalFacing();
+
+                    if (state.get(Properties.HORIZONTAL_FACING) == playerFacing.getOpposite())
+                    {
+                        toggled = toggled.with(Properties.HORIZONTAL_FACING, playerFacing);
+                    }
+
+                    toggled = toggled.with(Properties.OPEN, true);
+                    open = true;
+                }
+
+                if (!world.isClient && this.isInteractCanceled(data, world, pos, player, hand, face, toggled))
+                {
+                    return ActionResult.CONSUME;
+                }
+
+                world.setBlockState(pos, toggled, 10);
+                playGateSound(world, pos, open, data, player);
+                world.emitGameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
 
                 return ActionResult.success(world.isClient);
             }

@@ -350,6 +350,8 @@
     "mappet.gui.blocks.action_sound.place":  "Установка",
     "mappet.gui.blocks.action_sound.hit":  "Удар",
     "mappet.gui.blocks.action_sound.fall":  "Падение",
+    "mappet.gui.blocks.action_sound.open":  "Открытие",
+    "mappet.gui.blocks.action_sound.close":  "Закрытие",
     "mappet.gui.blocks.trigger.bonemeal":  "При использовании костной муки",
     "mappet.gui.blocks.bone_meal":  "Может ли блок быть удобрен костной мукой?",
     "mappet.gui.blocks.bone_meal_tooltip":  "Позволяет применять костную муку к блоку; срабатывает событие «При использовании костной муки»",

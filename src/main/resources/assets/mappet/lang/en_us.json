@@ -350,6 +350,8 @@
     "mappet.gui.blocks.action_sound.place":  "Place",
     "mappet.gui.blocks.action_sound.hit":  "Hit",
     "mappet.gui.blocks.action_sound.fall":  "Fall",
+    "mappet.gui.blocks.action_sound.open":  "Open",
+    "mappet.gui.blocks.action_sound.close":  "Close",
     "mappet.gui.blocks.trigger.bonemeal":  "On bone meal use",
     "mappet.gui.blocks.bone_meal":  "Can block be fertilized with bone meal?",
     "mappet.gui.blocks.bone_meal_tooltip":  "Allows applying bone meal to the block; triggers the «On bone meal use» event",
