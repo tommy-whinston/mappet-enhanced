@@ -227,9 +227,11 @@ public final class FacadeItemRenderer
             VertexConsumer buffer = consumers.getBuffer(layer);
             float[] positions = quad.positions();
             float[] uvs = quad.uvs();
-            float[] normal = meshNormal(positions);
-            Direction lightFace = meshFace(normal);
+            Direction lightFace = quad.face() == null ? Direction.UP : quad.face();
             float shade = FacadeBakedModel.faceShade(lightFace);
+            float nx = lightFace.getOffsetX();
+            float ny = lightFace.getOffsetY();
+            float nz = lightFace.getOffsetZ();
 
             for (int i = 0; i < 4; i++)
             {
@@ -238,51 +240,11 @@ public final class FacadeItemRenderer
                     .texture(uvs[i * 2], uvs[i * 2 + 1])
                     .overlay(overlay)
                     .light(light)
-                    .normal(entry.getNormalMatrix(), normal[0], normal[1], normal[2])
+                    .normal(entry.getNormalMatrix(), nx, ny, nz)
                     .next();
             }
         }
 
         matrices.pop();
-    }
-
-    private static float[] meshNormal(float[] p)
-    {
-        float ax = p[3] - p[0];
-        float ay = p[4] - p[1];
-        float az = p[5] - p[2];
-        float bx = p[6] - p[0];
-        float by = p[7] - p[1];
-        float bz = p[8] - p[2];
-        float nx = ay * bz - az * by;
-        float ny = az * bx - ax * bz;
-        float nz = ax * by - ay * bx;
-        float length = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-
-        if (length < 1.0E-6F)
-        {
-            return new float[] {0F, 1F, 0F};
-        }
-
-        return new float[] {nx / length, ny / length, nz / length};
-    }
-
-    private static Direction meshFace(float[] normal)
-    {
-        float ax = Math.abs(normal[0]);
-        float ay = Math.abs(normal[1]);
-        float az = Math.abs(normal[2]);
-
-        if (ax >= ay && ax >= az)
-        {
-            return normal[0] > 0F ? Direction.EAST : Direction.WEST;
-        }
-
-        if (ay >= az)
-        {
-            return normal[1] > 0F ? Direction.UP : Direction.DOWN;
-        }
-
-        return normal[2] > 0F ? Direction.SOUTH : Direction.NORTH;
     }
 }

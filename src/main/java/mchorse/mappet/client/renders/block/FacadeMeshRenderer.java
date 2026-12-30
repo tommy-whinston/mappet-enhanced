@@ -7,14 +7,13 @@ import net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial;
 import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView;
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
+import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.block.ButtonBlock;
 import net.minecraft.block.DoorBlock;
 import net.minecraft.block.HorizontalFacingBlock;
 import net.minecraft.block.StairsBlock;
 import net.minecraft.block.TrapdoorBlock;
 import net.minecraft.block.WallMountedBlock;
-import net.minecraft.block.BlockState;
 import net.minecraft.block.enums.BlockHalf;
 import net.minecraft.block.enums.DoorHinge;
 import net.minecraft.block.enums.WallMountLocation;
@@ -42,18 +41,45 @@ import java.util.function.Supplier;
 /**
  * Renders vanilla JSON, OBJ, Blockbuster and Chameleon geo models selected on
  * a texture block (facade), using its per-face materials/textures and tints.
+ *
+ * <p>Geometry is parsed once per file, transformed once per model/form/rotation
+ * and cached; per-frame item rendering reuses cached face slots keyed by the
+ * item's NBT identity.</p>
  */
 public final class FacadeMeshRenderer
 {
-    public record Slot(Sprite sprite, int tint, FacadeBakedModel.FaceLayer layer) {}
+    public static final class SlotSnapshot
+    {
+        public final Sprite[] sprites = new Sprite[6];
+        public final int[] tints = new int[6];
+        public final FacadeBakedModel.FaceLayer[] layers = new FacadeBakedModel.FaceLayer[6];
+    }
 
-    public record PreviewQuad(Direction slot, float[] positions, float[] uvs) {}
+    /** Immutable prepared quad: block-local positions, normalized UVs and face directions. */
+    public record PreviewQuad(Direction slot, Direction face, Direction cullFace, float[] positions, float[] uvs) {}
+
+    private record PreparedKey(String model, int form, int x, int y) {}
+
+    private static final class ItemCacheEntry
+    {
+        NbtCompound tag;
+        int hash;
+        String model;
+        FacadeForm form;
+        int generation = -1;
+        final SlotSnapshot slots = new SlotSnapshot();
+    }
 
     private static final Map<String, ConfigMesh> MESH_CACHE = new ConcurrentHashMap<String, ConfigMesh>();
     private static final Set<String> MISSES = ConcurrentHashMap.newKeySet();
     private static final ConfigMesh MISSING = new ConfigMesh(Collections.emptyList(), 0F, 0F, 0F, 0F, 0F, 0F);
+    private static final Map<PreparedKey, List<PreviewQuad>> PREPARED_CACHE = new ConcurrentHashMap<PreparedKey, List<PreviewQuad>>();
     private static final ThreadLocal<Vector3f> SCRATCH = ThreadLocal.withInitial(Vector3f::new);
     private static final ThreadLocal<Vector3f> SCRATCH_ORIGIN = ThreadLocal.withInitial(Vector3f::new);
+    private static final ThreadLocal<SlotSnapshot> BLOCK_SLOTS = ThreadLocal.withInitial(SlotSnapshot::new);
+    private static final ThreadLocal<ItemCacheEntry[]> ITEM_CACHE = ThreadLocal.withInitial(() -> new ItemCacheEntry[8]);
+    private static final ThreadLocal<Integer> ITEM_CACHE_NEXT = ThreadLocal.withInitial(() -> 0);
+    private static volatile int GENERATION;
 
     private FacadeMeshRenderer() {}
 
@@ -61,6 +87,8 @@ public final class FacadeMeshRenderer
     {
         MESH_CACHE.clear();
         MISSES.clear();
+        PREPARED_CACHE.clear();
+        GENERATION++;
     }
 
     public static ConfigMesh getMesh(String model)
@@ -162,12 +190,12 @@ public final class FacadeMeshRenderer
         };
     }
 
-    /** Same orientation conventions as custom block custom JSON models. */
-    public static Matrix4f rotationMatrix(BlockState state, FacadeForm form)
+    /** Same orientation conventions as custom block custom JSON models. Returns {x, y} degrees. */
+    private static int[] rotationParams(BlockState state, FacadeForm form)
     {
         if (state == null || form == null)
         {
-            return null;
+            return new int[] {0, 0};
         }
 
         int x = 0;
@@ -245,9 +273,11 @@ public final class FacadeMeshRenderer
             }
         }
 
-        x = ((x % 360) + 360) % 360;
-        y = ((y % 360) + 360) % 360;
+        return new int[] {((x % 360) + 360) % 360, ((y % 360) + 360) % 360};
+    }
 
+    private static Matrix4f buildMatrix(int x, int y)
+    {
         if (x == 0 && y == 0)
         {
             return null;
@@ -271,29 +301,136 @@ public final class FacadeMeshRenderer
         return matrix;
     }
 
-    public static Slot[] resolveSlots(TileFacade.FaceRenderData[] faces, BlockRenderView view, BlockPos pos,
-        Random random)
+    private static List<PreviewQuad> preparedQuads(String model, FacadeForm form, int x, int y)
     {
-        Slot[] slots = new Slot[6];
+        PreparedKey key = new PreparedKey(model, form == null ? -1 : form.ordinal(), x, y);
+        List<PreviewQuad> cached = PREPARED_CACHE.get(key);
+
+        if (cached != null)
+        {
+            return cached;
+        }
+
+        ConfigMesh mesh = getMesh(model);
+
+        if (mesh == null || mesh.quads.isEmpty())
+        {
+            return Collections.emptyList();
+        }
+
+        Matrix4f matrix = buildMatrix(x, y);
+        int yaw = defaultYaw(form);
+        Vector3f scratch = SCRATCH.get();
+        Vector3f origin = SCRATCH_ORIGIN.get();
+        List<PreviewQuad> result = new ArrayList<PreviewQuad>(mesh.quads.size());
+
+        if (matrix != null)
+        {
+            origin.set(0F, 0F, 0F);
+            matrix.transformPosition(origin);
+        }
+
+        for (ConfigMesh.Quad quad : mesh.quads)
+        {
+            Direction slotDir = rotateDirection(quad.face(), yaw);
+            float[] positions = new float[12];
+            float[] uvs = new float[8];
+            ConfigMesh.Vertex[] vertices = quad.vertices();
+
+            for (int i = 0; i < 4; i++)
+            {
+                ConfigMesh.Vertex vertex = vertices[i];
+                float px = vertex.x();
+                float py = vertex.y();
+                float pz = vertex.z();
+
+                if (matrix != null)
+                {
+                    scratch.set(px - 0.5F, py - 0.5F, pz - 0.5F);
+                    matrix.transformPosition(scratch);
+                    px = scratch.x + 0.5F;
+                    py = scratch.y + 0.5F;
+                    pz = scratch.z + 0.5F;
+                }
+
+                positions[i * 3] = px;
+                positions[i * 3 + 1] = py;
+                positions[i * 3 + 2] = pz;
+                uvs[i * 2] = vertex.u();
+                uvs[i * 2 + 1] = vertex.v();
+            }
+
+            Direction face = matrix == null ? quad.face() : rotatedFace(matrix, quad.face(), origin, scratch);
+            Direction cullFace = boundaryCullFace(positions, face);
+
+            result.add(new PreviewQuad(slotDir, face, cullFace, positions, uvs));
+        }
+
+        List<PreviewQuad> immutable = Collections.unmodifiableList(result);
+
+        if (PREPARED_CACHE.size() > 4096)
+        {
+            PREPARED_CACHE.clear();
+        }
+
+        PREPARED_CACHE.put(key, immutable);
+
+        return immutable;
+    }
+
+    /** Transformed mesh quads for world/preview rendering. */
+    public static List<PreviewQuad> previewQuads(String model, FacadeForm form, BlockState templateState)
+    {
+        int[] rotation = rotationParams(templateState, form);
+
+        return preparedQuads(model, form, rotation[0], rotation[1]);
+    }
+
+    /** Untransformed mesh quads for item rendering (no blockstate/form rotation). */
+    public static List<PreviewQuad> rawQuads(String model, FacadeForm form)
+    {
+        return preparedQuads(model, form, 0, 0);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Face slot resolution                                                */
+    /* ------------------------------------------------------------------ */
+
+    private static void clearSlots(SlotSnapshot out)
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            out.sprites[i] = null;
+            out.tints[i] = -1;
+            out.layers[i] = null;
+        }
+    }
+
+    private static void resolveSlotsInto(TileFacade.FaceRenderData[] faces, BlockRenderView view, BlockPos pos,
+        Random random, SlotSnapshot out)
+    {
+        clearSlots(out);
         BlockState fallbackState = null;
         Direction fallbackSource = null;
 
-        for (Direction side : Direction.values())
+        if (faces != null)
         {
-            TileFacade.FaceRenderData face = faces == null ? null : faces[side.getId()];
-
-            if (face != null && face.texture() == null && face.state() != null && !face.state().isAir())
+            for (Direction side : Direction.values())
             {
-                fallbackState = face.state();
-                fallbackSource = face.sourceFace() == null ? side : face.sourceFace();
-                break;
+                TileFacade.FaceRenderData face = faces[side.getId()];
+
+                if (face != null && face.texture() == null && face.state() != null && !face.state().isAir())
+                {
+                    fallbackState = face.state();
+                    fallbackSource = face.sourceFace() == null ? side : face.sourceFace();
+                    break;
+                }
             }
         }
 
         for (Direction side : Direction.values())
         {
             TileFacade.FaceRenderData face = faces == null ? null : faces[side.getId()];
-            Slot slot = null;
 
             if (face != null)
             {
@@ -303,7 +440,9 @@ public final class FacadeMeshRenderer
 
                     if (texture != null)
                     {
-                        slot = new Slot(texture.sprite(), -1, texture.layer());
+                        out.sprites[side.getId()] = texture.sprite();
+                        out.layers[side.getId()] = texture.layer();
+                        out.tints[side.getId()] = -1;
                     }
                 }
                 else
@@ -317,40 +456,41 @@ public final class FacadeMeshRenderer
                         source = fallbackSource == null ? side : fallbackSource;
                     }
 
-                    slot = resolveMaterialSlot(material, source, view, pos, random);
+                    resolveMaterialInto(out, side.getId(), material, source, view, pos, random);
                 }
             }
 
-            if (slot == null && (face == null || face.texture() == null) && fallbackState != null)
+            if (out.sprites[side.getId()] == null && (face == null || face.texture() == null) && fallbackState != null)
             {
-                slot = resolveMaterialSlot(fallbackState, fallbackSource == null ? side : fallbackSource, view, pos, random);
+                resolveMaterialInto(out, side.getId(), fallbackState, fallbackSource == null ? side : fallbackSource,
+                    view, pos, random);
             }
-
-            slots[side.getId()] = slot;
         }
-
-        return slots;
     }
 
-    private static Slot resolveMaterialSlot(BlockState material, Direction sourceFace, BlockRenderView view, BlockPos pos,
-        Random random)
+    private static void resolveMaterialInto(SlotSnapshot out, int index, BlockState material, Direction sourceFace,
+        BlockRenderView view, BlockPos pos, Random random)
     {
         if (material == null || material.isAir())
         {
-            return null;
+            return;
         }
 
         FacadeBakedModel.FaceTexture texture = FacadeBakedModel.resolveFaceTexture(material, sourceFace, random);
 
         if (texture == null || texture.sprite() == null)
         {
-            return null;
+            return;
         }
 
-        int tint = FacadeBakedModel.resolveTintColor(material, texture, view, pos);
-
-        return new Slot(texture.sprite(), tint, texture.layer());
+        out.sprites[index] = texture.sprite();
+        out.layers[index] = texture.layer();
+        out.tints[index] = FacadeBakedModel.resolveTintColor(material, texture, view, pos);
     }
+
+    /* ------------------------------------------------------------------ */
+    /* Rendering                                                           */
+    /* ------------------------------------------------------------------ */
 
     public static boolean emitBlock(QuadEmitter emitter, TileFacade.FacadeRenderData data, BlockState state,
         BlockRenderView view, BlockPos pos, Supplier<Random> randomSupplier)
@@ -360,87 +500,52 @@ public final class FacadeMeshRenderer
             return false;
         }
 
-        ConfigMesh mesh = getMesh(data.model());
-
-        if (mesh == null || mesh.quads.isEmpty())
-        {
-            return false;
-        }
-
         FacadeForm form = FacadeForm.of(state);
-        Random random = randomSupplier == null ? Random.create() : randomSupplier.get();
-        Slot[] slots = resolveSlots(data.faces(), view, pos, random);
-        boolean any = false;
+        int[] rotation = rotationParams(state, form);
+        List<PreviewQuad> quads = preparedQuads(data.model(), form, rotation[0], rotation[1]);
 
-        for (Slot slot : slots)
-        {
-            if (slot != null)
-            {
-                any = true;
-                break;
-            }
-        }
-
-        if (!any)
+        if (quads.isEmpty())
         {
             return false;
         }
 
-        Matrix4f matrix = rotationMatrix(state, form);
-        int yaw = defaultYaw(form);
-        Vector3f scratch = matrix == null ? null : SCRATCH.get();
-        Vector3f origin = matrix == null ? null : SCRATCH_ORIGIN.get();
+        Random random = randomSupplier == null ? Random.create() : randomSupplier.get();
+        SlotSnapshot slots = BLOCK_SLOTS.get();
+        resolveSlotsInto(data.faces(), view, pos, random, slots);
         int emitted = 0;
 
-        if (matrix != null)
+        for (int q = 0; q < quads.size(); q++)
         {
-            origin.set(0F, 0F, 0F);
-            matrix.transformPosition(origin);
-        }
+            PreviewQuad quad = quads.get(q);
+            int faceId = quad.slot().getId();
+            Sprite sprite = slots.sprites[faceId];
 
-        for (ConfigMesh.Quad quad : mesh.quads)
-        {
-            Direction slotDir = rotateDirection(quad.face(), yaw);
-            Slot slot = slots[slotDir.getId()];
-
-            if (slot == null)
+            if (sprite == null)
             {
                 continue;
             }
 
-            RenderMaterial material = FacadeBakedModel.materialFor(slot.layer());
+            RenderMaterial material = FacadeBakedModel.materialFor(slots.layers[faceId]);
 
             if (material != null)
             {
                 emitter.material(material);
             }
 
-            ConfigMesh.Vertex[] vertices = quad.vertices();
+            float[] positions = quad.positions();
+            float[] uvs = quad.uvs();
 
             for (int i = 0; i < 4; i++)
             {
-                ConfigMesh.Vertex vertex = vertices[i];
-                float x = vertex.x();
-                float y = vertex.y();
-                float z = vertex.z();
-
-                if (matrix != null)
-                {
-                    scratch.set(x - 0.5F, y - 0.5F, z - 0.5F);
-                    matrix.transformPosition(scratch);
-                    x = scratch.x + 0.5F;
-                    y = scratch.y + 0.5F;
-                    z = scratch.z + 0.5F;
-                }
-
-                emitter.pos(i, x, y, z).uv(i, vertex.u(), vertex.v());
+                emitter.pos(i, positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2])
+                    .uv(i, uvs[i * 2], uvs[i * 2 + 1]);
             }
 
-            Direction face = matrix == null ? quad.face() : rotatedFace(matrix, quad.face(), origin);
-            emitter.cullFace(null);
-            emitter.nominalFace(face);
-            emitter.spriteBake(slot.sprite(), MutableQuadView.BAKE_NORMALIZED);
-            emitter.color(slot.tint(), slot.tint(), slot.tint(), slot.tint());
+            int tint = slots.tints[faceId];
+            emitter.cullFace(quad.cullFace());
+            emitter.nominalFace(quad.face());
+            emitter.spriteBake(sprite, MutableQuadView.BAKE_NORMALIZED);
+            emitter.color(tint, tint, tint, tint);
             emitter.colorIndex(-1);
             emitter.emit();
             emitted++;
@@ -449,19 +554,29 @@ public final class FacadeMeshRenderer
         return emitted > 0;
     }
 
-    public static boolean emitItem(QuadEmitter emitter, NbtCompound tag, FacadeForm form, RenderContext context)
+    private static ItemCacheEntry itemCache(NbtCompound tag, String model, FacadeForm form)
     {
-        if (tag == null)
+        int hash = tag.hashCode();
+        int generation = GENERATION;
+        ItemCacheEntry[] entries = ITEM_CACHE.get();
+
+        for (ItemCacheEntry entry : entries)
         {
-            return false;
+            if (entry != null && entry.generation == generation && entry.tag == tag && entry.hash == hash
+                && entry.form == form && model.equals(entry.model))
+            {
+                return entry;
+            }
         }
 
-        String model = tag.getString("Model");
-        ConfigMesh mesh = getMesh(model);
+        int index = ITEM_CACHE_NEXT.get();
+        ITEM_CACHE_NEXT.set((index + 1) & (entries.length - 1));
+        ItemCacheEntry entry = entries[index];
 
-        if (mesh == null || mesh.quads.isEmpty())
+        if (entry == null)
         {
-            return false;
+            entry = new ItemCacheEntry();
+            entries[index] = entry;
         }
 
         TileFacade.FaceRenderData[] faces = new TileFacade.FaceRenderData[6];
@@ -488,41 +603,72 @@ public final class FacadeMeshRenderer
             faces[side.getId()] = new TileFacade.FaceRenderData(state, texture, source);
         }
 
-        Random random = Random.create(42L);
-        Slot[] slots = resolveSlots(faces, null, null, random);
-        int yaw = defaultYaw(form);
+        resolveSlotsInto(faces, null, null, Random.create(42L), entry.slots);
+        entry.tag = tag;
+        entry.hash = hash;
+        entry.model = model;
+        entry.form = form;
+        entry.generation = generation;
+
+        return entry;
+    }
+
+    public static boolean emitItem(QuadEmitter emitter, NbtCompound tag, FacadeForm form, RenderContext context)
+    {
+        if (tag == null)
+        {
+            return false;
+        }
+
+        String model = tag.getString("Model");
+
+        if (model.isEmpty())
+        {
+            return false;
+        }
+
+        List<PreviewQuad> quads = rawQuads(model, form);
+
+        if (quads.isEmpty())
+        {
+            return false;
+        }
+
+        SlotSnapshot slots = itemCache(tag, model, form).slots;
         int emitted = 0;
 
-        for (ConfigMesh.Quad quad : mesh.quads)
+        for (int q = 0; q < quads.size(); q++)
         {
-            Direction slotDir = rotateDirection(quad.face(), yaw);
-            Slot slot = slots[slotDir.getId()];
+            PreviewQuad quad = quads.get(q);
+            int faceId = quad.slot().getId();
+            Sprite sprite = slots.sprites[faceId];
 
-            if (slot == null)
+            if (sprite == null)
             {
                 continue;
             }
 
-            RenderMaterial material = FacadeBakedModel.materialFor(slot.layer());
+            RenderMaterial material = FacadeBakedModel.materialFor(slots.layers[faceId]);
 
             if (material != null)
             {
                 emitter.material(material);
             }
 
-            ConfigMesh.Vertex[] vertices = quad.vertices();
+            float[] positions = quad.positions();
+            float[] uvs = quad.uvs();
 
             for (int i = 0; i < 4; i++)
             {
-                ConfigMesh.Vertex vertex = vertices[i];
-
-                emitter.pos(i, vertex.x(), vertex.y(), vertex.z()).uv(i, vertex.u(), vertex.v());
+                emitter.pos(i, positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2])
+                    .uv(i, uvs[i * 2], uvs[i * 2 + 1]);
             }
 
+            int tint = slots.tints[faceId];
             emitter.cullFace(null);
             emitter.nominalFace(quad.face());
-            emitter.spriteBake(slot.sprite(), MutableQuadView.BAKE_NORMALIZED);
-            emitter.color(slot.tint(), slot.tint(), slot.tint(), slot.tint());
+            emitter.spriteBake(sprite, MutableQuadView.BAKE_NORMALIZED);
+            emitter.color(tint, tint, tint, tint);
             emitter.colorIndex(-1);
             emitter.emit();
             emitted++;
@@ -531,113 +677,58 @@ public final class FacadeMeshRenderer
         return emitted > 0;
     }
 
-    public static List<PreviewQuad> previewQuads(String model, FacadeForm form, BlockState templateState)
+    private static Direction rotatedFace(Matrix4f matrix, Direction face, Vector3f origin, Vector3f scratch)
     {
-        ConfigMesh mesh = getMesh(model);
-
-        if (mesh == null || mesh.quads.isEmpty())
-        {
-            return Collections.emptyList();
-        }
-
-        Matrix4f matrix = rotationMatrix(templateState, form);
-        int yaw = defaultYaw(form);
-        List<PreviewQuad> result = new ArrayList<PreviewQuad>(mesh.quads.size());
-        Vector3f scratch = matrix == null ? null : SCRATCH.get();
-
-        for (ConfigMesh.Quad quad : mesh.quads)
-        {
-            Direction slotDir = rotateDirection(quad.face(), yaw);
-            float[] positions = new float[12];
-            float[] uvs = new float[8];
-            ConfigMesh.Vertex[] vertices = quad.vertices();
-
-            for (int i = 0; i < 4; i++)
-            {
-                ConfigMesh.Vertex vertex = vertices[i];
-                float x = vertex.x();
-                float y = vertex.y();
-                float z = vertex.z();
-
-                if (matrix != null)
-                {
-                    scratch.set(x - 0.5F, y - 0.5F, z - 0.5F);
-                    matrix.transformPosition(scratch);
-                    x = scratch.x + 0.5F;
-                    y = scratch.y + 0.5F;
-                    z = scratch.z + 0.5F;
-                }
-
-                positions[i * 3] = x;
-                positions[i * 3 + 1] = y;
-                positions[i * 3 + 2] = z;
-                uvs[i * 2] = vertex.u();
-                uvs[i * 2 + 1] = vertex.v();
-            }
-
-            result.add(new PreviewQuad(slotDir, positions, uvs));
-        }
-
-        return result;
-    }
-
-    /** Untransformed mesh quads for item rendering (no blockstate/form rotation). */
-    public static List<PreviewQuad> rawQuads(String model, FacadeForm form)
-    {
-        ConfigMesh mesh = getMesh(model);
-
-        if (mesh == null || mesh.quads.isEmpty())
-        {
-            return Collections.emptyList();
-        }
-
-        int yaw = defaultYaw(form);
-        List<PreviewQuad> result = new ArrayList<PreviewQuad>(mesh.quads.size());
-
-        for (ConfigMesh.Quad quad : mesh.quads)
-        {
-            Direction slotDir = rotateDirection(quad.face(), yaw);
-            float[] positions = new float[12];
-            float[] uvs = new float[8];
-            ConfigMesh.Vertex[] vertices = quad.vertices();
-
-            for (int i = 0; i < 4; i++)
-            {
-                ConfigMesh.Vertex vertex = vertices[i];
-
-                positions[i * 3] = vertex.x();
-                positions[i * 3 + 1] = vertex.y();
-                positions[i * 3 + 2] = vertex.z();
-                uvs[i * 2] = vertex.u();
-                uvs[i * 2 + 1] = vertex.v();
-            }
-
-            result.add(new PreviewQuad(slotDir, positions, uvs));
-        }
-
-        return result;
-    }
-
-    private static Direction rotatedFace(Matrix4f matrix, Direction face, Vector3f origin)
-    {
-        Vector3f normal = SCRATCH.get();
-        normal.set(face.getOffsetX(), face.getOffsetY(), face.getOffsetZ());
-        matrix.transformPosition(normal);
-        normal.sub(origin);
-        float ax = Math.abs(normal.x);
-        float ay = Math.abs(normal.y);
-        float az = Math.abs(normal.z);
+        scratch.set(face.getOffsetX(), face.getOffsetY(), face.getOffsetZ());
+        matrix.transformPosition(scratch);
+        scratch.sub(origin);
+        float ax = Math.abs(scratch.x);
+        float ay = Math.abs(scratch.y);
+        float az = Math.abs(scratch.z);
 
         if (ax >= ay && ax >= az)
         {
-            return normal.x > 0F ? Direction.EAST : Direction.WEST;
+            return scratch.x > 0F ? Direction.EAST : Direction.WEST;
         }
 
         if (ay >= az)
         {
-            return normal.y > 0F ? Direction.UP : Direction.DOWN;
+            return scratch.y > 0F ? Direction.UP : Direction.DOWN;
         }
 
-        return normal.z > 0F ? Direction.SOUTH : Direction.NORTH;
+        return scratch.z > 0F ? Direction.SOUTH : Direction.NORTH;
+    }
+
+    private static Direction boundaryCullFace(float[] positions, Direction face)
+    {
+        if (face == null)
+        {
+            return null;
+        }
+
+        final float eps = 1.0E-4F;
+
+        for (int i = 0; i < 4; i++)
+        {
+            float x = positions[i * 3];
+            float y = positions[i * 3 + 1];
+            float z = positions[i * 3 + 2];
+            boolean onPlane = switch (face)
+            {
+                case DOWN -> Math.abs(y) <= eps;
+                case UP -> Math.abs(y - 1F) <= eps;
+                case NORTH -> Math.abs(z) <= eps;
+                case SOUTH -> Math.abs(z - 1F) <= eps;
+                case WEST -> Math.abs(x) <= eps;
+                case EAST -> Math.abs(x - 1F) <= eps;
+            };
+
+            if (!onPlane)
+            {
+                return null;
+            }
+        }
+
+        return face;
     }
 }

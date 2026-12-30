@@ -10,6 +10,10 @@ import mchorse.mappet.client.CustomBlockPack;
 import mchorse.mappet.client.CustomBlockTint;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.renderer.v1.Renderer;
+import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
+import net.fabricmc.fabric.api.renderer.v1.mesh.Mesh;
+import net.fabricmc.fabric.api.renderer.v1.mesh.MeshBuilder;
 import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView;
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel;
@@ -606,7 +610,48 @@ public final class ConfigMeshModels
                 prepared = trimmed;
             }
 
-            return new MeshBakedModel(prepared, bakedQuads, particle, transformation, sideLit, ao);
+            Mesh mesh = buildFabricMesh(prepared, count);
+
+            return new MeshBakedModel(prepared, bakedQuads, mesh, particle, transformation, sideLit, ao);
+        }
+
+        private static Mesh buildFabricMesh(PreparedQuad[] quads, int count)
+        {
+            try
+            {
+                Renderer renderer = RendererAccess.INSTANCE.getRenderer();
+
+                if (renderer == null)
+                {
+                    return null;
+                }
+
+                MeshBuilder builder = renderer.meshBuilder();
+                QuadEmitter emitter = builder.getEmitter();
+
+                for (int q = 0; q < count; q++)
+                {
+                    PreparedQuad quad = quads[q];
+
+                    for (int i = 0; i < 4; i++)
+                    {
+                        emitter.pos(i, quad.x[i], quad.y[i], quad.z[i]).uv(i, quad.u[i], quad.v[i]);
+                    }
+
+                    emitter.cullFace(quad.cullFace);
+                    emitter.nominalFace(quad.face);
+                    emitter.spriteBake(quad.sprite, MutableQuadView.BAKE_NORMALIZED);
+                    emitter.color(-1, -1, -1, -1);
+                    emitter.colorIndex(quad.tint);
+                    emitter.emit();
+                }
+
+                return builder.build();
+            }
+            catch (Throwable ignored)
+            {
+                return null;
+            }
         }
 
         private Sprite resolveSprite(Function<SpriteIdentifier, Sprite> textureGetter, Identifier id)
@@ -717,16 +762,18 @@ public final class ConfigMeshModels
 
         private final PreparedQuad[] quads;
         private final List<BakedQuad> bakedQuads;
+        private final Mesh mesh;
         private final Sprite particle;
         private final ModelTransformation transformation;
         private final boolean sideLit;
         private final boolean ao;
 
-        MeshBakedModel(PreparedQuad[] quads, List<BakedQuad> bakedQuads, Sprite particle,
+        MeshBakedModel(PreparedQuad[] quads, List<BakedQuad> bakedQuads, Mesh mesh, Sprite particle,
             ModelTransformation transformation, boolean sideLit, boolean ao)
         {
             this.quads = quads;
             this.bakedQuads = bakedQuads;
+            this.mesh = mesh;
             this.particle = particle;
             this.transformation = transformation;
             this.sideLit = sideLit;
@@ -755,6 +802,12 @@ public final class ConfigMeshModels
 
         private void emit(RenderContext context)
         {
+            if (this.mesh != null)
+            {
+                this.mesh.outputTo(context.getEmitter());
+                return;
+            }
+
             QuadEmitter emitter = context.getEmitter();
             PreparedQuad[] quads = this.quads;
 

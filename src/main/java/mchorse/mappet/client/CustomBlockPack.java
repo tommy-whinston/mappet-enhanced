@@ -106,8 +106,11 @@ public class CustomBlockPack implements ResourcePack
     private static volatile boolean unresolvedBlockMaterials;
     private static volatile boolean materialRetryScheduled;
 
+    private record TextureEntry(String relative, String resourcePath, Identifier id, java.nio.file.Path path) {}
+
     private final File modelsDir;
     private final File configRoot;
+    private List<TextureEntry> textureEntries;
 
     /** True after a material texture could not be resolved while baked models were not ready yet. */
     public static boolean needsMaterialRetry()
@@ -3106,14 +3109,13 @@ public class CustomBlockPack implements ResourcePack
             return;
         }
 
-        Set<String> seen = new HashSet<String>();
-
-        this.collectTextureFiles(this.modelsDir.getParentFile(), "models/", MODEL_TEXTURE_PREFIX, texturePrefix, consumer, seen);
-        this.collectTextureFiles(this.modelsDir, "models/", MODEL_TEXTURE_PREFIX, texturePrefix, consumer, seen);
-        this.collectTextureFiles(new File(new File(this.configRoot, "blockbuster"), "models"), "blockbuster/",
-            MODEL_TEXTURE_PREFIX, texturePrefix, consumer, seen);
-        this.collectTextureFiles(new File(new File(this.configRoot, "chameleon"), "models"), "chameleon/",
-            MODEL_TEXTURE_PREFIX, texturePrefix, consumer, seen);
+        for (TextureEntry entry : this.getTextureEntries())
+        {
+            if (entry.resourcePath.startsWith(prefix))
+            {
+                consumer.accept(entry.id, () -> Files.newInputStream(entry.path));
+            }
+        }
     }
 
     private static String modelTexturePrefix(String prefix)
@@ -3131,8 +3133,26 @@ public class CustomBlockPack implements ResourcePack
         return "textures/" + prefix;
     }
 
-    private void collectTextureFiles(File folder, String idPrefix, String resourceRoot, String prefix,
-        ResultConsumer consumer, Set<String> seen)
+    private synchronized List<TextureEntry> getTextureEntries()
+    {
+        if (this.textureEntries == null)
+        {
+            List<TextureEntry> entries = new ArrayList<TextureEntry>();
+            Set<String> seen = new HashSet<String>();
+
+            this.scanTextureEntries(entries, seen, this.modelsDir.getParentFile(), "models/");
+            this.scanTextureEntries(entries, seen, this.modelsDir, "models/");
+            this.scanTextureEntries(entries, seen, new File(new File(this.configRoot, "blockbuster"), "models"),
+                "blockbuster/");
+            this.scanTextureEntries(entries, seen, new File(new File(this.configRoot, "chameleon"), "models"),
+                "chameleon/");
+            this.textureEntries = entries;
+        }
+
+        return this.textureEntries;
+    }
+
+    private void scanTextureEntries(List<TextureEntry> entries, Set<String> seen, File folder, String idPrefix)
     {
         if (folder == null || !folder.isDirectory())
         {
@@ -3146,12 +3166,7 @@ public class CustomBlockPack implements ResourcePack
                 .forEach(path -> {
                     String relative = folder.toPath().relativize(path).toString().replace('\\', '/');
                     String sanitized = sanitizeModelTexturePath(idPrefix + relative);
-                    String resourcePath = resourceRoot + sanitized;
-
-                    if (!resourcePath.startsWith(prefix))
-                    {
-                        return;
-                    }
+                    String resourcePath = MODEL_TEXTURE_PREFIX + sanitized;
 
                     try
                     {
@@ -3159,9 +3174,8 @@ public class CustomBlockPack implements ResourcePack
 
                         if (seen.add(resourceId.toString()))
                         {
-                            File file = path.toFile();
-                            CONFIG_TEXTURE_FILES.put(sanitized, file);
-                            consumer.accept(resourceId, () -> Files.newInputStream(path));
+                            CONFIG_TEXTURE_FILES.put(sanitized, path.toFile());
+                            entries.add(new TextureEntry(relative, resourcePath, resourceId, path));
                         }
                     }
                     catch (Exception ignored)

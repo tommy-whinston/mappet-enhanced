@@ -261,6 +261,13 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
                 continue;
             }
 
+            Direction cullFace = quad.cullFace();
+
+            if (cullFace != null && !shouldDrawSide(tile, state, pos, cullFace))
+            {
+                continue;
+            }
+
             RenderLayer layer = layers[faceId];
 
             if (layer == null)
@@ -279,7 +286,7 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
 
             float[] positions = quad.positions();
             float[] uvs = quad.uvs();
-            Direction lightFace = geometricFace(positions);
+            Direction lightFace = quad.face() == null ? Direction.UP : quad.face();
             FacadeSmoothLighting.Workspace lighting = scratch.lighting;
 
             if (!scratch.lightValid || scratch.lightFace != lightFace)
@@ -312,34 +319,6 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
                     .next();
             }
         }
-    }
-
-    private static Direction geometricFace(float[] p)
-    {
-        float ax = p[3] - p[0];
-        float ay = p[4] - p[1];
-        float az = p[5] - p[2];
-        float bx = p[6] - p[0];
-        float by = p[7] - p[1];
-        float bz = p[8] - p[2];
-        float nx = ay * bz - az * by;
-        float ny = az * bx - ax * bz;
-        float nz = ax * by - ay * bx;
-        float anx = Math.abs(nx);
-        float any = Math.abs(ny);
-        float anz = Math.abs(nz);
-
-        if (anx >= any && anx >= anz)
-        {
-            return nx > 0F ? Direction.EAST : Direction.WEST;
-        }
-
-        if (any >= anz)
-        {
-            return ny > 0F ? Direction.UP : Direction.DOWN;
-        }
-
-        return nz > 0F ? Direction.SOUTH : Direction.NORTH;
     }
 
     /**
