@@ -1752,6 +1752,7 @@
     "mappet.gui.recipes.field.experience":  "Опыт:",
     "mappet.gui.recipes.field.cooking_time":  "Время готовки (тики):",
     "mappet.gui.recipes.field.result_count":  "Количество:",
+    "mappet.gui.recipes.result_hint":  "Нажмите на слот и выберите предмет-результат",
     "mappet.gui.recipes.hint.crafting":  "Заполните сетку 3x3. Форменный рецепт сохраняет раскладку, бесформенный берёт все заполненные ячейки.",
     "mappet.gui.recipes.hint.smithing":  "Ячейки: шаблон, основа, дополнение.",
     "mappet.gui.recipes.hint.cooking":  "Первая ячейка — ингредиент.",

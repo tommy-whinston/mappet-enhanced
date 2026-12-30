@@ -37,12 +37,12 @@ public class GuiRecipeEditor extends GuiElement
     private final GuiToggleElement showNotification;
     private final GuiSlotElement[] ingredientSlots = new GuiSlotElement[9];
     private final GuiElement[] ingredientCells = new GuiElement[9];
-    private final GuiElement[] ingredientRows = new GuiElement[3];
+    private final GuiElement gridBox;
     private final GuiSlotElement resultSlot;
     private final GuiTrackpadElement resultCount;
     private final GuiTrackpadElement experience;
     private final GuiTrackpadElement cookingTime;
-    private final GuiElement cookingRow;
+    private final GuiElement cookingBox;
 
     private RecipeData data;
     private boolean editable;
@@ -108,10 +108,14 @@ public class GuiRecipeEditor extends GuiElement
             this.ingredientSlots[i] = slot;
         }
 
-        for (int row = 0; row < 3; row++)
+        this.gridBox = new GuiElement(mc);
+        this.gridBox.flex().h(92);
+
+        for (int i = 0; i < 9; i++)
         {
-            this.ingredientRows[row] = Elements.row(mc, 4,
-                this.ingredientCells[row * 3], this.ingredientCells[row * 3 + 1], this.ingredientCells[row * 3 + 2]);
+            this.ingredientCells[i].flex().relative(this.gridBox)
+                .xy((i % 3) * 31, (i / 3) * 31).wh(28, 28);
+            this.gridBox.add(this.ingredientCells[i]);
         }
 
         this.resultSlot = new GuiSlotElement(mc, 0, stack ->
@@ -134,10 +138,17 @@ public class GuiRecipeEditor extends GuiElement
             }
         }));
 
+        GuiElement resultRow = new GuiElement(mc);
+        resultRow.flex().h(28);
+
         GuiElement resultCell = new GuiElement(mc);
-        resultCell.flex().wh(28, 28);
+        resultCell.flex().relative(resultRow).xy(0, 0).wh(28, 28);
         this.resultSlot.flex().relative(resultCell).wh(1F, 1F);
         resultCell.add(this.resultSlot);
+
+        GuiLabel resultHint = Elements.label(IKey.lang("mappet.gui.recipes.result_hint")).color(0x999999);
+        resultHint.flex().relative(resultRow).xy(36, 9).w(1F, -36).h(9);
+        resultRow.add(resultCell, resultHint);
 
         this.resultCount = new GuiTrackpadElement(mc, v ->
         {
@@ -164,10 +175,6 @@ public class GuiRecipeEditor extends GuiElement
         });
         this.cookingTime.limit(1, 72000).integer();
 
-        this.cookingRow = Elements.row(mc, 8,
-            Elements.column(mc, 2, Elements.label(IKey.lang("mappet.gui.recipes.field.experience")), this.experience),
-            Elements.column(mc, 2, Elements.label(IKey.lang("mappet.gui.recipes.field.cooking_time")), this.cookingTime));
-
         this.typeButton.flex().h(20);
         this.categoryButton.flex().h(20);
         this.group.flex().h(20);
@@ -176,27 +183,38 @@ public class GuiRecipeEditor extends GuiElement
         this.experience.flex().h(20);
         this.cookingTime.flex().h(20);
 
+        this.cookingBox = new GuiElement(mc);
+        this.cookingBox.flex().column(4).vertical().stretch();
+        this.cookingBox.add(Elements.label(IKey.lang("mappet.gui.recipes.field.experience")).color(0xcccccc));
+        this.cookingBox.add(this.experience);
+        this.cookingBox.add(Elements.label(IKey.lang("mappet.gui.recipes.field.cooking_time")).color(0xcccccc));
+        this.cookingBox.add(this.cookingTime);
+
         GuiElement general = new GuiElement(mc);
         general.flex().column(4).vertical().stretch();
         general.add(Elements.label(IKey.lang("mappet.gui.recipes.section_general")).color(0xffffff).background(header));
-        general.add(Elements.label(IKey.lang("mappet.gui.recipes.field.type")).color(0xcccccc), this.typeButton);
+        general.add(Elements.label(IKey.lang("mappet.gui.recipes.field.type")).color(0xcccccc));
+        general.add(this.typeButton);
         general.add(this.idLabel);
-        general.add(Elements.label(IKey.lang("mappet.gui.recipes.field.group")).color(0xcccccc), this.group);
-        general.add(Elements.label(IKey.lang("mappet.gui.recipes.field.category")).color(0xcccccc), this.categoryButton);
+        general.add(Elements.label(IKey.lang("mappet.gui.recipes.field.group")).color(0xcccccc));
+        general.add(this.group);
+        general.add(Elements.label(IKey.lang("mappet.gui.recipes.field.category")).color(0xcccccc));
+        general.add(this.categoryButton);
         general.add(this.showNotification);
 
         GuiElement ingredients = new GuiElement(mc);
         ingredients.flex().column(4).vertical().stretch();
         ingredients.add(Elements.label(IKey.lang("mappet.gui.recipes.section_ingredients")).color(0xffffff).background(header));
         ingredients.add(this.hintLabel);
-        ingredients.add(this.ingredientRows[0], this.ingredientRows[1], this.ingredientRows[2]);
-        ingredients.add(this.cookingRow);
+        ingredients.add(this.gridBox);
+        ingredients.add(this.cookingBox);
 
         GuiElement result = new GuiElement(mc);
         result.flex().column(4).vertical().stretch();
         result.add(Elements.label(IKey.lang("mappet.gui.recipes.section_result")).color(0xffffff).background(header));
-        result.add(Elements.row(mc, 8, resultCell,
-            Elements.column(mc, 2, Elements.label(IKey.lang("mappet.gui.recipes.field.result_count")), this.resultCount)));
+        result.add(resultRow);
+        result.add(Elements.label(IKey.lang("mappet.gui.recipes.field.result_count")).color(0xcccccc));
+        result.add(this.resultCount);
 
         this.scroll.add(general.marginTop(2), ingredients.marginTop(8), result.marginTop(8));
         this.add(this.scroll);
@@ -388,16 +406,12 @@ public class GuiRecipeEditor extends GuiElement
         boolean smithing = "smithing".equals(type);
         boolean cooking = "smelting".equals(type) || "blasting".equals(type) || "smoking".equals(type);
 
-        this.ingredientRows[0].setVisible(true);
-        this.ingredientRows[1].setVisible(grid);
-        this.ingredientRows[2].setVisible(grid);
-
         for (int i = 0; i < 9; i++)
         {
             this.ingredientCells[i].setVisible(grid || (smithing && i < 3) || (i == 0));
         }
 
-        this.cookingRow.setVisible(cooking);
+        this.cookingBox.setVisible(cooking);
         this.resultCount.setEnabled(this.editable && !cooking && !smithing);
 
         String hintKey = grid ? "mappet.gui.recipes.hint.crafting"

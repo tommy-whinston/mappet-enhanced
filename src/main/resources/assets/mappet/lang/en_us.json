@@ -1752,6 +1752,7 @@
     "mappet.gui.recipes.field.experience":  "Experience:",
     "mappet.gui.recipes.field.cooking_time":  "Cooking time (ticks):",
     "mappet.gui.recipes.field.result_count":  "Count:",
+    "mappet.gui.recipes.result_hint":  "Click the slot and pick the result item",
     "mappet.gui.recipes.hint.crafting":  "Fill the 3x3 grid. Shaped recipes keep the grid layout; shapeless recipes use all filled slots.",
     "mappet.gui.recipes.hint.smithing":  "Slots: template, base, addition.",
     "mappet.gui.recipes.hint.cooking":  "First slot is the ingredient.",
