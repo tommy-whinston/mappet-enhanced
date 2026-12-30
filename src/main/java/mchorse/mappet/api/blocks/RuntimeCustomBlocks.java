@@ -389,7 +389,14 @@ public final class RuntimeCustomBlocks
      */
     public static void sanitizeChunkTag(NbtCompound nbt)
     {
-        if (nbt == null || !nbt.contains("sections", NbtElement.LIST_TYPE))
+        if (nbt == null)
+        {
+            return;
+        }
+
+        CustomContentMigration.translateChunkTag(nbt);
+
+        if (!nbt.contains("sections", NbtElement.LIST_TYPE))
         {
             return;
         }

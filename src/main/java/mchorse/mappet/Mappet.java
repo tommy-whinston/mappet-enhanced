@@ -2,6 +2,7 @@ package mchorse.mappet;
 
 import mchorse.mappet.api.blocks.CreativeTabManager;
 import mchorse.mappet.api.blocks.CustomBlockManager;
+import mchorse.mappet.api.blocks.CustomContentMigration;
 import mchorse.mappet.api.items.CustomItemManager;
 import mchorse.mappet.api.data.DataManager;
 import mchorse.mappet.api.expressions.ExpressionManager;
@@ -410,6 +411,7 @@ public final class Mappet implements ModInitializer
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             new CommandMappet().register(dispatcher);
         });
+        ServerLifecycleEvents.SERVER_STARTING.register(CustomContentMigration::onServerStarting);
         ServerLifecycleEvents.SERVER_STARTED.register(Mappet::serverStarted);
         ServerLifecycleEvents.SERVER_STOPPED.register(Mappet::serverStopped);
         ServerTickEvents.END_SERVER_TICK.register(server ->
