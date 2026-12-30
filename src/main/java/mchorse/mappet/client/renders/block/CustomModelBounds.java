@@ -58,12 +58,10 @@ public final class CustomModelBounds
             return null;
         }
 
-        if (!path.toLowerCase(Locale.ROOT).endsWith(".json"))
-        {
-            path += ".json";
-        }
-
-        File file = safeChild(root, path);
+        /* Model paths chosen in the editor are relative to config/mappet/models
+           (e.g. "blocks/benz.json"), while older configs store them relative to
+           models/blocks ("benz.json"). resolveModelFile handles both layouts. */
+        File file = mchorse.mappet.client.CustomBlockPack.resolveModelFile(model, false);
 
         if (file == null || !file.isFile())
         {
@@ -274,11 +272,15 @@ public final class CustomModelBounds
             return null;
         }
 
-        /* A parent stored next to the config model (same models/blocks folder). */
+        /* A parent stored next to the config model (models/blocks) or directly in models/. */
         if (colon < 0 || "minecraft".equals(namespace) || "mp.models".equals(namespace))
         {
-            File custom = safeChild(root, path + ".json");
-            JsonObject parsed = parseFile(custom);
+            JsonObject parsed = parseFile(safeChild(root, path + ".json"));
+
+            if (parsed == null && CommonProxy.configFolder != null)
+            {
+                parsed = parseFile(safeChild(new File(CommonProxy.configFolder, "models"), path + ".json"));
+            }
 
             if (parsed != null)
             {
