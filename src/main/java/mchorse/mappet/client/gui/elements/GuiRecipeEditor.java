@@ -111,8 +111,11 @@ public class GuiRecipeEditor extends GuiElement
             this.ingredientSlots[i] = slot;
         }
 
+        GuiElement craftRow = new GuiElement(mc);
+        craftRow.flex().h(100);
+
         this.gridBox = new GuiElement(mc);
-        this.gridBox.flex().h(92);
+        this.gridBox.flex().relative(craftRow).xy(0, 4).wh(90, 92);
 
         for (int i = 0; i < 9; i++)
         {
@@ -129,7 +132,7 @@ public class GuiRecipeEditor extends GuiElement
                     ? "" : Registries.ITEM.getId(stack.getItem()).toString();
             }
         });
-        this.resultSlot.flex().wh(28, 28);
+        this.resultSlot.flex().relative(craftRow).xy(130, 36).wh(28, 28);
         this.resultSlot.inventory.flex().wh(220, 150);
         this.resultSlot.context(() -> new GuiSimpleContextMenu(this.mc).action(Icons.REMOVE,
             IKey.lang("mappet.gui.recipes.clear_slot"), () ->
@@ -141,17 +144,18 @@ public class GuiRecipeEditor extends GuiElement
             }
         }));
 
-        GuiElement resultRow = new GuiElement(mc);
-        resultRow.flex().h(28);
-
-        GuiElement resultCell = new GuiElement(mc);
-        resultCell.flex().relative(resultRow).xy(0, 0).wh(28, 28);
-        this.resultSlot.flex().relative(resultCell).wh(1F, 1F);
-        resultCell.add(this.resultSlot);
+        GuiElement arrow = new GuiElement(mc)
+        {
+            @Override
+            public void draw(GuiContext context)
+            {
+                Icons.MOVE_RIGHT.render(this.area.mx() - 8, this.area.my() - 8);
+            }
+        };
+        arrow.flex().relative(craftRow).xy(98, 42).wh(24, 16);
+        craftRow.add(this.gridBox, arrow, this.resultSlot);
 
         GuiLabel resultHint = Elements.label(IKey.lang("mappet.gui.recipes.result_hint")).color(0x999999);
-        resultHint.flex().relative(resultRow).xy(36, 9).w(1F, -36).h(9);
-        resultRow.add(resultCell, resultHint);
 
         this.resultCount = new GuiTrackpadElement(mc, v ->
         {
@@ -205,14 +209,12 @@ public class GuiRecipeEditor extends GuiElement
 
         this.ingredientsPanel = this.group("mappet.gui.recipes.section_ingredients", header,
             this.hintLabel,
-            this.gridBox);
-
-        GuiElement result = this.group("mappet.gui.recipes.section_result", header,
-            resultRow,
+            craftRow,
+            resultHint,
             this.field("mappet.gui.recipes.field.result_count"),
             this.resultCount);
 
-        GuiElement left = Elements.column(mc, 8, general, result);
+        GuiElement left = Elements.column(mc, 8, general);
         GuiElement right = Elements.column(mc, 8, this.ingredientsPanel);
         this.scroll.add(Elements.row(mc, 12, left, right).marginTop(2));
         this.add(this.scroll);
