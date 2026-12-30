@@ -4548,7 +4548,9 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 && state.get(Properties.DOUBLE_BLOCK_HALF) != DoubleBlockHalf.LOWER;
 
             if (!doorUpper && data != null && (player == null || !player.isCreative())
-                && (!data.requiresTool || canHarvest(player, data, state)))
+                && (!data.requiresTool || canHarvest(player, data, state))
+                && mchorse.mappet.items.ItemCustom.canToolDrop(
+                    player == null ? null : player.getMainHandStack(), world, pos, player, state))
             {
                 int multiplier = form.isSlab() && state.contains(Properties.SLAB_TYPE)
                     && state.get(Properties.SLAB_TYPE) == SlabType.DOUBLE ? 2 : 1;

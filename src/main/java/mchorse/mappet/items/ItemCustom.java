@@ -691,7 +691,8 @@ public class ItemCustom extends MusicDiscItem implements Equipment
     {
         CustomItemData data = this.getData();
 
-        if (data != null && data.destroySpeed > 0D && this.isSuitableFor(state))
+        if (data != null && data.destroySpeed > 0D
+            && (data.canDestroyAnyBlock || this.isEffectiveOn(data, state)))
         {
             return (float) data.destroySpeed;
         }
@@ -715,13 +716,52 @@ public class ItemCustom extends MusicDiscItem implements Equipment
         }
 
         String tool = CustomItemData.normalizeToolType(data.toolType);
+        boolean hasEffective = data.effectiveBlocks != null && !data.effectiveBlocks.isEmpty();
 
-        if ("none".equals(tool))
+        if ("none".equals(tool) && !hasEffective)
         {
             return super.isSuitableFor(state);
         }
 
-        boolean matches = switch (tool)
+        return this.isEffectiveOn(data, state) && toolMatchesTier(state, data.toolTier);
+    }
+
+    /** Blocks this tool mines fast (explicit effective blocks list, or the tool type's tags). */
+    private boolean isEffectiveOn(CustomItemData data, BlockState state)
+    {
+        if (data.effectiveBlocks != null && !data.effectiveBlocks.isEmpty())
+        {
+            Identifier blockId = Registries.BLOCK.getId(state.getBlock());
+
+            for (String raw : data.effectiveBlocks)
+            {
+                if (raw == null || raw.isEmpty())
+                {
+                    continue;
+                }
+
+                String entry = raw.trim();
+
+                if (entry.startsWith("#"))
+                {
+                    Identifier tagId = Identifier.tryParse(entry.substring(1));
+
+                    if (tagId != null && state.isIn(net.minecraft.registry.tag.TagKey.of(
+                        net.minecraft.registry.RegistryKeys.BLOCK, tagId)))
+                    {
+                        return true;
+                    }
+                }
+                else if (entry.equals(blockId.toString()))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return switch (CustomItemData.normalizeToolType(data.toolType))
         {
             case "pickaxe" -> state.isIn(BlockTags.PICKAXE_MINEABLE);
             case "axe" -> state.isIn(BlockTags.AXE_MINEABLE);
@@ -732,8 +772,32 @@ public class ItemCustom extends MusicDiscItem implements Equipment
                 || state.isOf(Blocks.VINE) || state.isOf(Blocks.GLOW_LICHEN);
             default -> false;
         };
+    }
 
-        return matches && toolMatchesTier(state, data.toolTier);
+    /** Additional drop condition from the tool properties; blocks drop only when it passes. */
+    public static boolean canToolDrop(ItemStack stack, World world, BlockPos pos, Entity entity, BlockState state)
+    {
+        if (stack == null || stack.isEmpty() || !(stack.getItem() instanceof ItemCustom custom))
+        {
+            return true;
+        }
+
+        CustomItemData data = custom.getData();
+
+        if (data == null || data.dropCondition == null || data.dropCondition.blocks.isEmpty())
+        {
+            return true;
+        }
+
+        if (world == null || world.isClient || state == null)
+        {
+            return true;
+        }
+
+        DataContext context = CustomItemEvents.context(data, stack, world, entity, null, pos, Hand.MAIN_HAND, null, state);
+        context.set("block", Registries.BLOCK.getId(state.getBlock()).toString());
+
+        return data.dropCondition.execute(context);
     }
 
     private static boolean toolMatchesTier(BlockState state, String tier)

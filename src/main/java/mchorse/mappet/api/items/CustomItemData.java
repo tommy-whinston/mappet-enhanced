@@ -67,6 +67,10 @@ public class CustomItemData extends AbstractData
     public String repairItems = "";
     /** none or normal. */
     public String blockingModel = "none";
+    /** Blocks (ids or #tags) this tool is effective on; empty means the tool type's tags. */
+    public final List<String> effectiveBlocks = new ArrayList<String>();
+    /** Additional drop condition for blocks harvested with this tool. */
+    public final Condition dropCondition = new Condition(true);
 
     /* Armor */
     /** none, head, chest, legs or feet. */
@@ -303,6 +307,18 @@ public class CustomItemData extends AbstractData
         tag.putDouble("AttackSpeed", this.attackSpeed);
         tag.putString("RepairItems", this.repairItems == null ? "" : this.repairItems);
         tag.putString("BlockingModel", normalizeBlockingModel(this.blockingModel));
+        NbtList effectiveBlocksTag = new NbtList();
+
+        for (String blockId : this.effectiveBlocks)
+        {
+            if (blockId != null && !blockId.isEmpty())
+            {
+                effectiveBlocksTag.add(NbtString.of(blockId));
+            }
+        }
+
+        tag.put("EffectiveBlocks", effectiveBlocksTag);
+        tag.put("ConditionDrop", this.dropCondition.serializeNBT());
 
         tag.putString("ArmorSlot", normalizeArmorSlot(this.armorSlot));
         tag.putInt("ArmorPoints", Math.max(0, Math.min(100, this.armorPoints)));
@@ -441,6 +457,20 @@ public class CustomItemData extends AbstractData
         this.attackSpeed = tag.contains("AttackSpeed") ? tag.getDouble("AttackSpeed") : 1.0D;
         this.repairItems = tag.contains("RepairItems") ? tag.getString("RepairItems") : "";
         this.blockingModel = normalizeBlockingModel(tag.contains("BlockingModel") ? tag.getString("BlockingModel") : "none");
+        this.effectiveBlocks.clear();
+        NbtList effectiveBlocksTag = tag.getList("EffectiveBlocks", NbtElement.STRING_TYPE);
+
+        for (int i = 0; i < effectiveBlocksTag.size(); i++)
+        {
+            String blockId = effectiveBlocksTag.getString(i);
+
+            if (!blockId.isEmpty() && !this.effectiveBlocks.contains(blockId))
+            {
+                this.effectiveBlocks.add(blockId);
+            }
+        }
+
+        this.dropCondition.deserializeNBT(tag.getCompound("ConditionDrop"));
 
         this.armorSlot = normalizeArmorSlot(tag.contains("ArmorSlot") ? tag.getString("ArmorSlot") : "none");
         this.armorPoints = tag.contains("ArmorPoints") ? Math.max(0, Math.min(100, tag.getInt("ArmorPoints"))) : 0;
