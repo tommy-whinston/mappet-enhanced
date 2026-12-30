@@ -15,6 +15,7 @@ import mchorse.mappet.blocks.BlockCustom;
 import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.client.gui.conditions.GuiConditionOverlayPanel;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
+import mchorse.mappet.client.gui.utils.MappetItemPicker;
 import mchorse.mappet.client.gui.utils.MappetTexturePicker;
 import mchorse.mappet.client.gui.utils.overlays.GuiCreativeTabsOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
@@ -1763,30 +1764,36 @@ public class GuiCustomBlockEditor extends GuiElement
             return;
         }
 
-        List<String> ids = new ArrayList<String>();
+        ItemStack current = ItemStack.EMPTY;
 
-        for (Block block : Registries.BLOCK)
+        if (this.data.stripBlock != null && !this.data.stripBlock.isEmpty())
         {
-            if (block != Blocks.AIR)
+            Identifier id = Identifier.tryParse(this.data.stripBlock);
+
+            if (id != null)
             {
-                ids.add(Registries.BLOCK.getId(block).toString());
+                Block block = Registries.BLOCK.get(id);
+
+                if (block != null && block != Blocks.AIR)
+                {
+                    current = new ItemStack(block.asItem());
+                }
             }
         }
 
-        java.util.Collections.sort(ids);
-
-        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
-            IKey.lang("mappet.gui.blocks.strip_block_picker"), true, ids, value ->
+        MappetItemPicker.open(this.mc, current, stack ->
         {
-            if (this.data != null)
+            if (this.data == null || stack == null || stack.isEmpty()
+                || !(stack.getItem() instanceof BlockItem blockItem))
             {
-                this.data.stripBlock = value == null ? "" : value;
-                this.stripBlockButton.label = this.stripBlockLabel();
+                return;
             }
-        });
 
-        overlay.set(this.data.stripBlock == null ? "" : this.data.stripBlock);
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.75F);
+            Block block = blockItem.getBlock();
+
+            this.data.stripBlock = Registries.BLOCK.getId(block).toString();
+            this.stripBlockButton.label = this.stripBlockLabel();
+        });
     }
 
     private void openMaterialPicker()

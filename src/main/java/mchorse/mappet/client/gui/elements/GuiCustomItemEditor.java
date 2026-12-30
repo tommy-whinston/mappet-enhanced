@@ -11,6 +11,7 @@ import mchorse.mappet.api.items.ItemStateDefinition;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.client.gui.conditions.GuiConditionOverlayPanel;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
+import mchorse.mappet.client.gui.utils.MappetItemPicker;
 import mchorse.mappet.client.gui.utils.MappetTexturePicker;
 import mchorse.mappet.client.gui.utils.overlays.GuiCreativeTabsOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
@@ -210,7 +211,9 @@ public class GuiCustomItemEditor extends GuiElement
     private final GuiButtonElement toolTypeButton;
     private final GuiButtonElement toolTierButton;
     private final GuiTrackpadElement attackSpeed;
-    private final GuiTextElement repairItems;
+    private final GuiLabel repairEmptyLabel;
+    private final GuiElement repairList;
+    private final GuiButtonElement addRepairButton;
     private final GuiButtonElement blockingModelButton;
     private final GuiButtonElement armorSlotButton;
     private final GuiTrackpadElement armorPoints;
@@ -471,13 +474,11 @@ public class GuiCustomItemEditor extends GuiElement
             }
         });
         this.attackSpeed.limit(0, 10);
-        this.repairItems = new GuiTextElement(mc, 512, text ->
-        {
-            if (this.data != null && !this.loading && this.editable)
-            {
-                this.data.repairItems = text == null ? "" : text;
-            }
-        });
+        this.repairEmptyLabel = Elements.label(IKey.lang("mappet.gui.items.repair_empty")).color(0x999999);
+        this.repairList = new GuiElement(mc);
+        this.repairList.flex().column(3).vertical().stretch();
+        this.addRepairButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.items.repair_add"),
+            b -> this.openRepairItemPicker());
         this.blockingModelButton = new GuiButtonElement(mc, this.blockingModelLabel(), b -> this.openBlockingModelMenu());
         this.armorSlotButton = new GuiButtonElement(mc, this.armorSlotLabel(), b -> this.openArmorSlotMenu());
         this.armorPoints = new GuiTrackpadElement(mc, v ->
@@ -1040,7 +1041,7 @@ public class GuiCustomItemEditor extends GuiElement
         this.toolTypeButton.flex().h(20);
         this.toolTierButton.flex().h(20);
         this.attackSpeed.flex().h(20);
-        this.repairItems.flex().h(20);
+        this.addRepairButton.flex().h(20);
         this.blockingModelButton.flex().h(20);
         this.armorSlotButton.flex().h(20);
         this.armorPoints.flex().h(20);
@@ -1056,7 +1057,9 @@ public class GuiCustomItemEditor extends GuiElement
             this.toolTierButton.marginTop(1),
             this.column("mappet.gui.items.field.attack_speed", this.attackSpeed).marginTop(3),
             this.textLabel("mappet.gui.items.field.repair_items").marginTop(3),
-            this.repairItems.marginTop(1),
+            this.repairEmptyLabel.marginTop(1),
+            this.repairList.marginTop(1),
+            this.addRepairButton.marginTop(2),
             this.note("mappet.gui.items.tool_hint").marginTop(2),
             this.textLabel("mappet.gui.items.field.blocking_model").marginTop(3),
             this.blockingModelButton.marginTop(1)
@@ -2093,6 +2096,136 @@ public class GuiCustomItemEditor extends GuiElement
         return item == null || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }
 
+    private List<String> repairEntries()
+    {
+        List<String> entries = new ArrayList<String>();
+
+        if (this.data == null || this.data.repairItems == null || this.data.repairItems.isEmpty())
+        {
+            return entries;
+        }
+
+        for (String raw : this.data.repairItems.split(",", -1))
+        {
+            entries.add(raw.trim());
+        }
+
+        return entries;
+    }
+
+    private void saveRepairEntries(List<String> entries)
+    {
+        if (this.data != null)
+        {
+            this.data.repairItems = String.join(",", entries);
+        }
+    }
+
+    private void openRepairItemPicker()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        MappetItemPicker.open(this.mc, ItemStack.EMPTY, stack ->
+        {
+            if (this.data == null || stack == null || stack.isEmpty())
+            {
+                return;
+            }
+
+            String value = Registries.ITEM.getId(stack.getItem()).toString();
+            List<String> entries = this.repairEntries();
+
+            if (!entries.contains(value))
+            {
+                entries.add(value);
+                this.saveRepairEntries(entries);
+                this.rebuildRepairList();
+            }
+        });
+    }
+
+    private void rebuildRepairList()
+    {
+        this.repairList.removeAll();
+
+        if (this.data == null)
+        {
+            return;
+        }
+
+        List<String> entries = this.repairEntries();
+        this.repairEmptyLabel.setVisible(entries.isEmpty());
+
+        for (int i = 0; i < entries.size(); i++)
+        {
+            final int index = i;
+            final String id = entries.get(i);
+            GuiElement row = new GuiElement(this.mc);
+            GuiSlotElement slot = new GuiSlotElement(this.mc, 0, stack ->
+            {
+                if (this.data == null || !this.editable)
+                {
+                    return;
+                }
+
+                List<String> current = this.repairEntries();
+
+                if (index >= current.size())
+                {
+                    return;
+                }
+
+                String value = stack == null || stack.isEmpty() ? ""
+                    : Registries.ITEM.getId(stack.getItem()).toString();
+
+                if (value.isEmpty())
+                {
+                    current.remove(index);
+                }
+                else
+                {
+                    current.set(index, value);
+                }
+
+                this.saveRepairEntries(current);
+                this.rebuildRepairList();
+            });
+
+            row.flex().h(24);
+            slot.flex().relative(row).xy(0, 0).wh(24, 24);
+            slot.inventory.flex().wh(220, 150);
+            slot.setStack(itemStackFor(id));
+
+            GuiLabel label = Elements.label(IKey.str(id.isEmpty()
+                ? I18n.translate("mappet.gui.items.repair_pick") : id)).color(0xffffff);
+            label.flex().relative(row).xy(30, 7).w(1F, -50).h(9);
+
+            GuiIconElement remove = new GuiIconElement(this.mc, Icons.REMOVE, b ->
+            {
+                if (this.data != null && this.editable)
+                {
+                    List<String> current = this.repairEntries();
+
+                    if (index < current.size())
+                    {
+                        current.remove(index);
+                        this.saveRepairEntries(current);
+                        this.rebuildRepairList();
+                    }
+                }
+            });
+            remove.tooltip(IKey.lang("mappet.gui.items.repair_remove"));
+            remove.flex().relative(row).x(1F, -18).y(2).wh(18, 18);
+            row.add(slot, label, remove);
+            this.repairList.add(row);
+        }
+
+        this.resize();
+    }
+
     private void updateFoodControls()
     {
         boolean hasData = this.data != null && this.editable;
@@ -2259,7 +2392,7 @@ public class GuiCustomItemEditor extends GuiElement
         this.toolTypeButton.label = this.toolTypeLabel();
         this.toolTierButton.label = this.toolTierLabel();
         this.attackSpeed.setValue(data.attackSpeed);
-        this.repairItems.setText(data.repairItems == null ? "" : data.repairItems);
+        this.rebuildRepairList();
         this.blockingModelButton.label = this.blockingModelLabel();
         this.armorSlotButton.label = this.armorSlotLabel();
         this.armorPoints.setValue(data.armorPoints);

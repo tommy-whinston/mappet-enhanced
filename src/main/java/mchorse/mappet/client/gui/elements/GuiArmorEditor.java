@@ -5,6 +5,7 @@ import mchorse.mappet.api.blocks.CustomContentHelper;
 import mchorse.mappet.api.items.CustomItemData;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
+import mchorse.mappet.client.gui.utils.MappetItemPicker;
 import mchorse.mappet.client.gui.utils.MappetTexturePicker;
 import mchorse.mappet.client.gui.utils.overlays.GuiCreativeTabsOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
@@ -70,7 +71,6 @@ public class GuiArmorEditor extends GuiElement
         {"x", "y", "z", "world", "entity", "itemstack"}
     };
 
-    private static List<String> ALL_ITEM_IDS;
 
     private CustomItemData data;
     private boolean editable;
@@ -1243,27 +1243,6 @@ public class GuiArmorEditor extends GuiElement
         }
     }
 
-    private static List<String> allItemIds()
-    {
-        if (ALL_ITEM_IDS == null)
-        {
-            List<String> ids = new ArrayList<String>();
-
-            for (Item item : Registries.ITEM)
-            {
-                if (item != Items.AIR)
-                {
-                    ids.add(Registries.ITEM.getId(item).toString());
-                }
-            }
-
-            Collections.sort(ids);
-            ALL_ITEM_IDS = Collections.unmodifiableList(ids);
-        }
-
-        return ALL_ITEM_IDS;
-    }
-
     private void openRepairItemPicker()
     {
         if (this.data == null || !this.editable)
@@ -1271,24 +1250,23 @@ public class GuiArmorEditor extends GuiElement
             return;
         }
 
-        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
-            IKey.lang("mappet.gui.armor.repair_picker"), false, allItemIds(), value ->
+        MappetItemPicker.open(this.mc, ItemStack.EMPTY, stack ->
         {
-            if (this.data != null && value != null && !value.isEmpty())
+            if (this.data == null || stack == null || stack.isEmpty())
             {
-                List<String> entries = this.repairEntries();
+                return;
+            }
 
-                if (!entries.contains(value))
-                {
-                    entries.add(value);
-                    this.saveRepairEntries(entries);
-                    this.rebuildRepairList();
-                }
+            String value = Registries.ITEM.getId(stack.getItem()).toString();
+            List<String> entries = this.repairEntries();
+
+            if (!entries.contains(value))
+            {
+                entries.add(value);
+                this.saveRepairEntries(entries);
+                this.rebuildRepairList();
             }
         });
-
-        overlay.set("");
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.75F);
     }
 
     private void rebuildRepairList()
