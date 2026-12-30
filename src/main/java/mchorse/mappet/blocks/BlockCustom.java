@@ -4120,24 +4120,29 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     {
         super.onPlaced(world, pos, state, placer, stack);
 
+        CustomBlockData data = this.getDefinition();
+
+        /*
+         * Mirrors vanilla DoorBlock.onPlaced: the upper half is placed on the
+         * client too, so it appears together with the lower half instead of
+         * popping in after the server block update.
+         */
+        if (data != null && CustomBlockForm.byName(data.form).isDoor()
+            && state.contains(Properties.DOUBLE_BLOCK_HALF)
+            && state.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER)
+        {
+            BlockPos upperPos = pos.up();
+            BlockState upperState = state.with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER);
+
+            if (world.getBlockState(upperPos).isReplaceable())
+            {
+                world.setBlockState(upperPos, upperState, Block.NOTIFY_ALL);
+            }
+        }
+
         if (!world.isClient)
         {
-            CustomBlockData data = this.getDefinition();
             PlayerEntity player = placer instanceof PlayerEntity found ? found : null;
-
-            if (data != null && CustomBlockForm.byName(data.form).isDoor()
-                && state.contains(Properties.DOUBLE_BLOCK_HALF)
-                && state.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER)
-            {
-                BlockPos upperPos = pos.up();
-                BlockState upperState = state.with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER);
-
-                if (world.getBlockState(upperPos).isReplaceable())
-                {
-                    world.setBlockState(upperPos, upperState, Block.NOTIFY_ALL);
-                }
-            }
-
             boolean suppressed = consumePlaceTriggerSuppression(pos, true);
 
             if (data != null && !suppressed)
