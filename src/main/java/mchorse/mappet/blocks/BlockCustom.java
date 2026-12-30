@@ -60,6 +60,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.EnumProperty;
@@ -114,7 +115,10 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     public static final ThreadLocal<Boolean> PENDING_CAN_TILT = new ThreadLocal<Boolean>();
     public static final ThreadLocal<String> PENDING_FORM = new ThreadLocal<String>();
     public static final ThreadLocal<Boolean> PENDING_WATERLOGGED = new ThreadLocal<Boolean>();
+    public static final ThreadLocal<Integer> PENDING_PLANT_STAGES = new ThreadLocal<Integer>();
     private final String registryId;
+    private IntProperty plantStageProperty;
+    private int plantStageMax;
     private final Map<String, Property<?>> stateProperties = new LinkedHashMap<String, Property<?>>();
     private final Map<BlockState, VoxelShape> outlineShapeCache = new ConcurrentHashMap<BlockState, VoxelShape>();
     private final Map<BlockState, VoxelShape> collisionShapeCache = new ConcurrentHashMap<BlockState, VoxelShape>();
@@ -164,6 +168,14 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         super(settings);
         this.registryId = registryId;
 
+        Property<?> stageProperty = this.stateManager.getProperty("stage");
+
+        if (stageProperty instanceof IntProperty stage)
+        {
+            this.plantStageProperty = stage;
+            this.plantStageMax = maxStage(stage);
+        }
+
         List<Property<?>> pending = PENDING_STATE_PROPERTIES.get();
 
         if (pending != null)
@@ -175,18 +187,40 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         }
     }
 
+    private static int maxStage(IntProperty property)
+    {
+        int max = 0;
+
+        for (int value : property.getValues())
+        {
+            if (value > max)
+            {
+                max = value;
+            }
+        }
+
+        return max;
+    }
+
     @Override
     protected void appendProperties(StateManager.Builder<Block, BlockState> builder)
     {
+        Integer plantStages = PENDING_PLANT_STAGES.get();
         for (Property<?> property : collectProperties(PENDING_ROTATION_MODE.get(), PENDING_CAN_TILT.get(),
-            PENDING_FORM.get(), PENDING_WATERLOGGED.get(), PENDING_STATE_PROPERTIES.get()).values())
+            PENDING_FORM.get(), PENDING_WATERLOGGED.get(), pendingOrEmpty(PENDING_STATE_PROPERTIES.get()),
+            plantStages == null ? 1 : plantStages).values())
         {
             builder.add(property);
         }
     }
 
+    private static List<Property<?>> pendingOrEmpty(List<Property<?>> pending)
+    {
+        return pending == null ? Collections.emptyList() : pending;
+    }
+
     private static java.util.LinkedHashMap<String, Property<?>> collectProperties(String mode, Boolean canTilt,
-        String formName, Boolean fullWaterlogged, List<Property<?>> pending)
+        String formName, Boolean fullWaterlogged, List<Property<?>> pending, int plantStages)
     {
         java.util.LinkedHashMap<String, Property<?>> properties = new java.util.LinkedHashMap<String, Property<?>>();
         CustomBlockForm form = CustomBlockForm.byName(formName);
@@ -280,6 +314,12 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 addProperty(properties, Properties.WALL_MOUNT_LOCATION);
                 addProperty(properties, Properties.POWERED);
                 break;
+            case PLANT:
+                if (plantStages > 1)
+                {
+                    addProperty(properties, IntProperty.of("stage", 0, Math.min(7, plantStages - 1)));
+                }
+                break;
             default:
                 break;
         }
@@ -302,7 +342,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         return signatureOf(collectProperties(data == null ? null : data.rotationMode,
             data != null && data.canTilt, data == null ? null : data.form,
-            data != null && data.waterlogged, custom).values());
+            data != null && data.waterlogged, custom, data == null ? 1 : data.plantStages).values());
     }
 
     /** Signature of the properties currently registered on this block. */
@@ -355,7 +395,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     {
         List<Property<?>> custom = createStateProperties(data);
         java.util.Map<String, Property<?>> all = collectProperties(data.rotationMode, data.canTilt, data.form,
-            data.waterlogged, custom);
+            data.waterlogged, custom, data.plantStages);
         StateManager.Builder<Block, BlockState> builder = new StateManager.Builder<Block, BlockState>(this);
 
         for (Property<?> property : all.values())
@@ -375,6 +415,9 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         }
 
         this.setDefaultState(manager.getDefaultState());
+        Property<?> stageProperty = manager.getProperty("stage");
+        this.plantStageProperty = stageProperty instanceof IntProperty stage ? stage : null;
+        this.plantStageMax = this.plantStageProperty == null ? 0 : maxStage(this.plantStageProperty);
         this.applyStateDefaults(data);
         this.outlineShapeCache.clear();
         this.collisionShapeCache.clear();
@@ -830,6 +873,14 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 supported = Block.hasTopRim(world, downPos)
                     || Block.sideCoversSmallSquare(world, downPos, Direction.UP);
             }
+            else if (form.isPlant())
+            {
+                BlockPos downPos = pos.down();
+                BlockState below = world.getBlockState(downPos);
+
+                supported = below.isSideSolidFullSquare(world, downPos, Direction.UP)
+                    && !below.isOf(Blocks.MAGMA_BLOCK);
+            }
             else if (form.isButton() && state.contains(Properties.WALL_MOUNT_LOCATION)
                 && state.contains(Properties.HORIZONTAL_FACING))
             {
@@ -987,6 +1038,10 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             else if (form.isButton() && state.contains(Properties.WALL_MOUNT_LOCATION)
                 && state.contains(Properties.HORIZONTAL_FACING)
                 && direction == buttonMountDirection(state).getOpposite() && !state.canPlaceAt(world, pos))
+            {
+                return Blocks.AIR.getDefaultState();
+            }
+            else if (form.isPlant() && direction == Direction.DOWN && !state.canPlaceAt(world, pos))
             {
                 return Blocks.AIR.getDefaultState();
             }
@@ -1863,6 +1918,11 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             state = state.with(Properties.WATERLOGGED, false);
         }
 
+        if (this.plantStageProperty != null && state.contains(this.plantStageProperty))
+        {
+            state = state.with(this.plantStageProperty, 0);
+        }
+
         if (state.contains(Properties.FACING))
         {
             state = state.with(Properties.FACING, form.isEndRod() ? Direction.UP : Direction.NORTH);
@@ -2226,6 +2286,14 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     {
         CustomBlockData data = this.getDefinition();
 
+        CustomBlockForm form = data == null ? null : CustomBlockForm.byName(data.form);
+
+        if (form != null && form.isPlant() && this.plantStageProperty != null && state.contains(this.plantStageProperty)
+            && state.get(this.plantStageProperty) >= this.plantStageMax)
+        {
+            return false;
+        }
+
         if (data == null || !data.boneMeal)
         {
             return false;
@@ -2243,6 +2311,13 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
     public boolean canGrow(World world, Random random, BlockPos pos, BlockState state)
     {
         CustomBlockData data = this.getDefinition();
+        CustomBlockForm form = data == null ? null : CustomBlockForm.byName(data.form);
+
+        if (form != null && form.isPlant() && this.plantStageProperty != null && state.contains(this.plantStageProperty)
+            && state.get(this.plantStageProperty) >= this.plantStageMax)
+        {
+            return false;
+        }
 
         if (data == null || !data.boneMeal)
         {
@@ -2273,6 +2348,20 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 if (!data.boneMealCondition.execute(context))
                 {
                     return;
+                }
+            }
+
+            CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+            if (form.isPlant() && this.plantStageProperty != null && state.contains(this.plantStageProperty))
+            {
+                int stage = state.get(this.plantStageProperty);
+                int next = Math.min(this.plantStageMax, stage + 1 + random.nextInt(2));
+
+                if (next != stage)
+                {
+                    state = state.with(this.plantStageProperty, next);
+                    world.setBlockState(pos, state, Block.NOTIFY_ALL);
                 }
             }
 
@@ -2319,6 +2408,17 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         {
             this.dropCustomBlock(world, pos, state, null, 1);
             world.removeBlock(pos, false);
+        }
+
+        if (form.isPlant() && this.plantStageProperty != null && state.contains(this.plantStageProperty))
+        {
+            int stage = state.get(this.plantStageProperty);
+
+            if (stage < this.plantStageMax && random.nextInt(4) == 0)
+            {
+                state = state.with(this.plantStageProperty, stage + 1);
+                world.setBlockState(pos, state, Block.NOTIFY_ALL);
+            }
         }
 
         if (data.randomTick)
@@ -2723,6 +2823,12 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 }
             }
 
+            if ((data.sound == null || data.sound.isEmpty()) && materialSoundGroup(data) == null
+                && CustomBlockForm.byName(data.form) == CustomBlockForm.PLANT)
+            {
+                fallback = BlockSoundGroup.GRASS;
+            }
+
             BlockSoundGroup base = fallback;
             boolean custom = data.sound != null && !data.sound.isEmpty()
                 || hasSound(data.soundBreak) || hasSound(data.soundStep) || hasSound(data.soundPlace)
@@ -2818,6 +2924,11 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         int opacity = Math.max(0, Math.min(15, data.lightOpacity));
         CustomBlockForm form = CustomBlockForm.byName(data.form);
 
+        if (form.isPlant())
+        {
+            return 0;
+        }
+
         /* Full blocks and Leaves always override the light block amount in
            MCreator; other bases only when lightOpacity differs from 15. */
         if (form == CustomBlockForm.FULL || form == CustomBlockForm.LEAVES || data.lightOpacity != 15)
@@ -2846,6 +2957,11 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         {
             CustomBlockForm form = CustomBlockForm.byName(data.form);
 
+            if (form.isPlant())
+            {
+                return true;
+            }
+
             /* MCreator propagatesSkylightDown override for basic full blocks
                and Leaves when lightOpacity is 0. */
             if ((form == CustomBlockForm.FULL || form == CustomBlockForm.LEAVES) && data.lightOpacity == 0)
@@ -2871,6 +2987,11 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         if (data != null)
         {
             CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+            if (form.isPlant())
+            {
+                return true;
+            }
 
             if (form.isStairs())
             {
@@ -3599,12 +3720,17 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             return super.getCollisionShape(state, world, pos, context);
         }
 
+        CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+        if (form.isPlant())
+        {
+            return data.collidable ? VoxelShapes.fullCube() : VoxelShapes.empty();
+        }
+
         if (!data.collidable)
         {
             return VoxelShapes.empty();
         }
-
-        CustomBlockForm form = CustomBlockForm.byName(data.form);
 
         if (form == CustomBlockForm.FULL)
         {
@@ -3694,6 +3820,8 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 return computeButtonShape(state);
             case END_ROD:
                 return computeEndRodShape(state);
+            case PLANT:
+                return VoxelShapes.cuboid(5D / 16D, 0D, 5D / 16D, 11D / 16D, 10D / 16D, 11D / 16D);
             default:
                 return VoxelShapes.fullCube();
         }
@@ -4391,6 +4519,11 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         if (data != null)
         {
+            if (this.tryStrip(state, world, pos, player, hand))
+            {
+                return ActionResult.success(world.isClient);
+            }
+
             CustomBlockForm form = CustomBlockForm.byName(data.form);
             Direction face = hit == null ? null : hit.getSide();
             boolean openGui = data.blockEntity && data.entityInventory && data.entityOpenGui;
@@ -4531,6 +4664,93 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         }
 
         return ActionResult.PASS;
+    }
+
+    /** Vanilla axe stripping: turns this block into the configured block, preserving shared properties. */
+    private boolean tryStrip(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand)
+    {
+        if (player == null || hand == null)
+        {
+            return false;
+        }
+
+        CustomBlockData data = this.getDefinition();
+
+        if (data == null || data.stripBlock == null || data.stripBlock.isEmpty())
+        {
+            return false;
+        }
+
+        ItemStack stack = player.getStackInHand(hand);
+
+        if (!isAxeItem(stack))
+        {
+            return false;
+        }
+
+        Identifier id = Identifier.tryParse(data.stripBlock);
+        Block target = id == null ? null : Registries.BLOCK.get(id);
+
+        if (target == null || target == Blocks.AIR)
+        {
+            return false;
+        }
+
+        BlockState stripped = target.getDefaultState();
+
+        for (Map.Entry<Property<?>, Comparable<?>> entry : state.getEntries().entrySet())
+        {
+            stripped = copyProperty(stripped, entry.getKey(), entry.getValue());
+        }
+
+        if (stripped.equals(state))
+        {
+            return false;
+        }
+
+        world.playSound(player, pos, SoundEvents.ITEM_AXE_STRIP, SoundCategory.BLOCKS, 1F, 1F);
+
+        if (!world.isClient)
+        {
+            world.setBlockState(pos, stripped, 11);
+            world.emitGameEvent(player, GameEvent.BLOCK_CHANGE, pos);
+            stack.damage(1, player, p -> p.sendToolBreakStatus(hand));
+        }
+
+        return true;
+    }
+
+    private static boolean isAxeItem(ItemStack stack)
+    {
+        if (stack == null || stack.isEmpty())
+        {
+            return false;
+        }
+
+        if (stack.getItem() instanceof AxeItem || stack.isIn(net.minecraft.registry.tag.ItemTags.AXES))
+        {
+            return true;
+        }
+
+        return stack.getItem() instanceof mchorse.mappet.items.ItemCustom custom && custom.isAxeTool();
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static BlockState copyProperty(BlockState target, Property property, Comparable value)
+    {
+        if (property == null || value == null || !target.contains(property))
+        {
+            return target;
+        }
+
+        try
+        {
+            return target.with(property, value);
+        }
+        catch (Exception ignored)
+        {
+            return target;
+        }
     }
 
     /** Fires the interact trigger before the block action; true when a script canceled it. */

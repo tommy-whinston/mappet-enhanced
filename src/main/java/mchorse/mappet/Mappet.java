@@ -142,6 +142,7 @@ public final class Mappet implements ModInitializer
     public static CustomBlockManager customBlocks;
     public static CustomItemManager customItems;
     public static CreativeTabManager creativeTabs;
+    public static mchorse.mappet.api.recipes.CustomRecipeManager customRecipes;
 
     public static ValueBoolean generalDataCaching;
     public static ValueString idNamespace;
@@ -302,6 +303,7 @@ public final class Mappet implements ModInitializer
         customBlocks = new CustomBlockManager(new File(CommonProxy.configFolder, "blocks"));
         customItems = new CustomItemManager(new File(CommonProxy.configFolder, "items"));
         creativeTabs = new CreativeTabManager(new File(CommonProxy.configFolder, "creative_tabs"));
+        customRecipes = new mchorse.mappet.api.recipes.CustomRecipeManager(new File(CommonProxy.configFolder, "recipes"));
 
         /* Initialize proxies first: block configs contain triggers and conditions
            which need the trigger/condition factories registered by postInit(). */
@@ -311,6 +313,7 @@ public final class Mappet implements ModInitializer
         customBlocks.reloadCatalog();
         customItems.reloadCatalog();
         creativeTabs.reloadCatalog();
+        customRecipes.reloadCatalog();
         mchorse.mappet.api.blocks.CustomContentHelper.migrateLegacyCreativeTabMembership();
 
         RegisterHandler.registerContent();
@@ -360,6 +363,8 @@ public final class Mappet implements ModInitializer
         scripts = new ScriptManager(new File(root, "scripts_server"));
         clientScripts = new ScriptManager(new File(root, "scripts_client"), false, false);
         huds = new HUDManager(new File(root, "huds"));
+
+        mchorse.mappet.api.recipes.CustomRecipes.applyAndSync(server);
 
         ScriptUtils.initiateScriptEngine();
         scripts.initiateAllScripts();

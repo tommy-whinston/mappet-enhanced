@@ -43,6 +43,11 @@ public class CustomBlockData extends AbstractData
     public final int[] upperSourceFaces = new int[6];
     public boolean facesInitialized = false;
     public String form = "full";
+    /** Number of growth stages for the plant form (1 = no growth stages). */
+    public int plantStages = 1;
+    /** Status effect id given by suspicious stew made with this plant flower. */
+    public String plantSoupEffect = "";
+    public int plantSoupDuration = 100;
     public boolean locked = false;
     public boolean rotateByView = false;
     public double hardness = 1.5D;
@@ -98,6 +103,8 @@ public class CustomBlockData extends AbstractData
     /** MCreator FlammableBlockRegistry fire spread speed (0..100). */
     public int fireSpreadSpeed = 0;
     public String pistonReaction = "NORMAL";
+    /** Block id this block turns into when stripped with an axe; empty disables stripping. */
+    public String stripBlock = "";
     /** MCreator disableOffset: do not move the custom shape by the random model offset. */
     public boolean disableOffset = false;
     public boolean emissiveRendering = false;
@@ -389,6 +396,10 @@ public class CustomBlockData extends AbstractData
         tag.putInt("Flammability", Math.max(0, Math.min(100, this.flammability)));
         tag.putInt("FireSpreadSpeed", Math.max(0, Math.min(100, this.fireSpreadSpeed)));
         tag.putString("PistonReaction", normalizePistonReaction(this.pistonReaction));
+        tag.putString("StripBlock", this.stripBlock == null ? "" : this.stripBlock);
+        tag.putInt("PlantStages", Math.max(1, Math.min(8, this.plantStages)));
+        tag.putString("PlantSoupEffect", this.plantSoupEffect == null ? "" : this.plantSoupEffect);
+        tag.putInt("PlantSoupDuration", Math.max(1, Math.min(100000, this.plantSoupDuration)));
         tag.putBoolean("DisableOffset", this.disableOffset);
         tag.putBoolean("EmissiveRendering", this.emissiveRendering);
         tag.putBoolean("PlantsCanStay", this.plantsCanStay);
@@ -680,6 +691,11 @@ public class CustomBlockData extends AbstractData
 
         this.burnable = false;
         this.pistonReaction = normalizePistonReaction(tag.contains("PistonReaction") ? tag.getString("PistonReaction") : "NORMAL");
+        this.stripBlock = tag.contains("StripBlock") ? tag.getString("StripBlock") : "";
+        this.plantStages = tag.contains("PlantStages") ? Math.max(1, Math.min(8, tag.getInt("PlantStages"))) : 1;
+        this.plantSoupEffect = tag.contains("PlantSoupEffect") ? tag.getString("PlantSoupEffect") : "";
+        this.plantSoupDuration = tag.contains("PlantSoupDuration")
+            ? Math.max(1, Math.min(100000, tag.getInt("PlantSoupDuration"))) : 100;
         this.disableOffset = tag.getBoolean("DisableOffset");
         this.emissiveRendering = tag.getBoolean("EmissiveRendering");
         this.plantsCanStay = tag.getBoolean("PlantsCanStay");

@@ -11,6 +11,7 @@ import mchorse.mappet.mixins.ItemFieldsAccessor;
 import mchorse.mappet.utils.MappetText;
 import net.fabricmc.fabric.api.registry.CompostingChanceRegistry;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.block.DispenserBlock;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.Entity;
@@ -24,6 +25,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.inventory.Inventory;
+import net.minecraft.item.Equipment;
 import net.minecraft.item.FoodComponent;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -33,6 +35,7 @@ import net.minecraft.item.TippedArrowItem;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.screen.GenericContainerScreenHandler;
 import net.minecraft.screen.NamedScreenHandlerFactory;
 import net.minecraft.screen.ScreenHandler;
@@ -57,7 +60,7 @@ import net.minecraft.world.World;
 import java.util.List;
 
 /** Runtime item implementation; every property is read live from CustomItemData. */
-public class ItemCustom extends MusicDiscItem
+public class ItemCustom extends MusicDiscItem implements Equipment
 {
     private static final SoundEvent DUMMY_SOUND = SoundEvent.of(new Identifier("mappet", "custom_item_disc"));
 
@@ -78,6 +81,44 @@ public class ItemCustom extends MusicDiscItem
     public CustomItemData getData()
     {
         return Mappet.customItems == null ? null : Mappet.customItems.getByRegistryId(this.registryId);
+    }
+
+    /** Armor slot configured on this item, or null when it is not an armor piece. */
+    public static EquipmentSlot armorSlotOf(CustomItemData data)
+    {
+        if (data == null)
+        {
+            return null;
+        }
+
+        return switch (CustomItemData.normalizeArmorSlot(data.armorSlot))
+        {
+            case "head" -> EquipmentSlot.HEAD;
+            case "chest" -> EquipmentSlot.CHEST;
+            case "legs" -> EquipmentSlot.LEGS;
+            case "feet" -> EquipmentSlot.FEET;
+            default -> null;
+        };
+    }
+
+    public boolean isArmorPiece()
+    {
+        return armorSlotOf(this.getData()) != null;
+    }
+
+    public boolean isAxeTool()
+    {
+        CustomItemData data = this.getData();
+
+        return data != null && "axe".equals(CustomItemData.normalizeToolType(data.toolType));
+    }
+
+    @Override
+    public EquipmentSlot getSlotType()
+    {
+        EquipmentSlot slot = armorSlotOf(this.getData());
+
+        return slot == null ? EquipmentSlot.MAINHAND : slot;
     }
 
     /** Applies fields that Minecraft stores in final Item fields. */
@@ -106,7 +147,9 @@ public class ItemCustom extends MusicDiscItem
             CompostingChanceRegistry.INSTANCE.remove(this);
         }
 
-        int maxCount = data.inventoryEnabled ? 1 : Math.max(1, Math.min(64, data.maxStackSize));
+        boolean single = data.inventoryEnabled || armorSlotOf(data) != null
+            || !"none".equals(CustomItemData.normalizeToolType(data.toolType));
+        int maxCount = single ? 1 : Math.max(1, Math.min(64, data.maxStackSize));
 
         accessor.mappet$setMaxCount(maxCount);
         accessor.mappet$setMaxDamage(Math.max(0, data.durability));
@@ -325,7 +368,19 @@ public class ItemCustom extends MusicDiscItem
     {
         CustomItemData data = this.getData();
 
-        return data == null ? super.getUseAction(stack) : data.getUseAction();
+        if (data == null)
+        {
+            return super.getUseAction(stack);
+        }
+
+        UseAction action = data.getUseAction();
+
+        if (action == UseAction.NONE && "normal".equals(CustomItemData.normalizeBlockingModel(data.blockingModel)))
+        {
+            return UseAction.BLOCK;
+        }
+
+        return action;
     }
 
     @Override
@@ -353,6 +408,11 @@ public class ItemCustom extends MusicDiscItem
             return 72000;
         }
 
+        if ("normal".equals(CustomItemData.normalizeBlockingModel(data.blockingModel)))
+        {
+            return 72000;
+        }
+
         return 0;
     }
 
@@ -376,7 +436,17 @@ public class ItemCustom extends MusicDiscItem
             {
                 return TypedActionResult.fail(stack);
             }
+        }
 
+        EquipmentSlot armorSlot = armorSlotOf(data);
+
+        if (armorSlot != null && user.getEquippedStack(armorSlot).isEmpty())
+        {
+            return this.equipAndSwap(this, world, user, hand);
+        }
+
+        if (!world.isClient)
+        {
             if (data.inventoryEnabled)
             {
                 this.openInventory(user, stack, data);
@@ -579,6 +649,13 @@ public class ItemCustom extends MusicDiscItem
     {
         CustomItemData data = this.getData();
 
+        if (data != null && !world.isClient)
+        {
+            DataContext context = CustomItemEvents.context(data, stack, world, miner, null,
+                pos, miner.getActiveHand(), null, state);
+            CustomItemEvents.fire(data.triggerBlockBroken, context);
+        }
+
         if (data != null && data.durability > 0 && stack.isDamageable()
             && state.getHardness(world, pos) != 0.0F)
         {
@@ -586,6 +663,27 @@ public class ItemCustom extends MusicDiscItem
         }
 
         return data != null || super.postMine(stack, world, state, pos, miner);
+    }
+
+    @Override
+    public boolean canRepair(ItemStack stack, ItemStack ingredient)
+    {
+        CustomItemData data = this.getData();
+
+        if (data != null && data.repairItems != null && !data.repairItems.isEmpty())
+        {
+            for (String raw : data.repairItems.split(","))
+            {
+                Identifier id = Identifier.tryParse(raw.trim());
+
+                if (id != null && Registries.ITEM.getOrEmpty(id).filter(ingredient::isOf).isPresent())
+                {
+                    return true;
+                }
+            }
+        }
+
+        return ingredient.isOf(this);
     }
 
     @Override
@@ -606,7 +704,71 @@ public class ItemCustom extends MusicDiscItem
     {
         CustomItemData data = this.getData();
 
-        return (data != null && data.canDestroyAnyBlock) || super.isSuitableFor(state);
+        if (data == null)
+        {
+            return super.isSuitableFor(state);
+        }
+
+        if (data.canDestroyAnyBlock)
+        {
+            return true;
+        }
+
+        String tool = CustomItemData.normalizeToolType(data.toolType);
+
+        if ("none".equals(tool))
+        {
+            return super.isSuitableFor(state);
+        }
+
+        boolean matches = switch (tool)
+        {
+            case "pickaxe" -> state.isIn(BlockTags.PICKAXE_MINEABLE);
+            case "axe" -> state.isIn(BlockTags.AXE_MINEABLE);
+            case "shovel" -> state.isIn(BlockTags.SHOVEL_MINEABLE);
+            case "hoe" -> state.isIn(BlockTags.HOE_MINEABLE);
+            case "shears" -> state.isIn(BlockTags.LEAVES) || state.isIn(BlockTags.WOOL)
+                || state.isIn(BlockTags.WOOL_CARPETS) || state.isOf(Blocks.COBWEB)
+                || state.isOf(Blocks.VINE) || state.isOf(Blocks.GLOW_LICHEN);
+            default -> false;
+        };
+
+        return matches && toolMatchesTier(state, data.toolTier);
+    }
+
+    private static boolean toolMatchesTier(BlockState state, String tier)
+    {
+        int level = switch (CustomItemData.normalizeToolTier(tier))
+        {
+            case "STONE" -> 1;
+            case "IRON" -> 2;
+            case "DIAMOND" -> 3;
+            case "NETHERITE" -> 4;
+            default -> 0;
+        };
+
+        if (state.isIn(BlockTags.NEEDS_DIAMOND_TOOL))
+        {
+            return level >= 3;
+        }
+
+        if (state.isIn(BlockTags.NEEDS_IRON_TOOL))
+        {
+            return level >= 2;
+        }
+
+        if (state.isIn(BlockTags.NEEDS_STONE_TOOL))
+        {
+            return level >= 1;
+        }
+
+        return true;
+    }
+
+    private static java.util.UUID armorModifierId(EquipmentSlot slot, String attribute)
+    {
+        return java.util.UUID.nameUUIDFromBytes(("mappet:armor:" + slot.getName() + ":" + attribute)
+            .getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     @Override
@@ -615,19 +777,71 @@ public class ItemCustom extends MusicDiscItem
         Multimap<EntityAttribute, EntityAttributeModifier> base = super.getAttributeModifiers(slot);
         CustomItemData data = this.getData();
 
-        if (data == null || slot != EquipmentSlot.MAINHAND || data.attackDamage == 0D)
+        if (data == null)
         {
             return base;
         }
 
         ImmutableMultimap.Builder<EntityAttribute, EntityAttributeModifier> builder = ImmutableMultimap.builder();
+        boolean changed = false;
 
-        builder.putAll(base);
-        builder.put(EntityAttributes.GENERIC_ATTACK_DAMAGE,
-            new EntityAttributeModifier(ATTACK_DAMAGE_MODIFIER_ID, "Weapon modifier", data.attackDamage,
-                EntityAttributeModifier.Operation.ADDITION));
+        if (slot == EquipmentSlot.MAINHAND && data.attackDamage != 0D)
+        {
+            builder.putAll(base);
+            builder.put(EntityAttributes.GENERIC_ATTACK_DAMAGE,
+                new EntityAttributeModifier(ATTACK_DAMAGE_MODIFIER_ID, "Weapon modifier", data.attackDamage,
+                    EntityAttributeModifier.Operation.ADDITION));
+            changed = true;
+        }
 
-        return builder.build();
+        if (slot == EquipmentSlot.MAINHAND && !"none".equals(CustomItemData.normalizeToolType(data.toolType))
+            && data.attackSpeed > 0D)
+        {
+            if (!changed)
+            {
+                builder.putAll(base);
+            }
+
+            builder.put(EntityAttributes.GENERIC_ATTACK_SPEED,
+                new EntityAttributeModifier(ATTACK_SPEED_MODIFIER_ID, "Tool attack speed modifier",
+                    data.attackSpeed - 4.0D, EntityAttributeModifier.Operation.ADDITION));
+            changed = true;
+        }
+
+        EquipmentSlot armorSlot = armorSlotOf(data);
+
+        if (armorSlot != null && slot == armorSlot)
+        {
+            if (!changed)
+            {
+                builder.putAll(base);
+            }
+
+            if (data.armorPoints > 0)
+            {
+                builder.put(EntityAttributes.GENERIC_ARMOR,
+                    new EntityAttributeModifier(armorModifierId(slot, "armor"), "Armor modifier",
+                        data.armorPoints, EntityAttributeModifier.Operation.ADDITION));
+            }
+
+            if (data.armorToughness > 0D)
+            {
+                builder.put(EntityAttributes.GENERIC_ARMOR_TOUGHNESS,
+                    new EntityAttributeModifier(armorModifierId(slot, "toughness"), "Armor toughness",
+                        data.armorToughness, EntityAttributeModifier.Operation.ADDITION));
+            }
+
+            if (data.armorKnockback > 0D)
+            {
+                builder.put(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE,
+                    new EntityAttributeModifier(armorModifierId(slot, "knockback"), "Armor knockback resistance",
+                        data.armorKnockback, EntityAttributeModifier.Operation.ADDITION));
+            }
+
+            changed = true;
+        }
+
+        return changed ? builder.build() : base;
     }
 
     @Override

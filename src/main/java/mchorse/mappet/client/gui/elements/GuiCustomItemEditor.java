@@ -71,6 +71,7 @@ public class GuiCustomItemEditor extends GuiElement
     private static final int TAB_ADVANCED = 3;
     private static final int TAB_STATES = 4;
     private static final int TAB_TRIGGERS = 5;
+    private static final int TAB_TOOL_ARMOR = 6;
 
     private static final String[] TAB_KEYS = {
         "mappet.gui.items.tab.display",
@@ -78,7 +79,8 @@ public class GuiCustomItemEditor extends GuiElement
         "mappet.gui.items.tab.food",
         "mappet.gui.items.tab.advanced",
         "mappet.gui.items.tab.states",
-        "mappet.gui.items.tab.triggers"
+        "mappet.gui.items.tab.triggers",
+        "mappet.gui.items.tab.tool_armor"
     };
 
     private static final String[] TRIGGER_LABELS = {
@@ -91,7 +93,8 @@ public class GuiCustomItemEditor extends GuiElement
         "mappet.gui.items.trigger.stop_using",
         "mappet.gui.items.trigger.finish_using",
         "mappet.gui.items.trigger.projectile",
-        "mappet.gui.items.trigger.dropped"
+        "mappet.gui.items.trigger.dropped",
+        "mappet.gui.items.trigger.block_broken"
     };
     private static final String[] TRIGGER_TIP_KEYS = {
         "mappet.gui.items.trigger_tip.use",
@@ -103,7 +106,8 @@ public class GuiCustomItemEditor extends GuiElement
         "mappet.gui.items.trigger_tip.stop_using",
         "mappet.gui.items.trigger_tip.finish_using",
         "mappet.gui.items.trigger_tip.projectile",
-        "mappet.gui.items.trigger_tip.dropped"
+        "mappet.gui.items.trigger_tip.dropped",
+        "mappet.gui.items.trigger_tip.block_broken"
     };
     private static final String[][] TRIGGER_CHIPS = {
         {"x", "y", "z", "world", "entity", "player", "hand", "item", "state_*"},
@@ -115,7 +119,8 @@ public class GuiCustomItemEditor extends GuiElement
         {"x", "y", "z", "world", "entity", "player", "time", "item", "state_*"},
         {"x", "y", "z", "world", "entity", "player", "item", "state_*"},
         {"x", "y", "z", "world", "entity", "player", "projectile", "item", "state_*"},
-        {"x", "y", "z", "world", "player", "item", "state_*"}
+        {"x", "y", "z", "world", "player", "item", "state_*"},
+        {"x", "y", "z", "world", "block", "player", "item", "state_*"}
     };
 
     private CustomItemData data;
@@ -196,6 +201,19 @@ public class GuiCustomItemEditor extends GuiElement
     private final GuiToggleElement dispenserToggle;
     private final GuiButtonElement dispenseConditionButton;
     private final GuiTriggerElement dispenseAction;
+
+    /* Tool and armor tab */
+    private final GuiButtonElement toolTypeButton;
+    private final GuiButtonElement toolTierButton;
+    private final GuiTrackpadElement attackSpeed;
+    private final GuiTextElement repairItems;
+    private final GuiButtonElement blockingModelButton;
+    private final GuiButtonElement armorSlotButton;
+    private final GuiTrackpadElement armorPoints;
+    private final GuiTrackpadElement armorToughness;
+    private final GuiTrackpadElement armorKnockback;
+    private final GuiButtonElement armorTexture1Button;
+    private final GuiButtonElement armorTexture2Button;
 
     /* States tab */
     private final GuiButtonElement addStatePropertyButton;
@@ -438,6 +456,55 @@ public class GuiCustomItemEditor extends GuiElement
             b -> this.openConditionEditor(this.data == null ? null : this.data.dispenseCondition));
         this.dispenseAction = new GuiTriggerElement(mc).onClose(this::updateTriggerLabels);
 
+        /* Tool and armor */
+        this.toolTypeButton = new GuiButtonElement(mc, this.toolTypeLabel(), b -> this.openToolTypeMenu());
+        this.toolTierButton = new GuiButtonElement(mc, this.toolTierLabel(), b -> this.openToolTierMenu());
+        this.attackSpeed = new GuiTrackpadElement(mc, v ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.attackSpeed = Math.max(0D, Math.min(10D, v));
+            }
+        });
+        this.attackSpeed.limit(0, 10);
+        this.repairItems = new GuiTextElement(mc, 512, text ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.repairItems = text == null ? "" : text;
+            }
+        });
+        this.blockingModelButton = new GuiButtonElement(mc, this.blockingModelLabel(), b -> this.openBlockingModelMenu());
+        this.armorSlotButton = new GuiButtonElement(mc, this.armorSlotLabel(), b -> this.openArmorSlotMenu());
+        this.armorPoints = new GuiTrackpadElement(mc, v ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.armorPoints = clampInt(v, 0, 100);
+            }
+        });
+        this.armorPoints.limit(0, 100).integer();
+        this.armorToughness = new GuiTrackpadElement(mc, v ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.armorToughness = Math.max(0D, Math.min(100D, v));
+            }
+        });
+        this.armorToughness.limit(0, 100);
+        this.armorKnockback = new GuiTrackpadElement(mc, v ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.armorKnockback = Math.max(0D, Math.min(10D, v));
+            }
+        });
+        this.armorKnockback.limit(0, 10);
+        this.armorTexture1Button = new GuiButtonElement(mc, this.armorTextureLabel(1),
+            b -> this.openArmorTexturePicker(1));
+        this.armorTexture2Button = new GuiButtonElement(mc, this.armorTextureLabel(2),
+            b -> this.openArmorTexturePicker(2));
+
         /* States */
         this.addStatePropertyButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.items.states.add_property"),
             b -> this.openStatePropertyOverlay());
@@ -472,6 +539,7 @@ public class GuiCustomItemEditor extends GuiElement
         this.buildAdvancedTab(header);
         this.buildStatesTab(header);
         this.buildTriggersTab(header);
+        this.buildToolArmorTab(header);
 
         this.frame = new GuiElement(mc);
         this.frame.add(this.titleLabel, this.tabs, this.content);
@@ -959,6 +1027,221 @@ public class GuiCustomItemEditor extends GuiElement
 
             scroll.add(row.marginTop(start == 0 ? 3 : 6));
         }
+    }
+
+    private void buildToolArmorTab(int header)
+    {
+        GuiScrollElement scroll = this.tabScrolls[TAB_TOOL_ARMOR];
+
+        this.toolTypeButton.flex().h(20);
+        this.toolTierButton.flex().h(20);
+        this.attackSpeed.flex().h(20);
+        this.repairItems.flex().h(20);
+        this.blockingModelButton.flex().h(20);
+        this.armorSlotButton.flex().h(20);
+        this.armorPoints.flex().h(20);
+        this.armorToughness.flex().h(20);
+        this.armorKnockback.flex().h(20);
+        this.armorTexture1Button.flex().h(20);
+        this.armorTexture2Button.flex().h(20);
+
+        GuiElement tool = this.groupBox("mappet.gui.items.section_tool", header,
+            this.textLabel("mappet.gui.items.field.tool_type"),
+            this.toolTypeButton.marginTop(1),
+            this.textLabel("mappet.gui.items.field.tool_tier").marginTop(3),
+            this.toolTierButton.marginTop(1),
+            this.column("mappet.gui.items.field.attack_speed", this.attackSpeed).marginTop(3),
+            this.textLabel("mappet.gui.items.field.repair_items").marginTop(3),
+            this.repairItems.marginTop(1),
+            this.note("mappet.gui.items.tool_hint").marginTop(2),
+            this.textLabel("mappet.gui.items.field.blocking_model").marginTop(3),
+            this.blockingModelButton.marginTop(1)
+        );
+
+        GuiElement armor = this.groupBox("mappet.gui.items.section_armor", header,
+            this.textLabel("mappet.gui.items.field.armor_slot"),
+            this.armorSlotButton.marginTop(1),
+            Elements.row(this.mc, 6,
+                this.column("mappet.gui.items.field.armor_points", this.armorPoints),
+                this.column("mappet.gui.items.field.armor_toughness", this.armorToughness)).marginTop(3),
+            this.column("mappet.gui.items.field.armor_knockback", this.armorKnockback).marginTop(3),
+            this.textLabel("mappet.gui.items.field.armor_texture1").marginTop(3),
+            this.armorTexture1Button.marginTop(1),
+            this.textLabel("mappet.gui.items.field.armor_texture2").marginTop(3),
+            this.armorTexture2Button.marginTop(1),
+            this.note("mappet.gui.items.armor_hint").marginTop(2)
+        );
+
+        scroll.add(this.pairRow(this.boxCell(tool), this.boxCell(armor)));
+    }
+
+    private void openToolMenu(String current, String[] options, String keyPrefix, java.util.function.Consumer<String> setter, Runnable updateLabel)
+    {
+        GuiSimpleContextMenu menu = new GuiSimpleContextMenu(this.mc).shadow();
+
+        for (String option : options)
+        {
+            IKey label = IKey.lang(keyPrefix + option);
+            Runnable action = () ->
+            {
+                if (this.data != null && this.editable)
+                {
+                    setter.accept(option);
+                    updateLabel.run();
+                }
+            };
+
+            if (option.equals(current))
+            {
+                menu.action(Icons.SAVED, label, action);
+            }
+            else
+            {
+                menu.action(label, action);
+            }
+        }
+
+        GuiContext context = GuiBase.getCurrent();
+
+        if (context != null && !context.hasContextMenu())
+        {
+            context.setContextMenu(menu);
+        }
+    }
+
+    private IKey toolTypeLabel()
+    {
+        String type = this.data == null ? "none" : CustomItemData.normalizeToolType(this.data.toolType);
+
+        return IKey.format("mappet.gui.items.tool_type_button", I18n.translate("mappet.gui.items.tool_type." + type));
+    }
+
+    private void openToolTypeMenu()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        this.openToolMenu(CustomItemData.normalizeToolType(this.data.toolType), CustomItemData.TOOL_TYPES,
+            "mappet.gui.items.tool_type.", value -> this.data.toolType = value,
+            () -> this.toolTypeButton.label = this.toolTypeLabel());
+    }
+
+    private IKey toolTierLabel()
+    {
+        String tier = this.data == null ? "WOOD" : CustomItemData.normalizeToolTier(this.data.toolTier);
+
+        return IKey.format("mappet.gui.items.tool_tier_button", tier);
+    }
+
+    private void openToolTierMenu()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        this.openToolMenu(CustomItemData.normalizeToolTier(this.data.toolTier), CustomItemData.TOOL_TIERS,
+            "mappet.gui.items.tool_tier.", value -> this.data.toolTier = value,
+            () -> this.toolTierButton.label = this.toolTierLabel());
+    }
+
+    private IKey blockingModelLabel()
+    {
+        String model = this.data == null ? "none" : CustomItemData.normalizeBlockingModel(this.data.blockingModel);
+
+        return IKey.format("mappet.gui.items.blocking_button",
+            I18n.translate("mappet.gui.items.blocking." + model));
+    }
+
+    private void openBlockingModelMenu()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        this.openToolMenu(CustomItemData.normalizeBlockingModel(this.data.blockingModel), CustomItemData.BLOCKING_MODELS,
+            "mappet.gui.items.blocking.", value -> this.data.blockingModel = value,
+            () -> this.blockingModelButton.label = this.blockingModelLabel());
+    }
+
+    private IKey armorSlotLabel()
+    {
+        String slot = this.data == null ? "none" : CustomItemData.normalizeArmorSlot(this.data.armorSlot);
+
+        return IKey.format("mappet.gui.items.armor_slot_button",
+            I18n.translate("mappet.gui.items.armor_slot." + slot));
+    }
+
+    private void openArmorSlotMenu()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        this.openToolMenu(CustomItemData.normalizeArmorSlot(this.data.armorSlot), CustomItemData.ARMOR_SLOTS,
+            "mappet.gui.items.armor_slot.", value -> this.data.armorSlot = value,
+            () -> this.armorSlotButton.label = this.armorSlotLabel());
+    }
+
+    private IKey armorTextureLabel(int layer)
+    {
+        String value = "";
+
+        if (this.data != null)
+        {
+            value = layer == 1
+                ? (this.data.armorTexture1 == null ? "" : this.data.armorTexture1)
+                : (this.data.armorTexture2 == null ? "" : this.data.armorTexture2);
+        }
+
+        return IKey.format("mappet.gui.items.armor_texture_button", layer,
+            value.isEmpty() ? I18n.translate("mappet.gui.items.armor_texture_none") : value);
+    }
+
+    private void openArmorTexturePicker(int layer)
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        List<String> ids = new ArrayList<String>();
+
+        for (Identifier id : CustomBlockTextures.getArmorTextures())
+        {
+            ids.add(id.toString());
+        }
+
+        Collections.sort(ids);
+
+        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
+            IKey.format("mappet.gui.items.armor_texture_picker", layer), true, ids, value ->
+        {
+            if (this.data != null)
+            {
+                if (layer == 1)
+                {
+                    this.data.armorTexture1 = value == null ? "" : value;
+                    this.armorTexture1Button.label = this.armorTextureLabel(1);
+                }
+                else
+                {
+                    this.data.armorTexture2 = value == null ? "" : value;
+                    this.armorTexture2Button.label = this.armorTextureLabel(2);
+                }
+            }
+        });
+
+        String current = layer == 1
+            ? (this.data.armorTexture1 == null ? "" : this.data.armorTexture1)
+            : (this.data.armorTexture2 == null ? "" : this.data.armorTexture2);
+
+        overlay.set(current);
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.75F);
     }
 
     private String effectiveRegistryId()
@@ -1929,6 +2212,7 @@ public class GuiCustomItemEditor extends GuiElement
             case 7 -> this.data.triggerFinishUsing;
             case 8 -> this.data.triggerProjectileShot;
             case 9 -> this.data.triggerDropped;
+            case 10 -> this.data.triggerBlockBroken;
             default -> null;
         };
     }
@@ -2001,6 +2285,18 @@ public class GuiCustomItemEditor extends GuiElement
         this.canDestroyAnyBlockToggle.toggled(data.canDestroyAnyBlock);
         this.staysInCraftingGridToggle.toggled(data.staysInCraftingGrid);
         this.damageOnCraftingToggle.toggled(data.damageOnCrafting);
+
+        this.toolTypeButton.label = this.toolTypeLabel();
+        this.toolTierButton.label = this.toolTierLabel();
+        this.attackSpeed.setValue(data.attackSpeed);
+        this.repairItems.setText(data.repairItems == null ? "" : data.repairItems);
+        this.blockingModelButton.label = this.blockingModelLabel();
+        this.armorSlotButton.label = this.armorSlotLabel();
+        this.armorPoints.setValue(data.armorPoints);
+        this.armorToughness.setValue(data.armorToughness);
+        this.armorKnockback.setValue(data.armorKnockback);
+        this.armorTexture1Button.label = this.armorTextureLabel(1);
+        this.armorTexture2Button.label = this.armorTextureLabel(2);
 
         this.foodToggle.toggled(data.isFood);
         this.nutrition.setValue(data.nutrition);

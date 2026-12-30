@@ -75,6 +75,53 @@ public final class CustomBlockTextures
         return result;
     }
 
+    /** Selectable armor layer textures: resource-pack armor sheets and config/mappet/models/armor. */
+    public static Set<Identifier> getArmorTextures()
+    {
+        Set<Identifier> result = new java.util.LinkedHashSet<Identifier>();
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        try
+        {
+            for (Identifier resource : mc.getResourceManager()
+                .findResources("textures/models/armor", id -> id.getPath().endsWith(".png")).keySet())
+            {
+                result.add(resource);
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+
+        File folder = new File(new File(CommonProxy.configFolder, "models"), "armor");
+
+        if (folder.isDirectory())
+        {
+            try
+            {
+                Files.walk(folder.toPath()).filter(Files::isRegularFile)
+                    .filter(path -> path.toString().toLowerCase().endsWith(".png"))
+                    .forEach(path -> {
+                        String relative = folder.toPath().relativize(path).toString().replace('\\', '/');
+
+                        try
+                        {
+                            result.add(new Identifier(CustomBlockPack.MODEL_NS,
+                                CustomBlockPack.MODEL_TEXTURE_PREFIX + "models/armor/" + relative));
+                        }
+                        catch (Exception ignored)
+                        {
+                        }
+                    });
+            }
+            catch (IOException ignored)
+            {
+            }
+        }
+
+        return result;
+    }
+
     public static List<String> getModels()
     {
         List<String> models = new ArrayList<String>();

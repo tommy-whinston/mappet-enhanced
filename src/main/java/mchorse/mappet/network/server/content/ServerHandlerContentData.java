@@ -156,6 +156,10 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
 
             CustomBlockSync.broadcast();
         }
+        else if (message.type == ContentType.RECIPES)
+        {
+            mchorse.mappet.api.recipes.CustomRecipes.applyAndSync(player.getServer());
+        }
 
         if (HUDSceneSync.isHuds(message.type))
         {

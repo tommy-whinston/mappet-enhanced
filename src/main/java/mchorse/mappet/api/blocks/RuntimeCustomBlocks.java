@@ -78,6 +78,7 @@ public final class RuntimeCustomBlocks
         BlockCustom.PENDING_CAN_TILT.set(data.canTilt);
         BlockCustom.PENDING_FORM.set(data.form == null ? "full" : data.form);
         BlockCustom.PENDING_WATERLOGGED.set(data.waterlogged);
+        BlockCustom.PENDING_PLANT_STAGES.set(data.plantStages);
 
         try
         {
@@ -95,7 +96,7 @@ public final class RuntimeCustomBlocks
 
             /* MCreator .noOcclusion(): only when the block has transparent parts
                (leaves base always gets it). Opaque basic blocks stay solid. */
-            if (data.transparent || form == CustomBlockForm.LEAVES)
+            if (data.transparent || form == CustomBlockForm.LEAVES || form == CustomBlockForm.PLANT)
             {
                 settings.nonOpaque();
             }
@@ -105,7 +106,9 @@ public final class RuntimeCustomBlocks
                 settings.burnable();
             }
 
-            BlockCustom block = new BlockCustom(registryId, settings);
+            BlockCustom block = form == CustomBlockForm.PLANT
+                ? new mchorse.mappet.blocks.BlockCustomPlant(registryId, settings)
+                : new BlockCustom(registryId, settings);
             block.applyStateDefaults(data);
 
             return block;
@@ -117,6 +120,7 @@ public final class RuntimeCustomBlocks
             BlockCustom.PENDING_CAN_TILT.remove();
             BlockCustom.PENDING_FORM.remove();
             BlockCustom.PENDING_WATERLOGGED.remove();
+            BlockCustom.PENDING_PLANT_STAGES.remove();
         }
     }
 

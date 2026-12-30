@@ -1027,7 +1027,7 @@ public class CustomBlockPack implements ResourcePack
         CustomBlockData data = CustomContentHelper.getBlockByRegistryId(registryId);
         CustomBlockForm form = data == null ? CustomBlockForm.FULL : CustomBlockForm.byName(data.form);
         boolean customModel = data != null && data.model != null && !data.model.isEmpty();
-        boolean flatSprite = data != null && !customModel && form.isPane();
+        boolean flatSprite = data != null && !customModel && (form.isPane() || form.isPlant());
 
         if (data != null && isUsableTexture(data.itemTexture))
         {
@@ -1504,6 +1504,30 @@ public class CustomBlockPack implements ResourcePack
                     return () -> this.jsonStream(custom);
                 }
             }
+        }
+
+        if (form == CustomBlockForm.PLANT)
+        {
+            JsonObject root = new JsonObject();
+            boolean tinted = data.tintType != null && !"No tint".equals(data.tintType);
+            root.addProperty("parent", tinted ? "minecraft:block/tinted_cross" : "minecraft:block/cross");
+            JsonObject textures = new JsonObject();
+            String crossRef = null;
+
+            for (Direction side : Direction.values())
+            {
+                if (refs[side.getId()] != null)
+                {
+                    crossRef = refs[side.getId()];
+                    break;
+                }
+            }
+
+            textures.addProperty("cross", crossRef == null ? "mappet:block/facade" : crossRef);
+            textures.addProperty("particle", particleRef);
+            root.add("textures", textures);
+
+            return () -> this.jsonStream(root);
         }
 
         JsonObject root = new JsonObject();

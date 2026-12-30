@@ -57,6 +57,26 @@ public class CustomItemData extends AbstractData
     public String animation = "none";
     public int useDuration = 0;
 
+    /* Tool */
+    /** none, pickaxe, axe, shovel, hoe, sword or shears. */
+    public String toolType = "none";
+    /** WOOD, STONE, IRON, DIAMOND, GOLD or NETHERITE. */
+    public String toolTier = "WOOD";
+    public double attackSpeed = 1.0D;
+    /** Comma separated item ids accepted for anvil repair. */
+    public String repairItems = "";
+    /** none or normal. */
+    public String blockingModel = "none";
+
+    /* Armor */
+    /** none, head, chest, legs or feet. */
+    public String armorSlot = "none";
+    public int armorPoints = 0;
+    public double armorToughness = 0.0D;
+    public double armorKnockback = 0.0D;
+    public String armorTexture1 = "";
+    public String armorTexture2 = "";
+
     /* Food */
     public boolean isFood = false;
     public int nutrition = 4;
@@ -113,6 +133,7 @@ public class CustomItemData extends AbstractData
     public final Trigger triggerFinishUsing = new Trigger();
     public final Trigger triggerProjectileShot = new Trigger();
     public final Trigger triggerDropped = new Trigger();
+    public final Trigger triggerBlockBroken = new Trigger();
 
     public CustomItemData()
     {
@@ -277,6 +298,19 @@ public class CustomItemData extends AbstractData
         tag.putString("Animation", normalizeAnimation(this.animation));
         tag.putInt("UseDuration", Math.max(0, Math.min(72000, this.useDuration)));
 
+        tag.putString("ToolType", normalizeToolType(this.toolType));
+        tag.putString("ToolTier", normalizeToolTier(this.toolTier));
+        tag.putDouble("AttackSpeed", this.attackSpeed);
+        tag.putString("RepairItems", this.repairItems == null ? "" : this.repairItems);
+        tag.putString("BlockingModel", normalizeBlockingModel(this.blockingModel));
+
+        tag.putString("ArmorSlot", normalizeArmorSlot(this.armorSlot));
+        tag.putInt("ArmorPoints", Math.max(0, Math.min(100, this.armorPoints)));
+        tag.putDouble("ArmorToughness", Math.max(0D, Math.min(100D, this.armorToughness)));
+        tag.putDouble("ArmorKnockback", Math.max(0D, Math.min(10D, this.armorKnockback)));
+        tag.putString("ArmorTexture1", this.armorTexture1 == null ? "" : this.armorTexture1);
+        tag.putString("ArmorTexture2", this.armorTexture2 == null ? "" : this.armorTexture2);
+
         tag.putBoolean("IsFood", this.isFood);
         tag.putInt("Nutrition", Math.max(0, Math.min(20, this.nutrition)));
         tag.putDouble("Saturation", Math.max(0D, Math.min(20D, this.saturation)));
@@ -338,6 +372,7 @@ public class CustomItemData extends AbstractData
         tag.put("TriggerFinishUsing", this.triggerFinishUsing.serializeNBT());
         tag.put("TriggerProjectileShot", this.triggerProjectileShot.serializeNBT());
         tag.put("TriggerDropped", this.triggerDropped.serializeNBT());
+        tag.put("TriggerBlockBroken", this.triggerBlockBroken.serializeNBT());
 
         return tag;
     }
@@ -400,6 +435,19 @@ public class CustomItemData extends AbstractData
         this.containerItem = tag.getString("ContainerItem");
         this.animation = normalizeAnimation(tag.contains("Animation") ? tag.getString("Animation") : "none");
         this.useDuration = tag.contains("UseDuration") ? Math.max(0, Math.min(72000, tag.getInt("UseDuration"))) : 0;
+
+        this.toolType = normalizeToolType(tag.contains("ToolType") ? tag.getString("ToolType") : "none");
+        this.toolTier = normalizeToolTier(tag.contains("ToolTier") ? tag.getString("ToolTier") : "WOOD");
+        this.attackSpeed = tag.contains("AttackSpeed") ? tag.getDouble("AttackSpeed") : 1.0D;
+        this.repairItems = tag.contains("RepairItems") ? tag.getString("RepairItems") : "";
+        this.blockingModel = normalizeBlockingModel(tag.contains("BlockingModel") ? tag.getString("BlockingModel") : "none");
+
+        this.armorSlot = normalizeArmorSlot(tag.contains("ArmorSlot") ? tag.getString("ArmorSlot") : "none");
+        this.armorPoints = tag.contains("ArmorPoints") ? Math.max(0, Math.min(100, tag.getInt("ArmorPoints"))) : 0;
+        this.armorToughness = tag.contains("ArmorToughness") ? Math.max(0D, Math.min(100D, tag.getDouble("ArmorToughness"))) : 0D;
+        this.armorKnockback = tag.contains("ArmorKnockback") ? Math.max(0D, Math.min(10D, tag.getDouble("ArmorKnockback"))) : 0D;
+        this.armorTexture1 = tag.contains("ArmorTexture1") ? tag.getString("ArmorTexture1") : "";
+        this.armorTexture2 = tag.contains("ArmorTexture2") ? tag.getString("ArmorTexture2") : "";
 
         this.isFood = tag.getBoolean("IsFood");
         this.nutrition = tag.contains("Nutrition") ? Math.max(0, Math.min(20, tag.getInt("Nutrition"))) : 4;
@@ -480,6 +528,92 @@ public class CustomItemData extends AbstractData
         deserializeTrigger(tag, "TriggerFinishUsing", this.triggerFinishUsing);
         deserializeTrigger(tag, "TriggerProjectileShot", this.triggerProjectileShot);
         deserializeTrigger(tag, "TriggerDropped", this.triggerDropped);
+        deserializeTrigger(tag, "TriggerBlockBroken", this.triggerBlockBroken);
+    }
+
+    public static final String[] TOOL_TYPES = {"none", "pickaxe", "axe", "shovel", "hoe", "sword", "shears"};
+    public static final String[] TOOL_TIERS = {"WOOD", "STONE", "IRON", "DIAMOND", "GOLD", "NETHERITE"};
+    public static final String[] BLOCKING_MODELS = {"none", "normal"};
+    public static final String[] ARMOR_SLOTS = {"none", "head", "chest", "legs", "feet"};
+
+    public static String normalizeToolType(String value)
+    {
+        String normalized = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+
+        for (String type : TOOL_TYPES)
+        {
+            if (type.equals(normalized))
+            {
+                return type;
+            }
+        }
+
+        return "none";
+    }
+
+    public static String normalizeToolTier(String value)
+    {
+        String normalized = value == null ? "" : value.trim().toUpperCase(Locale.ROOT);
+
+        for (String tier : TOOL_TIERS)
+        {
+            if (tier.equals(normalized))
+            {
+                return tier;
+            }
+        }
+
+        return "WOOD";
+    }
+
+    public static String normalizeBlockingModel(String value)
+    {
+        String normalized = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+
+        for (String model : BLOCKING_MODELS)
+        {
+            if (model.equals(normalized))
+            {
+                return model;
+            }
+        }
+
+        return "none";
+    }
+
+    public static String normalizeArmorSlot(String value)
+    {
+        String normalized = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+
+        if ("helmet".equals(normalized))
+        {
+            return "head";
+        }
+
+        if ("chestplate".equals(normalized))
+        {
+            return "chest";
+        }
+
+        if ("leggings".equals(normalized))
+        {
+            return "legs";
+        }
+
+        if ("boots".equals(normalized))
+        {
+            return "feet";
+        }
+
+        for (String slot : ARMOR_SLOTS)
+        {
+            if (slot.equals(normalized))
+            {
+                return slot;
+            }
+        }
+
+        return "none";
     }
 
     private static void deserializeTrigger(NbtCompound tag, String key, Trigger trigger)

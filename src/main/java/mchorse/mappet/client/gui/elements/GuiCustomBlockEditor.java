@@ -301,8 +301,12 @@ public class GuiCustomBlockEditor extends GuiElement
     private final GuiTrackpadElement tickRate;
     private final GuiToggleElement randomTickToggle;
     private final GuiToggleElement boneMealToggle;
+    private final GuiTrackpadElement plantStages;
+    private final GuiButtonElement plantSoupEffectButton;
+    private final GuiTrackpadElement plantSoupDuration;
     private final GuiButtonElement mapColorButton;
     private final GuiButtonElement materialButton;
+    private final GuiButtonElement stripBlockButton;
     private final GuiButtonElement offsetButton;
     private final GuiButtonElement pistonButton;
     private final GuiToggleElement emissiveToggle;
@@ -849,9 +853,29 @@ public class GuiCustomBlockEditor extends GuiElement
             }
         });
         this.boneMealToggle.tooltip(IKey.lang("mappet.gui.blocks.bone_meal_tooltip"));
+        this.plantStages = new GuiTrackpadElement(mc, v ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.plantStages = clampInt(v, 1, 8);
+            }
+        });
+        this.plantStages.limit(1, 8).integer();
+        this.plantSoupEffectButton = new GuiButtonElement(mc, this.plantSoupEffectLabel(),
+            b -> this.openPlantSoupEffectPicker());
+        this.plantSoupDuration = new GuiTrackpadElement(mc, v ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.plantSoupDuration = clampInt(v, 1, 100000);
+            }
+        });
+        this.plantSoupDuration.limit(1, 100000).integer();
         this.mapColorButton = new GuiButtonElement(mc, this.mapColorLabel(), b -> this.openMapColorPicker());
         this.materialButton = new GuiButtonElement(mc, this.materialLabel(), b -> this.openMaterialPicker());
         this.materialButton.tooltip(IKey.lang("mappet.gui.blocks.material_tooltip"));
+        this.stripBlockButton = new GuiButtonElement(mc, this.stripBlockLabel(), b -> this.openStripBlockPicker());
+        this.stripBlockButton.tooltip(IKey.lang("mappet.gui.blocks.strip_block_tooltip"));
         this.emissiveToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.blocks.emissive"), b ->
         {
             if (this.data != null && !this.loading)
@@ -1373,7 +1397,21 @@ public class GuiCustomBlockEditor extends GuiElement
                 this.bothSidesToggle.toggled(false);
             }
 
-            if (form.isLeaves())
+            if (form.isPlant())
+            {
+                this.data.transparent = true;
+                this.data.renderType = "CUTOUT_MIPPED";
+                this.data.lightOpacity = 0;
+                this.data.collidable = false;
+                this.data.gravity = false;
+                this.data.boneMeal = true;
+                this.data.randomTick = true;
+                this.collidableToggle.toggled(false);
+                this.gravityToggle.toggled(false);
+                this.boneMealToggle.toggled(true);
+                this.randomTickToggle.toggled(true);
+            }
+            else if (form.isLeaves())
             {
                 this.data.transparent = false;
                 this.data.renderType = "SOLID";
@@ -1615,6 +1653,7 @@ public class GuiCustomBlockEditor extends GuiElement
         this.toolButton.flex().h(20);
         this.toolTierButton.flex().h(20);
         this.materialButton.flex().h(20);
+        this.stripBlockButton.flex().h(20);
         this.creativeTabButton.flex().h(20);
         this.dropConditionButton.flex().h(20);
 
@@ -1629,6 +1668,8 @@ public class GuiCustomBlockEditor extends GuiElement
             opacityCol.marginTop(3),
             this.textLabel("mappet.gui.blocks.material_label").marginTop(3),
             this.materialButton.marginTop(1),
+            this.textLabel("mappet.gui.blocks.strip_block_label").marginTop(3),
+            this.stripBlockButton.marginTop(1),
             this.gravityToggle.marginTop(3),
             this.replaceableToggle.marginTop(1),
             this.unbreakableToggle.marginTop(1),
@@ -1670,6 +1711,21 @@ public class GuiCustomBlockEditor extends GuiElement
         );
 
         scroll.add(this.pairRow(this.boxCell(general), this.stackCell(drops, sounds)));
+
+        this.plantStages.flex().h(20);
+        this.plantSoupEffectButton.flex().h(20);
+        this.plantSoupDuration.flex().h(20);
+
+        GuiElement plant = this.groupBox("mappet.gui.blocks.section_plant", header,
+            Elements.row(this.mc, 6,
+                this.column("mappet.gui.blocks.plant_stages_label", this.plantStages),
+                this.column("mappet.gui.blocks.plant_soup_duration_label", this.plantSoupDuration)).marginTop(1),
+            this.textLabel("mappet.gui.blocks.plant_soup_effect_label").marginTop(3),
+            this.plantSoupEffectButton.marginTop(1),
+            this.note("mappet.gui.blocks.plant_hint").marginTop(2)
+        );
+
+        scroll.add(this.pairRow(this.boxCell(plant), this.boxCell(this.columnBox())).marginTop(3));
     }
 
     private void buildAdvancedTab(int header)
@@ -1731,6 +1787,90 @@ public class GuiCustomBlockEditor extends GuiElement
         String value = this.data == null ? "ROCK" : CustomBlockData.normalizeMaterial(this.data.material);
 
         return IKey.str(I18n.translate("mappet.gui.blocks.material_button", value));
+    }
+
+    private IKey plantSoupEffectLabel()
+    {
+        String value = this.data == null || this.data.plantSoupEffect == null ? "" : this.data.plantSoupEffect;
+
+        return IKey.str(I18n.translate("mappet.gui.blocks.plant_soup_effect_button",
+            value.isEmpty() ? I18n.translate("mappet.gui.blocks.plant_soup_effect_none") : value));
+    }
+
+    private void openPlantSoupEffectPicker()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        List<String> ids = new ArrayList<String>();
+
+        for (net.minecraft.entity.effect.StatusEffect effect : Registries.STATUS_EFFECT)
+        {
+            Identifier id = Registries.STATUS_EFFECT.getId(effect);
+
+            if (id != null)
+            {
+                ids.add(id.toString());
+            }
+        }
+
+        java.util.Collections.sort(ids);
+
+        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
+            IKey.lang("mappet.gui.blocks.plant_soup_effect_picker"), true, ids, value ->
+        {
+            if (this.data != null)
+            {
+                this.data.plantSoupEffect = value == null ? "" : value;
+                this.plantSoupEffectButton.label = this.plantSoupEffectLabel();
+            }
+        });
+
+        overlay.set(this.data.plantSoupEffect == null ? "" : this.data.plantSoupEffect);
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.75F);
+    }
+
+    private IKey stripBlockLabel()
+    {
+        String value = this.data == null || this.data.stripBlock == null ? "" : this.data.stripBlock;
+
+        return IKey.format("mappet.gui.blocks.strip_block_button",
+            value.isEmpty() ? I18n.translate("mappet.gui.blocks.strip_block_none") : value);
+    }
+
+    private void openStripBlockPicker()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        List<String> ids = new ArrayList<String>();
+
+        for (Block block : Registries.BLOCK)
+        {
+            if (block != Blocks.AIR)
+            {
+                ids.add(Registries.BLOCK.getId(block).toString());
+            }
+        }
+
+        java.util.Collections.sort(ids);
+
+        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
+            IKey.lang("mappet.gui.blocks.strip_block_picker"), true, ids, value ->
+        {
+            if (this.data != null)
+            {
+                this.data.stripBlock = value == null ? "" : value;
+                this.stripBlockButton.label = this.stripBlockLabel();
+            }
+        });
+
+        overlay.set(this.data.stripBlock == null ? "" : this.data.stripBlock);
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.75F);
     }
 
     private void openMaterialPicker()
@@ -2314,8 +2454,12 @@ public class GuiCustomBlockEditor extends GuiElement
         this.tickRate.setValue(data.tickRate);
         this.randomTickToggle.toggled(data.randomTick);
         this.boneMealToggle.toggled(data.boneMeal);
+        this.plantStages.setValue(data.plantStages);
+        this.plantSoupEffectButton.label = this.plantSoupEffectLabel();
+        this.plantSoupDuration.setValue(data.plantSoupDuration);
         this.mapColorButton.label = this.mapColorLabel();
         this.materialButton.label = this.materialLabel();
+        this.stripBlockButton.label = this.stripBlockLabel();
         this.offsetButton.label = this.offsetLabel();
         this.pistonButton.label = this.pistonLabel();
         this.emissiveToggle.toggled(data.emissiveRendering);

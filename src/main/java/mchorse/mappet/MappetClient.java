@@ -540,8 +540,11 @@ public class MappetClient implements ClientModInitializer
         /* MCreator leaves base inherits vanilla block/leaves which is always
            rendered with the cutout mipped layer (transparency controls are
            disabled for it in MCreator). */
-        if (mchorse.mappet.api.blocks.CustomBlockForm.byName(data.form)
-            == mchorse.mappet.api.blocks.CustomBlockForm.LEAVES)
+        mchorse.mappet.api.blocks.CustomBlockForm form =
+            mchorse.mappet.api.blocks.CustomBlockForm.byName(data.form);
+
+        if (form == mchorse.mappet.api.blocks.CustomBlockForm.LEAVES
+            || form == mchorse.mappet.api.blocks.CustomBlockForm.PLANT)
         {
             return "CUTOUT_MIPPED";
         }

@@ -11,6 +11,7 @@ import mchorse.mappet.client.gui.panels.GuiFactionPanel;
 import mchorse.mappet.client.gui.panels.GuiHUDScenePanel;
 import mchorse.mappet.client.gui.panels.GuiLogPanel;
 import mchorse.mappet.client.gui.panels.GuiNpcPanel;
+import mchorse.mappet.client.gui.panels.GuiRecipesPanel;
 import mchorse.mappet.client.gui.panels.GuiRegionPanel;
 import mchorse.mappet.client.gui.panels.GuiScriptPanel;
 import mchorse.mappet.client.gui.panels.GuiServerSettingsPanel;
@@ -48,6 +49,7 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
     public GuiCustomBlocksPanel customBlocks;
     public GuiCustomItemsPanel customItems;
     public GuiCreativeTabsPanel creativeTabs;
+    public GuiRecipesPanel recipes;
     public GuiLogPanel logs;
 
     public GuiCreativeMorphsMenu morphs;
@@ -114,6 +116,7 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.customBlocks.syncSidebarSide();
         this.customItems.syncSidebarSide();
         this.creativeTabs.syncSidebarSide();
+        this.recipes.syncSidebarSide();
     }
 
     @Override
@@ -131,6 +134,7 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.customBlocks = new GuiCustomBlocksPanel(mc, this);
         this.customItems = new GuiCustomItemsPanel(mc, this);
         this.creativeTabs = new GuiCreativeTabsPanel(mc, this);
+        this.recipes = new GuiRecipesPanel(mc, this);
         this.logs = new GuiLogPanel(mc, this);
 
         this.panels.registerPanel(this.settings, IKey.lang("mappet.gui.panels.settings"), Icons.GEAR);
@@ -146,12 +150,14 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         GuiIconElement blocksButton = this.panels.registerPanel(this.customBlocks, IKey.lang("mappet.gui.panels.blocks"), Icons.BLOCK);
         GuiIconElement itemsButton = this.panels.registerPanel(this.customItems, IKey.lang("mappet.gui.panels.items"), Icons.MATERIAL);
         GuiIconElement tabsButton = this.panels.registerPanel(this.creativeTabs, IKey.lang("mappet.gui.panels.creative_tabs"), Icons.MORE);
+        GuiIconElement recipesButton = this.panels.registerPanel(this.recipes, IKey.lang("mappet.gui.panels.recipes"), Icons.BOOKMARK);
 
         if (this.panels instanceof GuiMappetDashboardPanels mappetPanels)
         {
             mappetPanels.pinGlobalPanel(tabsButton, 0);
             mappetPanels.pinGlobalPanel(blocksButton, 1);
             mappetPanels.pinGlobalPanel(itemsButton, 2);
+            mappetPanels.pinGlobalPanel(recipesButton, 3);
         }
 
         this.panels.setPanel(this.settings);

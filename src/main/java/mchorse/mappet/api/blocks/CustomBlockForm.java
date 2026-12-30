@@ -17,7 +17,8 @@ public enum CustomBlockForm
     FENCE_GATE("fence_gate"),
     END_ROD("end_rod"),
     PRESSURE_PLATE("pressure_plate"),
-    BUTTON("button");
+    BUTTON("button"),
+    PLANT("plant");
 
     public final String id;
 
@@ -86,6 +87,11 @@ public enum CustomBlockForm
         return this == BUTTON;
     }
 
+    public boolean isPlant()
+    {
+        return this == PLANT;
+    }
+
     /** Shapes with north/east/south/west connection properties. */
     public boolean usesConnections()
     {
@@ -144,6 +150,7 @@ public enum CustomBlockForm
             case "end_rod" -> END_ROD;
             case "pressure_plate" -> PRESSURE_PLATE;
             case "button" -> BUTTON;
+            case "plant" -> PLANT;
             default -> null;
         };
     }
