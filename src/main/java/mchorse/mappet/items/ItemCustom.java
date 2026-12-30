@@ -121,6 +121,29 @@ public class ItemCustom extends MusicDiscItem implements Equipment
         return slot == null ? EquipmentSlot.MAINHAND : slot;
     }
 
+    @Override
+    public SoundEvent getEquipSound()
+    {
+        CustomItemData data = this.getData();
+
+        if (data != null && data.equipSound != null && !data.equipSound.isEmpty())
+        {
+            Identifier id = Identifier.tryParse(data.equipSound);
+
+            if (id != null)
+            {
+                SoundEvent sound = Registries.SOUND_EVENT.get(id);
+
+                if (sound != null)
+                {
+                    return sound;
+                }
+            }
+        }
+
+        return Equipment.super.getEquipSound();
+    }
+
     /** Applies fields that Minecraft stores in final Item fields. */
     public void syncSettings()
     {
@@ -926,6 +949,30 @@ public class ItemCustom extends MusicDiscItem implements Equipment
                     context.set("slot", slot);
                     context.set("selected", selected ? 1D : 0D);
                     CustomItemEvents.fire(selected ? data.triggerHeldTick : data.triggerInventoryTick, context);
+                }
+
+                EquipmentSlot armorSlot = armorSlotOf(data);
+
+                if (armorSlot != null && entity instanceof LivingEntity living
+                    && living.getEquippedStack(armorSlot) == stack)
+                {
+                    mchorse.mappet.api.triggers.Trigger armorTick = switch (armorSlot)
+                    {
+                        case HEAD -> data.triggerHelmetTick;
+                        case CHEST -> data.triggerChestplateTick;
+                        case LEGS -> data.triggerLeggingsTick;
+                        case FEET -> data.triggerBootsTick;
+                        default -> null;
+                    };
+
+                    if (armorTick != null && !armorTick.isEmpty())
+                    {
+                        DataContext context = CustomItemEvents.context(data, stack, world, entity, null,
+                            entity.getBlockPos(), null, null, null);
+                        context.set("slot", armorSlot.getName());
+                        context.set("selected", 0D);
+                        CustomItemEvents.fire(armorTick, context);
+                    }
                 }
             }
         }

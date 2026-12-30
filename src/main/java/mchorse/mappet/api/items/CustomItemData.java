@@ -80,6 +80,8 @@ public class CustomItemData extends AbstractData
     public double armorKnockback = 0.0D;
     public String armorTexture1 = "";
     public String armorTexture2 = "";
+    /** Armor equip sound id, empty for vanilla generic equip sound. */
+    public String equipSound = "";
 
     /* Food */
     public boolean isFood = false;
@@ -138,6 +140,10 @@ public class CustomItemData extends AbstractData
     public final Trigger triggerProjectileShot = new Trigger();
     public final Trigger triggerDropped = new Trigger();
     public final Trigger triggerBlockBroken = new Trigger();
+    public final Trigger triggerHelmetTick = new Trigger();
+    public final Trigger triggerChestplateTick = new Trigger();
+    public final Trigger triggerLeggingsTick = new Trigger();
+    public final Trigger triggerBootsTick = new Trigger();
 
     public CustomItemData()
     {
@@ -326,6 +332,7 @@ public class CustomItemData extends AbstractData
         tag.putDouble("ArmorKnockback", Math.max(0D, Math.min(10D, this.armorKnockback)));
         tag.putString("ArmorTexture1", this.armorTexture1 == null ? "" : this.armorTexture1);
         tag.putString("ArmorTexture2", this.armorTexture2 == null ? "" : this.armorTexture2);
+        tag.putString("EquipSound", this.equipSound == null ? "" : this.equipSound);
 
         tag.putBoolean("IsFood", this.isFood);
         tag.putInt("Nutrition", Math.max(0, Math.min(20, this.nutrition)));
@@ -389,6 +396,10 @@ public class CustomItemData extends AbstractData
         tag.put("TriggerProjectileShot", this.triggerProjectileShot.serializeNBT());
         tag.put("TriggerDropped", this.triggerDropped.serializeNBT());
         tag.put("TriggerBlockBroken", this.triggerBlockBroken.serializeNBT());
+        tag.put("TriggerHelmetTick", this.triggerHelmetTick.serializeNBT());
+        tag.put("TriggerChestplateTick", this.triggerChestplateTick.serializeNBT());
+        tag.put("TriggerLeggingsTick", this.triggerLeggingsTick.serializeNBT());
+        tag.put("TriggerBootsTick", this.triggerBootsTick.serializeNBT());
 
         return tag;
     }
@@ -478,6 +489,7 @@ public class CustomItemData extends AbstractData
         this.armorKnockback = tag.contains("ArmorKnockback") ? Math.max(0D, Math.min(10D, tag.getDouble("ArmorKnockback"))) : 0D;
         this.armorTexture1 = tag.contains("ArmorTexture1") ? tag.getString("ArmorTexture1") : "";
         this.armorTexture2 = tag.contains("ArmorTexture2") ? tag.getString("ArmorTexture2") : "";
+        this.equipSound = tag.contains("EquipSound") ? tag.getString("EquipSound") : "";
 
         this.isFood = tag.getBoolean("IsFood");
         this.nutrition = tag.contains("Nutrition") ? Math.max(0, Math.min(20, tag.getInt("Nutrition"))) : 4;
@@ -559,6 +571,10 @@ public class CustomItemData extends AbstractData
         deserializeTrigger(tag, "TriggerProjectileShot", this.triggerProjectileShot);
         deserializeTrigger(tag, "TriggerDropped", this.triggerDropped);
         deserializeTrigger(tag, "TriggerBlockBroken", this.triggerBlockBroken);
+        deserializeTrigger(tag, "TriggerHelmetTick", this.triggerHelmetTick);
+        deserializeTrigger(tag, "TriggerChestplateTick", this.triggerChestplateTick);
+        deserializeTrigger(tag, "TriggerLeggingsTick", this.triggerLeggingsTick);
+        deserializeTrigger(tag, "TriggerBootsTick", this.triggerBootsTick);
     }
 
     public static final String[] TOOL_TYPES = {"none", "pickaxe", "axe", "shovel", "hoe", "sword", "shears"};

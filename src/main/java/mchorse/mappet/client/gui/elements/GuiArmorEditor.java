@@ -1,0 +1,1265 @@
+package mchorse.mappet.client.gui.elements;
+
+import mchorse.mappet.Mappet;
+import mchorse.mappet.api.blocks.CustomContentHelper;
+import mchorse.mappet.api.items.CustomItemData;
+import mchorse.mappet.api.triggers.Trigger;
+import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
+import mchorse.mappet.client.gui.utils.overlays.GuiBlockTextureOverlayPanel;
+import mchorse.mappet.client.gui.utils.overlays.GuiCreativeTabsOverlayPanel;
+import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
+import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
+import mchorse.mappet.client.renders.block.CustomBlockTextures;
+import mchorse.mclib.McLib;
+import mchorse.mclib.client.gui.framework.GuiBase;
+import mchorse.mclib.client.gui.framework.elements.GuiElement;
+import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
+import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
+import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
+import mchorse.mclib.client.gui.framework.elements.buttons.GuiSlotElement;
+import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
+import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
+import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
+import mchorse.mclib.client.gui.utils.Elements;
+import mchorse.mclib.client.gui.utils.Icons;
+import mchorse.mclib.client.gui.utils.keys.IKey;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.Registries;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Direction;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+/** Armor editor modeled after MCreator's Armor mod element, adapted to per-piece Mappet armor items. */
+public class GuiArmorEditor extends GuiElement
+{
+    private static final int TAB_DISPLAY = 0;
+    private static final int TAB_PROPERTIES = 1;
+    private static final int TAB_TRIGGERS = 2;
+    private static final String[] TAB_KEYS = {
+        "mappet.gui.armor.tab.display",
+        "mappet.gui.armor.tab.properties",
+        "mappet.gui.armor.tab.triggers"
+    };
+    private static final String[] PIECES = {"head", "chest", "legs", "feet"};
+    private static final String[] TRIGGER_LABELS = {
+        "mappet.gui.armor.trigger.helmet",
+        "mappet.gui.armor.trigger.chestplate",
+        "mappet.gui.armor.trigger.leggings",
+        "mappet.gui.armor.trigger.boots"
+    };
+
+    private CustomItemData data;
+    private boolean editable;
+    private boolean loading;
+    private String selectedSlot = "head";
+    private Runnable saveCallback;
+    private NbtCompound lastSavedTag;
+    private NbtCompound observedTag;
+    private long lastChangeAt;
+    private long lastCheckAt;
+    private int activeTab = TAB_DISPLAY;
+
+    private final ArmorTabStrip tabStrip;
+    private final GuiScrollElement[] tabScrolls = new GuiScrollElement[TAB_KEYS.length];
+
+    /* Display */
+    private final GuiButtonElement[] pieceButtons = new GuiButtonElement[PIECES.length];
+    private final GuiItemPreviewElement preview;
+    private final GuiLabel previewItemId;
+    private final GuiToggleElement enableToggle;
+    private final GuiLabel nameLabel;
+    private final GuiTextElement name;
+    private final GuiButtonElement advancedButton;
+    private final GuiElement advancedBox;
+    private final GuiButtonElement modelButton;
+    private final GuiButtonElement textureButton;
+    private final GuiToggleElement glowToggle;
+    private boolean advancedExpanded;
+    private GuiLabel pieceTitleLabel;
+
+    /* Properties */
+    private final GuiButtonElement armorTexture1Button;
+    private final GuiButtonElement armorTexture2Button;
+    private final GuiFacadeTextureElement layer1Preview;
+    private final GuiFacadeTextureElement layer2Preview;
+    private final GuiButtonElement creativeTabButton;
+    private final GuiButtonElement equipSoundButton;
+    private final GuiIconElement playEquipSoundButton;
+    private final GuiTrackpadElement durability;
+    private final GuiTrackpadElement armorPoints;
+    private final GuiTrackpadElement enchantability;
+    private final GuiTrackpadElement armorToughness;
+    private final GuiTrackpadElement armorKnockback;
+    private final GuiLabel absorptionLabel;
+    private final GuiLabel repairEmptyLabel;
+    private final GuiElement repairList;
+    private final GuiButtonElement addRepairButton;
+
+    /* Triggers */
+    private final GuiTriggerElement[] triggerElements = new GuiTriggerElement[TRIGGER_LABELS.length];
+
+    public GuiArmorEditor(MinecraftClient mc)
+    {
+        super(mc);
+
+        int header = 0x88000000 | (McLib.primaryColor.get() & 0xffffff);
+
+        this.tabStrip = new ArmorTabStrip(mc, TAB_KEYS, this::selectTab);
+        this.tabStrip.flex().relative(this).xy(4, 2).w(1F, -8).h(20);
+
+        for (int i = 0; i < TAB_KEYS.length; i++)
+        {
+            this.tabScrolls[i] = new GuiScrollElement(mc);
+            this.tabScrolls[i].flex().relative(this).xy(4, 26).w(1F, -8).h(1F, -30)
+                .column(5).stretch().vertical().scroll().padding(10);
+            this.tabScrolls[i].scroll.scrollSpeed *= 2;
+            this.tabScrolls[i].setVisible(i == this.activeTab);
+            this.add(this.tabScrolls[i]);
+        }
+
+        this.add(this.tabStrip);
+
+        /* Display */
+        for (int i = 0; i < PIECES.length; i++)
+        {
+            final String slot = PIECES[i];
+            this.pieceButtons[i] = new GuiButtonElement(mc, IKey.lang("mappet.gui.armor.piece." + slot),
+                b -> this.selectPiece(slot));
+        }
+
+        this.preview = new GuiItemPreviewElement(mc, this::previewStack);
+        this.previewItemId = Elements.label(IKey.str("")).color(0x999999);
+        this.enableToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.armor.enable.head"), b ->
+        {
+            if (this.data == null || this.loading || !this.editable)
+            {
+                return;
+            }
+
+            this.data.armorSlot = b.isToggled() ? this.selectedSlot : "none";
+            this.updatePieceLabels();
+        });
+        this.nameLabel = Elements.label(IKey.lang("mappet.gui.armor.name.head")).color(0xcccccc);
+        this.name = new GuiTextElement(mc, 1000, text ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.name = text == null ? "" : text;
+            }
+        });
+        this.advancedButton = new GuiButtonElement(mc, this.advancedLabel(), b -> this.toggleAdvanced());
+        this.advancedBox = new GuiElement(mc);
+        this.modelButton = new GuiButtonElement(mc, this.modelLabel(), b -> this.openModelPicker());
+        this.textureButton = new GuiButtonElement(mc, this.textureLabel(), b -> this.openTexturePicker());
+        this.glowToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.armor.glow"), b ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                this.data.glow = b.isToggled();
+            }
+        });
+
+        /* Properties */
+        this.armorTexture1Button = new GuiButtonElement(mc, this.armorTextureLabel(1),
+            b -> this.openArmorTexturePicker(1));
+        this.armorTexture2Button = new GuiButtonElement(mc, this.armorTextureLabel(2),
+            b -> this.openArmorTexturePicker(2));
+        this.layer1Preview = new GuiFacadeTextureElement(mc, () -> Blocks.AIR.getDefaultState(),
+            () -> this.armorTextureId(1), () -> Direction.UP);
+        this.layer2Preview = new GuiFacadeTextureElement(mc, () -> Blocks.AIR.getDefaultState(),
+            () -> this.armorTextureId(2), () -> Direction.UP);
+        this.creativeTabButton = new GuiButtonElement(mc, this.creativeTabLabel(), b -> this.openCreativeTabSelector());
+        this.equipSoundButton = new GuiButtonElement(mc, this.equipSoundLabel(), b -> this.openEquipSoundPicker());
+        this.playEquipSoundButton = new GuiIconElement(mc, Icons.PLAY, b -> this.playEquipSound());
+        this.durability = trackpad(0, 1000000, true, v ->
+        {
+            if (this.data != null) this.data.durability = clampInt(v, 0, 1000000);
+        });
+        this.armorPoints = trackpad(0, 100, true, v ->
+        {
+            if (this.data != null) this.data.armorPoints = clampInt(v, 0, 100);
+        });
+        this.enchantability = trackpad(0, 1000, true, v ->
+        {
+            if (this.data != null) this.data.enchantability = clampInt(v, 0, 1000);
+        });
+        this.armorToughness = trackpad(0, 100, false, v ->
+        {
+            if (this.data != null) this.data.armorToughness = Math.max(0D, Math.min(100D, v));
+        });
+        this.armorToughness.increment(0.1);
+        this.armorKnockback = trackpad(0, 10, false, v ->
+        {
+            if (this.data != null) this.data.armorKnockback = Math.max(0D, Math.min(10D, v));
+        });
+        this.armorKnockback.increment(0.05);
+        this.absorptionLabel = Elements.label(IKey.str(I18n.translate("mappet.gui.armor.absorption", "")))
+            .color(0xcccccc);
+        this.repairEmptyLabel = Elements.label(IKey.lang("mappet.gui.armor.repair_empty")).color(0x999999);
+        this.repairList = new GuiElement(mc);
+        this.repairList.flex().column(3).vertical().stretch();
+        this.addRepairButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.armor.repair_add"), b ->
+        {
+            if (this.data != null && this.editable)
+            {
+                List<String> entries = this.repairEntries();
+                entries.add("");
+                this.saveRepairEntries(entries);
+                this.rebuildRepairList();
+            }
+        });
+
+        /* Triggers */
+        for (int i = 0; i < TRIGGER_LABELS.length; i++)
+        {
+            this.triggerElements[i] = new GuiTriggerElement(mc).onClose(this::updateTriggerLabels);
+        }
+
+        this.buildTabs(header);
+        this.selectTab(TAB_DISPLAY);
+        this.setVisible(false);
+    }
+
+    private GuiTrackpadElement trackpad(double min, double max, boolean integer, java.util.function.DoubleConsumer setter)
+    {
+        GuiTrackpadElement element = new GuiTrackpadElement(this.mc, v ->
+        {
+            if (this.data != null && !this.loading && this.editable)
+            {
+                setter.accept(v);
+            }
+        });
+
+        element.limit(min, max);
+
+        if (integer)
+        {
+            element.integer();
+        }
+
+        return element;
+    }
+
+    private static int clampInt(double value, int min, int max)
+    {
+        return Math.max(min, Math.min(max, (int) Math.round(value)));
+    }
+
+    private GuiElement group(GuiElement title, GuiElement... children)
+    {
+        Panel panel = new Panel(this.mc);
+
+        panel.flex().column(4).vertical().stretch().padding(8);
+        panel.add(title);
+
+        for (GuiElement child : children)
+        {
+            panel.add(child);
+        }
+
+        return panel;
+    }
+
+    private GuiElement group(String titleKey, int header, GuiElement... children)
+    {
+        return this.group(Elements.label(IKey.lang(titleKey)).color(0xffffff).background(header), children);
+    }
+
+    private GuiLabel label(String key)
+    {
+        return Elements.label(IKey.lang(key)).color(0xcccccc);
+    }
+
+    private void buildTabs(int header)
+    {
+        /* Display */
+        GuiScrollElement display = this.tabScrolls[TAB_DISPLAY];
+        for (GuiButtonElement button : this.pieceButtons)
+        {
+            button.flex().h(20);
+        }
+
+        GuiElement pieceRow = new GuiElement(this.mc);
+        pieceRow.flex().h(20);
+
+        for (int i = 0; i < PIECES.length; i++)
+        {
+            this.pieceButtons[i].flex().relative(pieceRow).x(i / (float) PIECES.length, 1).y(0)
+                .w(1F / PIECES.length, -4).h(20);
+            pieceRow.add(this.pieceButtons[i]);
+        }
+
+        display.add(this.group("mappet.gui.armor.section_piece_type", header, pieceRow).marginTop(2));
+
+        this.preview.flex().h(120);
+        this.nameLabel.flex().h(9);
+        this.name.flex().h(20);
+        this.enableToggle.flex().h(20);
+        this.advancedButton.flex().h(20);
+        this.modelButton.flex().h(20);
+        this.textureButton.flex().h(20);
+        this.glowToggle.flex().h(20);
+
+        this.advancedBox.flex().column(4).vertical().stretch();
+        this.advancedBox.add(this.label("mappet.gui.armor.model"), this.modelButton,
+            this.label("mappet.gui.armor.field.texture").marginTop(3), this.textureButton,
+            this.glowToggle.marginTop(3));
+        this.advancedBox.setVisible(false);
+
+        this.pieceTitleLabel = Elements.label(IKey.str(I18n.translate("mappet.gui.armor.section_piece",
+            I18n.translate("mappet.gui.armor.piece.head")))).color(0xffffff).background(header);
+
+        display.add(this.group(this.pieceTitleLabel,
+            this.preview,
+            this.previewItemId.marginTop(2),
+            this.nameLabel.marginTop(4),
+            this.name.marginTop(1),
+            this.enableToggle.marginTop(4),
+            this.advancedButton.marginTop(4),
+            this.advancedBox.marginTop(2)).marginTop(6));
+
+        /* Properties */
+        GuiScrollElement properties = this.tabScrolls[TAB_PROPERTIES];
+        this.armorTexture1Button.flex().h(20);
+        this.armorTexture2Button.flex().h(20);
+        this.layer1Preview.flex().wh(48, 48);
+        this.layer2Preview.flex().wh(48, 48);
+        this.creativeTabButton.flex().h(20);
+        this.equipSoundButton.flex().h(20);
+        this.playEquipSoundButton.flex().wh(20, 20);
+        this.durability.flex().h(20);
+        this.armorPoints.flex().h(20);
+        this.enchantability.flex().h(20);
+        this.armorToughness.flex().h(20);
+        this.armorKnockback.flex().h(20);
+        this.addRepairButton.flex().h(20);
+
+        GuiElement soundRow = new GuiElement(this.mc);
+        soundRow.flex().h(20);
+        this.equipSoundButton.flex().relative(soundRow).xy(0, 0).w(1F, -24).h(20);
+        this.playEquipSoundButton.flex().relative(soundRow).x(1F, -20).y(0).wh(20, 20);
+        soundRow.add(this.equipSoundButton, this.playEquipSoundButton);
+
+        GuiElement previewRow = new GuiElement(this.mc);
+        previewRow.flex().h(64);
+        this.layer1Preview.flex().relative(previewRow).xy(0, 0).wh(48, 48);
+        this.layer2Preview.flex().relative(previewRow).x(0.5F, 4).y(0).wh(48, 48);
+
+        GuiElement layer1Label = Elements.label(IKey.lang("mappet.gui.armor.layer_preview1")).color(0x999999);
+        GuiElement layer2Label = Elements.label(IKey.lang("mappet.gui.armor.layer_preview2")).color(0x999999);
+        layer1Label.flex().relative(previewRow).xy(0, 50).w(0.5F, -8).h(9);
+        layer2Label.flex().relative(previewRow).x(0.5F, 4).y(50).w(0.5F, -8).h(9);
+        previewRow.add(this.layer1Preview, this.layer2Preview, layer1Label, layer2Label);
+
+        properties.add(this.group("mappet.gui.armor.section_layers", header,
+            previewRow,
+            this.label("mappet.gui.armor.layer1").marginTop(3), this.armorTexture1Button,
+            this.label("mappet.gui.armor.layer2").marginTop(3), this.armorTexture2Button).marginTop(2));
+
+        properties.add(this.group("mappet.gui.armor.section_general", header,
+            this.label("mappet.gui.armor.creative_tabs"), this.creativeTabButton,
+            this.label("mappet.gui.armor.equip_sound").marginTop(3), soundRow,
+            this.label("mappet.gui.armor.durability").marginTop(3), this.durability,
+            this.absorptionLabel.marginTop(3),
+            this.armorPoints,
+            this.label("mappet.gui.armor.enchantability").marginTop(3), this.enchantability,
+            this.label("mappet.gui.armor.toughness").marginTop(3), this.armorToughness,
+            this.label("mappet.gui.armor.knockback").marginTop(3), this.armorKnockback).marginTop(6));
+
+        properties.add(this.group("mappet.gui.armor.section_repair", header,
+            this.repairEmptyLabel,
+            this.repairList.marginTop(1),
+            this.addRepairButton.marginTop(2)).marginTop(6));
+
+        /* Triggers */
+        GuiScrollElement triggers = this.tabScrolls[TAB_TRIGGERS];
+        final int columns = 4;
+
+        triggers.add(this.label("mappet.gui.armor.triggers_hint"));
+
+        for (int start = 0; start < TRIGGER_LABELS.length; start += columns)
+        {
+            GuiElement row = new GuiElement(this.mc);
+            row.flex().h(64);
+
+            for (int col = 0; col < columns; col++)
+            {
+                int index = start + col;
+
+                if (index >= TRIGGER_LABELS.length)
+                {
+                    break;
+                }
+
+                TriggerCard card = new TriggerCard(this.mc, index);
+                card.flex().relative(row).x(col / (float) columns, 2).y(0).w(1F / columns, -4).h(64);
+                row.add(card);
+            }
+
+            triggers.add(row.marginTop(start == 0 ? 3 : 6));
+        }
+    }
+
+    private void selectTab(int index)
+    {
+        if (index < 0 || index >= TAB_KEYS.length)
+        {
+            return;
+        }
+
+        this.activeTab = index;
+        this.tabStrip.setActive(index);
+
+        for (int i = 0; i < TAB_KEYS.length; i++)
+        {
+            this.tabScrolls[i].setVisible(i == index);
+        }
+
+        this.tabScrolls[index].scroll.scrollTo(0);
+        this.resize();
+    }
+
+    public GuiArmorEditor setSaveCallback(Runnable saveCallback)
+    {
+        this.saveCallback = saveCallback;
+
+        return this;
+    }
+
+    public void setData(CustomItemData data, boolean editable)
+    {
+        this.data = data;
+        this.editable = data != null && editable;
+        this.setVisible(data != null);
+
+        if (data == null)
+        {
+            return;
+        }
+
+        this.loading = true;
+
+        String slot = CustomItemData.normalizeArmorSlot(data.armorSlot);
+        boolean enabled = !"none".equals(slot);
+        this.selectedSlot = enabled ? slot : "head";
+
+        this.enableToggle.toggled(enabled);
+        this.nameLabel.label = IKey.lang("mappet.gui.armor.name." + this.selectedSlot);
+        this.name.setText(data.name == null ? "" : data.name);
+        this.modelButton.label = this.modelLabel();
+        this.textureButton.label = this.textureLabel();
+        this.glowToggle.toggled(data.glow);
+        this.advancedButton.label = this.advancedLabel();
+        this.armorTexture1Button.label = this.armorTextureLabel(1);
+        this.armorTexture2Button.label = this.armorTextureLabel(2);
+        this.creativeTabButton.label = this.creativeTabLabel();
+        this.equipSoundButton.label = this.equipSoundLabel();
+        this.durability.setValue(data.durability);
+        this.armorPoints.setValue(data.armorPoints);
+        this.enchantability.setValue(data.enchantability);
+        this.armorToughness.setValue(data.armorToughness);
+        this.armorKnockback.setValue(data.armorKnockback);
+
+        for (int i = 0; i < this.triggerElements.length; i++)
+        {
+            this.triggerElements[i].set(this.triggerFor(i));
+        }
+
+        this.updatePieceLabels();
+        this.updatePreviewInfo();
+        this.updateTriggerLabels();
+        this.rebuildRepairList();
+        this.layer1Preview.invalidate();
+        this.layer2Preview.invalidate();
+
+        this.loading = false;
+        this.resetSaveTracking();
+        this.selectTab(this.activeTab);
+    }
+
+    private void updatePieceLabels()
+    {
+        String slot = this.selectedSlot;
+        int primary = McLib.primaryColor.get() & 0xffffff;
+
+        for (int i = 0; i < PIECES.length; i++)
+        {
+            boolean active = PIECES[i].equals(slot);
+            this.pieceButtons[i].color(active ? primary : 0x22262B);
+            this.pieceButtons[i].textColor(active ? 0xffffff : 0xdddddd, true);
+        }
+
+        if (this.pieceTitleLabel != null)
+        {
+            this.pieceTitleLabel.label = IKey.str(I18n.translate("mappet.gui.armor.section_piece",
+                I18n.translate("mappet.gui.armor.piece." + slot)));
+        }
+
+        this.enableToggle.label(IKey.lang("mappet.gui.armor.enable." + slot));
+        this.nameLabel.label = IKey.lang("mappet.gui.armor.name." + slot);
+        this.advancedButton.label = this.advancedLabel();
+
+        if (this.absorptionLabel != null)
+        {
+            this.absorptionLabel.label = IKey.str(I18n.translate("mappet.gui.armor.absorption",
+                I18n.translate("mappet.gui.armor.piece." + slot).toLowerCase()));
+        }
+
+        this.resize();
+    }
+
+    private void selectPiece(String slot)
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        this.selectedSlot = slot;
+        this.data.armorSlot = slot;
+        this.enableToggle.toggled(true);
+        this.updatePieceLabels();
+    }
+
+    private IKey advancedLabel()
+    {
+        return IKey.str(I18n.translate("mappet.gui.armor.advanced_button",
+            I18n.translate("mappet.gui.armor.advanced." + this.selectedSlot),
+            I18n.translate(this.advancedExpanded ? "mappet.gui.armor.advanced_collapse"
+                : "mappet.gui.armor.advanced_expand")));
+    }
+
+    private void toggleAdvanced()
+    {
+        this.advancedExpanded = !this.advancedExpanded;
+        this.advancedBox.setVisible(this.advancedExpanded);
+        this.advancedButton.label = this.advancedLabel();
+        this.resize();
+    }
+
+    private void resetSaveTracking()
+    {
+        NbtCompound tag = this.data == null ? null : this.data.serializeNBT();
+
+        this.observedTag = tag;
+        this.lastSavedTag = tag;
+        this.lastChangeAt = 0L;
+        this.lastCheckAt = 0L;
+    }
+
+    private void autoSaveTick()
+    {
+        if (this.data == null || !this.editable || this.saveCallback == null)
+        {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+
+        if (now - this.lastCheckAt < 150L)
+        {
+            return;
+        }
+
+        this.lastCheckAt = now;
+        NbtCompound current = this.data.serializeNBT();
+
+        if (this.observedTag == null || !current.equals(this.observedTag))
+        {
+            this.observedTag = current;
+            this.lastChangeAt = now;
+            return;
+        }
+
+        if (this.lastSavedTag != null && !current.equals(this.lastSavedTag) && now - this.lastChangeAt >= 400L)
+        {
+            this.lastSavedTag = current;
+            this.saveCallback.run();
+        }
+    }
+
+    @Override
+    public void draw(GuiContext context)
+    {
+        if (this.data != null)
+        {
+            this.autoSaveTick();
+            super.draw(context);
+        }
+    }
+
+    /* Display */
+
+    private String effectiveRegistryId()
+    {
+        if (this.data == null)
+        {
+            return "";
+        }
+
+        String id = this.data.registryId;
+
+        if ((id == null || id.isEmpty()) && this.data.getId() != null && Mappet.customItems != null)
+        {
+            CustomItemData synced = Mappet.customItems.getDefinition(this.data.getId());
+
+            if (synced != null && synced.registryId != null)
+            {
+                id = synced.registryId;
+            }
+        }
+
+        return id == null ? "" : id;
+    }
+
+    private ItemStack previewStack()
+    {
+        String registryId = this.effectiveRegistryId();
+
+        if (registryId.isEmpty() || Mappet.customItems == null)
+        {
+            return ItemStack.EMPTY;
+        }
+
+        Item item = Mappet.customItems.getItemInstance(registryId);
+
+        return item == null || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
+    }
+
+    private void updatePreviewInfo()
+    {
+        String registryId = this.effectiveRegistryId();
+        this.previewItemId.label = IKey.str(registryId.isEmpty() ? ""
+            : CustomContentHelper.customItemIdentifier(registryId).toString());
+    }
+
+    private String modelLabelText()
+    {
+        if (this.data == null)
+        {
+            return I18n.translate("mappet.gui.armor.model_normal");
+        }
+
+        if ("custom".equals(this.data.modelType) && this.data.model != null && !this.data.model.isEmpty())
+        {
+            return "JSON: " + this.data.model;
+        }
+
+        return I18n.translate("tool".equals(this.data.modelType)
+            ? "mappet.gui.armor.model_normal" : "mappet.gui.armor.model_flat");
+    }
+
+    private IKey modelLabel()
+    {
+        return IKey.str(I18n.translate("mappet.gui.armor.model_button", this.modelLabelText()));
+    }
+
+    private void openModelPicker()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        String normal = I18n.translate("mappet.gui.armor.model_normal");
+        String flat = I18n.translate("mappet.gui.armor.model_flat");
+        List<String> labels = new ArrayList<String>();
+
+        labels.add(normal);
+        labels.add(flat);
+
+        for (String model : CustomBlockTextures.getModels())
+        {
+            labels.add("JSON: " + model);
+        }
+
+        mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel overlay =
+            new mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel(this.mc,
+                IKey.lang("mappet.gui.armor.model_picker"), false, labels, value ->
+            {
+                if (value == null || value.isEmpty() || this.data == null)
+                {
+                    return;
+                }
+
+                if (value.equals(normal))
+                {
+                    this.data.modelType = "tool";
+                    this.data.model = "";
+                }
+                else if (value.equals(flat))
+                {
+                    this.data.modelType = "normal";
+                    this.data.model = "";
+                }
+                else if (value.startsWith("JSON: "))
+                {
+                    String path = value.substring("JSON: ".length());
+                    this.data.modelType = "custom";
+                    this.data.model = path;
+
+                    if (this.data.texture == null || this.data.texture.isEmpty()
+                        || CustomItemData.DEFAULT_TEXTURE.equals(this.data.texture))
+                    {
+                        Identifier linked = CustomBlockTextures.getModelTexture(path);
+
+                        if (linked != null)
+                        {
+                            this.data.texture = linked.toString();
+                            this.textureButton.label = this.textureLabel();
+                        }
+                    }
+                }
+
+                this.modelButton.label = this.modelLabel();
+            });
+
+        overlay.set(this.modelLabelText());
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.75F);
+    }
+
+    private IKey textureLabel()
+    {
+        String texture = this.data == null || this.data.texture == null || this.data.texture.isEmpty()
+            ? I18n.translate("mappet.gui.items.texture_default") : this.data.texture;
+
+        return IKey.str(I18n.translate("mappet.gui.armor.texture_button", texture));
+    }
+
+    private void openTexturePicker()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        GuiBlockTextureOverlayPanel overlay = new GuiBlockTextureOverlayPanel(this.mc, texture ->
+        {
+            if (this.data != null)
+            {
+                this.data.texture = texture == null ? "" : texture.toString();
+                this.textureButton.label = this.textureLabel();
+            }
+        }, CustomBlockTextures.getAvailableForItems());
+        Identifier current = this.data.texture == null || this.data.texture.isEmpty()
+            ? null : Identifier.tryParse(this.data.texture);
+
+        overlay.set(current);
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
+    }
+
+    /* Properties */
+
+    private String armorTexture(int layer)
+    {
+        if (this.data == null)
+        {
+            return "";
+        }
+
+        String value = layer == 1 ? this.data.armorTexture1 : this.data.armorTexture2;
+
+        return value == null ? "" : value;
+    }
+
+    private Identifier armorTextureId(int layer)
+    {
+        String value = this.armorTexture(layer);
+
+        return value.isEmpty() ? null : Identifier.tryParse(value);
+    }
+
+    private IKey armorTextureLabel(int layer)
+    {
+        String value = this.armorTexture(layer);
+
+        return IKey.str(I18n.translate("mappet.gui.armor.layer_button", layer,
+            value.isEmpty() ? I18n.translate("mappet.gui.armor.layer_none") : value));
+    }
+
+    private void openArmorTexturePicker(int layer)
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        GuiBlockTextureOverlayPanel overlay = new GuiBlockTextureOverlayPanel(this.mc, texture ->
+        {
+            if (this.data == null)
+            {
+                return;
+            }
+
+            String value = texture == null ? "" : texture.toString();
+
+            if (layer == 1)
+            {
+                this.data.armorTexture1 = value;
+                this.armorTexture1Button.label = this.armorTextureLabel(1);
+                this.layer1Preview.invalidate();
+            }
+            else
+            {
+                this.data.armorTexture2 = value;
+                this.armorTexture2Button.label = this.armorTextureLabel(2);
+                this.layer2Preview.invalidate();
+            }
+        }, CustomBlockTextures.getArmorTextures());
+
+        overlay.set(this.armorTextureId(layer));
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
+    }
+
+    private IKey creativeTabLabel()
+    {
+        String summary = this.data == null ? "" : CustomContentHelper.creativeTabsSummary(this.data.creativeTabs);
+
+        return IKey.str(I18n.translate("mappet.gui.armor.creative_tabs_button",
+            summary.isEmpty() ? I18n.translate("mappet.gui.blocks.creative_tab_none") : summary));
+    }
+
+    private void openCreativeTabSelector()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        GuiCreativeTabsOverlayPanel overlay = new GuiCreativeTabsOverlayPanel(this.mc, this.data.creativeTabs, tabs ->
+        {
+            if (this.data != null && this.editable)
+            {
+                this.data.creativeTabs.clear();
+                this.data.creativeTabs.addAll(tabs);
+                this.creativeTabButton.label = this.creativeTabLabel();
+            }
+        });
+
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.42F, 0.72F);
+    }
+
+    private IKey equipSoundLabel()
+    {
+        String value = this.data == null || this.data.equipSound == null ? "" : this.data.equipSound;
+
+        return IKey.str(I18n.translate("mappet.gui.armor.equip_sound_button",
+            value.isEmpty() ? I18n.translate("mappet.gui.armor.equip_sound_default") : value));
+    }
+
+    private void openEquipSoundPicker()
+    {
+        if (this.data == null || !this.editable)
+        {
+            return;
+        }
+
+        GuiSoundOverlayPanel overlay = new GuiSoundOverlayPanel(this.mc, sound ->
+        {
+            if (this.data != null)
+            {
+                this.data.equipSound = sound == null ? "" : sound.toString();
+                this.equipSoundButton.label = this.equipSoundLabel();
+            }
+        });
+
+        String current = this.data.equipSound;
+        overlay.set(current == null || current.isEmpty() ? null : Identifier.tryParse(current));
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.85F);
+    }
+
+    private void playEquipSound()
+    {
+        if (this.mc.player == null)
+        {
+            return;
+        }
+
+        Identifier id = this.armorSoundId();
+        SoundEvent sound = id == null ? SoundEvents.ITEM_ARMOR_EQUIP_GENERIC : Registries.SOUND_EVENT.get(id);
+
+        if (sound == null)
+        {
+            sound = SoundEvents.ITEM_ARMOR_EQUIP_GENERIC;
+        }
+
+        this.mc.getSoundManager().play(PositionedSoundInstance.master(sound, 1F, 1F));
+    }
+
+    private Identifier armorSoundId()
+    {
+        if (this.data == null || this.data.equipSound == null || this.data.equipSound.isEmpty())
+        {
+            return null;
+        }
+
+        return Identifier.tryParse(this.data.equipSound);
+    }
+
+    private List<String> repairEntries()
+    {
+        List<String> entries = new ArrayList<String>();
+
+        if (this.data == null || this.data.repairItems == null || this.data.repairItems.isEmpty())
+        {
+            return entries;
+        }
+
+        for (String raw : this.data.repairItems.split(",", -1))
+        {
+            entries.add(raw.trim());
+        }
+
+        return entries;
+    }
+
+    private void saveRepairEntries(List<String> entries)
+    {
+        if (this.data != null)
+        {
+            this.data.repairItems = String.join(",", entries);
+        }
+    }
+
+    private void rebuildRepairList()
+    {
+        this.repairList.removeAll();
+
+        if (this.data == null)
+        {
+            return;
+        }
+
+        List<String> entries = this.repairEntries();
+        this.repairEmptyLabel.setVisible(entries.isEmpty());
+
+        for (int i = 0; i < entries.size(); i++)
+        {
+            final int index = i;
+            final String id = entries.get(i);
+            GuiElement row = new GuiElement(this.mc);
+            GuiSlotElement slot = new GuiSlotElement(this.mc, 0, stack ->
+            {
+                if (this.data == null || !this.editable)
+                {
+                    return;
+                }
+
+                List<String> current = this.repairEntries();
+
+                if (index >= current.size())
+                {
+                    return;
+                }
+
+                String value = stack == null || stack.isEmpty() ? ""
+                    : Registries.ITEM.getId(stack.getItem()).toString();
+
+                if (value.isEmpty())
+                {
+                    current.remove(index);
+                }
+                else
+                {
+                    current.set(index, value);
+                }
+
+                this.saveRepairEntries(current);
+                this.rebuildRepairList();
+            });
+
+            row.flex().h(24);
+            slot.flex().relative(row).xy(0, 0).wh(24, 24);
+            slot.inventory.flex().wh(220, 150);
+            slot.setStack(itemStackFor(id));
+
+            GuiLabel label = Elements.label(IKey.str(id.isEmpty()
+                ? I18n.translate("mappet.gui.armor.repair_pick") : id)).color(0xffffff);
+            label.flex().relative(row).xy(30, 7).w(1F, -50).h(9);
+
+            GuiIconElement remove = new GuiIconElement(this.mc, Icons.REMOVE, b ->
+            {
+                if (this.data != null && this.editable)
+                {
+                    List<String> current = this.repairEntries();
+
+                    if (index < current.size())
+                    {
+                        current.remove(index);
+                        this.saveRepairEntries(current);
+                        this.rebuildRepairList();
+                    }
+                }
+            });
+            remove.tooltip(IKey.lang("mappet.gui.armor.repair_remove"));
+            remove.flex().relative(row).x(1F, -18).y(2).wh(18, 18);
+            row.add(slot, label, remove);
+            this.repairList.add(row);
+        }
+
+        this.resize();
+    }
+
+    private static ItemStack itemStackFor(String itemId)
+    {
+        if (itemId == null || itemId.isEmpty())
+        {
+            return ItemStack.EMPTY;
+        }
+
+        Identifier id = Identifier.tryParse(itemId);
+
+        if (id == null)
+        {
+            return ItemStack.EMPTY;
+        }
+
+        Item item = Registries.ITEM.get(id);
+
+        return item == null || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
+    }
+
+    /* Triggers */
+
+    private Trigger triggerFor(int index)
+    {
+        if (this.data == null)
+        {
+            return null;
+        }
+
+        return switch (index)
+        {
+            case 0 -> this.data.triggerHelmetTick;
+            case 1 -> this.data.triggerChestplateTick;
+            case 2 -> this.data.triggerLeggingsTick;
+            case 3 -> this.data.triggerBootsTick;
+            default -> null;
+        };
+    }
+
+    private void updateTriggerLabels()
+    {
+        for (int i = 0; i < this.triggerElements.length; i++)
+        {
+            GuiTriggerElement element = this.triggerElements[i];
+
+            if (element == null || element.open == null)
+            {
+                continue;
+            }
+
+            Trigger trigger = this.triggerFor(i);
+            String summary;
+
+            if (trigger == null || trigger.blocks.isEmpty())
+            {
+                summary = I18n.translate("mappet.gui.items.trigger_unset");
+            }
+            else
+            {
+                summary = trigger.blocks.get(0).stringify();
+
+                if (trigger.blocks.size() > 1)
+                {
+                    summary = summary + " +" + (trigger.blocks.size() - 1);
+                }
+
+                summary = this.mc.textRenderer.trimToWidth(summary, 160);
+            }
+
+            element.open.label = IKey.str(I18n.translate("mappet.gui.items.trigger_call", summary));
+        }
+    }
+
+    private class TriggerCard extends GuiElement
+    {
+        private final int index;
+
+        TriggerCard(MinecraftClient mc, int index)
+        {
+            super(mc);
+
+            this.index = index;
+
+            GuiTriggerElement trigger = GuiArmorEditor.this.triggerElements[index];
+            trigger.flex().relative(this).x(6).y(1F, -24).w(1F, -12).h(20);
+            this.tooltip(IKey.lang("mappet.gui.armor.trigger_tip"));
+            this.add(trigger);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            int x = this.area.x;
+            int y = this.area.y;
+            int w = this.area.w;
+            int h = this.area.h;
+
+            if (w <= 0 || h <= 0)
+            {
+                return;
+            }
+
+            boolean hover = this.area.isInside(context);
+            int primary = McLib.primaryColor.get() & 0xffffff;
+            boolean currentPiece = PIECES[this.index].equals(GuiArmorEditor.this.selectedSlot);
+            int border = hover || currentPiece ? (0xFF000000 | primary) : 0xFF2E353F;
+
+            context.drawContext.fill(x, y, x + w, y + h, hover ? 0xFF141A21 : 0xFF0D1116);
+            GuiDraw.drawRect(x, y, x + w, y + 1, border);
+            GuiDraw.drawRect(x, y + h - 1, x + w, y + h, border);
+            GuiDraw.drawRect(x, y, x + 1, y + h, border);
+            GuiDraw.drawRect(x + w - 1, y, x + w, y + h, border);
+
+            String title = I18n.translate(TRIGGER_LABELS[this.index]);
+            GuiDraw.drawMultiText(this.font, title, x + 6, y + 5, 0xffffff, Math.max(20, w - 12), 10);
+            super.draw(context);
+        }
+    }
+
+    /** Tab strip with scaled titles and a primary-color underline. */
+    private static class ArmorTabStrip extends GuiElement
+    {
+        private final String[] keys;
+        private final java.util.function.IntConsumer callback;
+        private int active;
+
+        ArmorTabStrip(MinecraftClient mc, String[] keys, java.util.function.IntConsumer callback)
+        {
+            super(mc);
+
+            this.keys = keys;
+            this.callback = callback;
+        }
+
+        void setActive(int active)
+        {
+            this.active = active;
+        }
+
+        private int tabWidth()
+        {
+            return Math.max(1, this.area.w / this.keys.length);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            int x = this.area.x;
+            int y = this.area.y;
+            int w = this.area.w;
+            int h = this.area.h;
+            int primary = McLib.primaryColor.get() & 0xffffff;
+
+            GuiDraw.drawRect(x, y, x + w, y + h, 0xFF0C0E11);
+            GuiDraw.drawRect(x, y + h - 1, x + w, y + h, 0xFF2A2E35);
+
+            int tabW = this.tabWidth();
+
+            for (int i = 0; i < this.keys.length; i++)
+            {
+                int tx = x + i * tabW;
+                int right = i == this.keys.length - 1 ? x + w : tx + tabW;
+                boolean selected = i == this.active;
+                boolean hover = context.mouseX >= tx && context.mouseX < right
+                    && context.mouseY >= y && context.mouseY < y + h;
+
+                if (selected)
+                {
+                    GuiDraw.drawRect(tx, y, right, y + h - 1, 0xFF1D1226);
+                    GuiDraw.drawRect(tx, y + h - 3, right, y + h, primary);
+                }
+                else if (hover)
+                {
+                    GuiDraw.drawRect(tx, y, right, y + h - 1, 0xFF171A1F);
+                }
+
+                if (i > 0)
+                {
+                    GuiDraw.drawRect(tx, y + 5, tx + 1, y + h - 5, 0xFF22262C);
+                }
+
+                String label = I18n.translate(this.keys[i]);
+                int available = Math.max(1, right - tx - 6);
+                int labelWidth = Math.max(1, this.font.getWidth(label));
+                float scale = Math.min(1F, available / (float) labelWidth);
+
+                if (scale < 0.72F)
+                {
+                    label = this.font.trimToWidth(label, Math.max(1, (int) (available / 0.72F)));
+                    labelWidth = Math.max(1, this.font.getWidth(label));
+                    scale = Math.min(1F, available / (float) labelWidth);
+                }
+
+                int textWidth = Math.round(labelWidth * scale);
+                int textX = tx + (right - tx - textWidth) / 2;
+                int textY = y + Math.max(0, Math.round((h - 1 - this.font.fontHeight * scale) / 2F));
+                int color = selected ? 0xFFFFFFFF : (hover ? 0xFFE6E8EB : 0xFF9AA0A6);
+
+                GuiFacadeUi.drawText(context, this.font, label, textX, textY, color, selected, scale);
+            }
+        }
+
+        @Override
+        public boolean mouseClicked(GuiContext context)
+        {
+            if (this.area.isInside(context) && context.mouseButton == 0)
+            {
+                int index = (context.mouseX - this.area.x) / this.tabWidth();
+
+                if (index >= 0 && index < this.keys.length)
+                {
+                    this.callback.accept(index);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    private static class Panel extends GuiElement
+    {
+        Panel(MinecraftClient mc)
+        {
+            super(mc);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            int x = this.area.x;
+            int y = this.area.y;
+            int w = this.area.w;
+            int h = this.area.h;
+
+            if (w > 0 && h > 0)
+            {
+                GuiDraw.drawRect(x, y, x + w, y + h, 0xD90B0E12);
+                GuiDraw.drawRect(x, y, x + w, y + 1, 0xFF2C333B);
+                GuiDraw.drawRect(x, y + h - 1, x + w, y + h, 0xFF2C333B);
+                GuiDraw.drawRect(x, y, x + 1, y + h, 0xFF2C333B);
+                GuiDraw.drawRect(x + w - 1, y, x + w, y + h, 0xFF2C333B);
+            }
+
+            super.draw(context);
+        }
+    }
+}
