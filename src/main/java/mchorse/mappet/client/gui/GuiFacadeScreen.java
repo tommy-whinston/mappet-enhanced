@@ -10,7 +10,7 @@ import mchorse.mappet.client.gui.elements.GuiFacadeTextureElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeUi;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
 import mchorse.mappet.client.gui.utils.GuiVecPosElement;
-import mchorse.mappet.client.gui.utils.overlays.GuiBlockTextureOverlayPanel;
+import mchorse.mappet.client.gui.utils.MappetTexturePicker;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
 import mchorse.mappet.network.Dispatcher;
@@ -718,36 +718,7 @@ public class GuiFacadeScreen extends GuiBase
 
     private void updateTriggerLabels()
     {
-        for (int i = 0; i < this.triggerElements.length; i++)
-        {
-            GuiTriggerElement element = this.triggerElements[i];
-
-            if (element == null || element.open == null)
-            {
-                continue;
-            }
-
-            Trigger trigger = this.facadeTriggers[i];
-            String summary;
-
-            if (trigger == null || trigger.blocks.isEmpty())
-            {
-                summary = I18n.translate("mappet.gui.blocks.trigger_unset");
-            }
-            else
-            {
-                summary = trigger.blocks.get(0).stringify();
-
-                if (trigger.blocks.size() > 1)
-                {
-                    summary = summary + " +" + (trigger.blocks.size() - 1);
-                }
-
-                summary = this.mc.textRenderer.trimToWidth(summary, 190);
-            }
-
-            element.open.label = IKey.str(I18n.translate("mappet.gui.blocks.trigger_call", summary));
-        }
+        /* Trigger buttons update their own "Edit actions (N)" label. */
     }
 
     private GuiButtonElement createSourceButton(Direction side)
@@ -1508,11 +1479,7 @@ public class GuiFacadeScreen extends GuiBase
 
     private void openTexturePicker()
     {
-        GuiBlockTextureOverlayPanel overlay = new GuiBlockTextureOverlayPanel(MinecraftClient.getInstance(),
-            this::selectTexture);
-
-        overlay.set(this.selectedTexture);
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
+        MappetTexturePicker.open(MinecraftClient.getInstance(), this.selectedTexture, this::selectTexture);
     }
 
     private void selectTexture(Identifier texture)

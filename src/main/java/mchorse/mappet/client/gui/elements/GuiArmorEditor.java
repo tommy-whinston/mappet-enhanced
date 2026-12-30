@@ -5,7 +5,7 @@ import mchorse.mappet.api.blocks.CustomContentHelper;
 import mchorse.mappet.api.items.CustomItemData;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
-import mchorse.mappet.client.gui.utils.overlays.GuiBlockTextureOverlayPanel;
+import mchorse.mappet.client.gui.utils.MappetTexturePicker;
 import mchorse.mappet.client.gui.utils.overlays.GuiCreativeTabsOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
@@ -741,18 +741,17 @@ public class GuiArmorEditor extends GuiElement
             return;
         }
 
-        GuiBlockTextureOverlayPanel overlay = new GuiBlockTextureOverlayPanel(this.mc, texture ->
+        String current = this.setPieceTexture(index);
+        Identifier currentId = current.isEmpty() ? null : Identifier.tryParse(current);
+
+        MappetTexturePicker.open(this.mc, currentId, texture ->
         {
             if (this.data != null)
             {
                 this.data.armorPieceTextures[index] = texture == null ? "" : texture.toString();
                 this.setTextureButtons[index].label = this.setPieceTextureLabel(index);
             }
-        }, CustomBlockTextures.getAvailableForItems());
-        String current = this.setPieceTexture(index);
-
-        overlay.set(current.isEmpty() ? null : Identifier.tryParse(current));
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
+        });
     }
 
     private IKey setAdvancedLabel(int index)
@@ -1061,19 +1060,17 @@ public class GuiArmorEditor extends GuiElement
             return;
         }
 
-        GuiBlockTextureOverlayPanel overlay = new GuiBlockTextureOverlayPanel(this.mc, texture ->
+        Identifier current = this.data.texture == null || this.data.texture.isEmpty()
+            ? null : Identifier.tryParse(this.data.texture);
+
+        MappetTexturePicker.open(this.mc, current, texture ->
         {
             if (this.data != null)
             {
                 this.data.texture = texture == null ? "" : texture.toString();
                 this.legacyTextureButton.label = this.legacyTextureLabel();
             }
-        }, CustomBlockTextures.getAvailableForItems());
-        Identifier current = this.data.texture == null || this.data.texture.isEmpty()
-            ? null : Identifier.tryParse(this.data.texture);
-
-        overlay.set(current);
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
+        });
     }
 
     /* Properties */
@@ -1112,7 +1109,7 @@ public class GuiArmorEditor extends GuiElement
             return;
         }
 
-        GuiBlockTextureOverlayPanel overlay = new GuiBlockTextureOverlayPanel(this.mc, texture ->
+        MappetTexturePicker.open(this.mc, this.armorTextureId(layer), texture ->
         {
             if (this.data == null)
             {
@@ -1133,10 +1130,7 @@ public class GuiArmorEditor extends GuiElement
                 this.armorTexture2Button.label = this.armorTextureLabel(2);
                 this.layer2Preview.invalidate();
             }
-        }, CustomBlockTextures.getArmorTextures());
-
-        overlay.set(this.armorTextureId(layer));
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
+        });
     }
 
     private IKey creativeTabLabel()

@@ -15,7 +15,7 @@ import mchorse.mappet.blocks.BlockCustom;
 import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.client.gui.conditions.GuiConditionOverlayPanel;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
-import mchorse.mappet.client.gui.utils.overlays.GuiBlockTextureOverlayPanel;
+import mchorse.mappet.client.gui.utils.MappetTexturePicker;
 import mchorse.mappet.client.gui.utils.overlays.GuiCreativeTabsOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
@@ -2670,7 +2670,9 @@ public class GuiCustomBlockEditor extends GuiElement
         }
 
         String current = "item".equals(kind) ? this.data.itemTexture : this.data.particleTexture;
-        GuiBlockTextureOverlayPanel overlay = new GuiBlockTextureOverlayPanel(this.mc, texture ->
+        Identifier currentId = current == null || current.isEmpty() ? null : Identifier.tryParse(current);
+
+        MappetTexturePicker.open(this.mc, currentId, texture ->
         {
             if (this.data == null)
             {
@@ -2690,9 +2692,6 @@ public class GuiCustomBlockEditor extends GuiElement
 
             this.updateAuxTextureButtons();
         });
-
-        overlay.set(current == null || current.isEmpty() ? null : Identifier.tryParse(current));
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
     }
 
     private IKey toolLabel()
@@ -3180,7 +3179,7 @@ public class GuiCustomBlockEditor extends GuiElement
             return;
         }
 
-        GuiBlockTextureOverlayPanel overlay = new GuiBlockTextureOverlayPanel(this.mc, texture ->
+        MappetTexturePicker.open(this.mc, this.selectedTexture, texture ->
         {
             this.selectionPinned = true;
 
@@ -3199,9 +3198,6 @@ public class GuiCustomBlockEditor extends GuiElement
 
             this.refreshMaterial();
         });
-
-        overlay.set(this.selectedTexture);
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
     }
 
     private void openModelPicker()

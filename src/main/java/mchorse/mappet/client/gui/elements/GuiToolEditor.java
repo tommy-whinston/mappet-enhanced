@@ -7,7 +7,7 @@ import mchorse.mappet.api.items.CustomItemData;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.client.gui.conditions.GuiConditionOverlayPanel;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
-import mchorse.mappet.client.gui.utils.overlays.GuiBlockTextureOverlayPanel;
+import mchorse.mappet.client.gui.utils.MappetTexturePicker;
 import mchorse.mappet.client.gui.utils.overlays.GuiCreativeTabsOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
@@ -636,19 +636,17 @@ public class GuiToolEditor extends GuiElement
             return;
         }
 
-        GuiBlockTextureOverlayPanel overlay = new GuiBlockTextureOverlayPanel(this.mc, texture ->
+        Identifier current = this.data.texture == null || this.data.texture.isEmpty()
+            ? null : Identifier.tryParse(this.data.texture);
+
+        MappetTexturePicker.open(this.mc, current, texture ->
         {
             if (this.data != null)
             {
                 this.data.texture = texture == null ? "" : texture.toString();
                 this.textureButton.label = this.textureLabel();
             }
-        }, CustomBlockTextures.getAvailableForItems());
-        Identifier current = this.data.texture == null || this.data.texture.isEmpty()
-            ? null : Identifier.tryParse(this.data.texture);
-
-        overlay.set(current);
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
+        });
     }
 
     private String modelLabelText()

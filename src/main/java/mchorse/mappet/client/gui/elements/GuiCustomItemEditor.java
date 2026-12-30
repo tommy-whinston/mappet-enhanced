@@ -11,7 +11,7 @@ import mchorse.mappet.api.items.ItemStateDefinition;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.client.gui.conditions.GuiConditionOverlayPanel;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
-import mchorse.mappet.client.gui.utils.overlays.GuiBlockTextureOverlayPanel;
+import mchorse.mappet.client.gui.utils.MappetTexturePicker;
 import mchorse.mappet.client.gui.utils.overlays.GuiCreativeTabsOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
@@ -1316,19 +1316,17 @@ public class GuiCustomItemEditor extends GuiElement
             return;
         }
 
-        GuiBlockTextureOverlayPanel overlay = new GuiBlockTextureOverlayPanel(this.mc, texture ->
+        Identifier current = this.data.texture == null || this.data.texture.isEmpty()
+            ? null : Identifier.tryParse(this.data.texture);
+
+        MappetTexturePicker.open(this.mc, current, texture ->
         {
             if (this.data != null)
             {
                 this.data.texture = texture == null ? "" : texture.toString();
                 this.textureButton.label = this.textureLabel();
             }
-        }, CustomBlockTextures.getAvailableForItems());
-        Identifier current = this.data.texture == null || this.data.texture.isEmpty()
-            ? null : Identifier.tryParse(this.data.texture);
-
-        overlay.set(current);
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
+        });
     }
 
     private List<String> itemModels()
@@ -1927,15 +1925,13 @@ public class GuiCustomItemEditor extends GuiElement
                 return;
             }
 
-            GuiBlockTextureOverlayPanel overlay = new GuiBlockTextureOverlayPanel(this.mc, id ->
+            Identifier current = state.texture == null || state.texture.isEmpty() ? null : Identifier.tryParse(state.texture);
+
+            MappetTexturePicker.open(this.mc, current, id ->
             {
                 state.texture = id == null ? "" : id.toString();
                 b.label = stateTextureLabel(state);
-            }, CustomBlockTextures.getAvailableForItems());
-            Identifier current = state.texture == null || state.texture.isEmpty() ? null : Identifier.tryParse(state.texture);
-
-            overlay.set(current);
-            GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
+            });
         });
         GuiButtonElement model = new GuiButtonElement(this.mc, stateModelLabel(state), b -> this.openModelPicker(state));
         GuiButtonElement condition = new GuiButtonElement(this.mc, this.stateConditionLabel(state), b ->
