@@ -72,6 +72,18 @@ public class CustomItemData extends AbstractData
     /** Additional drop condition for blocks harvested with this tool. */
     public final Condition dropCondition = new Condition(true);
 
+    /* Armor set: one entry generates up to four armor items (MCreator style). */
+    public static final String[] ARMOR_PIECE_SLOTS = {"head", "chest", "legs", "feet"};
+    public static final int[] DEFAULT_ARMOR_PIECE_POINTS = {2, 6, 5, 2};
+
+    public boolean armorSet = false;
+    public final boolean[] armorPieceEnabled = {true, true, true, true};
+    public final String[] armorPieceNames = {"", "", "", ""};
+    public final int[] armorPiecePoints = {2, 6, 5, 2};
+    public final String[] armorPieceTextures = {"", "", "", ""};
+    public final boolean[] armorPieceGlow = {false, false, false, false};
+    public final String[] armorPieceRegistryIds = {"", "", "", ""};
+
     /* Armor */
     /** none, head, chest, legs or feet. */
     public String armorSlot = "none";
@@ -326,6 +338,14 @@ public class CustomItemData extends AbstractData
         tag.put("EffectiveBlocks", effectiveBlocksTag);
         tag.put("ConditionDrop", this.dropCondition.serializeNBT());
 
+        tag.putBoolean("ArmorSet", this.armorSet);
+        tag.putIntArray("ArmorPieceEnabled", boolArrayToInts(this.armorPieceEnabled));
+        tag.putIntArray("ArmorPiecePoints", this.armorPiecePoints.clone());
+        tag.putIntArray("ArmorPieceGlow", boolArrayToInts(this.armorPieceGlow));
+        tag.put("ArmorPieceNames", stringList(this.armorPieceNames));
+        tag.put("ArmorPieceTextures", stringList(this.armorPieceTextures));
+        tag.put("ArmorPieceRegistryIds", stringList(this.armorPieceRegistryIds));
+
         tag.putString("ArmorSlot", normalizeArmorSlot(this.armorSlot));
         tag.putInt("ArmorPoints", Math.max(0, Math.min(100, this.armorPoints)));
         tag.putDouble("ArmorToughness", Math.max(0D, Math.min(100D, this.armorToughness)));
@@ -483,6 +503,33 @@ public class CustomItemData extends AbstractData
 
         this.dropCondition.deserializeNBT(tag.getCompound("ConditionDrop"));
 
+        this.armorSet = tag.getBoolean("ArmorSet");
+        this.resetArmorPieceArrays();
+        int[] armorEnabled = tag.getIntArray("ArmorPieceEnabled");
+        int[] armorPointsArray = tag.getIntArray("ArmorPiecePoints");
+        int[] armorGlowArray = tag.getIntArray("ArmorPieceGlow");
+        readStringArray(tag.getList("ArmorPieceNames", NbtElement.STRING_TYPE), this.armorPieceNames);
+        readStringArray(tag.getList("ArmorPieceTextures", NbtElement.STRING_TYPE), this.armorPieceTextures);
+        readStringArray(tag.getList("ArmorPieceRegistryIds", NbtElement.STRING_TYPE), this.armorPieceRegistryIds);
+
+        for (int i = 0; i < 4; i++)
+        {
+            if (armorEnabled.length > i)
+            {
+                this.armorPieceEnabled[i] = armorEnabled[i] != 0;
+            }
+
+            if (armorPointsArray.length > i)
+            {
+                this.armorPiecePoints[i] = Math.max(0, Math.min(100, armorPointsArray[i]));
+            }
+
+            if (armorGlowArray.length > i)
+            {
+                this.armorPieceGlow[i] = armorGlowArray[i] != 0;
+            }
+        }
+
         this.armorSlot = normalizeArmorSlot(tag.contains("ArmorSlot") ? tag.getString("ArmorSlot") : "none");
         this.armorPoints = tag.contains("ArmorPoints") ? Math.max(0, Math.min(100, tag.getInt("ArmorPoints"))) : 0;
         this.armorToughness = tag.contains("ArmorToughness") ? Math.max(0D, Math.min(100D, tag.getDouble("ArmorToughness"))) : 0D;
@@ -575,6 +622,85 @@ public class CustomItemData extends AbstractData
         deserializeTrigger(tag, "TriggerChestplateTick", this.triggerChestplateTick);
         deserializeTrigger(tag, "TriggerLeggingsTick", this.triggerLeggingsTick);
         deserializeTrigger(tag, "TriggerBootsTick", this.triggerBootsTick);
+    }
+
+    private void resetArmorPieceArrays()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            this.armorPieceEnabled[i] = true;
+            this.armorPieceNames[i] = "";
+            this.armorPiecePoints[i] = DEFAULT_ARMOR_PIECE_POINTS[i];
+            this.armorPieceTextures[i] = "";
+            this.armorPieceGlow[i] = false;
+            this.armorPieceRegistryIds[i] = "";
+        }
+    }
+
+    private static int[] boolArrayToInts(boolean[] values)
+    {
+        int[] result = new int[4];
+
+        for (int i = 0; i < 4; i++)
+        {
+            result[i] = i < values.length && values[i] ? 1 : 0;
+        }
+
+        return result;
+    }
+
+    private static NbtList stringList(String[] values)
+    {
+        NbtList list = new NbtList();
+
+        for (int i = 0; i < 4; i++)
+        {
+            list.add(NbtString.of(i < values.length && values[i] != null ? values[i] : ""));
+        }
+
+        return list;
+    }
+
+    private static void readStringArray(NbtList list, String[] target)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            target[i] = i < list.size() ? list.getString(i) : "";
+        }
+    }
+
+    /** Builds one item definition from this armor set entry for the given piece (0..3). */
+    public CustomItemData createArmorPiece(int index)
+    {
+        int i = Math.max(0, Math.min(3, index));
+        CustomItemData piece = new CustomItemData();
+        NbtCompound tag = this.serializeNBT();
+        String registryId = this.armorPieceRegistryIds[i] == null ? "" : this.armorPieceRegistryIds[i];
+        String name = this.armorPieceNames[i] == null ? "" : this.armorPieceNames[i];
+
+        if (name.isEmpty())
+        {
+            name = this.name == null ? "" : this.name;
+        }
+
+        String texture = this.armorPieceTextures[i] == null || this.armorPieceTextures[i].isEmpty()
+            ? this.texture : this.armorPieceTextures[i];
+
+        tag.putBoolean("ArmorSet", false);
+        tag.putString("RegistryId", registryId);
+        tag.putString("ArmorSlot", ARMOR_PIECE_SLOTS[i]);
+        tag.putString("Name", name);
+        tag.putString("Texture", texture == null || texture.isEmpty() ? DEFAULT_TEXTURE : texture);
+        tag.putString("ModelType", normalizeModelType(this.modelType));
+        tag.putString("Model", this.model == null ? "" : this.model);
+        tag.putBoolean("Glow", this.armorPieceGlow[i]);
+        tag.putInt("ArmorPoints", Math.max(0, Math.min(100, this.armorPiecePoints[i])));
+        tag.putInt("MaxStackSize", 1);
+        tag.putInt("Durability", Math.max(0, Math.min(1000000, this.durability)));
+        piece.deserializeNBT(tag);
+        piece.setId(this.getId());
+
+        return piece;
     }
 
     public static final String[] TOOL_TYPES = {"none", "pickaxe", "axe", "shovel", "hoe", "sword", "shears"};

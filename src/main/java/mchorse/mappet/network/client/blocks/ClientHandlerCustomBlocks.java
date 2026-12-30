@@ -38,7 +38,9 @@ public class ClientHandlerCustomBlocks extends ClientMessageHandler<PacketCustom
     };
     private static final String[] VISUAL_ITEM_KEYS = {
         "RegistryId", "Name", "Texture", "ModelType", "Model", "ExtraInfo", "Rarity", "Glow",
-        "StateProperties", "StateDefinitions", "IsMusicDisc", "DiscDescription"
+        "StateProperties", "StateDefinitions", "IsMusicDisc", "DiscDescription",
+        "ArmorSet", "ArmorPieceEnabled", "ArmorPieceNames", "ArmorPieceTextures",
+        "ArmorPieceGlow", "ArmorPieceRegistryIds", "ArmorTexture1", "ArmorTexture2"
     };
 
     private static String lastVisualSignature;

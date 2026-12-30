@@ -59,7 +59,7 @@ public class GuiCustomItemsPanel extends GuiMappetDashboardPanel<CustomItemData>
             }
 
             boolean tool = !"none".equals(CustomItemData.normalizeToolType(data.toolType));
-            boolean armor = !"none".equals(CustomItemData.normalizeArmorSlot(data.armorSlot));
+            boolean armor = data.armorSet || !"none".equals(CustomItemData.normalizeArmorSlot(data.armorSlot));
 
             if (!tool && !armor)
             {

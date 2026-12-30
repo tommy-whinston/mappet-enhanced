@@ -255,8 +255,22 @@ public final class CustomContentHelper
 
             for (CustomItemData item : items)
             {
-                if (item != null && item.hasCreativeTab(key) && item.registryId != null
-                    && Mappet.customItems.getItemInstance(item.registryId) != null)
+                if (item == null || !item.hasCreativeTab(key))
+                {
+                    continue;
+                }
+
+                if (item.armorSet)
+                {
+                    for (CustomItemData piece : Mappet.customItems.getActiveArmorPieces(item))
+                    {
+                        if (piece.registryId != null && Mappet.customItems.getItemInstance(piece.registryId) != null)
+                        {
+                            entries.add(stackForCustomItem(piece.registryId));
+                        }
+                    }
+                }
+                else if (item.registryId != null && Mappet.customItems.getItemInstance(item.registryId) != null)
                 {
                     entries.add(stackForCustomItem(item.registryId));
                 }
@@ -753,6 +767,16 @@ public final class CustomContentHelper
 
                     if (item != null)
                     {
+                        if (item.armorSet && Mappet.customItems != null)
+                        {
+                            List<CustomItemData> pieces = Mappet.customItems.getActiveArmorPieces(item);
+
+                            if (!pieces.isEmpty())
+                            {
+                                return stackForCustomItem(pieces.get(0).registryId);
+                            }
+                        }
+
                         return stackForCustomItem(item.registryId);
                     }
                 }
@@ -819,7 +843,14 @@ public final class CustomContentHelper
         {
             if (item != null && item.hasCreativeTab(registryId))
             {
-                result.add(item);
+                if (item.armorSet)
+                {
+                    result.addAll(Mappet.customItems.getActiveArmorPieces(item));
+                }
+                else
+                {
+                    result.add(item);
+                }
             }
         }
 

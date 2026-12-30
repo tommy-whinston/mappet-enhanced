@@ -91,9 +91,18 @@ public final class CustomNamespaceRuntime
                 }
             }
 
-            List<CustomItemData> items = Mappet.customItems == null
+            List<CustomItemData> definitions = Mappet.customItems == null
                 ? new ArrayList<CustomItemData>() : Mappet.customItems.getDefinitions();
-            items.sort(Comparator.comparing(data -> String.valueOf(data.getId())));
+            definitions.sort(Comparator.comparing(data -> String.valueOf(data.getId())));
+            List<CustomItemData> items = new ArrayList<CustomItemData>();
+
+            for (CustomItemData definition : definitions)
+            {
+                if (definition != null && Mappet.customItems != null)
+                {
+                    items.addAll(Mappet.customItems.getRegisterableItems(definition));
+                }
+            }
 
             for (CustomItemData data : items)
             {

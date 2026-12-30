@@ -46,7 +46,8 @@ public final class ContentFactory
             case ARMOR ->
             {
                 mchorse.mappet.api.items.CustomItemData item = new mchorse.mappet.api.items.CustomItemData();
-                item.armorSlot = "head";
+                item.armorSet = true;
+                item.armorSlot = "none";
                 data = item;
             }
             case RECIPES -> data = new mchorse.mappet.api.recipes.RecipeData();

@@ -152,25 +152,34 @@ public final class RegisterHandler
         {
             for (String configId : Mappet.customItems.getDefinitionIds())
             {
-                mchorse.mappet.api.items.CustomItemData data = Mappet.customItems.getDefinition(configId);
+                mchorse.mappet.api.items.CustomItemData definition = Mappet.customItems.getDefinition(configId);
 
-                if (data == null || data.registryId == null || data.registryId.isEmpty())
+                if (definition == null)
                 {
                     continue;
                 }
 
-                Identifier itemId = mchorse.mappet.api.blocks.CustomContentHelper.customItemIdentifier(data.registryId);
-                mchorse.mappet.items.ItemCustom item =
-                    mchorse.mappet.api.items.RuntimeCustomItems.buildItem(data);
-
-                if (item == null)
+                for (mchorse.mappet.api.items.CustomItemData data
+                    : Mappet.customItems.getRegisterableItems(definition))
                 {
-                    continue;
-                }
+                    if (data == null || data.registryId == null || data.registryId.isEmpty())
+                    {
+                        continue;
+                    }
 
-                item = Registry.register(Registries.ITEM, itemId, item);
-                Mappet.customItems.registerRuntime(data, item);
-                item.syncSettings();
+                    Identifier itemId = mchorse.mappet.api.blocks.CustomContentHelper.customItemIdentifier(data.registryId);
+                    mchorse.mappet.items.ItemCustom item =
+                        mchorse.mappet.api.items.RuntimeCustomItems.buildItem(data);
+
+                    if (item == null)
+                    {
+                        continue;
+                    }
+
+                    item = Registry.register(Registries.ITEM, itemId, item);
+                    Mappet.customItems.registerRuntime(data, item);
+                    item.syncSettings();
+                }
             }
         }
 

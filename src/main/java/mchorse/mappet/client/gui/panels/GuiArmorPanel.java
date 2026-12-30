@@ -55,7 +55,7 @@ public class GuiArmorPanel extends GuiMappetDashboardPanel<CustomItemData>
         {
             CustomItemData data = Mappet.customItems == null ? null : Mappet.customItems.getDefinition(name);
 
-            if (data != null && !"none".equals(CustomItemData.normalizeArmorSlot(data.armorSlot)))
+            if (data != null && (data.armorSet || !"none".equals(CustomItemData.normalizeArmorSlot(data.armorSlot))))
             {
                 filtered.add(name);
             }
@@ -82,15 +82,27 @@ public class GuiArmorPanel extends GuiMappetDashboardPanel<CustomItemData>
         String id = data.getId();
         int slash = id.lastIndexOf('/');
 
-        data.name = slash >= 0 ? id.substring(slash + 1) : id;
-        data.armorSlot = "head";
+        String base = slash >= 0 ? id.substring(slash + 1) : id;
+
+        data.name = base;
+        data.armorSet = true;
+        data.armorSlot = "none";
         data.modelType = "normal";
         data.maxStackSize = 1;
-        data.armorPoints = 2;
         data.armorToughness = 0.0D;
         data.armorKnockback = 0.0D;
         data.durability = 100;
         data.enchantability = 9;
+
+        for (int i = 0; i < 4; i++)
+        {
+            data.armorPieceEnabled[i] = true;
+            data.armorPieceNames[i] = I18n.translate("mappet.gui.armor.default_name."
+                + CustomItemData.ARMOR_PIECE_SLOTS[i], base);
+            data.armorPiecePoints[i] = CustomItemData.DEFAULT_ARMOR_PIECE_POINTS[i];
+            data.armorPieceTextures[i] = "";
+            data.armorPieceGlow[i] = false;
+        }
     }
 
     @Override

@@ -134,7 +134,7 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
 
                 if (saved != null)
                 {
-                    mchorse.mappet.api.items.RuntimeCustomItems.ensureRegistered(saved);
+                    mchorse.mappet.api.items.RuntimeCustomItems.ensureAllRegistered(saved);
                 }
             }
 

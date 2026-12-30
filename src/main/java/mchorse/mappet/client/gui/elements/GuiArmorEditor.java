@@ -9,6 +9,7 @@ import mchorse.mappet.client.gui.utils.overlays.GuiBlockTextureOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiCreativeTabsOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
+import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
 import mchorse.mappet.client.renders.block.CustomBlockTextures;
 import mchorse.mclib.McLib;
 import mchorse.mclib.client.gui.framework.GuiBase;
@@ -42,10 +43,8 @@ import net.minecraft.util.math.Direction;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.Function;
 
-/** Armor editor modeled after MCreator's Armor mod element, adapted to per-piece Mappet armor items. */
+/** Armor editor modeled after MCreator's Armor mod element (four pieces in one entry). */
 public class GuiArmorEditor extends GuiElement
 {
     private static final int TAB_DISPLAY = 0;
@@ -78,20 +77,35 @@ public class GuiArmorEditor extends GuiElement
     private final ArmorTabStrip tabStrip;
     private final GuiScrollElement[] tabScrolls = new GuiScrollElement[TAB_KEYS.length];
 
-    /* Display */
+    /* Display: armor set (MCreator style, four pieces) */
+    private GuiElement setPanel;
+    private final GuiElement[] setAdvancedCards = new GuiElement[4];
+    private final GuiItemPreviewElement[] setPreviews = new GuiItemPreviewElement[4];
+    private final GuiToggleElement[] setEnableToggles = new GuiToggleElement[4];
+    private final GuiTextElement[] setNames = new GuiTextElement[4];
+    private final GuiButtonElement[] setAdvancedButtons = new GuiButtonElement[4];
+    private final GuiElement[] setAdvancedBoxes = new GuiElement[4];
+    private final GuiButtonElement[] setTextureButtons = new GuiButtonElement[4];
+    private final GuiToggleElement[] setGlowToggles = new GuiToggleElement[4];
+    private final boolean[] setAdvancedExpanded = new boolean[4];
+
+    /* Display: legacy single armor piece */
+    private GuiElement legacyPanel;
     private final GuiButtonElement[] pieceButtons = new GuiButtonElement[PIECES.length];
-    private final GuiItemPreviewElement preview;
-    private final GuiLabel previewItemId;
-    private final GuiToggleElement enableToggle;
-    private final GuiLabel nameLabel;
-    private final GuiTextElement name;
-    private final GuiButtonElement advancedButton;
-    private final GuiElement advancedBox;
-    private final GuiButtonElement modelButton;
-    private final GuiButtonElement textureButton;
-    private final GuiToggleElement glowToggle;
-    private boolean advancedExpanded;
-    private GuiLabel pieceTitleLabel;
+    private final GuiItemPreviewElement legacyPreview;
+    private final GuiLabel legacyPreviewItemId;
+    private final GuiToggleElement legacyEnableToggle;
+    private final GuiLabel legacyNameLabel;
+    private final GuiTextElement legacyName;
+    private final GuiButtonElement legacyAdvancedButton;
+    private final GuiElement legacyAdvancedBox;
+    private GuiElement legacyAdvancedHost;
+    private GuiElement generalGroup;
+    private final GuiButtonElement legacyModelButton;
+    private final GuiButtonElement legacyTextureButton;
+    private final GuiToggleElement legacyGlowToggle;
+    private boolean legacyAdvancedExpanded;
+    private GuiLabel legacyPieceTitleLabel;
 
     /* Properties */
     private final GuiButtonElement armorTexture1Button;
@@ -103,10 +117,13 @@ public class GuiArmorEditor extends GuiElement
     private final GuiIconElement playEquipSoundButton;
     private final GuiTrackpadElement durability;
     private final GuiTrackpadElement armorPoints;
+    private final GuiLabel absorptionLabel;
+    private final GuiElement legacyAbsorptionBox;
+    private final GuiElement setAbsorptionBox;
+    private final GuiTrackpadElement[] setArmorPoints = new GuiTrackpadElement[4];
     private final GuiTrackpadElement enchantability;
     private final GuiTrackpadElement armorToughness;
     private final GuiTrackpadElement armorKnockback;
-    private final GuiLabel absorptionLabel;
     private final GuiLabel repairEmptyLabel;
     private final GuiElement repairList;
     private final GuiButtonElement addRepairButton;
@@ -135,19 +152,57 @@ public class GuiArmorEditor extends GuiElement
 
         this.add(this.tabStrip);
 
-        /* Display */
+        /* Display: armor set pieces */
+        for (int i = 0; i < 4; i++)
+        {
+            final int index = i;
+            String slotKey = PIECES[i];
+
+            this.setPreviews[i] = new GuiItemPreviewElement(mc, () -> this.setPiecePreviewStack(index));
+            this.setEnableToggles[i] = new GuiToggleElement(mc, IKey.lang("mappet.gui.armor.enable." + slotKey), b ->
+            {
+                if (this.data != null && !this.loading && this.editable && this.data.armorSet)
+                {
+                    this.data.armorPieceEnabled[index] = b.isToggled();
+                }
+            });
+            this.setNames[i] = new GuiTextElement(mc, 1000, text ->
+            {
+                if (this.data != null && !this.loading && this.editable && this.data.armorSet)
+                {
+                    this.data.armorPieceNames[index] = text == null ? "" : text;
+                }
+            });
+            this.setAdvancedButtons[i] = new GuiButtonElement(mc, this.setAdvancedLabel(index),
+                b -> this.toggleSetAdvanced(index));
+            this.setTextureButtons[i] = new GuiButtonElement(mc, this.setPieceTextureLabel(index),
+                b -> this.openPieceTexturePicker(index));
+            this.setGlowToggles[i] = new GuiToggleElement(mc, IKey.lang("mappet.gui.armor.glow"), b ->
+            {
+                if (this.data != null && !this.loading && this.editable && this.data.armorSet)
+                {
+                    this.data.armorPieceGlow[index] = b.isToggled();
+                }
+            });
+            this.setArmorPoints[i] = trackpad(0, 100, true, v ->
+            {
+                if (this.data != null) this.data.armorPiecePoints[index] = clampInt(v, 0, 100);
+            });
+        }
+
+        /* Display: legacy single piece controls */
         for (int i = 0; i < PIECES.length; i++)
         {
             final String slot = PIECES[i];
             this.pieceButtons[i] = new GuiButtonElement(mc, IKey.lang("mappet.gui.armor.piece." + slot),
-                b -> this.selectPiece(slot));
+                b -> this.selectLegacyPiece(slot));
         }
 
-        this.preview = new GuiItemPreviewElement(mc, this::previewStack);
-        this.previewItemId = Elements.label(IKey.str("")).color(0x999999);
-        this.enableToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.armor.enable.head"), b ->
+        this.legacyPreview = new GuiItemPreviewElement(mc, this::previewStack);
+        this.legacyPreviewItemId = Elements.label(IKey.str("")).color(0x999999);
+        this.legacyEnableToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.armor.enable.head"), b ->
         {
-            if (this.data == null || this.loading || !this.editable)
+            if (this.data == null || this.loading || !this.editable || this.data.armorSet)
             {
                 return;
             }
@@ -155,19 +210,19 @@ public class GuiArmorEditor extends GuiElement
             this.data.armorSlot = b.isToggled() ? this.selectedSlot : "none";
             this.updatePieceLabels();
         });
-        this.nameLabel = Elements.label(IKey.lang("mappet.gui.armor.name.head")).color(0xcccccc);
-        this.name = new GuiTextElement(mc, 1000, text ->
+        this.legacyNameLabel = Elements.label(IKey.lang("mappet.gui.armor.name.head")).color(0xcccccc);
+        this.legacyName = new GuiTextElement(mc, 1000, text ->
         {
-            if (this.data != null && !this.loading && this.editable)
+            if (this.data != null && !this.loading && this.editable && !this.data.armorSet)
             {
                 this.data.name = text == null ? "" : text;
             }
         });
-        this.advancedButton = new GuiButtonElement(mc, this.advancedLabel(), b -> this.toggleAdvanced());
-        this.advancedBox = new GuiElement(mc);
-        this.modelButton = new GuiButtonElement(mc, this.modelLabel(), b -> this.openModelPicker());
-        this.textureButton = new GuiButtonElement(mc, this.textureLabel(), b -> this.openTexturePicker());
-        this.glowToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.armor.glow"), b ->
+        this.legacyAdvancedButton = new GuiButtonElement(mc, this.legacyAdvancedLabel(), b -> this.toggleLegacyAdvanced());
+        this.legacyAdvancedBox = new GuiElement(mc);
+        this.legacyModelButton = new GuiButtonElement(mc, this.legacyModelLabel(), b -> this.openModelPicker());
+        this.legacyTextureButton = new GuiButtonElement(mc, this.legacyTextureLabel(), b -> this.openTexturePicker());
+        this.legacyGlowToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.armor.glow"), b ->
         {
             if (this.data != null && !this.loading && this.editable)
             {
@@ -195,6 +250,13 @@ public class GuiArmorEditor extends GuiElement
         {
             if (this.data != null) this.data.armorPoints = clampInt(v, 0, 100);
         });
+        this.absorptionLabel = Elements.label(IKey.str(I18n.translate("mappet.gui.armor.absorption", "")))
+            .color(0xcccccc);
+        this.legacyAbsorptionBox = new GuiElement(mc);
+        this.legacyAbsorptionBox.flex().column(3).vertical().stretch();
+        this.legacyAbsorptionBox.add(this.absorptionLabel, this.armorPoints.marginTop(1));
+        this.setAbsorptionBox = new GuiElement(mc);
+        this.setAbsorptionBox.flex().column(3).vertical().stretch();
         this.enchantability = trackpad(0, 1000, true, v ->
         {
             if (this.data != null) this.data.enchantability = clampInt(v, 0, 1000);
@@ -209,8 +271,6 @@ public class GuiArmorEditor extends GuiElement
             if (this.data != null) this.data.armorKnockback = Math.max(0D, Math.min(10D, v));
         });
         this.armorKnockback.increment(0.05);
-        this.absorptionLabel = Elements.label(IKey.str(I18n.translate("mappet.gui.armor.absorption", "")))
-            .color(0xcccccc);
         this.repairEmptyLabel = Elements.label(IKey.lang("mappet.gui.armor.repair_empty")).color(0x999999);
         this.repairList = new GuiElement(mc);
         this.repairList.flex().column(3).vertical().stretch();
@@ -288,8 +348,52 @@ public class GuiArmorEditor extends GuiElement
 
     private void buildTabs(int header)
     {
-        /* Display */
+        /* Display: armor set */
         GuiScrollElement display = this.tabScrolls[TAB_DISPLAY];
+        this.setPanel = new GuiElement(this.mc);
+        this.setPanel.flex().column(5).vertical().stretch();
+
+        for (int i = 0; i < 4; i++)
+        {
+            Panel card = new Panel(this.mc);
+            card.flex().column(4).vertical().stretch().padding(8);
+
+            GuiElement head = new GuiElement(this.mc);
+            head.flex().h(84);
+
+            this.setPreviews[i].flex().relative(head).xy(0, 0).wh(72, 72);
+            this.setEnableToggles[i].flex().relative(head).xy(80, 0).w(1F, -80).h(20);
+
+            GuiLabel nameLabel = Elements.label(IKey.lang("mappet.gui.armor.name." + PIECES[i]))
+                .color(0xcccccc);
+            nameLabel.flex().relative(head).xy(80, 24).w(1F, -80).h(9);
+
+            this.setNames[i].flex().relative(head).xy(80, 36).w(1F, -80).h(20);
+            this.setAdvancedButtons[i].flex().relative(head).xy(80, 62).w(1F, -80).h(20);
+
+            head.add(this.setPreviews[i], this.setEnableToggles[i], nameLabel, this.setNames[i],
+                this.setAdvancedButtons[i]);
+            card.add(head);
+
+            GuiElement adv = new GuiElement(this.mc);
+            adv.flex().column(4).vertical().stretch();
+            this.setTextureButtons[i].flex().h(20);
+            this.setGlowToggles[i].flex().h(20);
+
+            GuiLabel texLabel = Elements.label(IKey.lang("mappet.gui.armor.field.texture"))
+                .color(0xcccccc);
+            texLabel.flex().h(9);
+            adv.add(texLabel, this.setTextureButtons[i], this.setGlowToggles[i].marginTop(2));
+            this.setAdvancedBoxes[i] = adv;
+            this.setAdvancedCards[i] = card;
+
+            this.setPanel.add(card.marginTop(i == 0 ? 2 : 6));
+        }
+
+        /* Display: legacy single armor piece */
+        this.legacyPanel = new GuiElement(this.mc);
+        this.legacyPanel.flex().column(5).vertical().stretch();
+
         for (GuiButtonElement button : this.pieceButtons)
         {
             button.flex().h(20);
@@ -305,34 +409,34 @@ public class GuiArmorEditor extends GuiElement
             pieceRow.add(this.pieceButtons[i]);
         }
 
-        display.add(this.group("mappet.gui.armor.section_piece_type", header, pieceRow).marginTop(2));
+        this.legacyPanel.add(this.group("mappet.gui.armor.section_piece_type", header, pieceRow).marginTop(2));
 
-        this.preview.flex().h(120);
-        this.nameLabel.flex().h(9);
-        this.name.flex().h(20);
-        this.enableToggle.flex().h(20);
-        this.advancedButton.flex().h(20);
-        this.modelButton.flex().h(20);
-        this.textureButton.flex().h(20);
-        this.glowToggle.flex().h(20);
+        this.legacyPreview.flex().h(120);
+        this.legacyNameLabel.flex().h(9);
+        this.legacyName.flex().h(20);
+        this.legacyEnableToggle.flex().h(20);
+        this.legacyAdvancedButton.flex().h(20);
+        this.legacyModelButton.flex().h(20);
+        this.legacyTextureButton.flex().h(20);
+        this.legacyGlowToggle.flex().h(20);
 
-        this.advancedBox.flex().column(4).vertical().stretch();
-        this.advancedBox.add(this.label("mappet.gui.armor.model"), this.modelButton,
-            this.label("mappet.gui.armor.field.texture").marginTop(3), this.textureButton,
-            this.glowToggle.marginTop(3));
-        this.advancedBox.setVisible(false);
+        this.legacyAdvancedBox.flex().column(4).vertical().stretch();
+        this.legacyAdvancedBox.add(this.label("mappet.gui.armor.model"), this.legacyModelButton,
+            this.label("mappet.gui.armor.field.texture").marginTop(3), this.legacyTextureButton,
+            this.legacyGlowToggle.marginTop(3));
 
-        this.pieceTitleLabel = Elements.label(IKey.str(I18n.translate("mappet.gui.armor.section_piece",
+        this.legacyPieceTitleLabel = Elements.label(IKey.str(I18n.translate("mappet.gui.armor.section_piece",
             I18n.translate("mappet.gui.armor.piece.head")))).color(0xffffff).background(header);
 
-        display.add(this.group(this.pieceTitleLabel,
-            this.preview,
-            this.previewItemId.marginTop(2),
-            this.nameLabel.marginTop(4),
-            this.name.marginTop(1),
-            this.enableToggle.marginTop(4),
-            this.advancedButton.marginTop(4),
-            this.advancedBox.marginTop(2)).marginTop(6));
+        GuiElement legacyPiece = this.group(this.legacyPieceTitleLabel,
+            this.legacyPreview,
+            this.legacyPreviewItemId.marginTop(2),
+            this.legacyNameLabel.marginTop(4),
+            this.legacyName.marginTop(1),
+            this.legacyEnableToggle.marginTop(4),
+            this.legacyAdvancedButton.marginTop(4));
+        this.legacyAdvancedHost = legacyPiece;
+        this.legacyPanel.add(legacyPiece.marginTop(6));
 
         /* Properties */
         GuiScrollElement properties = this.tabScrolls[TAB_PROPERTIES];
@@ -367,20 +471,35 @@ public class GuiArmorEditor extends GuiElement
         layer2Label.flex().relative(previewRow).x(0.5F, 4).y(50).w(0.5F, -8).h(9);
         previewRow.add(this.layer1Preview, this.layer2Preview, layer1Label, layer2Label);
 
+        /* Armor set absorption fields row */
+        GuiElement absorptionRow = new GuiElement(this.mc);
+        absorptionRow.flex().h(34);
+
+        for (int i = 0; i < 4; i++)
+        {
+            GuiLabel pieceLabel = Elements.label(IKey.lang("mappet.gui.armor.piece." + PIECES[i])).color(0x999999);
+            pieceLabel.flex().relative(absorptionRow).x(i / 4F, 2).y(0).w(1F / 4F, -4).h(9);
+            this.setArmorPoints[i].flex().relative(absorptionRow).x(i / 4F, 2).y(12).w(1F / 4F, -4).h(20);
+            absorptionRow.add(pieceLabel, this.setArmorPoints[i]);
+        }
+
+        this.setAbsorptionBox.add(this.label("mappet.gui.armor.absorption_all").marginTop(3),
+            absorptionRow.marginTop(1));
+
         properties.add(this.group("mappet.gui.armor.section_layers", header,
             previewRow,
             this.label("mappet.gui.armor.layer1").marginTop(3), this.armorTexture1Button,
             this.label("mappet.gui.armor.layer2").marginTop(3), this.armorTexture2Button).marginTop(2));
 
-        properties.add(this.group("mappet.gui.armor.section_general", header,
+        GuiElement general = this.group("mappet.gui.armor.section_general", header,
             this.label("mappet.gui.armor.creative_tabs"), this.creativeTabButton,
             this.label("mappet.gui.armor.equip_sound").marginTop(3), soundRow,
             this.label("mappet.gui.armor.durability").marginTop(3), this.durability,
-            this.absorptionLabel.marginTop(3),
-            this.armorPoints,
             this.label("mappet.gui.armor.enchantability").marginTop(3), this.enchantability,
             this.label("mappet.gui.armor.toughness").marginTop(3), this.armorToughness,
-            this.label("mappet.gui.armor.knockback").marginTop(3), this.armorKnockback).marginTop(6));
+            this.label("mappet.gui.armor.knockback").marginTop(3), this.armorKnockback).marginTop(6);
+        this.generalGroup = general;
+        properties.add(general);
 
         properties.add(this.group("mappet.gui.armor.section_repair", header,
             this.repairEmptyLabel,
@@ -455,26 +574,90 @@ public class GuiArmorEditor extends GuiElement
 
         this.loading = true;
 
-        String slot = CustomItemData.normalizeArmorSlot(data.armorSlot);
-        boolean enabled = !"none".equals(slot);
-        this.selectedSlot = enabled ? slot : "head";
+        boolean isSet = data.armorSet;
+        GuiScrollElement display = this.tabScrolls[TAB_DISPLAY];
 
-        this.enableToggle.toggled(enabled);
-        this.nameLabel.label = IKey.lang("mappet.gui.armor.name." + this.selectedSlot);
-        this.name.setText(data.name == null ? "" : data.name);
-        this.modelButton.label = this.modelLabel();
-        this.textureButton.label = this.textureLabel();
-        this.glowToggle.toggled(data.glow);
-        this.advancedButton.label = this.advancedLabel();
+        if (isSet)
+        {
+            if (this.legacyPanel.hasParent())
+            {
+                this.legacyPanel.removeFromParent();
+            }
+
+            if (!this.setPanel.hasParent())
+            {
+                display.add(this.setPanel);
+            }
+
+            this.setPanel.setVisible(true);
+            this.legacyPanel.setVisible(false);
+        }
+        else
+        {
+            if (this.setPanel.hasParent())
+            {
+                this.setPanel.removeFromParent();
+            }
+
+            if (!this.legacyPanel.hasParent())
+            {
+                display.add(this.legacyPanel);
+            }
+
+            this.legacyPanel.setVisible(true);
+            this.setPanel.setVisible(false);
+        }
+
+        if (this.legacyAbsorptionBox.hasParent())
+        {
+            this.legacyAbsorptionBox.removeFromParent();
+        }
+
+        if (this.setAbsorptionBox.hasParent())
+        {
+            this.setAbsorptionBox.removeFromParent();
+        }
+
+        GuiElement activeAbsorption = isSet ? this.setAbsorptionBox : this.legacyAbsorptionBox;
+        activeAbsorption.setVisible(true);
+        this.generalGroup.add(activeAbsorption.marginTop(3));
+
         this.armorTexture1Button.label = this.armorTextureLabel(1);
         this.armorTexture2Button.label = this.armorTextureLabel(2);
         this.creativeTabButton.label = this.creativeTabLabel();
         this.equipSoundButton.label = this.equipSoundLabel();
         this.durability.setValue(data.durability);
-        this.armorPoints.setValue(data.armorPoints);
         this.enchantability.setValue(data.enchantability);
         this.armorToughness.setValue(data.armorToughness);
         this.armorKnockback.setValue(data.armorKnockback);
+
+        if (isSet)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                this.setEnableToggles[i].toggled(data.armorPieceEnabled[i]);
+                this.setNames[i].setText(data.armorPieceNames[i] == null ? "" : data.armorPieceNames[i]);
+                this.setArmorPoints[i].setValue(data.armorPiecePoints[i]);
+                this.setGlowToggles[i].toggled(data.armorPieceGlow[i]);
+                this.setTextureButtons[i].label = this.setPieceTextureLabel(i);
+                this.syncSetAdvancedBox(i);
+                this.setAdvancedButtons[i].label = this.setAdvancedLabel(i);
+            }
+        }
+        else
+        {
+            String slot = CustomItemData.normalizeArmorSlot(data.armorSlot);
+            boolean enabled = !"none".equals(slot);
+            this.selectedSlot = enabled ? slot : "head";
+            this.legacyEnableToggle.toggled(enabled);
+            this.legacyName.setText(data.name == null ? "" : data.name);
+            this.legacyModelButton.label = this.legacyModelLabel();
+            this.legacyTextureButton.label = this.legacyTextureLabel();
+            this.legacyGlowToggle.toggled(data.glow);
+            this.syncLegacyAdvancedBox();
+            this.legacyAdvancedButton.label = this.legacyAdvancedLabel();
+            this.armorPoints.setValue(data.armorPoints);
+        }
 
         for (int i = 0; i < this.triggerElements.length; i++)
         {
@@ -493,6 +676,140 @@ public class GuiArmorEditor extends GuiElement
         this.selectTab(this.activeTab);
     }
 
+    /* Armor set display helpers */
+
+    private String effectivePieceRegistryId(int index)
+    {
+        if (this.data == null)
+        {
+            return "";
+        }
+
+        String id = this.data.armorPieceRegistryIds[index];
+
+        if (this.data.armorSet && (id == null || id.isEmpty()) && this.data.getId() != null
+            && Mappet.customItems != null)
+        {
+            CustomItemData synced = Mappet.customItems.getDefinition(this.data.getId());
+
+            if (synced != null && synced.armorSet)
+            {
+                id = synced.armorPieceRegistryIds[index];
+            }
+        }
+
+        return id == null ? "" : id;
+    }
+
+    private ItemStack setPiecePreviewStack(int index)
+    {
+        String pieceId = this.effectivePieceRegistryId(index);
+
+        if (pieceId.isEmpty() || Mappet.customItems == null)
+        {
+            return ItemStack.EMPTY;
+        }
+
+        Item item = Mappet.customItems.getItemInstance(pieceId);
+
+        return item == null || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
+    }
+
+    private String setPieceTexture(int index)
+    {
+        if (this.data == null || this.data.armorPieceTextures[index] == null)
+        {
+            return "";
+        }
+
+        return this.data.armorPieceTextures[index];
+    }
+
+    private IKey setPieceTextureLabel(int index)
+    {
+        String value = this.setPieceTexture(index);
+
+        return IKey.str(I18n.translate("mappet.gui.armor.texture_button",
+            value.isEmpty() ? I18n.translate("mappet.gui.items.texture_default") : value));
+    }
+
+    private void openPieceTexturePicker(int index)
+    {
+        if (this.data == null || !this.editable || !this.data.armorSet)
+        {
+            return;
+        }
+
+        GuiBlockTextureOverlayPanel overlay = new GuiBlockTextureOverlayPanel(this.mc, texture ->
+        {
+            if (this.data != null)
+            {
+                this.data.armorPieceTextures[index] = texture == null ? "" : texture.toString();
+                this.setTextureButtons[index].label = this.setPieceTextureLabel(index);
+            }
+        }, CustomBlockTextures.getAvailableForItems());
+        String current = this.setPieceTexture(index);
+
+        overlay.set(current.isEmpty() ? null : Identifier.tryParse(current));
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.8F);
+    }
+
+    private IKey setAdvancedLabel(int index)
+    {
+        return IKey.str(I18n.translate("mappet.gui.armor.advanced_button",
+            I18n.translate("mappet.gui.armor.advanced." + PIECES[index]),
+            I18n.translate(this.setAdvancedExpanded[index] ? "mappet.gui.armor.advanced_collapse"
+                : "mappet.gui.armor.advanced_expand")));
+    }
+
+    private void toggleSetAdvanced(int index)
+    {
+        this.setAdvancedExpanded[index] = !this.setAdvancedExpanded[index];
+        this.syncSetAdvancedBox(index);
+        this.setAdvancedButtons[index].label = this.setAdvancedLabel(index);
+        this.resize();
+    }
+
+    private void syncSetAdvancedBox(int index)
+    {
+        GuiElement box = this.setAdvancedBoxes[index];
+        GuiElement card = this.setAdvancedCards[index];
+
+        if (box == null || card == null)
+        {
+            return;
+        }
+
+        boolean show = this.setAdvancedExpanded[index];
+        box.setVisible(show);
+
+        if (show && !box.hasParent())
+        {
+            card.add(box.marginTop(2));
+        }
+        else if (!show && box.hasParent())
+        {
+            box.removeFromParent();
+        }
+    }
+
+    private void syncLegacyAdvancedBox()
+    {
+        boolean show = this.legacyAdvancedExpanded;
+        this.legacyAdvancedBox.setVisible(show);
+
+        if (show && !this.legacyAdvancedBox.hasParent() && this.legacyAdvancedHost != null)
+        {
+            this.legacyAdvancedHost.add(this.legacyAdvancedBox.marginTop(2));
+        }
+        else if (!show && this.legacyAdvancedBox.hasParent())
+        {
+            this.legacyAdvancedBox.removeFromParent();
+        }
+    }
+
+    /* Legacy single-piece display helpers */
+
     private void updatePieceLabels()
     {
         String slot = this.selectedSlot;
@@ -505,51 +822,46 @@ public class GuiArmorEditor extends GuiElement
             this.pieceButtons[i].textColor(active ? 0xffffff : 0xdddddd, true);
         }
 
-        if (this.pieceTitleLabel != null)
+        if (this.legacyPieceTitleLabel != null)
         {
-            this.pieceTitleLabel.label = IKey.str(I18n.translate("mappet.gui.armor.section_piece",
+            this.legacyPieceTitleLabel.label = IKey.str(I18n.translate("mappet.gui.armor.section_piece",
                 I18n.translate("mappet.gui.armor.piece." + slot)));
         }
 
-        this.enableToggle.label(IKey.lang("mappet.gui.armor.enable." + slot));
-        this.nameLabel.label = IKey.lang("mappet.gui.armor.name." + slot);
-        this.advancedButton.label = this.advancedLabel();
-
-        if (this.absorptionLabel != null)
-        {
-            this.absorptionLabel.label = IKey.str(I18n.translate("mappet.gui.armor.absorption",
-                I18n.translate("mappet.gui.armor.piece." + slot).toLowerCase()));
-        }
-
+        this.legacyEnableToggle.label(IKey.lang("mappet.gui.armor.enable." + slot));
+        this.legacyNameLabel.label = IKey.lang("mappet.gui.armor.name." + slot);
+        this.legacyAdvancedButton.label = this.legacyAdvancedLabel();
+        this.absorptionLabel.label = IKey.str(I18n.translate("mappet.gui.armor.absorption",
+            I18n.translate("mappet.gui.armor.piece." + slot).toLowerCase()));
         this.resize();
     }
 
-    private void selectPiece(String slot)
+    private void selectLegacyPiece(String slot)
     {
-        if (this.data == null || !this.editable)
+        if (this.data == null || !this.editable || this.data.armorSet)
         {
             return;
         }
 
         this.selectedSlot = slot;
         this.data.armorSlot = slot;
-        this.enableToggle.toggled(true);
+        this.legacyEnableToggle.toggled(true);
         this.updatePieceLabels();
     }
 
-    private IKey advancedLabel()
+    private IKey legacyAdvancedLabel()
     {
         return IKey.str(I18n.translate("mappet.gui.armor.advanced_button",
             I18n.translate("mappet.gui.armor.advanced." + this.selectedSlot),
-            I18n.translate(this.advancedExpanded ? "mappet.gui.armor.advanced_collapse"
+            I18n.translate(this.legacyAdvancedExpanded ? "mappet.gui.armor.advanced_collapse"
                 : "mappet.gui.armor.advanced_expand")));
     }
 
-    private void toggleAdvanced()
+    private void toggleLegacyAdvanced()
     {
-        this.advancedExpanded = !this.advancedExpanded;
-        this.advancedBox.setVisible(this.advancedExpanded);
-        this.advancedButton.label = this.advancedLabel();
+        this.legacyAdvancedExpanded = !this.legacyAdvancedExpanded;
+        this.syncLegacyAdvancedBox();
+        this.legacyAdvancedButton.label = this.legacyAdvancedLabel();
         this.resize();
     }
 
@@ -604,7 +916,7 @@ public class GuiArmorEditor extends GuiElement
         }
     }
 
-    /* Display */
+    /* Legacy preview helpers */
 
     private String effectiveRegistryId()
     {
@@ -645,11 +957,11 @@ public class GuiArmorEditor extends GuiElement
     private void updatePreviewInfo()
     {
         String registryId = this.effectiveRegistryId();
-        this.previewItemId.label = IKey.str(registryId.isEmpty() ? ""
+        this.legacyPreviewItemId.label = IKey.str(registryId.isEmpty() ? ""
             : CustomContentHelper.customItemIdentifier(registryId).toString());
     }
 
-    private String modelLabelText()
+    private String legacyModelLabelText()
     {
         if (this.data == null)
         {
@@ -665,9 +977,9 @@ public class GuiArmorEditor extends GuiElement
             ? "mappet.gui.armor.model_normal" : "mappet.gui.armor.model_flat");
     }
 
-    private IKey modelLabel()
+    private IKey legacyModelLabel()
     {
-        return IKey.str(I18n.translate("mappet.gui.armor.model_button", this.modelLabelText()));
+        return IKey.str(I18n.translate("mappet.gui.armor.model_button", this.legacyModelLabelText()));
     }
 
     private void openModelPicker()
@@ -689,52 +1001,51 @@ public class GuiArmorEditor extends GuiElement
             labels.add("JSON: " + model);
         }
 
-        mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel overlay =
-            new mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel(this.mc,
-                IKey.lang("mappet.gui.armor.model_picker"), false, labels, value ->
+        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc,
+            IKey.lang("mappet.gui.armor.model_picker"), false, labels, value ->
+        {
+            if (value == null || value.isEmpty() || this.data == null)
             {
-                if (value == null || value.isEmpty() || this.data == null)
-                {
-                    return;
-                }
+                return;
+            }
 
-                if (value.equals(normal))
-                {
-                    this.data.modelType = "tool";
-                    this.data.model = "";
-                }
-                else if (value.equals(flat))
-                {
-                    this.data.modelType = "normal";
-                    this.data.model = "";
-                }
-                else if (value.startsWith("JSON: "))
-                {
-                    String path = value.substring("JSON: ".length());
-                    this.data.modelType = "custom";
-                    this.data.model = path;
+            if (value.equals(normal))
+            {
+                this.data.modelType = "tool";
+                this.data.model = "";
+            }
+            else if (value.equals(flat))
+            {
+                this.data.modelType = "normal";
+                this.data.model = "";
+            }
+            else if (value.startsWith("JSON: "))
+            {
+                String path = value.substring("JSON: ".length());
+                this.data.modelType = "custom";
+                this.data.model = path;
 
-                    if (this.data.texture == null || this.data.texture.isEmpty()
-                        || CustomItemData.DEFAULT_TEXTURE.equals(this.data.texture))
+                if (this.data.texture == null || this.data.texture.isEmpty()
+                    || CustomItemData.DEFAULT_TEXTURE.equals(this.data.texture))
+                {
+                    Identifier linked = CustomBlockTextures.getModelTexture(path);
+
+                    if (linked != null)
                     {
-                        Identifier linked = CustomBlockTextures.getModelTexture(path);
-
-                        if (linked != null)
-                        {
-                            this.data.texture = linked.toString();
-                            this.textureButton.label = this.textureLabel();
-                        }
+                        this.data.texture = linked.toString();
+                        this.legacyTextureButton.label = this.legacyTextureLabel();
                     }
                 }
+            }
 
-                this.modelButton.label = this.modelLabel();
-            });
+            this.legacyModelButton.label = this.legacyModelLabel();
+        });
 
-        overlay.set(this.modelLabelText());
+        overlay.set(this.legacyModelLabelText());
         GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.75F);
     }
 
-    private IKey textureLabel()
+    private IKey legacyTextureLabel()
     {
         String texture = this.data == null || this.data.texture == null || this.data.texture.isEmpty()
             ? I18n.translate("mappet.gui.items.texture_default") : this.data.texture;
@@ -754,7 +1065,7 @@ public class GuiArmorEditor extends GuiElement
             if (this.data != null)
             {
                 this.data.texture = texture == null ? "" : texture.toString();
-                this.textureButton.label = this.textureLabel();
+                this.legacyTextureButton.label = this.legacyTextureLabel();
             }
         }, CustomBlockTextures.getAvailableForItems());
         Identifier current = this.data.texture == null || this.data.texture.isEmpty()
@@ -1119,8 +1430,7 @@ public class GuiArmorEditor extends GuiElement
 
             boolean hover = this.area.isInside(context);
             int primary = McLib.primaryColor.get() & 0xffffff;
-            boolean currentPiece = PIECES[this.index].equals(GuiArmorEditor.this.selectedSlot);
-            int border = hover || currentPiece ? (0xFF000000 | primary) : 0xFF2E353F;
+            int border = hover ? (0xFF000000 | primary) : 0xFF2E353F;
 
             context.drawContext.fill(x, y, x + w, y + h, hover ? 0xFF141A21 : 0xFF0D1116);
             GuiDraw.drawRect(x, y, x + w, y + 1, border);

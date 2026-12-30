@@ -1979,5 +1979,10 @@
     "mappet.gui.armor.trigger.boots":  "Each tick for boots",
     "mappet.gui.armor.trigger_tip":  "Called every tick while this armor piece is worn. Variables: x, y, z, world, entity, itemstack, slot.",
     "mappet.gui.armor.triggers_hint":  "Armor tick triggers fire while the matching armor piece is worn by the player.",
-    "mappet.gui.armor.info.empty":  "Select or create armor on the left"
+    "mappet.gui.armor.info.empty":  "Select or create armor on the left",
+    "mappet.gui.armor.default_name.head":  "Helmet %s",
+    "mappet.gui.armor.default_name.chest":  "Chestplate %s",
+    "mappet.gui.armor.default_name.legs":  "Leggings %s",
+    "mappet.gui.armor.default_name.feet":  "Boots %s",
+    "mappet.gui.armor.absorption_all":  "Damage absorption multipliers (helmet, chestplate, leggings, boots):"
 }

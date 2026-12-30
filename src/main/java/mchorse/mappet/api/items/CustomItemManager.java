@@ -20,13 +20,21 @@ import java.util.regex.Pattern;
 /**
  * Loads custom item definitions from config/mappet/items. Each definition has
  * a stable registry slug used by {@code mappet:custom_item/<slug>}.
+ *
+ * <p>An armor set definition expands into four derived items (helmet,
+ * chestplate, leggings, boots), each with its own registry slug, while the
+ * entry itself stays a single definition in the dashboard.</p>
  */
 public class CustomItemManager extends BaseManager<CustomItemData>
 {
     private static final Pattern REGISTRY_ID = Pattern.compile("[a-z0-9_]+");
+    private static final String[] PIECE_SUFFIXES = {"helmet", "chestplate", "leggings", "boots"};
 
     private final Map<String, CustomItemData> byId = new HashMap<String, CustomItemData>();
     private final Map<String, CustomItemData> byRegistryId = new HashMap<String, CustomItemData>();
+    private final Map<String, CustomItemData> pieceByRegistryId = new HashMap<String, CustomItemData>();
+    private final Map<String, List<CustomItemData>> armorPiecesByEntry = new HashMap<String, List<CustomItemData>>();
+    private final Set<String> pendingRegistryIds = new HashSet<String>();
     private final Map<String, Item> runtimeItems = new LinkedHashMap<String, Item>();
 
     public CustomItemManager(File folder)
@@ -95,7 +103,102 @@ public class CustomItemManager extends BaseManager<CustomItemData>
             return null;
         }
 
+        CustomItemData piece = this.pieceByRegistryId.get(registryId);
+
+        if (piece != null)
+        {
+            return piece;
+        }
+
         return this.byRegistryId.get(registryId);
+    }
+
+    /** All four derived pieces of an armor set entry (indices 0..3: helmet, chestplate, leggings, boots). */
+    public List<CustomItemData> getArmorPieces(CustomItemData parent)
+    {
+        if (parent == null || !parent.armorSet)
+        {
+            return Collections.emptyList();
+        }
+
+        if (parent.getId() != null)
+        {
+            List<CustomItemData> cached = this.armorPiecesByEntry.get(parent.getId());
+
+            if (cached != null)
+            {
+                return cached;
+            }
+        }
+
+        List<CustomItemData> list = new ArrayList<CustomItemData>(4);
+
+        for (int i = 0; i < 4; i++)
+        {
+            CustomItemData piece = parent.createArmorPiece(i);
+            String id = parent.armorPieceRegistryIds[i];
+
+            if (!this.isValidRegistryId(id))
+            {
+                String base = this.isValidRegistryId(parent.registryId) ? parent.registryId : "armor";
+                id = base + "_" + PIECE_SUFFIXES[i];
+            }
+
+            piece.registryId = id;
+            list.add(piece);
+        }
+
+        return list;
+    }
+
+    public CustomItemData getArmorPiece(CustomItemData parent, int index)
+    {
+        if (parent == null || !parent.armorSet || index < 0 || index > 3)
+        {
+            return null;
+        }
+
+        List<CustomItemData> pieces = this.getArmorPieces(parent);
+
+        return pieces.size() > index ? pieces.get(index) : null;
+    }
+
+    /** Derived pieces which are enabled in the armor set editor. */
+    public List<CustomItemData> getActiveArmorPieces(CustomItemData parent)
+    {
+        if (parent == null || !parent.armorSet)
+        {
+            return Collections.emptyList();
+        }
+
+        List<CustomItemData> all = this.getArmorPieces(parent);
+        List<CustomItemData> result = new ArrayList<CustomItemData>(4);
+
+        for (int i = 0; i < 4 && i < all.size(); i++)
+        {
+            if (parent.armorPieceEnabled[i])
+            {
+                result.add(all.get(i));
+            }
+        }
+
+        return result;
+    }
+
+    /** Item definitions that should be registered in the item registry for a content entry. */
+    public List<CustomItemData> getRegisterableItems(CustomItemData data)
+    {
+        if (data == null)
+        {
+            return Collections.emptyList();
+        }
+
+        if (!data.armorSet)
+        {
+            return Collections.singletonList(data);
+        }
+
+        return this.getActiveArmorPieces(data);
     }
 
     public List<CustomItemData> getDefinitions()
@@ -117,6 +220,9 @@ public class CustomItemManager extends BaseManager<CustomItemData>
         this.cache.clear();
         this.byId.clear();
         this.byRegistryId.clear();
+        this.pieceByRegistryId.clear();
+        this.armorPiecesByEntry.clear();
+        this.pendingRegistryIds.clear();
 
         if (this.folder == null)
         {
@@ -135,6 +241,8 @@ public class CustomItemManager extends BaseManager<CustomItemData>
 
         Collections.sort(ids);
 
+        List<CustomItemData> loaded = new ArrayList<CustomItemData>();
+
         for (String id : ids)
         {
             CustomItemData data = super.load(id);
@@ -145,25 +253,44 @@ public class CustomItemManager extends BaseManager<CustomItemData>
             }
 
             data.setId(id);
+            loaded.add(data);
+
+            if (this.isValidRegistryId(data.registryId))
+            {
+                this.pendingRegistryIds.add(data.registryId);
+            }
+        }
+
+        for (CustomItemData data : loaded)
+        {
             this.catalog(data);
         }
+
+        this.pendingRegistryIds.clear();
     }
 
     private void catalog(CustomItemData data)
     {
         String id = data.getId();
+        CustomItemData existing = this.byId.get(id);
+
+        if (existing != null && existing != data)
+        {
+            this.clearArmorPieces(id);
+        }
+
         String oldRegistry = data.registryId == null ? "" : data.registryId;
         CustomItemData occupant = this.byRegistryId.get(oldRegistry);
         String registry = oldRegistry;
         boolean save = false;
 
-        if (!this.isValidRegistryId(registry) || (occupant != null && !id.equals(occupant.getId())))
+        if (!this.isValidRegistryId(registry)
+            || (occupant != null && !id.equals(occupant.getId()))
+            || this.pieceByRegistryId.containsKey(registry))
         {
             registry = this.uniqueRegistryId(this.isValidRegistryId(registry) ? registry : id, id);
             save = true;
         }
-
-        CustomItemData existing = this.byId.get(id);
 
         if (existing != null && existing != data && existing.registryId != null && !existing.registryId.equals(registry))
         {
@@ -179,7 +306,16 @@ public class CustomItemManager extends BaseManager<CustomItemData>
         this.byId.put(id, data);
         this.byRegistryId.put(registry, data);
 
-        if (save)
+        boolean piecesChanged = false;
+
+        if (data.armorSet)
+        {
+            this.clearArmorPieces(id);
+            piecesChanged = this.assignArmorPieceIds(data);
+            this.indexArmorPieces(data);
+        }
+
+        if (save || piecesChanged)
         {
             this.persist(id, data);
         }
@@ -244,7 +380,91 @@ public class CustomItemManager extends BaseManager<CustomItemData>
 
         CustomItemData occupant = this.byRegistryId.get(registry);
 
-        return occupant != null && !occupant.getId().equals(selfId);
+        if (occupant != null && !occupant.getId().equals(selfId))
+        {
+            return true;
+        }
+
+        return this.pieceByRegistryId.containsKey(registry);
+    }
+
+    private void clearArmorPieces(String entryId)
+    {
+        if (entryId == null)
+        {
+            return;
+        }
+
+        List<CustomItemData> old = this.armorPiecesByEntry.remove(entryId);
+
+        if (old != null)
+        {
+            for (CustomItemData piece : old)
+            {
+                if (piece.registryId != null && this.pieceByRegistryId.get(piece.registryId) == piece)
+                {
+                    this.pieceByRegistryId.remove(piece.registryId);
+                }
+            }
+        }
+    }
+
+    private boolean assignArmorPieceIds(CustomItemData data)
+    {
+        boolean changed = false;
+        Set<String> occupied = new HashSet<String>();
+
+        occupied.addAll(this.byRegistryId.keySet());
+        occupied.addAll(this.pieceByRegistryId.keySet());
+        occupied.addAll(this.pendingRegistryIds);
+        String base = this.isValidRegistryId(data.registryId) ? data.registryId : "armor";
+
+        for (int i = 0; i < 4; i++)
+        {
+            String id = data.armorPieceRegistryIds[i] == null ? "" : data.armorPieceRegistryIds[i];
+
+            if (!this.isValidRegistryId(id) || occupied.contains(id) || id.equals(data.registryId))
+            {
+                String root = base + "_" + PIECE_SUFFIXES[i];
+                String candidate = root;
+                int suffix = 2;
+
+                while (occupied.contains(candidate) || this.runtimeItems.containsKey(candidate)
+                    || !this.isValidRegistryId(candidate))
+                {
+                    candidate = root + suffix;
+                    suffix += 1;
+                }
+
+                data.armorPieceRegistryIds[i] = candidate;
+                id = candidate;
+                changed = true;
+            }
+
+            occupied.add(id);
+        }
+
+        return changed;
+    }
+
+    private void indexArmorPieces(CustomItemData data)
+    {
+        if (data == null || !data.armorSet || data.getId() == null)
+        {
+            return;
+        }
+
+        List<CustomItemData> pieces = new ArrayList<CustomItemData>(4);
+
+        for (int i = 0; i < 4; i++)
+        {
+            CustomItemData piece = data.createArmorPiece(i);
+            piece.registryId = data.armorPieceRegistryIds[i];
+            pieces.add(piece);
+            this.pieceByRegistryId.put(piece.registryId, piece);
+        }
+
+        this.armorPiecesByEntry.put(data.getId(), pieces);
     }
 
     private void persist(String name, CustomItemData data)
@@ -279,7 +499,10 @@ public class CustomItemManager extends BaseManager<CustomItemData>
         else if (this.isValidRegistryId(requested))
         {
             CustomItemData occupant = this.byRegistryId.get(requested);
-            registry = occupant != null && !name.equals(occupant.getId())
+            boolean takenByParent = occupant != null && !name.equals(occupant.getId());
+            boolean takenByPiece = this.pieceByRegistryId.containsKey(requested);
+
+            registry = takenByParent || takenByPiece
                 ? this.uniqueRegistryId(requested, name) : requested;
         }
         else
@@ -288,6 +511,28 @@ public class CustomItemManager extends BaseManager<CustomItemData>
         }
 
         data.registryId = registry;
+
+        /* Keep the already registered piece ids of an existing armor set. */
+        if (existing != null && existing.armorSet && data.armorSet)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                if (this.isValidRegistryId(existing.armorPieceRegistryIds[i]))
+                {
+                    data.armorPieceRegistryIds[i] = existing.armorPieceRegistryIds[i];
+                }
+            }
+        }
+
+        if (existing != null)
+        {
+            this.clearArmorPieces(name);
+        }
+
+        if (data.armorSet)
+        {
+            this.assignArmorPieceIds(data);
+        }
 
         boolean result = this.persistChecked(name, data);
 
@@ -305,6 +550,17 @@ public class CustomItemManager extends BaseManager<CustomItemData>
 
             this.byId.put(name, data);
             this.byRegistryId.put(registry, data);
+            this.clearArmorPieces(name);
+
+            if (data.armorSet)
+            {
+                this.indexArmorPieces(data);
+            }
+        }
+        else if (existing != null && existing.armorSet)
+        {
+            /* Restore old piece mappings when writing failed. */
+            this.indexArmorPieces(existing);
         }
 
         return result;
@@ -336,6 +592,7 @@ public class CustomItemManager extends BaseManager<CustomItemData>
         if (result && existing != null)
         {
             this.byId.remove(name);
+            this.clearArmorPieces(name);
 
             CustomItemData mapped = this.byRegistryId.get(existing.registryId);
 
@@ -431,6 +688,9 @@ public class CustomItemManager extends BaseManager<CustomItemData>
     {
         this.byId.clear();
         this.byRegistryId.clear();
+        this.pieceByRegistryId.clear();
+        this.armorPiecesByEntry.clear();
+        this.pendingRegistryIds.clear();
 
         if (snapshot == null)
         {
@@ -438,6 +698,7 @@ public class CustomItemManager extends BaseManager<CustomItemData>
         }
 
         Set<String> claimed = new HashSet<String>();
+        List<CustomItemData> parents = new ArrayList<CustomItemData>();
 
         for (String id : snapshot.getKeys())
         {
@@ -457,6 +718,44 @@ public class CustomItemManager extends BaseManager<CustomItemData>
             claimed.add(registry);
             this.byId.put(id, data);
             this.byRegistryId.put(registry, data);
+            parents.add(data);
+        }
+
+        for (CustomItemData data : parents)
+        {
+            if (!data.armorSet)
+            {
+                continue;
+            }
+
+            Set<String> occupied = new HashSet<String>(this.byRegistryId.keySet());
+            occupied.addAll(this.pieceByRegistryId.keySet());
+            String base = this.isValidRegistryId(data.registryId) ? data.registryId : "armor";
+
+            for (int i = 0; i < 4; i++)
+            {
+                String pieceId = data.armorPieceRegistryIds[i] == null ? "" : data.armorPieceRegistryIds[i];
+
+                if (!this.isValidRegistryId(pieceId) || occupied.contains(pieceId))
+                {
+                    String root = base + "_" + PIECE_SUFFIXES[i];
+                    String candidate = root;
+                    int suffix = 2;
+
+                    while (occupied.contains(candidate) || !this.isValidRegistryId(candidate))
+                    {
+                        candidate = root + suffix;
+                        suffix += 1;
+                    }
+
+                    data.armorPieceRegistryIds[i] = candidate;
+                    pieceId = candidate;
+                }
+
+                occupied.add(pieceId);
+            }
+
+            this.indexArmorPieces(data);
         }
     }
 

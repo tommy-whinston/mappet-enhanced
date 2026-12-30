@@ -1979,5 +1979,10 @@
     "mappet.gui.armor.trigger.boots":  "Каждый тик для ботинок",
     "mappet.gui.armor.trigger_tip":  "Вызывается каждый тик, пока эта часть брони надета. Переменные: x, y, z, world, entity, itemstack, slot.",
     "mappet.gui.armor.triggers_hint":  "Тики брони срабатывают, пока соответствующая часть брони надета на игроке.",
-    "mappet.gui.armor.info.empty":  "Выберите или создайте броню слева"
+    "mappet.gui.armor.info.empty":  "Выберите или создайте броню слева",
+    "mappet.gui.armor.default_name.head":  "Шлем %s",
+    "mappet.gui.armor.default_name.chest":  "Нагрудник %s",
+    "mappet.gui.armor.default_name.legs":  "Поножи %s",
+    "mappet.gui.armor.default_name.feet":  "Ботинки %s",
+    "mappet.gui.armor.absorption_all":  "Множители поглощаемого урона (шлем, нагрудник, поножи, ботинки):"
 }
