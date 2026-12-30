@@ -1697,6 +1697,8 @@
     "mappet.gui.blocks.strip_block_tooltip":  "ПКМ топором превращает этот блок в выбранный",
     "mappet.gui.items.tab.tool_armor":  "Инструмент и броня",
     "mappet.gui.items.trigger.block_broken":  "При разрушении блока инструментом",
+    "mappet.gui.items.trigger.swing":  "При взмахе сущности предметом",
+    "mappet.gui.items.trigger_tip.swing":  "Вызывается при взмахе сущности этим предметом. Переменные: x, y, z, world, entity, player, item, itemstack.",
     "mappet.gui.items.trigger_tip.block_broken":  "Переменные: x, y, z, world, block, player, item, state_*.",
     "mappet.gui.items.section_tool":  "Инструмент",
     "mappet.gui.items.section_armor":  "Броня",

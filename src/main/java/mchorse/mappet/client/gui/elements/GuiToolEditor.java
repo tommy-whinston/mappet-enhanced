@@ -65,7 +65,8 @@ public class GuiToolEditor extends GuiElement
         "mappet.gui.tools.trigger.block_broken",
         "mappet.gui.tools.trigger.hit",
         "mappet.gui.tools.trigger.inventory_tick",
-        "mappet.gui.tools.trigger.held_tick"
+        "mappet.gui.tools.trigger.held_tick",
+        "mappet.gui.tools.trigger.swing"
     };
     private static final String[] TRIGGER_TIP_KEYS = {
         "mappet.gui.items.trigger_tip.use",
@@ -74,7 +75,8 @@ public class GuiToolEditor extends GuiElement
         "mappet.gui.items.trigger_tip.block_broken",
         "mappet.gui.items.trigger_tip.hit",
         "mappet.gui.items.trigger_tip.inventory_tick",
-        "mappet.gui.items.trigger_tip.held_tick"
+        "mappet.gui.items.trigger_tip.held_tick",
+        "mappet.gui.items.trigger_tip.swing"
     };
     private static final int TRIGGER_CARDS = 8;
     private static final String TRIGGER_UNSUPPORTED_KEY = "mappet.gui.tools.trigger.swing";
@@ -1198,6 +1200,7 @@ public class GuiToolEditor extends GuiElement
             case 4 -> this.data.triggerHitEntity;
             case 5 -> this.data.triggerInventoryTick;
             case 6 -> this.data.triggerHeldTick;
+            case 7 -> this.data.triggerSwing;
             default -> null;
         };
     }

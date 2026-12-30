@@ -94,7 +94,8 @@ public class GuiCustomItemEditor extends GuiElement
         "mappet.gui.items.trigger.finish_using",
         "mappet.gui.items.trigger.projectile",
         "mappet.gui.items.trigger.dropped",
-        "mappet.gui.items.trigger.block_broken"
+        "mappet.gui.items.trigger.block_broken",
+        "mappet.gui.items.trigger.swing"
     };
     private static final String[] TRIGGER_TIP_KEYS = {
         "mappet.gui.items.trigger_tip.use",
@@ -107,7 +108,8 @@ public class GuiCustomItemEditor extends GuiElement
         "mappet.gui.items.trigger_tip.finish_using",
         "mappet.gui.items.trigger_tip.projectile",
         "mappet.gui.items.trigger_tip.dropped",
-        "mappet.gui.items.trigger_tip.block_broken"
+        "mappet.gui.items.trigger_tip.block_broken",
+        "mappet.gui.items.trigger_tip.swing"
     };
     private static final String[][] TRIGGER_CHIPS = {
         {"x", "y", "z", "world", "entity", "player", "hand", "item", "state_*"},
@@ -120,7 +122,8 @@ public class GuiCustomItemEditor extends GuiElement
         {"x", "y", "z", "world", "entity", "player", "item", "state_*"},
         {"x", "y", "z", "world", "entity", "player", "projectile", "item", "state_*"},
         {"x", "y", "z", "world", "player", "item", "state_*"},
-        {"x", "y", "z", "world", "block", "player", "item", "state_*"}
+        {"x", "y", "z", "world", "block", "player", "item", "state_*"},
+        {"x", "y", "z", "world", "entity", "player", "item", "state_*"}
     };
 
     private CustomItemData data;
@@ -2193,6 +2196,7 @@ public class GuiCustomItemEditor extends GuiElement
             case 8 -> this.data.triggerProjectileShot;
             case 9 -> this.data.triggerDropped;
             case 10 -> this.data.triggerBlockBroken;
+            case 11 -> this.data.triggerSwing;
             default -> null;
         };
     }

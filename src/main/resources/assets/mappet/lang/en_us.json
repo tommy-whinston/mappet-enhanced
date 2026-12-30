@@ -1697,6 +1697,8 @@
     "mappet.gui.blocks.strip_block_tooltip":  "Right-clicking this block with an axe turns it into the selected block",
     "mappet.gui.items.tab.tool_armor":  "Tool and armor",
     "mappet.gui.items.trigger.block_broken":  "When block is broken with tool",
+    "mappet.gui.items.trigger.swing":  "When entity swings item",
+    "mappet.gui.items.trigger_tip.swing":  "Called when the entity swings this item. Variables: x, y, z, world, entity, player, item, itemstack.",
     "mappet.gui.items.trigger_tip.block_broken":  "Variables: x, y, z, world, block, player, item, state_*.",
     "mappet.gui.items.section_tool":  "Tool",
     "mappet.gui.items.section_armor":  "Armor",

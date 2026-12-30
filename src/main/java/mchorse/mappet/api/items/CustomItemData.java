@@ -152,6 +152,7 @@ public class CustomItemData extends AbstractData
     public final Trigger triggerProjectileShot = new Trigger();
     public final Trigger triggerDropped = new Trigger();
     public final Trigger triggerBlockBroken = new Trigger();
+    public final Trigger triggerSwing = new Trigger();
     public final Trigger triggerHelmetTick = new Trigger();
     public final Trigger triggerChestplateTick = new Trigger();
     public final Trigger triggerLeggingsTick = new Trigger();
@@ -416,6 +417,7 @@ public class CustomItemData extends AbstractData
         tag.put("TriggerProjectileShot", this.triggerProjectileShot.serializeNBT());
         tag.put("TriggerDropped", this.triggerDropped.serializeNBT());
         tag.put("TriggerBlockBroken", this.triggerBlockBroken.serializeNBT());
+        tag.put("TriggerSwing", this.triggerSwing.serializeNBT());
         tag.put("TriggerHelmetTick", this.triggerHelmetTick.serializeNBT());
         tag.put("TriggerChestplateTick", this.triggerChestplateTick.serializeNBT());
         tag.put("TriggerLeggingsTick", this.triggerLeggingsTick.serializeNBT());
@@ -618,6 +620,7 @@ public class CustomItemData extends AbstractData
         deserializeTrigger(tag, "TriggerProjectileShot", this.triggerProjectileShot);
         deserializeTrigger(tag, "TriggerDropped", this.triggerDropped);
         deserializeTrigger(tag, "TriggerBlockBroken", this.triggerBlockBroken);
+        deserializeTrigger(tag, "TriggerSwing", this.triggerSwing);
         deserializeTrigger(tag, "TriggerHelmetTick", this.triggerHelmetTick);
         deserializeTrigger(tag, "TriggerChestplateTick", this.triggerChestplateTick);
         deserializeTrigger(tag, "TriggerLeggingsTick", this.triggerLeggingsTick);
