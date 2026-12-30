@@ -232,7 +232,10 @@ public final class CustomNamespaceRuntime
 
         ((RegistryEntryReferenceAccessor) entry).mappet$setRegistryKeyDirect(newKey);
 
-        /* Keep the old identifier as a lookup alias for unloaded inventories and old commands. */
+        /* Replace the old identifier instead of keeping an alias: Fabric's
+           registry sync builds a HashBiMap from idToEntry and crashes on
+           duplicate registry entry values. */
+        idToEntry.remove(oldId);
         idToEntry.put(newId, entry);
         keyToEntry.put(newKey, entry);
 

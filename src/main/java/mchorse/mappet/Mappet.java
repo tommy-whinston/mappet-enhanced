@@ -62,6 +62,7 @@ import mchorse.mclib.config.values.ValueBoolean;
 import mchorse.mclib.config.values.ValueInt;
 import mchorse.mclib.config.values.ValueString;
 import mchorse.mclib.events.RegisterConfigEvent;
+import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
@@ -202,7 +203,7 @@ public final class Mappet implements ModInitializer
      */
     public static synchronized void tickCustomNamespace()
     {
-        if (idNamespace == null)
+        if (idNamespace == null || isRemoteClientConnection())
         {
             return;
         }
@@ -238,6 +239,17 @@ public final class Mappet implements ModInitializer
         {
             LOGGER.warn("Could not change custom content ID namespace to '{}'", next);
         }
+    }
+
+    /** Live ID remapping must not run while connected to a remote server. */
+    private static boolean isRemoteClientConnection()
+    {
+        if (FabricLoader.getInstance().getEnvironmentType() != EnvType.CLIENT)
+        {
+            return false;
+        }
+
+        return MappetClient.isRemoteServerConnection();
     }
 
     /** Reads the locally edited config value; McLib's get() prefers the stale server copy. */

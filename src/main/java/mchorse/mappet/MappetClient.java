@@ -294,6 +294,13 @@ public class MappetClient implements ClientModInitializer
         MPEIcons.register();
     }
 
+    public static boolean isRemoteServerConnection()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        return client != null && client.getNetworkHandler() != null && !client.isIntegratedServerRunning();
+    }
+
     /** Rebuilds item models and generated resources after a live ID namespace change. */
     public static void onContentNamespaceChanged()
     {
