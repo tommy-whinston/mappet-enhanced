@@ -1514,7 +1514,8 @@ public class CustomBlockPack implements ResourcePack
             JsonObject textures = new JsonObject();
             String crossRef = null;
 
-            for (Direction side : Direction.values())
+            for (Direction side : new Direction[] {Direction.UP, Direction.NORTH, Direction.SOUTH,
+                Direction.EAST, Direction.WEST, Direction.DOWN})
             {
                 if (refs[side.getId()] != null)
                 {

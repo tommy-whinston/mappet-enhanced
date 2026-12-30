@@ -226,8 +226,8 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         CustomBlockForm form = CustomBlockForm.byName(formName);
 
         /* Like MCreator/vanilla, waterlogged only exists on waterloggable bases. */
-        boolean waterlogged = form == CustomBlockForm.FULL ? Boolean.TRUE.equals(fullWaterlogged)
-            : form.isWaterloggable();
+        boolean waterlogged = form == CustomBlockForm.FULL || form == CustomBlockForm.PLANT
+            ? Boolean.TRUE.equals(fullWaterlogged) : form.isWaterloggable();
 
         if (waterlogged)
         {
@@ -878,8 +878,41 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
                 BlockPos downPos = pos.down();
                 BlockState below = world.getBlockState(downPos);
 
-                supported = below.isSideSolidFullSquare(world, downPos, Direction.UP)
-                    && !below.isOf(Blocks.MAGMA_BLOCK);
+                if (!data.plantSoils.isEmpty())
+                {
+                    Identifier belowId = Registries.BLOCK.getId(below.getBlock());
+                    supported = false;
+
+                    for (String soil : data.plantSoils)
+                    {
+                        if (soil == null || soil.isEmpty())
+                        {
+                            continue;
+                        }
+
+                        if (soil.startsWith("#"))
+                        {
+                            Identifier tagId = Identifier.tryParse(soil.substring(1));
+
+                            if (tagId != null && below.isIn(net.minecraft.registry.tag.TagKey.of(
+                                net.minecraft.registry.RegistryKeys.BLOCK, tagId)))
+                            {
+                                supported = true;
+                                break;
+                            }
+                        }
+                        else if (soil.equals(belowId.toString()))
+                        {
+                            supported = true;
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    supported = below.isSideSolidFullSquare(world, downPos, Direction.UP)
+                        && !below.isOf(Blocks.MAGMA_BLOCK);
+                }
             }
             else if (form.isButton() && state.contains(Properties.WALL_MOUNT_LOCATION)
                 && state.contains(Properties.HORIZONTAL_FACING))
@@ -1108,7 +1141,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
     private static boolean canWaterlog(CustomBlockForm form, CustomBlockData data)
     {
-        if (form == CustomBlockForm.FULL)
+        if (form == CustomBlockForm.FULL || form == CustomBlockForm.PLANT)
         {
             return data != null && data.waterlogged;
         }
@@ -2352,6 +2385,12 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
             }
 
             CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+            if (!data.boneMealSuccessCondition.blocks.isEmpty()
+                && !data.boneMealSuccessCondition.execute(CustomContentHelper.createContext(world, pos, null, state, data)))
+            {
+                return;
+            }
 
             if (form.isPlant() && this.plantStageProperty != null && state.contains(this.plantStageProperty))
             {
@@ -3693,11 +3732,14 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
 
         CustomBlockForm form = CustomBlockForm.byName(data.form);
 
+        if (data.customHitbox)
+        {
+            return this.cachedHitboxShape(data, state, world, pos, this.outlineShapeCache);
+        }
+
         if (form == CustomBlockForm.FULL)
         {
-            return data.customHitbox
-                ? this.cachedHitboxShape(data, state, world, pos, this.outlineShapeCache)
-                : VoxelShapes.fullCube();
+            return VoxelShapes.fullCube();
         }
 
         VoxelShape cached = this.outlineShapeCache.get(state);
@@ -3718,6 +3760,13 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         if (data == null)
         {
             return super.getCollisionShape(state, world, pos, context);
+        }
+
+        if (data.customHitbox)
+        {
+            return data.collidable
+                ? this.cachedHitboxShape(data, state, world, pos, this.collisionShapeCache)
+                : VoxelShapes.empty();
         }
 
         CustomBlockForm form = CustomBlockForm.byName(data.form);
@@ -4509,6 +4558,22 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         }
 
         super.onBreak(world, pos, state, player);
+    }
+
+    @Override
+    public void onBlockBreakStart(BlockState state, World world, BlockPos pos, PlayerEntity player)
+    {
+        super.onBlockBreakStart(state, world, pos, player);
+
+        if (!world.isClient)
+        {
+            CustomBlockData data = this.getDefinition();
+
+            if (data != null && !data.triggerClick.isEmpty())
+            {
+                FacadeBlockSupport.fireEvent(data.triggerClick, world, pos, player, null, null, null, state);
+            }
+        }
     }
 
     @Override

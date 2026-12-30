@@ -5,36 +5,50 @@ import mchorse.mappet.api.blocks.CustomBlockData;
 import mchorse.mappet.api.blocks.CustomBlockForm;
 import mchorse.mappet.api.utils.ContentType;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
+import mchorse.mappet.client.gui.elements.GuiPlantEditor;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.utils.Icons;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.resource.language.I18n;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Dashboard panel listing custom plant blocks (form = plant). */
-public class GuiPlantsPanel extends GuiCustomBlocksPanel
+/** Dashboard panel listing custom plants (blocks with the plant form). */
+public class GuiPlantsPanel extends GuiMappetDashboardPanel<CustomBlockData>
 {
+    public GuiPlantEditor plantEditor;
+
     public GuiPlantsPanel(MinecraftClient mc, GuiMappetDashboard dashboard)
     {
         super(mc, dashboard);
 
         this.namesList.setFileIcon(Icons.FAVORITE);
+        this.plantEditor = new GuiPlantEditor(mc);
+        this.plantEditor.setSaveCallback(this::save);
+        this.plantEditor.flex().relative(this.editor).xy(0, 0).wh(1F, 1F);
+        this.editor.add(this.plantEditor);
+        this.fill(null);
     }
 
     @Override
-    public ContentType getType()
+    public void fill(CustomBlockData data, boolean allowed)
     {
-        return ContentType.PLANTS;
+        super.fill(data, allowed);
+
+        this.plantEditor.setData(data, allowed);
+        this.save = data != null && allowed;
+        this.resize();
     }
 
     @Override
-    public String getTitle()
+    public void fillNames(List<String> names)
     {
-        return "mappet.gui.panels.plants";
+        super.fillNames(this.filterNames(names));
     }
 
-    @Override
-    protected List<String> filterNames(List<String> names)
+    private List<String> filterNames(List<String> names)
     {
         List<String> filtered = new ArrayList<String>();
 
@@ -52,10 +66,24 @@ public class GuiPlantsPanel extends GuiCustomBlocksPanel
     }
 
     @Override
+    public ContentType getType()
+    {
+        return ContentType.PLANTS;
+    }
+
+    @Override
+    public String getTitle()
+    {
+        return "mappet.gui.panels.plants";
+    }
+
+    @Override
     protected void fillDefaultData(CustomBlockData data)
     {
-        super.fillDefaultData(data);
+        String id = data.getId();
+        int slash = id.lastIndexOf('/');
 
+        data.name = slash >= 0 ? id.substring(slash + 1) : id;
         data.form = "plant";
         data.plantStages = 1;
         data.plantSoupDuration = 100;
@@ -66,5 +94,20 @@ public class GuiPlantsPanel extends GuiCustomBlocksPanel
         data.gravity = false;
         data.boneMeal = true;
         data.randomTick = true;
+    }
+
+    @Override
+    public void draw(GuiContext context)
+    {
+        super.draw(context);
+
+        if (this.data == null)
+        {
+            int w = Math.max(120, this.editor.area.w / 2);
+            int x = this.editor.area.mx() - w / 2;
+
+            GuiDraw.drawMultiText(this.font, I18n.translate("mappet.gui.blocks.info.empty"), x, this.area.my(),
+                0xffffff, w, 12, 0.5F, 0.5F);
+        }
     }
 }

@@ -48,6 +48,10 @@ public class CustomBlockData extends AbstractData
     /** Status effect id given by suspicious stew made with this plant flower. */
     public String plantSoupEffect = "";
     public int plantSoupDuration = 100;
+    /** Optional list of block ids (or #tags) this plant can stand on. */
+    public final List<String> plantSoils = new ArrayList<String>();
+    /** Condition that must pass for bone meal to actually grow the plant. */
+    public final Condition boneMealSuccessCondition = new Condition(true);
     public boolean locked = false;
     public boolean rotateByView = false;
     public double hardness = 1.5D;
@@ -400,6 +404,18 @@ public class CustomBlockData extends AbstractData
         tag.putInt("PlantStages", Math.max(1, Math.min(8, this.plantStages)));
         tag.putString("PlantSoupEffect", this.plantSoupEffect == null ? "" : this.plantSoupEffect);
         tag.putInt("PlantSoupDuration", Math.max(1, Math.min(100000, this.plantSoupDuration)));
+        NbtList soils = new NbtList();
+
+        for (String soil : this.plantSoils)
+        {
+            if (soil != null && !soil.isEmpty())
+            {
+                soils.add(NbtString.of(soil));
+            }
+        }
+
+        tag.put("PlantSoils", soils);
+        tag.put("ConditionBoneMealSuccess", this.boneMealSuccessCondition.serializeNBT());
         tag.putBoolean("DisableOffset", this.disableOffset);
         tag.putBoolean("EmissiveRendering", this.emissiveRendering);
         tag.putBoolean("PlantsCanStay", this.plantsCanStay);
@@ -696,6 +712,18 @@ public class CustomBlockData extends AbstractData
         this.plantSoupEffect = tag.contains("PlantSoupEffect") ? tag.getString("PlantSoupEffect") : "";
         this.plantSoupDuration = tag.contains("PlantSoupDuration")
             ? Math.max(1, Math.min(100000, tag.getInt("PlantSoupDuration"))) : 100;
+        this.plantSoils.clear();
+        NbtList soils = tag.getList("PlantSoils", 8);
+
+        for (int i = 0; i < soils.size(); i++)
+        {
+            String soil = soils.getString(i);
+
+            if (!soil.isEmpty())
+            {
+                this.plantSoils.add(soil);
+            }
+        }
         this.disableOffset = tag.getBoolean("DisableOffset");
         this.emissiveRendering = tag.getBoolean("EmissiveRendering");
         this.plantsCanStay = tag.getBoolean("PlantsCanStay");
@@ -819,6 +847,7 @@ public class CustomBlockData extends AbstractData
         deserializeTrigger(tag, "TriggerBonemeal", this.triggerBonemeal);
         deserializeCondition(tag, "ConditionPlace", this.placeCondition);
         deserializeCondition(tag, "ConditionBoneMeal", this.boneMealCondition);
+        deserializeCondition(tag, "ConditionBoneMealSuccess", this.boneMealSuccessCondition);
         deserializeCondition(tag, "ConditionDrop", this.dropCondition);
     }
 
