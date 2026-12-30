@@ -13,6 +13,7 @@ import mchorse.mclib.client.gui.framework.elements.context.GuiSimpleContextMenu;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
 import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.Icons;
@@ -43,6 +44,7 @@ public class GuiRecipeEditor extends GuiElement
     private final GuiTrackpadElement experience;
     private final GuiTrackpadElement cookingTime;
     private final GuiElement cookingBox;
+    private GuiElement ingredientsPanel;
 
     private RecipeData data;
     private boolean editable;
@@ -186,40 +188,55 @@ public class GuiRecipeEditor extends GuiElement
 
         this.cookingBox = new GuiElement(mc);
         this.cookingBox.flex().column(4).vertical().stretch();
-        this.cookingBox.add(Elements.label(IKey.lang("mappet.gui.recipes.field.experience")).color(0xcccccc));
+        this.cookingBox.add(Elements.label(IKey.lang("mappet.gui.recipes.field.experience")).color(0xbfc5cc));
         this.cookingBox.add(this.experience);
-        this.cookingBox.add(Elements.label(IKey.lang("mappet.gui.recipes.field.cooking_time")).color(0xcccccc));
+        this.cookingBox.add(Elements.label(IKey.lang("mappet.gui.recipes.field.cooking_time")).color(0xbfc5cc));
         this.cookingBox.add(this.cookingTime);
 
-        GuiElement general = new GuiElement(mc);
-        general.flex().column(4).vertical().stretch();
-        general.add(Elements.label(IKey.lang("mappet.gui.recipes.section_general")).color(0xffffff).background(header));
-        general.add(Elements.label(IKey.lang("mappet.gui.recipes.field.type")).color(0xcccccc));
-        general.add(this.typeButton);
-        general.add(this.idLabel);
-        general.add(Elements.label(IKey.lang("mappet.gui.recipes.field.group")).color(0xcccccc));
-        general.add(this.group);
-        general.add(Elements.label(IKey.lang("mappet.gui.recipes.field.category")).color(0xcccccc));
-        general.add(this.categoryButton);
-        general.add(this.showNotification);
+        GuiElement general = this.group("mappet.gui.recipes.section_general", header,
+            this.field("mappet.gui.recipes.field.type"),
+            this.typeButton,
+            this.idLabel,
+            this.field("mappet.gui.recipes.field.group"),
+            this.group,
+            this.field("mappet.gui.recipes.field.category"),
+            this.categoryButton,
+            this.showNotification);
 
-        GuiElement ingredients = new GuiElement(mc);
-        ingredients.flex().column(4).vertical().stretch();
-        ingredients.add(Elements.label(IKey.lang("mappet.gui.recipes.section_ingredients")).color(0xffffff).background(header));
-        ingredients.add(this.hintLabel);
-        ingredients.add(this.gridBox);
-        ingredients.add(this.cookingBox);
+        this.ingredientsPanel = this.group("mappet.gui.recipes.section_ingredients", header,
+            this.hintLabel,
+            this.gridBox);
 
-        GuiElement result = new GuiElement(mc);
-        result.flex().column(4).vertical().stretch();
-        result.add(Elements.label(IKey.lang("mappet.gui.recipes.section_result")).color(0xffffff).background(header));
-        result.add(resultRow);
-        result.add(Elements.label(IKey.lang("mappet.gui.recipes.field.result_count")).color(0xcccccc));
-        result.add(this.resultCount);
+        GuiElement result = this.group("mappet.gui.recipes.section_result", header,
+            resultRow,
+            this.field("mappet.gui.recipes.field.result_count"),
+            this.resultCount);
 
-        this.scroll.add(general.marginTop(2), ingredients.marginTop(8), result.marginTop(8));
+        GuiElement left = Elements.column(mc, 8, general, result);
+        GuiElement right = Elements.column(mc, 8, this.ingredientsPanel);
+        this.scroll.add(Elements.row(mc, 12, left, right).marginTop(2));
         this.add(this.scroll);
         this.setVisible(false);
+    }
+
+    private GuiElement group(String titleKey, int header, GuiElement... children)
+    {
+        RecipePanel panel = new RecipePanel(this.mc);
+
+        panel.flex().column(4).vertical().stretch().padding(8);
+        panel.add(Elements.label(IKey.lang(titleKey)).color(0xffffff).background(header));
+
+        for (GuiElement child : children)
+        {
+            panel.add(child);
+        }
+
+        return panel;
+    }
+
+    private GuiLabel field(String key)
+    {
+        return Elements.label(IKey.lang(key)).color(0xbfc5cc);
     }
 
     public void setData(RecipeData data, boolean editable)
@@ -412,7 +429,18 @@ public class GuiRecipeEditor extends GuiElement
             this.ingredientCells[i].setVisible(grid || (smithing && i < 3) || (i == 0));
         }
 
-        this.cookingBox.setVisible(cooking);
+        if (cooking)
+        {
+            if (this.cookingBox.getParent() == null)
+            {
+                this.ingredientsPanel.add(this.cookingBox);
+            }
+        }
+        else if (this.cookingBox.getParent() != null)
+        {
+            this.cookingBox.removeFromParent();
+        }
+
         this.resultCount.setEnabled(this.editable && !cooking && !smithing);
 
         String hintKey = grid ? "mappet.gui.recipes.hint.crafting"
@@ -420,5 +448,33 @@ public class GuiRecipeEditor extends GuiElement
             : cooking ? "mappet.gui.recipes.hint.cooking" : "mappet.gui.recipes.hint.stonecutting";
 
         this.hintLabel.label = IKey.lang(hintKey);
+    }
+
+    private static class RecipePanel extends GuiElement
+    {
+        RecipePanel(MinecraftClient mc)
+        {
+            super(mc);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            int x = this.area.x;
+            int y = this.area.y;
+            int w = this.area.w;
+            int h = this.area.h;
+
+            if (w > 0 && h > 0)
+            {
+                context.drawContext.fill(x, y, x + w, y + h, 0xD90B0E12);
+                GuiDraw.drawRect(x, y, x + w, y + 1, 0xFF2C333B);
+                GuiDraw.drawRect(x, y + h - 1, x + w, y + h, 0xFF2C333B);
+                GuiDraw.drawRect(x, y, x + 1, y + h, 0xFF2C333B);
+                GuiDraw.drawRect(x + w - 1, y, x + w, y + h, 0xFF2C333B);
+            }
+
+            super.draw(context);
+        }
     }
 }
