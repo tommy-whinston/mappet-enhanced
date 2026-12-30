@@ -38,8 +38,11 @@ public class GuiRecipeEditor extends GuiElement
     private final GuiToggleElement showNotification;
     private final GuiSlotElement[] ingredientSlots = new GuiSlotElement[9];
     private final GuiElement[] ingredientCells = new GuiElement[9];
+    private final GuiElement craftRow;
     private final GuiElement gridBox;
+    private final GuiElement arrow;
     private final GuiSlotElement resultSlot;
+    private final GuiLabel resultCountLabel;
     private final GuiTrackpadElement resultCount;
     private final GuiTrackpadElement experience;
     private final GuiTrackpadElement cookingTime;
@@ -111,11 +114,11 @@ public class GuiRecipeEditor extends GuiElement
             this.ingredientSlots[i] = slot;
         }
 
-        GuiElement craftRow = new GuiElement(mc);
-        craftRow.flex().h(100);
+        this.craftRow = new GuiElement(mc);
+        this.craftRow.flex().h(92);
 
         this.gridBox = new GuiElement(mc);
-        this.gridBox.flex().relative(craftRow).xy(0, 4).wh(90, 92);
+        this.gridBox.flex().relative(this.craftRow).xy(0, 0).wh(90, 92);
 
         for (int i = 0; i < 9; i++)
         {
@@ -132,7 +135,7 @@ public class GuiRecipeEditor extends GuiElement
                     ? "" : Registries.ITEM.getId(stack.getItem()).toString();
             }
         });
-        this.resultSlot.flex().relative(craftRow).xy(130, 36).wh(28, 28);
+        this.resultSlot.flex().relative(this.craftRow).xy(130, 32).wh(28, 28);
         this.resultSlot.inventory.flex().wh(220, 150);
         this.resultSlot.context(() -> new GuiSimpleContextMenu(this.mc).action(Icons.REMOVE,
             IKey.lang("mappet.gui.recipes.clear_slot"), () ->
@@ -144,7 +147,7 @@ public class GuiRecipeEditor extends GuiElement
             }
         }));
 
-        GuiElement arrow = new GuiElement(mc)
+        this.arrow = new GuiElement(mc)
         {
             @Override
             public void draw(GuiContext context)
@@ -152,9 +155,10 @@ public class GuiRecipeEditor extends GuiElement
                 Icons.MOVE_RIGHT.render(this.area.mx() - 8, this.area.my() - 8);
             }
         };
-        arrow.flex().relative(craftRow).xy(98, 42).wh(24, 16);
-        craftRow.add(this.gridBox, arrow, this.resultSlot);
+        this.arrow.flex().relative(this.craftRow).xy(98, 38).wh(24, 16);
+        this.craftRow.add(this.gridBox, this.arrow, this.resultSlot);
 
+        this.resultCountLabel = this.field("mappet.gui.recipes.field.result_count");
         GuiLabel resultHint = Elements.label(IKey.lang("mappet.gui.recipes.result_hint")).color(0x999999);
 
         this.resultCount = new GuiTrackpadElement(mc, v ->
@@ -209,9 +213,9 @@ public class GuiRecipeEditor extends GuiElement
 
         this.ingredientsPanel = this.group("mappet.gui.recipes.section_ingredients", header,
             this.hintLabel,
-            craftRow,
+            this.craftRow,
             resultHint,
-            this.field("mappet.gui.recipes.field.result_count"),
+            this.resultCountLabel,
             this.resultCount);
 
         GuiElement left = Elements.column(mc, 8, general);
@@ -431,6 +435,28 @@ public class GuiRecipeEditor extends GuiElement
             this.ingredientCells[i].setVisible(grid || (smithing && i < 3) || (i == 0));
         }
 
+        if (grid)
+        {
+            this.craftRow.flex().h(92);
+            this.gridBox.flex().xy(0, 0).wh(90, 92);
+            this.arrow.flex().xy(98, 38).wh(24, 16);
+            this.resultSlot.flex().xy(130, 32).wh(28, 28);
+        }
+        else if (smithing)
+        {
+            this.craftRow.flex().h(32);
+            this.gridBox.flex().xy(0, 2).wh(90, 28);
+            this.arrow.flex().xy(98, 8).wh(24, 16);
+            this.resultSlot.flex().xy(130, 2).wh(28, 28);
+        }
+        else
+        {
+            this.craftRow.flex().h(32);
+            this.gridBox.flex().xy(0, 2).wh(28, 28);
+            this.arrow.flex().xy(36, 8).wh(24, 16);
+            this.resultSlot.flex().xy(68, 2).wh(28, 28);
+        }
+
         if (cooking)
         {
             if (this.cookingBox.getParent() == null)
@@ -443,7 +469,27 @@ public class GuiRecipeEditor extends GuiElement
             this.cookingBox.removeFromParent();
         }
 
-        this.resultCount.setEnabled(this.editable && !cooking && !smithing);
+        boolean showCount = !cooking && !smithing;
+
+        if (showCount)
+        {
+            if (this.resultCountLabel.getParent() == null)
+            {
+                this.ingredientsPanel.add(this.resultCountLabel);
+            }
+
+            if (this.resultCount.getParent() == null)
+            {
+                this.ingredientsPanel.add(this.resultCount);
+            }
+        }
+        else
+        {
+            this.resultCountLabel.removeFromParent();
+            this.resultCount.removeFromParent();
+        }
+
+        this.resultCount.setEnabled(this.editable && showCount);
 
         String hintKey = grid ? "mappet.gui.recipes.hint.crafting"
             : smithing ? "mappet.gui.recipes.hint.smithing"
