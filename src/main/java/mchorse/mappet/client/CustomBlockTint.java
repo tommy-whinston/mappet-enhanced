@@ -91,6 +91,56 @@ public final class CustomBlockTint
         return blockTintColor(data.tintType, world, pos);
     }
 
+    /**
+     * Item tint colour for a generated block model face. Block materials keep
+     * their source block's tint even without the item tint toggle, while
+     * custom textures and custom JSON model faces use the block's tint type
+     * only when the item tint toggle is enabled.
+     */
+    public static int itemTintColor(CustomBlockData data, int index)
+    {
+        if (data == null)
+        {
+            return -1;
+        }
+
+        if (index >= FACE_TINT_OFFSET && index < FACE_TINT_OFFSET + 6)
+        {
+            Direction side = Direction.byId(index - FACE_TINT_OFFSET);
+
+            if (side == null)
+            {
+                return -1;
+            }
+
+            if (isUsableTexture(data.getTexture(side)))
+            {
+                return data.itemTint ? itemTintColor(data.tintType) : -1;
+            }
+
+            BlockState material = materialState(data.getBlockMaterial(side));
+
+            if (material == null)
+            {
+                return -1;
+            }
+
+            FacadeBakedModel.FaceTexture texture = FacadeBakedModel.resolveFaceTexture(material,
+                data.getSourceFace(side), FACE_RANDOM.get());
+
+            if (texture == null || texture.sprite() == null)
+            {
+                return -1;
+            }
+
+            int color = FacadeBakedModel.resolveTintColor(material, texture, null, null);
+
+            return color == -1 ? -1 : color & 0xffffff;
+        }
+
+        return data.itemTint ? itemTintColor(data.tintType) : -1;
+    }
+
     /** Item tint colour, following MCreator's itemColorLoad defaults. */
     public static int itemTintColor(CustomBlockData data)
     {

@@ -526,7 +526,7 @@ public class MappetClient implements ClientModInitializer
         net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register((stack, index) ->
         {
             mchorse.mappet.api.blocks.CustomBlockData data = block.getDefinition();
-            return mchorse.mappet.client.CustomBlockTint.itemTintColor(data);
+            return mchorse.mappet.client.CustomBlockTint.itemTintColor(data, index);
         }, mchorse.mappet.api.blocks.CustomContentHelper.itemFor(block.getRegistryId()));
 
         return true;
