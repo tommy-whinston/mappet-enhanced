@@ -55,6 +55,7 @@ import net.minecraft.world.BlockRenderView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
@@ -77,11 +78,16 @@ import java.util.function.Supplier;
  */
 public class FacadeBakedModel implements BakedModel, FabricBakedModel
 {
-    private static final Map<SpriteKey, FaceTexture> FACE_CACHE = new ConcurrentHashMap<>();
+    private static final Map<BlockState, FaceTexture[]> FACE_CACHE = new ConcurrentHashMap<>();
     private static final Map<Sprite, FaceLayer> SPRITE_LAYER_CACHE = new ConcurrentHashMap<>();
     private static final Map<FaceLayer, RenderMaterial> MATERIAL_CACHE = new ConcurrentHashMap<>();
     private static final Map<BlockState, TemplateQuads> TEMPLATE_QUADS_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Identifier, Sprite> ATLAS_SPRITE_CACHE = new ConcurrentHashMap<>();
+    private static final Set<Identifier> ATLAS_SPRITE_MISSES = ConcurrentHashMap.newKeySet();
+    private static final Map<Identifier, FaceTexture> DIRECT_TEXTURE_CACHE = new ConcurrentHashMap<>();
+    private static final FaceTexture DIRECT_TEXTURE_MISSING = new FaceTexture(null, FaceLayer.OPAQUE, -1);
     private static final Object MATERIAL_LOCK = new Object();
+    private static volatile int SPRITE_GENERATION;
 
     public enum FaceLayer
     {
@@ -91,7 +97,6 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
     public record FaceTexture(Sprite sprite, FaceLayer layer, int colorIndex) {}
     public record FacadeParticle(Sprite sprite, Identifier texture, int tint) {}
 
-    private record SpriteKey(BlockState state, Direction sourceFace) {}
     private record TemplateQuads(List<List<BakedQuad>> groups)
     {
         List<BakedQuad> get(Direction direction)
@@ -162,25 +167,38 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             }
 
             TileFacade.FaceRenderData faceData = facadeData.faces()[targetFace.getId()];
+            FaceTexture texture;
+            int tint;
 
             if (faceData.texture() != null)
             {
-                /* Drawn by the block entity renderer, not part of the chunk mesh. */
-                continue;
+                texture = resolveDirectTexture(faceData.texture());
+
+                if (texture == null)
+                {
+                    /* Not in the block atlas: drawn by the block entity renderer. */
+                    continue;
+                }
+
+                tint = -1;
             }
-
-            BlockState material = faceData.state();
-
-            if (material == null || material.isAir())
+            else
             {
-                continue;
-            }
+                BlockState material = faceData.state();
 
-            FaceTexture texture = resolveFaceTexture(material, faceData.sourceFace(), randomSupplier.get());
+                if (material == null || material.isAir())
+                {
+                    continue;
+                }
 
-            if (texture == null)
-            {
-                continue;
+                texture = resolveFaceTexture(material, faceData.sourceFace(), randomSupplier.get());
+
+                if (texture == null)
+                {
+                    continue;
+                }
+
+                tint = resolveTintColor(material, texture, view, pos);
             }
 
             RenderMaterial renderMaterial = materialFor(texture.layer());
@@ -189,8 +207,6 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             {
                 emitter.material(renderMaterial);
             }
-
-            int tint = resolveTintColor(material, texture, view, pos);
 
             emitter.square(targetFace, 0, 0, 1, 1, 0)
                 .spriteBake(texture.sprite(), MutableQuadView.BAKE_LOCK_UV)
@@ -209,7 +225,7 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
     {
         BlockState fallbackMaterial = dominantMaterial(facadeData);
 
-        if (!hasMaterialFace(facadeData, fallbackMaterial))
+        if (!hasDrawableFace(facadeData, fallbackMaterial))
         {
             return;
         }
@@ -228,12 +244,17 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             null, resolved, done);
     }
 
-    private static boolean hasMaterialFace(TileFacade.FacadeRenderData facadeData, BlockState fallbackMaterial)
+    private static boolean hasDrawableFace(TileFacade.FacadeRenderData facadeData, BlockState fallbackMaterial)
     {
         for (TileFacade.FaceRenderData faceData : facadeData.faces())
         {
             if (faceData.texture() != null)
             {
+                if (resolveDirectTexture(faceData.texture()) != null)
+                {
+                    return true;
+                }
+
                 continue;
             }
 
@@ -333,7 +354,9 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
     {
         if (faceData.texture() != null)
         {
-            return null;
+            FaceTexture texture = resolveDirectTexture(faceData.texture());
+
+            return texture == null ? null : new EmittedFace(texture.sprite(), materialFor(texture.layer()), -1);
         }
 
         BlockState material = faceData.state();
@@ -458,12 +481,17 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             return null;
         }
 
-        SpriteKey key = new SpriteKey(material, sourceFace);
-        FaceTexture cached = FACE_CACHE.get(key);
+        int faceIndex = sourceFace == null ? 6 : sourceFace.getId();
+        FaceTexture[] cached = FACE_CACHE.get(material);
 
         if (cached != null)
         {
-            return cached;
+            FaceTexture texture = cached[faceIndex];
+
+            if (texture != null)
+            {
+                return texture;
+            }
         }
 
         BakedModel sourceModel = MinecraftClient.getInstance().getBlockRenderManager().getModel(material);
@@ -484,7 +512,20 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             FACE_CACHE.clear();
         }
 
-        FACE_CACHE.put(key, texture);
+        FaceTexture[] slot = cached;
+
+        if (slot == null)
+        {
+            slot = new FaceTexture[7];
+            FaceTexture[] previous = FACE_CACHE.putIfAbsent(material, slot);
+
+            if (previous != null)
+            {
+                slot = previous;
+            }
+        }
+
+        slot[faceIndex] = texture;
 
         return texture;
     }
@@ -539,9 +580,64 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         SPRITE_LAYER_CACHE.clear();
         MATERIAL_CACHE.clear();
         TEMPLATE_QUADS_CACHE.clear();
+        ATLAS_SPRITE_CACHE.clear();
+        ATLAS_SPRITE_MISSES.clear();
+        DIRECT_TEXTURE_CACHE.clear();
+        SPRITE_GENERATION++;
         BlockFacade.clearTemplateCache();
         FacadeTextures.clearCache();
         FacadeCustomTextureRenderer.clearCache();
+    }
+
+    /** Incremented whenever atlas sprites are invalidated (resource reload). */
+    public static int spriteGeneration()
+    {
+        return SPRITE_GENERATION;
+    }
+
+    /**
+     * Face texture and render layer for a direct facade texture when its
+     * image is stitched into the block atlas, or {@code null} when it has to
+     * be drawn by the direct-texture renderer instead.
+     */
+    public static FaceTexture resolveDirectTexture(Identifier directTexture)
+    {
+        if (directTexture == null)
+        {
+            return null;
+        }
+
+        Identifier resolved = FacadeTextures.resolve(directTexture);
+        FaceTexture cached = DIRECT_TEXTURE_CACHE.get(resolved);
+
+        if (cached != null)
+        {
+            return cached == DIRECT_TEXTURE_MISSING ? null : cached;
+        }
+
+        FaceTexture texture = resolveDirectAtlasTexture(resolved);
+
+        DIRECT_TEXTURE_CACHE.put(resolved, texture == null ? DIRECT_TEXTURE_MISSING : texture);
+
+        return texture;
+    }
+
+    private static FaceTexture resolveDirectAtlasTexture(Identifier resolved)
+    {
+        Sprite sprite = resolveAtlasSprite(resolved);
+
+        if (sprite == null)
+        {
+            return null;
+        }
+
+        return new FaceTexture(sprite, FacadeTextures.layer(resolved), -1);
+    }
+
+    /** Whether a direct facade texture is baked into the chunk mesh rather than drawn by the block entity renderer. */
+    public static boolean isDirectTextureBaked(Identifier directTexture)
+    {
+        return resolveDirectTexture(directTexture) != null;
     }
 
     /** Sprite used by step/break particles on a facade: the texture of requested side's material. */
@@ -648,13 +744,40 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
      * are part of the block atlas, so particles can use them through the
      * regular terrain sheet instead of a separate direct-texture sheet.
      */
-    private static Sprite resolveAtlasSprite(Identifier texture)
+    public static Sprite resolveAtlasSprite(Identifier texture)
     {
         if (texture == null)
         {
             return null;
         }
 
+        Sprite cached = ATLAS_SPRITE_CACHE.get(texture);
+
+        if (cached != null)
+        {
+            return cached;
+        }
+
+        if (ATLAS_SPRITE_MISSES.contains(texture))
+        {
+            return null;
+        }
+
+        Sprite sprite = lookupAtlasSprite(texture);
+
+        if (sprite != null)
+        {
+            ATLAS_SPRITE_CACHE.put(texture, sprite);
+            return sprite;
+        }
+
+        ATLAS_SPRITE_MISSES.add(texture);
+
+        return null;
+    }
+
+    private static Sprite lookupAtlasSprite(Identifier texture)
+    {
         String path = texture.getPath();
 
         if (!path.startsWith("textures/") || !path.endsWith(".png"))
@@ -1039,32 +1162,45 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
         for (Direction targetFace : Direction.values())
         {
             net.minecraft.nbt.NbtCompound face = tag.getCompound(targetFace.getName());
-            BlockState material = net.minecraft.nbt.NbtHelper.toBlockState(
-                net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(), face.getCompound("State"));
+            FaceTexture texture;
+            int tint;
 
             if (face.contains("Texture"))
             {
-                /* Drawn by the custom item renderer, not the item atlas mesh. */
-                custom++;
-                continue;
+                texture = resolveDirectTexture(Identifier.tryParse(face.getString("Texture")));
+
+                if (texture == null)
+                {
+                    /* Drawn by the custom item renderer, not the item atlas mesh. */
+                    custom++;
+                    continue;
+                }
+
+                tint = -1;
             }
-
-            if (material.isAir())
+            else
             {
-                continue;
-            }
+                BlockState material = net.minecraft.nbt.NbtHelper.toBlockState(
+                    net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(), face.getCompound("State"));
 
-            Direction sourceFace = Direction.byId(face.getInt("SourceFace"));
-            FaceTexture texture = resolveFaceTexture(material, sourceFace, randomSupplier.get());
+                if (material.isAir())
+                {
+                    continue;
+                }
 
-            if (texture == null)
-            {
-                continue;
+                Direction sourceFace = Direction.byId(face.getInt("SourceFace"));
+                texture = resolveFaceTexture(material, sourceFace, randomSupplier.get());
+
+                if (texture == null)
+                {
+                    continue;
+                }
+
+                tint = resolveTintColor(material, texture, null, null);
             }
 
             Sprite sprite = texture.sprite();
             FaceLayer layer = texture.layer();
-            int tint = resolveTintColor(material, texture, null, null);
 
             RenderMaterial renderMaterial = materialFor(layer);
 
@@ -1119,37 +1255,50 @@ public class FacadeBakedModel implements BakedModel, FabricBakedModel
             }
 
             net.minecraft.nbt.NbtCompound faceTag = tag.getCompound(face.getName());
-            BlockState material = net.minecraft.nbt.NbtHelper.toBlockState(
-                net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(), faceTag.getCompound("State"));
-
-            if (material.isAir())
-            {
-                material = fallbackMaterial;
-            }
+            FaceTexture texture;
+            int tint;
 
             if (faceTag.contains("Texture"))
             {
-                /* Drawn by the custom item renderer. */
-                custom++;
-                continue;
+                texture = resolveDirectTexture(Identifier.tryParse(faceTag.getString("Texture")));
+
+                if (texture == null)
+                {
+                    /* Drawn by the custom item renderer. */
+                    custom++;
+                    continue;
+                }
+
+                tint = -1;
             }
-
-            if (material == null || material.isAir())
+            else
             {
-                continue;
-            }
+                BlockState material = net.minecraft.nbt.NbtHelper.toBlockState(
+                    net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(), faceTag.getCompound("State"));
 
-            Direction sourceFace = Direction.byId(faceTag.getInt("SourceFace"));
-            FaceTexture texture = resolveFaceTexture(material, sourceFace, randomSupplier.get());
+                if (material.isAir())
+                {
+                    material = fallbackMaterial;
+                }
 
-            if (texture == null)
-            {
-                continue;
+                if (material == null || material.isAir())
+                {
+                    continue;
+                }
+
+                Direction sourceFace = Direction.byId(faceTag.getInt("SourceFace"));
+                texture = resolveFaceTexture(material, sourceFace, randomSupplier.get());
+
+                if (texture == null)
+                {
+                    continue;
+                }
+
+                tint = resolveTintColor(material, texture, null, null);
             }
 
             Sprite sprite = texture.sprite();
             FaceLayer layer = texture.layer();
-            int tint = resolveTintColor(material, texture, null, null);
 
             RenderMaterial renderMaterial = materialFor(layer);
 

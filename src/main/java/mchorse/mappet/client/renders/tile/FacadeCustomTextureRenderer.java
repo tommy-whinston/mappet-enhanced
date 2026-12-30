@@ -102,6 +102,14 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
             return;
         }
 
+        int customMask = customRenderMask(tile);
+
+        if (customMask == 0)
+        {
+            /* Every custom texture is stitched into the block atlas and baked into the chunk mesh. */
+            return;
+        }
+
         BlockState state = tile.getCachedState();
         FacadeForm form = FacadeForm.of(state);
         List<RenderQuad> quads = renderQuads(BlockFacade.template(state), form);
@@ -129,6 +137,12 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
         {
             Direction face = quad.face();
             int faceId = face.getId();
+
+            if ((customMask & (1 << faceId)) == 0)
+            {
+                continue;
+            }
+
             Identifier texture = tile.getTexture(face);
 
             if (texture == null)
@@ -237,6 +251,35 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
         }
 
         return result;
+    }
+
+    /**
+     * Bitmask of faces whose direct texture is not in the block atlas and has
+     * to be drawn by this renderer. Cached on the tile and invalidated when
+     * the tile data or the atlas changes.
+     */
+    private static int customRenderMask(TileFacade tile)
+    {
+        int generation = FacadeBakedModel.spriteGeneration();
+
+        if (!tile.isCustomRenderMaskValid(generation))
+        {
+            int mask = 0;
+
+            for (Direction side : Direction.values())
+            {
+                Identifier texture = tile.getTexture(side);
+
+                if (texture != null && !FacadeBakedModel.isDirectTextureBaked(texture))
+                {
+                    mask |= 1 << side.getId();
+                }
+            }
+
+            tile.setCustomRenderMask(mask, generation);
+        }
+
+        return tile.getCustomRenderMask();
     }
 
     /**

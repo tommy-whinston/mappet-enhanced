@@ -23,6 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class FacadeTextures
 {
     private static final Map<Identifier, FacadeBakedModel.FaceLayer> LAYER_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Identifier, RenderLayer> RENDER_LAYER_CACHE = new ConcurrentHashMap<>();
     private static final Map<Identifier, Dimensions> DIMENSION_CACHE = new ConcurrentHashMap<>();
     private static final Map<Identifier, Boolean> EXISTS_CACHE = new ConcurrentHashMap<>();
     public static final Identifier FALLBACK_TEXTURE = new Identifier(Mappet.MOD_ID, "textures/block/facade.png");
@@ -34,6 +35,7 @@ public final class FacadeTextures
     public static void clearCache()
     {
         LAYER_CACHE.clear();
+        RENDER_LAYER_CACHE.clear();
         DIMENSION_CACHE.clear();
         EXISTS_CACHE.clear();
     }
@@ -139,11 +141,11 @@ public final class FacadeTextures
     {
         Identifier resolved = resolve(texture);
 
-        return switch (layer(resolved))
+        return RENDER_LAYER_CACHE.computeIfAbsent(resolved, key -> switch (layer(key))
         {
-            case OPAQUE, CUTOUT -> RenderLayer.getEntityCutoutNoCull(resolved);
-            case TRANSLUCENT -> RenderLayer.getEntityTranslucent(resolved);
-        };
+            case OPAQUE, CUTOUT -> RenderLayer.getEntityCutoutNoCull(key);
+            case TRANSLUCENT -> RenderLayer.getEntityTranslucent(key);
+        });
     }
 
     public static FacadeBakedModel.FaceLayer layer(Identifier texture)

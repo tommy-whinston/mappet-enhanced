@@ -41,27 +41,34 @@ public final class FacadeItemRenderer
             return;
         }
 
-        FacadeForm form = BlockFacade.formOf(stack);
-        BlockState template = form == FacadeForm.FULL
-            ? Blocks.STONE.getDefaultState() : FacadeBakedModel.itemTemplate(form);
-        List<BakedQuad> quads = FacadeCustomTextureRenderer.templateQuads(template);
         boolean custom = false;
 
-        for (BakedQuad quad : quads)
+        for (Direction side : Direction.values())
         {
-            Direction face = FacadeBakedModel.quadDirection(quad);
+            net.minecraft.nbt.NbtCompound faceTag = tag.getCompound(side.getName());
 
-            if (face != null && tag.getCompound(face.getName()).contains("Texture"))
+            if (faceTag.contains("Texture"))
             {
-                custom = true;
-                break;
+                Identifier texture = Identifier.tryParse(faceTag.getString("Texture"));
+
+                if (texture != null && !FacadeBakedModel.isDirectTextureBaked(texture))
+                {
+                    custom = true;
+                    break;
+                }
             }
         }
 
         if (!custom)
         {
+            /* All custom textures are baked into the item model through the block atlas. */
             return;
         }
+
+        FacadeForm form = BlockFacade.formOf(stack);
+        BlockState template = form == FacadeForm.FULL
+            ? Blocks.STONE.getDefaultState() : FacadeBakedModel.itemTemplate(form);
+        List<BakedQuad> quads = FacadeCustomTextureRenderer.templateQuads(template);
 
         matrices.push();
 
@@ -93,7 +100,7 @@ public final class FacadeItemRenderer
 
             Identifier texture = Identifier.tryParse(faceTag.getString("Texture"));
 
-            if (texture == null)
+            if (texture == null || FacadeBakedModel.isDirectTextureBaked(texture))
             {
                 continue;
             }

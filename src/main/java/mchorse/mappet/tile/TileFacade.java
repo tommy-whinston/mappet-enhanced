@@ -21,7 +21,12 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 {
@@ -47,6 +52,12 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     private VoxelShape hitboxShape;
     private boolean customTextures;
     private volatile FacadeRenderData renderData;
+    private int customRenderMask = -1;
+    private int customRenderGeneration = -1;
+
+    /** Client tiles awaiting a coalesced chunk rebuild after a block entity update. */
+    private static final Set<TileFacade> PENDING_CLIENT_REFRESH = ConcurrentHashMap.newKeySet();
+    private static final AtomicBoolean CLIENT_REFRESH_SCHEDULED = new AtomicBoolean();
 
     public final Trigger triggerPlace = new Trigger();
     public final Trigger triggerBreak = new Trigger();
@@ -175,10 +186,33 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         return this.hitboxShape;
     }
 
-    /** Whether any face uses a direct texture that needs the block entity renderer. */
+    /** Whether any face uses a direct texture. */
     public boolean hasCustomTextures()
     {
         return this.customTextures;
+    }
+
+    /** Cached bitmask of faces whose texture is not baked into the block atlas. */
+    public int getCustomRenderMask()
+    {
+        return this.customRenderMask;
+    }
+
+    public void setCustomRenderMask(int mask, int generation)
+    {
+        this.customRenderMask = mask;
+        this.customRenderGeneration = generation;
+    }
+
+    public boolean isCustomRenderMaskValid(int generation)
+    {
+        return this.customRenderMask >= 0 && this.customRenderGeneration == generation;
+    }
+
+    private void invalidateCustomRenderMask()
+    {
+        this.customRenderMask = -1;
+        this.customRenderGeneration = -1;
     }
 
     private boolean computeCustomTextures()
@@ -253,6 +287,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         this.sourceFaces[side.getId()] = sourceFace == null ? side : sourceFace;
         this.recalculateDominantMaterial();
         this.customTextures = this.computeCustomTextures();
+        this.invalidateCustomRenderMask();
         this.renderData = null;
         this.markDirtyAndUpdate();
     }
@@ -263,6 +298,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         this.textures[side.getId()] = sanitizeTexture(texture);
         this.recalculateDominantMaterial();
         this.customTextures = this.computeCustomTextures();
+        this.invalidateCustomRenderMask();
         this.renderData = null;
         this.markDirtyAndUpdate();
     }
@@ -454,8 +490,10 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         return tag;
     }
 
-    private void readFacadeNbt(NbtCompound tag)
+    private boolean readFacadeNbt(NbtCompound tag)
     {
+        boolean facesChanged = false;
+
         this.locked = tag.getBoolean("Locked");
         String rotation = tag.contains("RotationMode") ? tag.getString("RotationMode")
             : (tag.getBoolean("RotateByView") ? mchorse.mappet.utils.FacadeRotation.Y_PLAYER
@@ -512,17 +550,35 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
             NbtCompound face = tag.getCompound(side.getName());
             Identifier texture = face.contains("Texture") ? Identifier.tryParse(face.getString("Texture")) : null;
-
-            this.textures[side.getId()] = this.sanitizeTexture(texture);
-            this.materials[side.getId()] = texture != null ? Blocks.AIR.getDefaultState() : this.sanitize(
+            int index = side.getId();
+            Identifier newTexture = this.sanitizeTexture(texture);
+            BlockState newMaterial = texture != null ? Blocks.AIR.getDefaultState() : this.sanitize(
                 net.minecraft.nbt.NbtHelper.toBlockState(
                     net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(), face.getCompound("State")));
-            this.sourceFaces[side.getId()] = Direction.byId(face.getInt("SourceFace"));
+            Direction newSourceFace = Direction.byId(face.getInt("SourceFace"));
+
+            if (!Objects.equals(this.textures[index], newTexture)
+                || !Objects.equals(this.materials[index], newMaterial)
+                || this.sourceFaces[index] != newSourceFace)
+            {
+                facesChanged = true;
+            }
+
+            this.textures[index] = newTexture;
+            this.materials[index] = newMaterial;
+            this.sourceFaces[index] = newSourceFace;
         }
 
         this.recalculateDominantMaterial();
         this.customTextures = this.computeCustomTextures();
-        this.renderData = null;
+        this.invalidateCustomRenderMask();
+
+        if (facesChanged)
+        {
+            this.renderData = null;
+        }
+
+        return facesChanged;
     }
 
     @Override
@@ -536,7 +592,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     public void readNbt(NbtCompound tag)
     {
         super.readNbt(tag);
-        this.readFacadeNbt(tag);
+        boolean facesChanged = this.readFacadeNbt(tag);
 
         /*
          * Facade textures are emitted from Fabric block-entity render data while
@@ -545,34 +601,76 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
          * client.  Vanilla then appears to update only after a neighbouring
          * block causes another rebuild.
          */
-        if (this.world != null && this.world.isClient)
+        if (facesChanged && this.world != null && this.world.isClient)
         {
-            net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
-            if (client.worldRenderer != null)
-            {
-                /*
-                 * Rebuild the neighbouring sections as well: a face becoming
-                 * opaque or see-through changes whether the blocks touching
-                 * this facade should draw their own hidden faces.
-                 */
-                client.worldRenderer.scheduleBlockRenders(this.pos.getX(), this.pos.getY(), this.pos.getZ(),
-                    this.pos.getX(), this.pos.getY(), this.pos.getZ());
-
-                /*
-                 * The placement packet can rebuild the chunk before the block
-                 * entity NBT packet is processed. Queue one more rebuild after
-                 * the packet/update-listener sequence has finished, otherwise
-                 * the old empty render data may remain until a chunk reload.
-                 */
-                client.execute(() -> {
-                    if (client.world != null && client.world.getBlockEntity(this.pos) == this)
-                    {
-                        client.worldRenderer.scheduleBlockRenders(this.pos.getX(), this.pos.getY(), this.pos.getZ(),
-                            this.pos.getX(), this.pos.getY(), this.pos.getZ());
-                    }
-                });
-            }
+            scheduleClientRefresh(this);
         }
+    }
+
+    /**
+     * Schedules one chunk rebuild for this tile now and coalesces the deferred
+     * rebuilds of all tiles touched in the same batch into a single client task.
+     */
+    private static void scheduleClientRefresh(TileFacade tile)
+    {
+        net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
+
+        if (client == null || client.worldRenderer == null)
+        {
+            return;
+        }
+
+        /*
+         * Rebuild the neighbouring sections as well: a face becoming
+         * opaque or see-through changes whether the blocks touching
+         * this facade should draw their own hidden faces.
+         */
+        client.worldRenderer.scheduleBlockRenders(tile.pos.getX(), tile.pos.getY(), tile.pos.getZ(),
+            tile.pos.getX(), tile.pos.getY(), tile.pos.getZ());
+
+        /*
+         * The placement packet can rebuild the chunk before the block
+         * entity NBT packet is processed. Queue one more rebuild after
+         * the packet/update-listener sequence has finished, otherwise
+         * the old empty render data may remain until a chunk reload.
+         */
+        PENDING_CLIENT_REFRESH.add(tile);
+
+        if (!CLIENT_REFRESH_SCHEDULED.compareAndSet(false, true))
+        {
+            return;
+        }
+
+        client.execute(() -> {
+            CLIENT_REFRESH_SCHEDULED.set(false);
+
+            if (PENDING_CLIENT_REFRESH.isEmpty())
+            {
+                return;
+            }
+
+            List<TileFacade> tiles = new ArrayList<>(PENDING_CLIENT_REFRESH);
+
+            PENDING_CLIENT_REFRESH.clear();
+
+            net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+
+            if (mc == null || mc.world == null || mc.worldRenderer == null)
+            {
+                return;
+            }
+
+            for (TileFacade pending : tiles)
+            {
+                if (pending.isRemoved() || pending.world != mc.world)
+                {
+                    continue;
+                }
+
+                BlockPos p = pending.pos;
+                mc.worldRenderer.scheduleBlockRenders(p.getX(), p.getY(), p.getZ(), p.getX(), p.getY(), p.getZ());
+            }
+        });
     }
 
     @Override

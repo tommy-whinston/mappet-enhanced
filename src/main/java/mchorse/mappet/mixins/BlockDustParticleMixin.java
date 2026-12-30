@@ -184,6 +184,14 @@ public abstract class BlockDustParticleMixin
     private TileFacade mappet$findFacade(ClientWorld world, BlockPos pos, BlockState state, double x, double y, double z)
     {
         boolean air = state.isAir();
+
+        /* Break particles carry the exact block position, so skip the neighbourhood scan. */
+        if (!air && world.getBlockState(pos).equals(state)
+            && world.getBlockEntity(pos) instanceof TileFacade exact)
+        {
+            return exact;
+        }
+
         BlockPos anchor = air ? pos.down() : pos;
         TileFacade best = null;
         double bestDistance = Double.MAX_VALUE;
