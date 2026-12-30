@@ -7,8 +7,8 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.feature.ArmorFeatureRenderer;
+import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
@@ -25,11 +25,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ArmorFeatureRendererMixin<T extends LivingEntity, M extends BipedEntityModel<T>, A extends BipedEntityModel<T>>
 {
     @Shadow
-    public abstract EntityModel<T> getContextModel();
-
-    @Shadow
     protected abstract void setVisible(A model, EquipmentSlot slot);
 
+    @SuppressWarnings("unchecked")
     @Inject(method = "renderArmor", at = @At("HEAD"), cancellable = true)
     private void mappet$renderCustomArmor(MatrixStack matrices, VertexConsumerProvider vertexConsumers, T entity,
         EquipmentSlot slot, int light, A model, CallbackInfo ci)
@@ -58,14 +56,14 @@ public abstract class ArmorFeatureRendererMixin<T extends LivingEntity, M extend
             return;
         }
 
-        EntityModel<T> contextModel = this.getContextModel();
+        Object contextModel = ((FeatureRenderer<?, ?>) (Object) this).getContextModel();
 
-        if (!(contextModel instanceof BipedEntityModel<T> biped))
+        if (!(contextModel instanceof BipedEntityModel<?> raw))
         {
             return;
         }
 
-        biped.copyBipedStateTo(model);
+        ((BipedEntityModel<T>) raw).copyBipedStateTo(model);
         this.setVisible(model, slot);
 
         VertexConsumer buffer = vertexConsumers.getBuffer(RenderLayer.getArmorCutoutNoCull(texture));
