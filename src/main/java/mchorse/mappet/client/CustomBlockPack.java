@@ -2712,18 +2712,19 @@ public class CustomBlockPack implements ResourcePack
         }
 
         File config = CommonProxy.configFolder;
+        File configRoot = configRootFolder();
         File root;
         boolean external = false;
 
         if (path.startsWith("blockbuster/"))
         {
-            root = new File(new File(config, "blockbuster"), "models");
+            root = new File(new File(configRoot, "blockbuster"), "models");
             path = path.substring("blockbuster/".length());
             external = true;
         }
         else if (path.startsWith("chameleon/"))
         {
-            root = new File(new File(config, "chameleon"), "models");
+            root = new File(new File(configRoot, "chameleon"), "models");
             path = path.substring("chameleon/".length());
             external = true;
         }
@@ -2773,6 +2774,20 @@ public class CustomBlockPack implements ResourcePack
     {
         int slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
         return path.indexOf('.', slash + 1) >= 0;
+    }
+
+    /** Common config folder: config/mappet's parent is the game's config directory. */
+    public static File configRootFolder()
+    {
+        File config = CommonProxy.configFolder;
+
+        if (config == null)
+        {
+            return null;
+        }
+
+        File parent = config.getParentFile();
+        return parent == null ? config : parent;
     }
 
     private static File safeChildFile(File root, String path)
@@ -2853,6 +2868,7 @@ public class CustomBlockPack implements ResourcePack
         }
 
         File config = CommonProxy.configFolder;
+        File configRoot = configRootFolder();
 
         if (relative.startsWith("models/"))
         {
@@ -2870,13 +2886,13 @@ public class CustomBlockPack implements ResourcePack
 
         if (relative.startsWith("blockbuster/"))
         {
-            return safeChildFile(new File(new File(config, "blockbuster"), "models"),
+            return safeChildFile(new File(new File(configRoot, "blockbuster"), "models"),
                 relative.substring("blockbuster/".length()));
         }
 
         if (relative.startsWith("chameleon/"))
         {
-            return safeChildFile(new File(new File(config, "chameleon"), "models"),
+            return safeChildFile(new File(new File(configRoot, "chameleon"), "models"),
                 relative.substring("chameleon/".length()));
         }
 

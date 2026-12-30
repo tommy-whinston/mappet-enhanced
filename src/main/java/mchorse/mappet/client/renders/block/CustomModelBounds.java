@@ -58,13 +58,15 @@ public final class CustomModelBounds
             return null;
         }
 
+        File configRoot = mchorse.mappet.client.CustomBlockPack.configRootFolder();
+
         if (path.startsWith("blockbuster/"))
         {
-            root = new File(new File(config, "blockbuster"), "models");
+            root = new File(new File(configRoot, "blockbuster"), "models");
         }
         else if (path.startsWith("chameleon/"))
         {
-            root = new File(new File(config, "chameleon"), "models");
+            root = new File(new File(configRoot, "chameleon"), "models");
         }
 
         /* Model paths chosen in the editor are relative to config/mappet/models

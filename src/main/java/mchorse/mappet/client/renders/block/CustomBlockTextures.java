@@ -72,9 +72,11 @@ public final class CustomBlockTextures
         File config = CommonProxy.configFolder;
         File models = new File(config, "models");
 
+        File configRoot = CustomBlockPack.configRootFolder();
+
         collect(result, models, "models/");
-        collect(result, new File(new File(config, "blockbuster"), "models"), "blockbuster/");
-        collect(result, new File(new File(config, "chameleon"), "models"), "chameleon/");
+        collect(result, new File(new File(configRoot, "blockbuster"), "models"), "blockbuster/");
+        collect(result, new File(new File(configRoot, "chameleon"), "models"), "chameleon/");
 
         return result;
     }
@@ -140,9 +142,11 @@ public final class CustomBlockTextures
             return models;
         }
 
+        File configRoot = CustomBlockPack.configRootFolder();
+
         collectModels(models, new File(config, "models"), "", true, false);
-        collectModels(models, new File(new File(config, "blockbuster"), "models"), "blockbuster/", true, true);
-        collectModels(models, new File(new File(config, "chameleon"), "models"), "chameleon/", false, true);
+        collectModels(models, new File(new File(configRoot, "blockbuster"), "models"), "blockbuster/", true, true);
+        collectModels(models, new File(new File(configRoot, "chameleon"), "models"), "chameleon/", false, true);
 
         Collections.sort(models);
 
@@ -231,17 +235,18 @@ public final class CustomBlockTextures
         }
 
         String normalized = model.trim().replace('\\', '/');
+        File configRoot = CustomBlockPack.configRootFolder();
         File root;
         String rootPrefix;
 
         if (normalized.startsWith("blockbuster/"))
         {
-            root = new File(new File(config, "blockbuster"), "models");
+            root = new File(new File(configRoot, "blockbuster"), "models");
             rootPrefix = "blockbuster/";
         }
         else if (normalized.startsWith("chameleon/"))
         {
-            root = new File(new File(config, "chameleon"), "models");
+            root = new File(new File(configRoot, "chameleon"), "models");
             rootPrefix = "chameleon/";
         }
         else
