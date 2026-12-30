@@ -201,6 +201,90 @@ public enum ContentType implements IContentType
             return "CREATIVE_TABS";
         }
     },
+    PLANTS()
+    {
+        @Override
+        public IManager<? extends AbstractData> getManager()
+        {
+            return Mappet.customBlocks;
+        }
+
+        @Override
+        @Environment(EnvType.CLIENT)
+        public GuiMappetDashboardPanel get(GuiMappetDashboard dashboard)
+        {
+            return dashboard.plants;
+        }
+
+        @Override
+        @Environment(EnvType.CLIENT)
+        public IKey getPickLabel()
+        {
+            return IKey.lang("mappet.gui.overlays.plants");
+        }
+
+        @Override
+        public String getName()
+        {
+            return "PLANTS";
+        }
+    },
+    TOOLS()
+    {
+        @Override
+        public IManager<? extends AbstractData> getManager()
+        {
+            return Mappet.customItems;
+        }
+
+        @Override
+        @Environment(EnvType.CLIENT)
+        public GuiMappetDashboardPanel get(GuiMappetDashboard dashboard)
+        {
+            return dashboard.tools;
+        }
+
+        @Override
+        @Environment(EnvType.CLIENT)
+        public IKey getPickLabel()
+        {
+            return IKey.lang("mappet.gui.overlays.tools");
+        }
+
+        @Override
+        public String getName()
+        {
+            return "TOOLS";
+        }
+    },
+    ARMOR()
+    {
+        @Override
+        public IManager<? extends AbstractData> getManager()
+        {
+            return Mappet.customItems;
+        }
+
+        @Override
+        @Environment(EnvType.CLIENT)
+        public GuiMappetDashboardPanel get(GuiMappetDashboard dashboard)
+        {
+            return dashboard.armor;
+        }
+
+        @Override
+        @Environment(EnvType.CLIENT)
+        public IKey getPickLabel()
+        {
+            return IKey.lang("mappet.gui.overlays.armor");
+        }
+
+        @Override
+        public String getName()
+        {
+            return "ARMOR";
+        }
+    },
     RECIPES()
     {
         @Override

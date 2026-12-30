@@ -132,6 +132,7 @@ public class GuiCustomItemEditor extends GuiElement
     private long lastChangeAt;
     private long lastCheckAt;
     private int activeTab = TAB_DISPLAY;
+    private int defaultTab = TAB_DISPLAY;
     private final List<GuiPairRow> pairRows = new ArrayList<GuiPairRow>();
     private final List<GuiWrappedNote> notes = new ArrayList<GuiWrappedNote>();
 
@@ -2347,7 +2348,7 @@ public class GuiCustomItemEditor extends GuiElement
 
         if (wasEmpty)
         {
-            this.selectTab(TAB_DISPLAY);
+            this.selectTab(this.defaultTab);
         }
 
         if (this.area.w > 0 && this.area.h > 0)
@@ -2356,6 +2357,14 @@ public class GuiCustomItemEditor extends GuiElement
         }
 
         this.resetSaveTracking();
+    }
+
+    public void setDefaultTab(int index)
+    {
+        if (index >= 0 && index < TAB_KEYS.length)
+        {
+            this.defaultTab = index;
+        }
     }
 
     private void resetSaveTracking()

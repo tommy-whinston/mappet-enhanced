@@ -11,8 +11,11 @@ import mchorse.mappet.client.gui.panels.GuiFactionPanel;
 import mchorse.mappet.client.gui.panels.GuiHUDScenePanel;
 import mchorse.mappet.client.gui.panels.GuiLogPanel;
 import mchorse.mappet.client.gui.panels.GuiNpcPanel;
+import mchorse.mappet.client.gui.panels.GuiArmorPanel;
+import mchorse.mappet.client.gui.panels.GuiPlantsPanel;
 import mchorse.mappet.client.gui.panels.GuiRecipesPanel;
 import mchorse.mappet.client.gui.panels.GuiRegionPanel;
+import mchorse.mappet.client.gui.panels.GuiToolsPanel;
 import mchorse.mappet.client.gui.panels.GuiScriptPanel;
 import mchorse.mappet.client.gui.panels.GuiServerSettingsPanel;
 import mchorse.mappet.network.Dispatcher;
@@ -50,6 +53,9 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
     public GuiCustomItemsPanel customItems;
     public GuiCreativeTabsPanel creativeTabs;
     public GuiRecipesPanel recipes;
+    public GuiPlantsPanel plants;
+    public GuiToolsPanel tools;
+    public GuiArmorPanel armor;
     public GuiLogPanel logs;
 
     public GuiCreativeMorphsMenu morphs;
@@ -117,6 +123,9 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.customItems.syncSidebarSide();
         this.creativeTabs.syncSidebarSide();
         this.recipes.syncSidebarSide();
+        this.plants.syncSidebarSide();
+        this.tools.syncSidebarSide();
+        this.armor.syncSidebarSide();
     }
 
     @Override
@@ -135,6 +144,9 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.customItems = new GuiCustomItemsPanel(mc, this);
         this.creativeTabs = new GuiCreativeTabsPanel(mc, this);
         this.recipes = new GuiRecipesPanel(mc, this);
+        this.plants = new GuiPlantsPanel(mc, this);
+        this.tools = new GuiToolsPanel(mc, this);
+        this.armor = new GuiArmorPanel(mc, this);
         this.logs = new GuiLogPanel(mc, this);
 
         this.panels.registerPanel(this.settings, IKey.lang("mappet.gui.panels.settings"), Icons.GEAR);
@@ -151,6 +163,9 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         GuiIconElement itemsButton = this.panels.registerPanel(this.customItems, IKey.lang("mappet.gui.panels.items"), Icons.MATERIAL);
         GuiIconElement tabsButton = this.panels.registerPanel(this.creativeTabs, IKey.lang("mappet.gui.panels.creative_tabs"), Icons.MORE);
         GuiIconElement recipesButton = this.panels.registerPanel(this.recipes, IKey.lang("mappet.gui.panels.recipes"), Icons.BOOKMARK);
+        GuiIconElement plantsButton = this.panels.registerPanel(this.plants, IKey.lang("mappet.gui.panels.plants"), Icons.FAVORITE);
+        GuiIconElement toolsButton = this.panels.registerPanel(this.tools, IKey.lang("mappet.gui.panels.tools"), Icons.WRENCH);
+        GuiIconElement armorButton = this.panels.registerPanel(this.armor, IKey.lang("mappet.gui.panels.armor"), Icons.POSE);
 
         if (this.panels instanceof GuiMappetDashboardPanels mappetPanels)
         {
@@ -158,6 +173,9 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
             mappetPanels.pinGlobalPanel(blocksButton, 1);
             mappetPanels.pinGlobalPanel(itemsButton, 2);
             mappetPanels.pinGlobalPanel(recipesButton, 3);
+            mappetPanels.pinGlobalPanel(plantsButton, 4);
+            mappetPanels.pinGlobalPanel(toolsButton, 5);
+            mappetPanels.pinGlobalPanel(armorButton, 6);
         }
 
         this.panels.setPanel(this.settings);

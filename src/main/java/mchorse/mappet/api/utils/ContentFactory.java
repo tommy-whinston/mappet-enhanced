@@ -29,8 +29,26 @@ public final class ContentFactory
             case SCRIPTS, CLIENT_SCRIPTS -> data = new Script();
             case HUDS -> data = new HUDScene();
             case BLOCKS -> data = new mchorse.mappet.api.blocks.CustomBlockData();
+            case PLANTS ->
+            {
+                mchorse.mappet.api.blocks.CustomBlockData block = new mchorse.mappet.api.blocks.CustomBlockData();
+                block.form = "plant";
+                data = block;
+            }
             case CREATIVE_TABS -> data = new mchorse.mappet.api.blocks.CreativeTabData();
             case ITEMS -> data = new mchorse.mappet.api.items.CustomItemData();
+            case TOOLS ->
+            {
+                mchorse.mappet.api.items.CustomItemData item = new mchorse.mappet.api.items.CustomItemData();
+                item.toolType = "pickaxe";
+                data = item;
+            }
+            case ARMOR ->
+            {
+                mchorse.mappet.api.items.CustomItemData item = new mchorse.mappet.api.items.CustomItemData();
+                item.armorSlot = "head";
+                data = item;
+            }
             case RECIPES -> data = new mchorse.mappet.api.recipes.RecipeData();
             default -> throw new IllegalArgumentException("Unsupported content type: " + type.getName());
         }

@@ -1,5 +1,6 @@
 package mchorse.mappet.client.gui.panels;
 
+import mchorse.mappet.Mappet;
 import mchorse.mappet.api.items.CustomItemData;
 import mchorse.mappet.api.utils.ContentType;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
@@ -35,6 +36,38 @@ public class GuiCustomItemsPanel extends GuiMappetDashboardPanel<CustomItemData>
         this.itemEditor.setData(data, allowed);
         this.save = data != null && allowed;
         this.resize();
+    }
+
+    @Override
+    public void fillNames(java.util.List<String> names)
+    {
+        super.fillNames(this.filterNames(names));
+    }
+
+    protected java.util.List<String> filterNames(java.util.List<String> names)
+    {
+        java.util.List<String> filtered = new java.util.ArrayList<String>();
+
+        for (String name : names)
+        {
+            CustomItemData data = Mappet.customItems == null ? null : Mappet.customItems.getDefinition(name);
+
+            if (data == null)
+            {
+                filtered.add(name);
+                continue;
+            }
+
+            boolean tool = !"none".equals(CustomItemData.normalizeToolType(data.toolType));
+            boolean armor = !"none".equals(CustomItemData.normalizeArmorSlot(data.armorSlot));
+
+            if (!tool && !armor)
+            {
+                filtered.add(name);
+            }
+        }
+
+        return filtered;
     }
 
     @Override

@@ -154,6 +154,11 @@ public class ServerHandlerContentFolder extends ServerMessageHandler<PacketConte
             tabs.reloadCatalog();
             CustomBlockSync.broadcast();
         }
+        else if (manager instanceof mchorse.mappet.api.items.CustomItemManager items)
+        {
+            items.reloadCatalog();
+            CustomBlockSync.broadcast();
+        }
         else if (manager instanceof mchorse.mappet.api.recipes.CustomRecipeManager recipes)
         {
             recipes.reloadCatalog();

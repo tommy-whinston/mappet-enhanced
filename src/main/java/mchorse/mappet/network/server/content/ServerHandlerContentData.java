@@ -108,7 +108,7 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
             ClientScriptSync.broadcast();
         }
 
-        if (message.type == ContentType.BLOCKS)
+        if (message.type == ContentType.BLOCKS || message.type == ContentType.PLANTS)
         {
             if (message.data != null && mchorse.mappet.Mappet.customBlocks != null)
             {
@@ -124,7 +124,7 @@ public class ServerHandlerContentData extends ServerMessageHandler<PacketContent
 
             CustomBlockSync.broadcast();
         }
-        else if (message.type == ContentType.ITEMS)
+        else if (message.type == ContentType.ITEMS || message.type == ContentType.TOOLS || message.type == ContentType.ARMOR)
         {
             if (message.data != null && mchorse.mappet.Mappet.customItems != null)
             {

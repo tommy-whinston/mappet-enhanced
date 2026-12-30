@@ -83,7 +83,8 @@ public class GuiRecipeEditor extends GuiElement
 
             cell.flex().wh(28, 28);
 
-            GuiSlotElement slot = new GuiSlotElement(mc, index, stack ->
+            /* slot 0 avoids McLib's armor-slot placeholder icons on empty slots */
+            GuiSlotElement slot = new GuiSlotElement(mc, 0, stack ->
             {
                 if (this.data != null && !this.loading && this.editable)
                 {

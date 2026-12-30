@@ -1,6 +1,8 @@
 package mchorse.mappet.client.gui.panels;
 
+import mchorse.mappet.Mappet;
 import mchorse.mappet.api.blocks.CustomBlockData;
+import mchorse.mappet.api.blocks.CustomBlockForm;
 import mchorse.mappet.api.utils.ContentType;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.elements.GuiCustomBlockEditor;
@@ -35,6 +37,29 @@ public class GuiCustomBlocksPanel extends GuiMappetDashboardPanel<CustomBlockDat
         this.blockEditor.setData(data, allowed);
         this.save = data != null && allowed;
         this.resize();
+    }
+
+    @Override
+    public void fillNames(java.util.List<String> names)
+    {
+        super.fillNames(this.filterNames(names));
+    }
+
+    protected java.util.List<String> filterNames(java.util.List<String> names)
+    {
+        java.util.List<String> filtered = new java.util.ArrayList<String>();
+
+        for (String name : names)
+        {
+            CustomBlockData data = Mappet.customBlocks == null ? null : Mappet.customBlocks.getDefinition(name);
+
+            if (data == null || CustomBlockForm.byName(data.form) != CustomBlockForm.PLANT)
+            {
+                filtered.add(name);
+            }
+        }
+
+        return filtered;
     }
 
     @Override
