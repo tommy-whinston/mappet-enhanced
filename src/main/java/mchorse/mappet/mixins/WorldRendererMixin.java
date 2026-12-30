@@ -62,6 +62,34 @@ public abstract class WorldRendererMixin
             mappet$lastDoorBreakTime = now;
             mappet$lastDoorBreakPos = pos.toImmutable();
             mappet$lastDoorBreakBlock = broken.getBlock();
+
+            /* Play the configured door break sound explicitly; on local
+               prediction the block state is still present, which gives the
+               freshest custom sound group. */
+            BlockState soundState = broken;
+
+            if (broken.getBlock() instanceof BlockCustom)
+            {
+                BlockState current = this.world.getBlockState(pos);
+
+                if (current != null && current.getBlock() == broken.getBlock())
+                {
+                    soundState = current;
+                }
+            }
+
+            BlockSoundGroup group = soundState.getSoundGroup();
+
+            if (group != null)
+            {
+                this.world.playSoundAtBlockCenter(pos, group.getBreakSound(),
+                    net.minecraft.sound.SoundCategory.BLOCKS,
+                    (group.getVolume() + 1F) / 2F, group.getPitch() * 0.8F, false);
+            }
+
+            this.world.addBlockBreakParticles(pos, soundState);
+            ci.cancel();
+            return;
         }
 
         if (!(this.world.getBlockEntity(pos) instanceof TileFacade tile))
