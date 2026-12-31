@@ -255,6 +255,19 @@ public final class ConfigMeshParser
     /* Shared mesh building                                                */
     /* ------------------------------------------------------------------ */
 
+    /**
+     * How raw model coordinates are mapped onto a block cell.
+     */
+    private enum OriginAnchor
+    {
+        /** Center the geometry bounds in X/Z and put its lowest point on Y=0. */
+        BOUNDS,
+        /** Blockbench Free/Generic model: origin is the block center in X/Z and the ground in Y. */
+        BLOCKBENCH_FREE,
+        /** Blockbench Java block/item model: coordinates already live in the 0..1 block cell. */
+        BLOCKBENCH_BLOCK
+    }
+
     private static final class MeshBuilder
     {
         final List<ConfigMesh.Quad> quads = new ArrayList<ConfigMesh.Quad>();
@@ -276,12 +289,31 @@ public final class ConfigMeshParser
             this.quads.add(new ConfigMesh.Quad(vertices, nearestDirection(normal[0], normal[1], normal[2])));
         }
 
-        ConfigMesh build(boolean normalize, boolean autoScalePixels)
+        /** Whether the raw geometry fits into the regular 0..1 block cell in X/Z. */
+        boolean fitsBlockCellXZ()
         {
-            return this.build(normalize, autoScalePixels, false);
+            final float eps = 1.0E-4F;
+
+            for (ConfigMesh.Quad quad : this.quads)
+            {
+                for (ConfigMesh.Vertex v : quad.vertices())
+                {
+                    if (v.x() < -eps || v.x() > 1F + eps || v.z() < -eps || v.z() > 1F + eps)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
         }
 
-        ConfigMesh build(boolean normalize, boolean autoScalePixels, boolean originCentered)
+        ConfigMesh build(boolean normalize, boolean autoScalePixels)
+        {
+            return this.build(normalize, autoScalePixels, OriginAnchor.BOUNDS);
+        }
+
+        ConfigMesh build(boolean normalize, boolean autoScalePixels, OriginAnchor anchor)
         {
             if (this.quads.isEmpty())
             {
@@ -323,12 +355,19 @@ public final class ConfigMeshParser
                 float extent = Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ));
                 scale = autoScalePixels && extent > 12F ? 0.0625F : 1F;
 
-                if (originCentered)
+                if (anchor == OriginAnchor.BLOCKBENCH_FREE)
                 {
-                    /* Blockbench origins are at the center of the block grid (X/Z) and ground (Y=0). */
+                    /* Blockbench Free models use the center of the block grid in X/Z and ground Y=0. */
                     dx = 0.5F;
                     dy = 0F;
                     dz = 0.5F;
+                }
+                else if (anchor == OriginAnchor.BLOCKBENCH_BLOCK)
+                {
+                    /* Blockbench block/item models already use the 0..1 block cell coordinates. */
+                    dx = 0F;
+                    dy = 0F;
+                    dz = 0F;
                 }
                 else
                 {
@@ -541,7 +580,20 @@ public final class ConfigMeshParser
             }
         }
 
-        return builder.build(true, !blockbench, blockbench);
+        if (!blockbench)
+        {
+            return builder.build(true, true, OriginAnchor.BOUNDS);
+        }
+
+        /*
+         * Blockbench exports both Free models (centered on the grid origin) and
+         * regular Java block/item models (0..1 cell) through the same OBJ codec.
+         * Geometry reaching outside the 0..1 cell comes from a Free/Generic
+         * model, so keep its origin at the block center; a model that already
+         * fits the cell keeps its corner origin and is not shifted by half a block.
+         */
+        return builder.build(true, false,
+            builder.fitsBlockCellXZ() ? OriginAnchor.BLOCKBENCH_BLOCK : OriginAnchor.BLOCKBENCH_FREE);
     }
 
     private static int parseIndex(String raw, int count)
