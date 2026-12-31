@@ -278,6 +278,11 @@ public final class ConfigMeshParser
 
         ConfigMesh build(boolean normalize, boolean autoScalePixels)
         {
+            return this.build(normalize, autoScalePixels, false);
+        }
+
+        ConfigMesh build(boolean normalize, boolean autoScalePixels, boolean originCentered)
+        {
             if (this.quads.isEmpty())
             {
                 return null;
@@ -317,9 +322,19 @@ public final class ConfigMeshParser
                  */
                 float extent = Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ));
                 scale = autoScalePixels && extent > 12F ? 0.0625F : 1F;
-                dx = 0.5F - (minX + maxX) * 0.5F * scale;
                 dy = -minY * scale;
-                dz = 0.5F - (minZ + maxZ) * 0.5F * scale;
+
+                if (originCentered)
+                {
+                    /* Blockbench origins are at the center of the block grid (X/Z) and bottom (Y). */
+                    dx = 0.5F;
+                    dz = 0.5F;
+                }
+                else
+                {
+                    dx = 0.5F - (minX + maxX) * 0.5F * scale;
+                    dz = 0.5F - (minZ + maxZ) * 0.5F * scale;
+                }
             }
 
             List<ConfigMesh.Quad> normalized = new ArrayList<ConfigMesh.Quad>(this.quads.size());
@@ -525,7 +540,7 @@ public final class ConfigMeshParser
             }
         }
 
-        return builder.build(true, !blockbench);
+        return builder.build(true, !blockbench, blockbench);
     }
 
     private static int parseIndex(String raw, int count)
