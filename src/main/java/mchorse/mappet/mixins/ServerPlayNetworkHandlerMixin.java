@@ -106,7 +106,7 @@ public abstract class ServerPlayNetworkHandlerMixin
     {
         ServerPlayNetworkHandler handler = (ServerPlayNetworkHandler) (Object) this;
 
-        if (handler.player == null || Mappet.settings == null || Mappet.settings.playerCommand.isEmpty())
+        if (handler.player == null || Mappet.settings == null)
         {
             return;
         }
@@ -116,6 +116,18 @@ public abstract class ServerPlayNetworkHandlerMixin
         if (command.startsWith("/"))
         {
             command = command.substring(1);
+        }
+
+        if (Mappet.settings.commands.execute(new DataContext(handler.player), command))
+        {
+            ci.cancel();
+
+            return;
+        }
+
+        if (Mappet.settings.playerCommand.isEmpty())
+        {
+            return;
         }
 
         DataContext context = new DataContext(handler.player).set("command", command);

@@ -1,6 +1,7 @@
 package mchorse.mappet.api.misc;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.misc.commands.CustomCommands;
 import mchorse.mappet.api.misc.hotkeys.TriggerHotkeys;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.events.RegisterServerTriggerEvent;
@@ -28,6 +29,8 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
     public final Map<String, Trigger> registeredForgeTriggers = new LinkedHashMap<String, Trigger>();
 
     public final TriggerHotkeys hotkeys = new TriggerHotkeys();
+
+    public final CustomCommands commands = new CustomCommands();
 
     public final Trigger blockBreak;
 
@@ -379,6 +382,7 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
         }
 
         tag.put("Hotkeys", this.hotkeys.serializeNBT());
+        tag.put("Commands", this.commands.serializeNBT());
 
         return tag;
     }
@@ -436,6 +440,8 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
         {
             this.hotkeys.deserializeNBT(tag.getCompound("Hotkeys"));
         }
+
+        this.commands.deserializeNBT(tag.contains("Commands") ? tag.getCompound("Commands") : new NbtCompound());
     }
 
     private void readTrigger(NbtCompound tag, String key, Trigger trigger)

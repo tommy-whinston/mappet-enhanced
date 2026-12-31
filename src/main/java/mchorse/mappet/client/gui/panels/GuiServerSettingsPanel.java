@@ -7,6 +7,7 @@ import mchorse.mappet.api.misc.ServerSettings;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
+import mchorse.mappet.client.gui.events.GuiCustomCommandsOverlayPanel;
 import mchorse.mappet.client.gui.events.GuiTriggerHotkeysOverlayPanel;
 import mchorse.mappet.client.gui.states.GuiStatesEditor;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
@@ -34,6 +35,7 @@ import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.Label;
 import mchorse.mclib.client.gui.utils.keys.IKey;
+import mchorse.mappet.utils.MPEIcons;
 import mchorse.mclib.utils.Direction;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
@@ -65,6 +67,8 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     public GuiTriggerElement trigger;
 
     public GuiIconElement hotkeys;
+
+    public GuiIconElement commands;
 
     public GuiIconElement layoutToggleIcon;
 
@@ -169,18 +173,22 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.hotkeys.tooltip(IKey.lang("mappet.gui.settings.hotkeys"), Direction.LEFT);
         this.hotkeys.flex().relative(this).x(1F, -16).y(20).wh(20, 20).anchor(0.5F, 0.5F);
 
+        this.commands = new GuiIconElement(mc, MPEIcons.SLASH, (b) -> this.openCommandsEditor());
+        this.commands.tooltip(IKey.lang("mappet.gui.settings.commands"), Direction.LEFT);
+        this.commands.flex().relative(this).x(1F, -48).y(20).wh(20, 20).anchor(0.5F, 0.5F);
+
         this.layoutToggleIcon = new GuiIconElement(mc, Icons.PROCESSOR, (i) -> this.toggleTriggerLayouts());
         boolean enableForgeTriggers = Mappet.enableForgeTriggers.get();
         IKey tooltip = IKey.lang("mappet.gui.settings.forge." + (enableForgeTriggers ? "toggle_triggers" : "disabled"));
         this.layoutToggleIcon.tooltip(tooltip, Direction.LEFT).setEnabled(enableForgeTriggers);
         this.layoutToggleIcon.disabledColor(0xFF880000);
-        this.layoutToggleIcon.flex().relative(this).x(1F, -48).y(20).wh(20, 20).anchor(0.5F, 0.5F);
+        this.layoutToggleIcon.flex().relative(this).x(1F, -80).y(20).wh(20, 20).anchor(0.5F, 0.5F);
 
 
         this.states.add(this.statesTitle, this.statesSwitch, this.statesAdd, this.statesEditor);
         this.globalTriggersLayout.add(this.triggers, this.editor, this.trigger, triggersLabel);
         this.forgeTriggersLayout.add(this.forgeTriggers, this.forgeTrigger, forgeTriggersLabel, forgeAttention);
-        this.add(this.states, this.layoutToggleIcon, this.hotkeys, this.globalTriggersLayout, this.forgeTriggersLayout);
+        this.add(this.states, this.layoutToggleIcon, this.commands, this.hotkeys, this.globalTriggersLayout, this.forgeTriggersLayout);
     }
 
     public void toggleTriggerLayouts()
@@ -388,6 +396,13 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     private void openHotkeysEditor()
     {
         GuiTriggerHotkeysOverlayPanel overlay = new GuiTriggerHotkeysOverlayPanel(this.mc, this.settings.hotkeys, this::saveSettings);
+
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.7F);
+    }
+
+    private void openCommandsEditor()
+    {
+        GuiCustomCommandsOverlayPanel overlay = new GuiCustomCommandsOverlayPanel(this.mc, this.settings.commands, this::saveSettings);
 
         GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.7F);
     }
