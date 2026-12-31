@@ -847,15 +847,59 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
             return;
         }
 
+        String word = this.getWordAtCursor();
+        int exactIndex = -1;
+
+        for (int i = 0; i < suggestions.size(); i++)
+        {
+            if (!word.isEmpty() && suggestions.get(i).name.equals(word))
+            {
+                exactIndex = i;
+                break;
+            }
+        }
+
         if (!this.autocompleteVisible || !prefix.equals(this.autocompletePrefix))
         {
-            this.autocompleteIndex = 0;
+            this.autocompleteIndex = exactIndex >= 0 ? exactIndex : 0;
             this.autocompleteScroll = 0;
+        }
+        else if (exactIndex >= 0)
+        {
+            /* Keep the method that is actually written under the caret selected
+               when checking completions in the middle of an existing call. */
+            this.autocompleteIndex = exactIndex;
         }
 
         this.autocomplete = suggestions;
         this.autocompletePrefix = prefix;
         this.autocompleteVisible = true;
+        this.ensureAutocompleteScroll();
+    }
+
+    private String getWordAtCursor()
+    {
+        if (!this.hasLine(this.cursor.line))
+        {
+            return "";
+        }
+
+        String line = this.text.get(this.cursor.line).text;
+        int index = Math.max(0, Math.min(this.cursor.offset, line.length()));
+        int start = index;
+        int end = index;
+
+        while (start > 0 && isWordChar(line.charAt(start - 1)))
+        {
+            start -= 1;
+        }
+
+        while (end < line.length() && isWordChar(line.charAt(end)))
+        {
+            end += 1;
+        }
+
+        return line.substring(start, end);
     }
 
     private void hideAutocomplete()
@@ -1486,6 +1530,16 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
 
         String line = codeLines.get(this.cursor.line);
         int offset = Math.max(0, Math.min(this.cursor.offset, line.length()));
+
+        /* When the caret is on a method name, show that method instead of the
+           enclosing call whose parentheses surround it. */
+        SignatureHelp onName = this.getMethodNameSignatureHelp(codeLines, line, offset);
+
+        if (onName != null)
+        {
+            return onName;
+        }
+
         int[] open = CompletionEngine.findOpenParenthesis(codeLines, this.cursor.line, offset);
 
         if (open == null)
@@ -1562,7 +1616,8 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         }
 
         int argument = CompletionEngine.countArguments(codeLines, open[0], openOffset, this.cursor.line, offset);
-        Method method = CompletionEngine.chooseMethod(methods);
+        int totalArgs = CompletionEngine.countCallArguments(codeLines, this.getRawLines(), open[0], openOffset);
+        Method method = CompletionEngine.chooseMethod(methods, totalArgs >= 0 ? totalArgs : argument + 1);
 
         if (method == null || method.getParameterCount() == 0)
         {
@@ -1574,6 +1629,99 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
         int current = argument < parameters.size() ? argument : -1;
 
         return new SignatureHelp(name, declaringOwner, parameters, current, CompletionEngine.countOverloads(methods), CompletionEngine.getReturnName(method.getReturnType()));
+    }
+
+    private SignatureHelp getMethodNameSignatureHelp(List<String> codeLines, String line, int offset)
+    {
+        int start = offset;
+        int end = offset;
+
+        while (start > 0 && isWordChar(line.charAt(start - 1)))
+        {
+            start -= 1;
+        }
+
+        while (end < line.length() && isWordChar(line.charAt(end)))
+        {
+            end += 1;
+        }
+
+        if (end <= start)
+        {
+            return null;
+        }
+
+        String name = line.substring(start, end);
+        int open = end;
+
+        while (open < line.length() && Character.isWhitespace(line.charAt(open)))
+        {
+            open += 1;
+        }
+
+        if (open >= line.length() || line.charAt(open) != '(')
+        {
+            return null;
+        }
+
+        int dot = start - 1;
+
+        while (dot >= 0 && Character.isWhitespace(line.charAt(dot)))
+        {
+            dot -= 1;
+        }
+
+        if (dot < 0 || line.charAt(dot) != '.')
+        {
+            return null;
+        }
+
+        String receiver = CompletionEngine.getReceiverExpression(codeLines, this.cursor.line, dot);
+
+        if (receiver.isEmpty())
+        {
+            return null;
+        }
+
+        Matcher chainMatcher = CHAIN_PATTERN.matcher(receiver);
+        String chain = null;
+
+        while (chainMatcher.find())
+        {
+            chain = chainMatcher.group(1);
+        }
+
+        if (chain == null)
+        {
+            return null;
+        }
+
+        String owner = CompletionEngine.resolveChainType(chain, this.autocompleteClient, this.text, this.cursor.line);
+
+        if (owner == null)
+        {
+            return null;
+        }
+
+        List<Method> methods = CompletionEngine.getMethodsForName(owner, name);
+
+        if (methods.isEmpty())
+        {
+            return null;
+        }
+
+        int totalArgs = CompletionEngine.countCallArguments(codeLines, this.getRawLines(), this.cursor.line, open);
+        Method method = CompletionEngine.chooseMethod(methods, totalArgs);
+
+        if (method == null || method.getParameterCount() == 0)
+        {
+            return null;
+        }
+
+        String declaringOwner = method.getDeclaringClass().getSimpleName();
+        List<String> parameters = CompletionEngine.getParameterLabels(method, declaringOwner, this.autocompleteClient);
+
+        return new SignatureHelp(name, declaringOwner, parameters, -1, CompletionEngine.countOverloads(methods), CompletionEngine.getReturnName(method.getReturnType()));
     }
 
     private void drawSignatureHelp(GuiContext context)
@@ -2035,6 +2183,18 @@ public class GuiTextEditor extends GuiMultiTextElement<HighlightedTextLine>
     private List<String> getCodeLines()
     {
         return this.codeMask.getLines(this.text);
+    }
+
+    private List<String> getRawLines()
+    {
+        List<String> lines = new ArrayList<String>(this.text.size());
+
+        for (HighlightedTextLine line : this.text)
+        {
+            lines.add(line.text);
+        }
+
+        return lines;
     }
 
     /* Replacing rendering */

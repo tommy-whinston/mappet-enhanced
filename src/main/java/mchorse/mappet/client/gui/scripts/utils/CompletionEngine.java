@@ -636,6 +636,122 @@ public final class CompletionEngine
         return best;
     }
 
+    /**
+     * Picks the overload that best matches an argument count. A negative count
+     * prefers the smallest overload (used when the call is not known yet).
+     */
+    public static Method chooseMethod(List<Method> methods, int argumentCount)
+    {
+        if (methods == null || methods.isEmpty())
+        {
+            return null;
+        }
+
+        if (argumentCount < 0)
+        {
+            return getRepresentative(methods);
+        }
+
+        Method smallestFitting = null;
+
+        for (Method method : methods)
+        {
+            int count = method.getParameterCount();
+
+            if (count == argumentCount)
+            {
+                return method;
+            }
+
+            if (count > argumentCount && (smallestFitting == null || count < smallestFitting.getParameterCount()))
+            {
+                smallestFitting = method;
+            }
+        }
+
+        return smallestFitting != null ? smallestFitting : chooseMethod(methods);
+    }
+
+    /**
+     * Counts the arguments of the call whose opening parenthesis is at the given
+     * position, scanning masked code lines. Returns -1 when the closing
+     * parenthesis was not found before the end of the script. Raw lines are used
+     * only to tell an empty call from a single blanked string argument.
+     */
+    public static int countCallArguments(List<String> codeLines, List<String> rawLines, int openLine, int openOffset)
+    {
+        if (codeLines == null || openLine < 0 || openLine >= codeLines.size())
+        {
+            return -1;
+        }
+
+        int depth = 0;
+        int commas = 0;
+        int closeLine = -1;
+        int closeOffset = -1;
+
+        for (int line = openLine; line < codeLines.size() && closeLine < 0; line++)
+        {
+            String text = codeLines.get(line);
+            int start = line == openLine ? Math.min(openOffset + 1, text.length()) : 0;
+
+            for (int i = start; i < text.length(); i++)
+            {
+                char c = text.charAt(i);
+
+                if (c == '(' || c == '[' || c == '{')
+                {
+                    depth += 1;
+                }
+                else if (c == ')' || c == ']' || c == '}')
+                {
+                    if (depth == 0 && c == ')')
+                    {
+                        closeLine = line;
+                        closeOffset = i;
+                        break;
+                    }
+
+                    depth -= 1;
+                }
+                else if (c == ',' && depth == 0)
+                {
+                    commas += 1;
+                }
+            }
+        }
+
+        if (closeLine < 0)
+        {
+            return -1;
+        }
+
+        if (commas > 0)
+        {
+            return commas + 1;
+        }
+
+        if (rawLines != null)
+        {
+            for (int line = openLine; line <= closeLine && line < rawLines.size(); line++)
+            {
+                String raw = rawLines.get(line);
+                int start = line == openLine ? Math.min(openOffset + 1, raw.length()) : 0;
+                int end = line == closeLine ? Math.min(closeOffset, raw.length()) : raw.length();
+
+                for (int i = start; i < end; i++)
+                {
+                    if (!Character.isWhitespace(raw.charAt(i)))
+                    {
+                        return 1;
+                    }
+                }
+            }
+        }
+
+        return 0;
+    }
+
     public static List<String> getParameterLabels(Method method, String owner, boolean client)
     {
         List<String> labels = new ArrayList<String>();
