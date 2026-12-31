@@ -11,8 +11,16 @@ import net.minecraft.nbt.NbtLongArray;
 import net.minecraft.nbt.NbtString;
 import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 
+import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
+import mchorse.mappet.api.scripts.user.nbt.INBTList;
+import mchorse.mappet.api.states.States;
+
 import javax.script.ScriptEngine;
 import javax.script.ScriptException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Converts NBT payloads into real JavaScript objects of a given Nashorn
@@ -106,6 +114,138 @@ public final class ScriptNbtJS
         }
 
         return null;
+    }
+
+    /**
+     * Converts a plain Java state value (number, string, boolean, list or map)
+     * into a real JavaScript value of the given engine.
+     */
+    public static Object toJSValue(ScriptEngine engine, Object value)
+    {
+        if (value instanceof Map)
+        {
+            if (engine == null)
+            {
+                return value;
+            }
+
+            ScriptObjectMirror object = (ScriptObjectMirror) eval(engine, "({})");
+
+            for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet())
+            {
+                object.put(String.valueOf(entry.getKey()), toJSValue(engine, entry.getValue()));
+            }
+
+            return object;
+        }
+        else if (value instanceof List)
+        {
+            if (engine == null)
+            {
+                return value;
+            }
+
+            ScriptObjectMirror array = (ScriptObjectMirror) eval(engine, "[]");
+            List<?> list = (List<?>) value;
+
+            for (int i = 0; i < list.size(); i++)
+            {
+                array.put(String.valueOf(i), toJSValue(engine, list.get(i)));
+            }
+
+            return array;
+        }
+        else if (value instanceof Number)
+        {
+            return ((Number) value).doubleValue();
+        }
+
+        return value;
+    }
+
+    /**
+     * Converts a JS value (including arrays, objects and NBT wrappers) into a
+     * plain Java state value.
+     */
+    public static Object fromJSValue(Object value)
+    {
+        if (value == null || value instanceof String || value instanceof Boolean)
+        {
+            return value;
+        }
+        else if (value instanceof Number)
+        {
+            return ((Number) value).doubleValue();
+        }
+        else if (value instanceof INBTCompound)
+        {
+            return States.valueFromNbt(((INBTCompound) value).getNbtCompound());
+        }
+        else if (value instanceof INBTList)
+        {
+            return States.valueFromNbt(((INBTList) value).getNbtList());
+        }
+        else if (value instanceof ScriptObjectMirror)
+        {
+            ScriptObjectMirror mirror = (ScriptObjectMirror) value;
+
+            if (mirror.isArray())
+            {
+                List<Object> list = new ArrayList<Object>(mirror.size());
+
+                for (int i = 0; i < mirror.size(); i++)
+                {
+                    list.add(fromJSValue(mirror.getSlot(i)));
+                }
+
+                return list;
+            }
+
+            Map<String, Object> map = new LinkedHashMap<String, Object>();
+
+            for (String key : mirror.keySet())
+            {
+                map.put(key, fromJSValue(mirror.get(key)));
+            }
+
+            return map;
+        }
+        else if (value instanceof Map)
+        {
+            Map<String, Object> map = new LinkedHashMap<String, Object>();
+
+            for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet())
+            {
+                map.put(String.valueOf(entry.getKey()), fromJSValue(entry.getValue()));
+            }
+
+            return map;
+        }
+        else if (value instanceof Iterable)
+        {
+            List<Object> list = new ArrayList<Object>();
+
+            for (Object item : (Iterable<?>) value)
+            {
+                list.add(fromJSValue(item));
+            }
+
+            return list;
+        }
+        else if (value.getClass().isArray())
+        {
+            int length = java.lang.reflect.Array.getLength(value);
+            List<Object> list = new ArrayList<Object>(length);
+
+            for (int i = 0; i < length; i++)
+            {
+                list.add(fromJSValue(java.lang.reflect.Array.get(value, i)));
+            }
+
+            return list;
+        }
+
+        return String.valueOf(value);
     }
 
     private static Object eval(ScriptEngine engine, String code)

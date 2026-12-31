@@ -1,5 +1,11 @@
 package mchorse.mappet.client.gui.states;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.utils.Colors;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
@@ -10,6 +16,11 @@ import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.utils.Icons;
 import net.minecraft.client.MinecraftClient;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public class GuiState extends GuiElement
 {
@@ -66,7 +77,15 @@ public class GuiState extends GuiElement
 
         if (object instanceof String)
         {
-            this.states.values.put(this.key, 0);
+            this.states.values.put(this.key, new ArrayList<Object>());
+        }
+        else if (object instanceof List)
+        {
+            this.states.values.put(this.key, new LinkedHashMap<String, Object>());
+        }
+        else if (object instanceof Map)
+        {
+            this.states.values.put(this.key, 0D);
         }
         else
         {
@@ -97,6 +116,13 @@ public class GuiState extends GuiElement
             element.setText((String) object);
             this.value = element;
         }
+        else if (object instanceof List || object instanceof Map)
+        {
+            GuiTextElement element = new GuiTextElement(this.mc, 10000, this::updateStructured);
+
+            element.setText(new Gson().toJson(object));
+            this.value = element;
+        }
         else
         {
             GuiTrackpadElement element = new GuiTrackpadElement(this.mc, this::updateNumber);
@@ -112,6 +138,70 @@ public class GuiState extends GuiElement
         {
             this.getParentContainer().resize();
         }
+    }
+
+    private void updateStructured(String text)
+    {
+        try
+        {
+            JsonElement parsed = JsonParser.parseString(text);
+            Object value = fromJson(parsed);
+
+            if (value instanceof List || value instanceof Map)
+            {
+                this.states.values.put(this.key, value);
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+    }
+
+    private static Object fromJson(JsonElement element)
+    {
+        if (element == null || element.isJsonNull())
+        {
+            return null;
+        }
+
+        if (element.isJsonArray())
+        {
+            JsonArray array = element.getAsJsonArray();
+            List<Object> list = new ArrayList<Object>(array.size());
+
+            for (JsonElement item : array)
+            {
+                list.add(fromJson(item));
+            }
+
+            return list;
+        }
+
+        if (element.isJsonObject())
+        {
+            JsonObject object = element.getAsJsonObject();
+            Map<String, Object> map = new LinkedHashMap<String, Object>();
+
+            for (String key : object.keySet())
+            {
+                map.put(key, fromJson(object.get(key)));
+            }
+
+            return map;
+        }
+
+        JsonPrimitive primitive = element.getAsJsonPrimitive();
+
+        if (primitive.isBoolean())
+        {
+            return primitive.getAsBoolean();
+        }
+        else if (primitive.isNumber())
+        {
+            return primitive.getAsDouble();
+        }
+
+        return primitive.getAsString();
     }
 
     @Override

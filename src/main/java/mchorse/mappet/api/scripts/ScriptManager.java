@@ -98,7 +98,18 @@ public class ScriptManager extends FolderManager<Script>
         event.prepareJSData(engine);
         engine.put("c", event);
 
-        return engine.eval(code);
+        javax.script.ScriptEngine previous = mchorse.mappet.utils.ScriptUtils.currentEngine();
+
+        mchorse.mappet.utils.ScriptUtils.setCurrentEngine(engine);
+
+        try
+        {
+            return engine.eval(code);
+        }
+        finally
+        {
+            mchorse.mappet.utils.ScriptUtils.setCurrentEngine(previous);
+        }
     }
 
     public DataContext prepareContext(Object key)

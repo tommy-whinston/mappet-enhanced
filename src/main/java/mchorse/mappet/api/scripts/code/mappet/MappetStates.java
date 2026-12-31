@@ -1,8 +1,12 @@
 package mchorse.mappet.api.scripts.code.mappet;
 
+import mchorse.mappet.api.scripts.code.ScriptNbtJS;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.states.States;
+import mchorse.mappet.utils.ScriptUtils;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class MappetStates implements IMappetStates
@@ -56,6 +60,52 @@ public class MappetStates implements IMappetStates
     public boolean isString(String id)
     {
         return this.states.isString(id);
+    }
+
+    @Override
+    public void setArr(String id, Object value)
+    {
+        Object converted = ScriptNbtJS.fromJSValue(value);
+
+        if (converted instanceof List)
+        {
+            this.states.setArray(id, (List<?>) converted);
+        }
+    }
+
+    @Override
+    public Object getArr(String id)
+    {
+        return ScriptNbtJS.toJSValue(ScriptUtils.currentEngine(), this.states.getArray(id));
+    }
+
+    @Override
+    public boolean isArray(String id)
+    {
+        return this.states.isArray(id);
+    }
+
+    @Override
+    public void setObj(String id, Object value)
+    {
+        Object converted = ScriptNbtJS.fromJSValue(value);
+
+        if (converted instanceof Map)
+        {
+            this.states.setObject(id, (Map<?, ?>) converted);
+        }
+    }
+
+    @Override
+    public Object getObj(String id)
+    {
+        return ScriptNbtJS.toJSValue(ScriptUtils.currentEngine(), this.states.getObject(id));
+    }
+
+    @Override
+    public boolean isObject(String id)
+    {
+        return this.states.isObject(id);
     }
 
     @Override

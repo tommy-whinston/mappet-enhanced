@@ -229,38 +229,49 @@ public class Script extends AbstractData
 
     private Object invoke(String function, Object... args) throws ScriptException, NoSuchMethodException
     {
-        ScriptObjectMirror cached = this.functions.get(function);
+        ScriptEngine previous = mchorse.mappet.utils.ScriptUtils.currentEngine();
 
-        if (cached == null)
+        mchorse.mappet.utils.ScriptUtils.setCurrentEngine(this.engine);
+
+        try
         {
-            Object value = this.engine.get(function);
+            ScriptObjectMirror cached = this.functions.get(function);
 
-            if (value instanceof ScriptObjectMirror && ((ScriptObjectMirror) value).isFunction())
+            if (cached == null)
             {
-                cached = (ScriptObjectMirror) value;
-                this.functions.put(function, cached);
-            }
-        }
+                Object value = this.engine.get(function);
 
-        if (cached != null)
+                if (value instanceof ScriptObjectMirror && ((ScriptObjectMirror) value).isFunction())
+                {
+                    cached = (ScriptObjectMirror) value;
+                    this.functions.put(function, cached);
+                }
+            }
+
+            if (cached != null)
+            {
+                try
+                {
+                    return cached.call(null, args);
+                }
+                catch (NashornException e)
+                {
+                    /* Mirror NashornScriptEngine.throwAsScriptException() so
+                     * callers keep receiving line-aware ScriptExceptions. */
+                    ScriptException exception = new ScriptException(e.getMessage(), e.getFileName(), e.getLineNumber(), e.getColumnNumber());
+
+                    exception.initCause(e);
+
+                    throw exception;
+                }
+            }
+
+            return this.invocable.invokeFunction(function, args);
+        }
+        finally
         {
-            try
-            {
-                return cached.call(null, args);
-            }
-            catch (NashornException e)
-            {
-                /* Mirror NashornScriptEngine.throwAsScriptException() so
-                 * callers keep receiving line-aware ScriptExceptions. */
-                ScriptException exception = new ScriptException(e.getMessage(), e.getFileName(), e.getLineNumber(), e.getColumnNumber());
-
-                exception.initCause(e);
-
-                throw exception;
-            }
+            mchorse.mappet.utils.ScriptUtils.setCurrentEngine(previous);
         }
-
-        return this.invocable.invokeFunction(function, args);
     }
 
     public Object execute(String function, DataContext context) throws ScriptException, NoSuchMethodException

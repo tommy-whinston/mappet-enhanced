@@ -58,8 +58,8 @@ import java.util.stream.Collectors;
 
 public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard>
 {
-    private static final int EVENT_COLUMNS = 4;
-    private static final int EVENT_CARD_HEIGHT = 92;
+    private static final int EVENT_COLUMNS = 5;
+    private static final int EVENT_CARD_HEIGHT = 80;
     private static final Pattern CHIP_PATTERN = Pattern.compile("\u00a76([^\u00a7]+?)\u00a7r");
 
     public GuiServerTabs tabs;
@@ -119,25 +119,25 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         super(mc, dashboard);
 
         this.tabs = new GuiServerTabs(mc, new String[] {
-            "mappet.gui.settings.tab.events",
-            "mappet.gui.settings.tab.states"
+            "mappet.gui.settings.tab.states",
+            "mappet.gui.settings.tab.events"
         }, this::setTab);
-        this.tabs.flex().relative(this).xy(8, 4).w(310).h(22);
+        this.tabs.flex().relative(this).xy(8, 1).w(310).h(20);
 
         this.hotkeys = new GuiIconElement(mc, Icons.DOWNLOAD, (b) -> this.openHotkeysEditor());
         this.hotkeys.tooltip(IKey.lang("mappet.gui.settings.hotkeys"), Direction.LEFT);
-        this.hotkeys.flex().relative(this).x(1F, -16).y(15).wh(20, 20).anchor(0.5F, 0.5F);
+        this.hotkeys.flex().relative(this).x(1F, -15).y(11).wh(18, 18).anchor(0.5F, 0.5F);
 
         this.commands = new GuiIconElement(mc, MPEIcons.SLASH, (b) -> this.openCommandsEditor());
         this.commands.tooltip(IKey.lang("mappet.gui.settings.commands"), Direction.LEFT);
-        this.commands.flex().relative(this).x(1F, -48).y(15).wh(20, 20).anchor(0.5F, 0.5F);
+        this.commands.flex().relative(this).x(1F, -43).y(11).wh(18, 18).anchor(0.5F, 0.5F);
 
         this.layoutToggleIcon = new GuiIconElement(mc, Icons.PROCESSOR, (i) -> this.toggleTriggerLayouts());
         boolean enableForgeTriggers = Mappet.enableForgeTriggers.get();
         IKey tooltip = IKey.lang("mappet.gui.settings.forge." + (enableForgeTriggers ? "toggle_triggers" : "disabled"));
         this.layoutToggleIcon.tooltip(tooltip, Direction.LEFT).setEnabled(enableForgeTriggers);
         this.layoutToggleIcon.disabledColor(0xFF880000);
-        this.layoutToggleIcon.flex().relative(this).x(1F, -80).y(15).wh(20, 20).anchor(0.5F, 0.5F);
+        this.layoutToggleIcon.flex().relative(this).x(1F, -71).y(11).wh(18, 18).anchor(0.5F, 0.5F);
 
         this.buildEventsView(mc);
         this.buildStatesView(mc);
@@ -149,7 +149,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     private void buildEventsView(MinecraftClient mc)
     {
         this.eventsView = new GuiElement(mc);
-        this.eventsView.flex().relative(this).x(0).y(28).w(1F).h(1F, -28);
+        this.eventsView.flex().relative(this).x(0).y(23).w(1F).h(1F, -23);
 
         this.globalTriggersLayout = new GuiElement(mc);
         this.globalTriggersLayout.flex().relative(this.eventsView).wh(1F, 1F);
@@ -159,7 +159,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             this.selectedCategory = category;
             this.rebuildEventGrid();
         });
-        this.categoryFilter.flex().relative(this.globalTriggersLayout).xy(10, 9).w(1F, -226).h(20);
+        this.categoryFilter.flex().relative(this.globalTriggersLayout).xy(8, 5).w(1F, -204).h(18);
 
         this.eventsSearch = new GuiTextElement(mc, 100, (text) ->
         {
@@ -167,14 +167,14 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             this.rebuildEventGrid();
         });
         this.eventsSearch.tooltip(IKey.lang("mappet.gui.settings.search"));
-        this.eventsSearch.flex().relative(this.globalTriggersLayout).x(1F, -208).y(8).w(198).h(20);
+        this.eventsSearch.flex().relative(this.globalTriggersLayout).x(1F, -192).y(5).w(184).h(18);
 
         GuiLabel hint = Elements.label(IKey.lang("mappet.gui.settings.triggers_hint")).color(0x9ba4b0);
-        hint.flex().relative(this.globalTriggersLayout).xy(12, 34).w(1F, -24).h(12);
+        hint.flex().relative(this.globalTriggersLayout).xy(10, 27).w(1F, -20).h(11);
 
         this.eventsScroll = new GuiScrollElement(mc);
-        this.eventsScroll.flex().relative(this.globalTriggersLayout).x(6).y(50).w(1F, -12).h(1F, -54)
-            .column(5).vertical().stretch().scroll().padding(6);
+        this.eventsScroll.flex().relative(this.globalTriggersLayout).x(4).y(40).w(1F, -8).h(1F, -42)
+            .column(3).vertical().stretch().scroll().padding(4);
         this.eventsScroll.scroll.scrollSpeed *= 2;
 
         this.globalTriggersLayout.add(this.categoryFilter, this.eventsSearch, hint, this.eventsScroll);
@@ -215,22 +215,22 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     private void buildStatesView(MinecraftClient mc)
     {
         this.statesView = new GuiElement(mc);
-        this.statesView.flex().relative(this).x(0).y(28).w(1F).h(1F, -28);
+        this.statesView.flex().relative(this).x(0).y(23).w(1F).h(1F, -23);
         this.statesView.setVisible(false);
 
         this.statesTitle = Elements.label(IKey.str("")).anchor(0, 0.5F).background();
-        this.statesTitle.flex().relative(this.statesView).xy(12, 12).w(1F, -112).h(20);
+        this.statesTitle.flex().relative(this.statesView).xy(10, 9).w(1F, -96).h(18);
 
         this.statesSwitch = new GuiIconElement(mc, Icons.SEARCH, this::openSearch);
         this.statesSwitch.tooltip(IKey.lang("mappet.gui.states.pick"), Direction.LEFT);
-        this.statesSwitch.flex().relative(this.statesView).x(1F, -52).y(7).wh(20, 20);
+        this.statesSwitch.flex().relative(this.statesView).x(1F, -44).y(4).wh(18, 18);
 
         this.statesAdd = new GuiIconElement(mc, Icons.ADD, this::addState);
         this.statesAdd.tooltip(IKey.lang("mappet.gui.states.add"), Direction.LEFT);
-        this.statesAdd.flex().relative(this.statesView).x(1F, -28).y(7).wh(20, 20);
+        this.statesAdd.flex().relative(this.statesView).x(1F, -22).y(4).wh(18, 18);
 
         this.statesEditor = new GuiStatesEditor(mc);
-        this.statesEditor.flex().relative(this.statesView).x(0).y(30).w(1F).h(1F, -30);
+        this.statesEditor.flex().relative(this.statesView).x(0).y(24).w(1F).h(1F, -24);
 
         this.statesView.add(this.statesTitle, this.statesSwitch, this.statesAdd, this.statesEditor);
     }
@@ -239,9 +239,9 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     {
         this.activeTab = index;
         this.tabs.setActive(index);
-        this.eventsView.setVisible(index == 0);
-        this.statesView.setVisible(index == 1);
-        this.layoutToggleIcon.setVisible(index == 0);
+        this.statesView.setVisible(index == 0);
+        this.eventsView.setVisible(index == 1);
+        this.layoutToggleIcon.setVisible(index == 1);
         this.resize();
     }
 
@@ -748,12 +748,12 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
                 GuiServerEventCard card = new GuiServerEventCard(this.mc, key, this.parseChips(key), element);
 
-                card.flex().relative(row).x(col / (float) EVENT_COLUMNS, 2).y(0)
-                    .w(1F / EVENT_COLUMNS, -6).h(EVENT_CARD_HEIGHT);
+                card.flex().relative(row).x(col / (float) EVENT_COLUMNS, 1).y(0)
+                    .w(1F / EVENT_COLUMNS, -3).h(EVENT_CARD_HEIGHT);
                 row.add(card);
             }
 
-            this.eventsScroll.add(row.marginTop(start == 0 ? 2 : 5));
+            this.eventsScroll.add(row.marginTop(start == 0 ? 1 : 3));
         }
 
         this.eventsScroll.resize();
@@ -1032,7 +1032,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             this.chips = chips;
 
             this.tooltip(IKey.lang("mappet.gui.settings.triggers.descriptions." + key));
-            trigger.flex().relative(this).x(8).y(1F, -25).w(1F, -16).h(20);
+            trigger.flex().relative(this).x(6).y(1F, -22).w(1F, -12).h(19);
             this.add(trigger);
         }
 
@@ -1111,10 +1111,10 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             GuiDraw.drawRect(x, y, x + 1, y + h, border);
             GuiDraw.drawRect(x + w - 1, y, x + w, y + h, border);
 
-            int titleHeight = GuiDraw.drawMultiText(this.font, this.title, x + 8, y + 5, 0xffffff,
-                Math.max(20, w - 16), 10);
+            int titleHeight = GuiDraw.drawMultiText(this.font, this.title, x + 6, y + 4, 0xffffff,
+                Math.max(20, w - 12), 9);
 
-            this.drawChips(context, x + 8, y + 5 + titleHeight + 3, w - 16, y + h - 27);
+            this.drawChips(context, x + 6, y + 4 + titleHeight + 2, w - 12, y + h - 24);
             super.draw(context);
         }
     }

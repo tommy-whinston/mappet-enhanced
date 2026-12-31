@@ -30,6 +30,24 @@ public class ScriptUtils
 {
     private static final NashornScriptEngineFactory NASHORN = new NashornScriptEngineFactory();
     private static final String[] NASHORN_OPTIONS = {"--language=es6", "-scripting"};
+    private static final ThreadLocal<ScriptEngine> CURRENT_ENGINE = new ThreadLocal<ScriptEngine>();
+
+    public static ScriptEngine currentEngine()
+    {
+        return CURRENT_ENGINE.get();
+    }
+
+    public static void setCurrentEngine(ScriptEngine engine)
+    {
+        if (engine == null)
+        {
+            CURRENT_ENGINE.remove();
+        }
+        else
+        {
+            CURRENT_ENGINE.set(engine);
+        }
+    }
 
     /** Creates the only script engine supported by Mappet: Nashorn JavaScript. */
     public static ScriptEngine createEngine()

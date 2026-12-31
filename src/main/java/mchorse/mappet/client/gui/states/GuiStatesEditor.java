@@ -17,7 +17,7 @@ public class GuiStatesEditor extends GuiScrollElement
     {
         super(mc);
 
-        this.flex().column(5).vertical().stretch().scroll().padding(10);
+        this.flex().column(4).vertical().stretch().scroll().padding(6);
     }
 
     public States get()

@@ -6833,6 +6833,112 @@
           "annotations": []
         },
         {
+          "name": "setArr",
+          "doc": "Set an array (JavaScript array, list or NBT list) value to existing state by ID.\n\n<pre>{@code\n   var states = c.getServer().getStates();\n\n   states.setArr(\"party\", [\"Steve\", \"Alex\"])\n   c.send(states.getArr(\"party\")[0])\n}</pre>",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getArr",
+          "doc": "Get an array value of a state by given ID. Returns an empty array if the\nstate is missing or is not an array.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isArray",
+          "doc": "Check if a state is an array.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setObj",
+          "doc": "Set an object (JavaScript object, map or NBT compound) value to existing state by ID.\n\n<pre>{@code\n   var states = c.getServer().getStates();\n\n   states.setObj(\"player_stats\", {kills: 3, deaths: 1})\n   c.send(states.getObj(\"player_stats\").kills)\n}</pre>",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getObj",
+          "doc": "Get an object value of a state by given ID. Returns an empty object if the\nstate is missing or is not an object.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isObject",
+          "doc": "Check if a state is an object.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "reset",
           "doc": "Removes a state by given ID.\n\n<pre>{@code\n   var states = c.getClient().getStates();\n\n   // The city has been defaulted\n   states.reset(\"total_spendings\");\n}</pre>",
           "returns": {

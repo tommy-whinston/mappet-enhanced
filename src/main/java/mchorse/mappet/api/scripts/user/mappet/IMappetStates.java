@@ -188,6 +188,52 @@ public interface IMappetStates
     public boolean isString(String id);
 
     /**
+     * Set an array (JavaScript array, list or NBT list) value to existing state by ID.
+     *
+     * <pre>{@code
+     *    var states = c.getServer().getStates();
+     *
+     *    states.setArr("party", ["Steve", "Alex"])
+     *    c.send(states.getArr("party")[0])
+     * }</pre>
+     */
+    public void setArr(String id, Object value);
+
+    /**
+     * Get an array value of a state by given ID. Returns an empty array if the
+     * state is missing or is not an array.
+     */
+    public Object getArr(String id);
+
+    /**
+     * Check if a state is an array.
+     */
+    public boolean isArray(String id);
+
+    /**
+     * Set an object (JavaScript object, map or NBT compound) value to existing state by ID.
+     *
+     * <pre>{@code
+     *    var states = c.getServer().getStates();
+     *
+     *    states.setObj("player_stats", {kills: 3, deaths: 1})
+     *    c.send(states.getObj("player_stats").kills)
+     * }</pre>
+     */
+    public void setObj(String id, Object value);
+
+    /**
+     * Get an object value of a state by given ID. Returns an empty object if the
+     * state is missing or is not an object.
+     */
+    public Object getObj(String id);
+
+    /**
+     * Check if a state is an object.
+     */
+    public boolean isObject(String id);
+
+    /**
      * Removes a state by given ID.
      *
      * <!-- SERVER -->
