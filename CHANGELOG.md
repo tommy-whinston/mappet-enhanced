@@ -2,223 +2,95 @@
 
 ## Версия 1.4.3 (в разработке)
 
-Пользовательские команды.
+Пользовательские команды, расширение скриптового API и доработки интерфейса.
 
 ### Полный список изменений:
 
 - Новые возможности:
-    - В серверной панели появился редактор пользовательских команд: название, алиасы, аргументы с типами и подсказками, триггер и условие включения. Команды показываются в подсказках чата только при выполненном условии включения; в скриптах доступны значения `command`, `args`, `arg1`, `arg2`... и значения именованных аргументов.
-    - Глобальные события в серверной панели теперь показываются компактными карточками с переменными и кнопкой редактирования действий, с фильтром по категориям, поиском и подсказками переменных при наведении; состояния вынесены на первую вкладку.
+    - В серверной панели появился редактор пользовательских команд: название, алиасы, аргументы с типами и подсказками, триггер и условие включения. Команды показываются в подсказках чата только при выполненном условии включения и с учётом прав; в скриптах доступны значения `command`, `args`, `arg1`, `arg2`... и значения именованных аргументов.
+    - Глобальные события в серверной панели показываются компактными карточками с переменными и кнопкой редактирования действий, с фильтром по категориям, поиском и подсказками переменных при наведении; состояния вынесены на первую вкладку.
     - Вкладка «Клиентские настройки» оформлена так же: состояния первой вкладкой и компактные карточки клиентских событий с фильтром и поиском.
-    - В состояниях появились типы Array и Object.
-    - Условия и триггеры теперь можно выполнять из скриптов, собирать, копировать и сохранять в NBT; добавлены флаги `not`/`or`, обёртки State/Faction/Entity-условий, сравнение и селектор; новые функции выражений: `state_has`, `state_len`, `state_num`, `state_str`, `state_get`, `random`, `inv_count`, `player_permission`.
-    - Добавлены пакетные изменения состояний.
-    - В мире доступны флаги обновления блоков, разрушение блока с дропом, безопасные массовые операции с лимитами, блочные сущности с позицией и состоянием, погода и время, измерения по ключу, звук по категориям, параметрические частицы, расширенный рейкаст, взрывы с режимами.
+    - В состояниях появились типы Array и Object; состояния можно читать и изменять как типизированные значения, работать с массивами, объектами, вложенными путями, фракциями, копировать, сериализовать в NBT/JSON и выполнять пакетные изменения.
+    - Условия и триггеры можно выполнять из скриптов, собирать, копировать и сохранять в NBT; добавлены флаги `not`/`or`, обёртки State/Faction/Entity/Permission-условий, сравнение и селектор, запуск триггеров и частоты блоков; добавлены функции выражений `state_has`, `state_len`, `state_num`, `state_str`, `state_get`, `random`, `inv_count`, `player_permission`.
+    - В мире доступны флаги обновления блоков и разрушение с дропом, безопасные массовые операции с лимитами, блочные сущности с позицией и состоянием, погода и время, измерения по ключу, звук по категориям, параметрические частицы, расширенный рейкаст с игнорированием сущностей, взрывы с режимами.
     - В серверном API появились консольные команды, права/OP, сохранение мира, сложность, боссбар, скорборд, планировщик скриптов, расширенные схематики (поворот, зеркало, размеры), операции с файлами, математика, уровни логгера и состояние речи в голосовом чате.
     - Для игрока и сущностей добавлены воздух, истощение, полёт, огонь, неуязвимость, точки спавна с измерением, титры/actionbar/таб-лист, контейнеры, достижения, рецепты, атрибуты и именованные модификаторы, урон по типам и эффекты зелий, отменяемые анимации движения и поворота, AI-наблюдение, патруль с сохранением, поля NPC, операции с инвентарём, зачарования и CustomModelData.
-    - Клиентские скрипты получили HUD-оверлеи без экрана, маркеры и фигуры в мире, локальные частицы/звуки, уведомления, камеру с FOV/позицией/анимациями, планировщик задач, ввод и динамические хоткеи, локальные состояния, интроспекцию сущностей, отменяемые события чата и взаимодействий, локальные HUD-сцены.
+    - Клиентские скрипты получили HUD-оверлеи без экрана, маркеры и фигуры в мире, локальные частицы/звуки, уведомления, камеру с FOV/позицией/анимациями, планировщик задач, ввод и динамические хоткеи, локальные состояния, интроспекцию сущностей, отменяемые события чата и взаимодействий, локальные HUD-сцены, прямые геттеры настроек.
     - В UI-билдере появились progress bar, slider, захват клавиши, image-компонент, перегрузки предметов, смена обработчика, возврат из layout, удаление/очистка компонентов; UI-контекст получил JS-данные, доступ по ID, сброс и закрытие.
     - Контент-API: типизированные кастомные блоки и предметы, рецепты (включая `campfire_cooking`), пользовательские команды с правами, кулдауном и новыми типами аргументов, права/OP, фракции, регионы, NPC-шаблоны, квесты, слоты сохранений, Forge-триггеры с полным контекстом события, мультидроп/опыт/шёлк и теги блоков/предметов.
 - Изменения в API:
+    - Полные описания методов и классов доступны во встроенной документации API.
+    - Новые интерфейсы и классы (серверное API):
+        - `IScriptBossBar`, `IScriptEntityConditionBlock`, `IScriptFactionConditionBlock`, `IScriptStateConditionBlock`, `IScriptPropertyConditionBlock`, `IScriptCommandArgument`, `IScriptCommandManager`, `IScriptCustomBlock`, `IScriptCustomCommand`, `IScriptCustomItem`, `IScriptDataSlots`, `IScriptFaction`, `IScriptFactions`, `IScriptNpcState`, `IScriptNpcTemplate`, `IScriptPermissions`, `IScriptQuest`, `IScriptQuestManager`, `IScriptRecipe`, `IScriptRecipeManager`, `IScriptRegionTileEntity`, `IScriptAttributeModifier`, `IScriptPotionEffect`, `IScriptExpression`, `IScriptScoreboard`, `IScriptClientScriptTriggerBlock`, `UIComponentRegistry`, `UIImageComponent`, `UIKeybindComponent`, `UIProgressBarComponent`, `UISliderComponent`.
     - Серверное API:
-        - `IMappetStates.getArr()` - возвращает массив состояния или пустой массив.
-        - `IMappetStates.setArr()` - сохраняет массив в состояние.
-        - `IMappetStates.isArray()` - проверяет, что состояние является массивом.
-        - `IMappetStates.getObj()` - возвращает объект состояния или пустой объект.
-        - `IMappetStates.setObj()` - сохраняет объект в состояние.
-        - `IMappetStates.isObject()` - проверяет, что состояние является объектом.
-        - `IMappetStates.setBoolean()` - сохраняет логическое значение в состояние.
-        - `IMappetStates.getBoolean()` - возвращает логическое значение состояния.
-        - `IMappetStates.isBoolean()` - проверяет, что состояние является логическим значением.
-        - `IMappetStates.set()` - сохраняет значение состояния любого поддерживаемого типа.
-        - `IMappetStates.get()` - возвращает значение состояния как значение JavaScript.
-        - `IMappetStates.getType()` - возвращает тип значения состояния.
-        - `IMappetStates.getOr()` - возвращает значение состояния или значение по умолчанию.
-        - `IMappetStates.setIfAbsent()` - сохраняет значение, только если состояния ещё нет.
-        - `IMappetStates.toggle()` - переключает логическое состояние и возвращает новое значение.
-        - `IMappetStates.arrLength()` - возвращает длину массива состояния.
-        - `IMappetStates.push()` - добавляет значение в конец массива состояния.
-        - `IMappetStates.pop()` - удаляет и возвращает последнее значение массива состояния.
-        - `IMappetStates.unshift()` - добавляет значение в начало массива состояния.
-        - `IMappetStates.shift()` - удаляет и возвращает первое значение массива состояния.
-        - `IMappetStates.removeAt()` - удаляет элемент массива состояния по индексу.
-        - `IMappetStates.insertAt()` - вставляет значение в массив состояния по индексу.
-        - `IMappetStates.arrContains()` - проверяет наличие значения в массиве состояния.
-        - `IMappetStates.arrIndexOf()` - возвращает индекс значения в массиве состояния.
-        - `IMappetStates.arrAddAll()` - добавляет все значения в массив состояния.
-        - `IMappetStates.arrSet()` - изменяет элемент массива состояния по индексу.
-        - `IMappetStates.arrGet()` - возвращает элемент массива состояния по индексу.
-        - `IMappetStates.objHas()` - проверяет наличие ключа в объекте состояния.
-        - `IMappetStates.objGet()` - возвращает значение объекта состояния по ключу.
-        - `IMappetStates.objSet()` - сохраняет значение объекта состояния по ключу.
-        - `IMappetStates.objRemove()` - удаляет ключ из объекта состояния.
-        - `IMappetStates.objKeys()` - возвращает копию списка ключей объекта состояния.
-        - `IMappetStates.objSize()` - возвращает количество ключей в объекте состояния.
-        - `IMappetStates.objMerge()` - объединяет объект состояния с переданными значениями.
-        - `IMappetStates.hasPath()` - проверяет наличие вложенного значения по пути.
-        - `IMappetStates.getPath()` - возвращает вложенное значение по пути.
-        - `IMappetStates.setPath()` - сохраняет вложенное значение по пути.
-        - `IMappetStates.removePath()` - удаляет вложенное значение по пути.
-        - `IMappetStates.getFactionScore()` - возвращает очки фракции.
-        - `IMappetStates.setFactionScore()` - устанавливает очки фракции.
-        - `IMappetStates.addFactionScore()` - прибавляет очки фракции.
-        - `IMappetStates.hasFaction()` - проверяет наличие фракции.
-        - `IMappetStates.clearFactionScore()` - удаляет фракцию.
-        - `IMappetStates.getFactions()` - возвращает список названий фракций.
-        - `IMappetStates.size()` - возвращает количество состояний.
-        - `IMappetStates.isEmpty()` - проверяет отсутствие состояний.
-        - `IMappetStates.getAll()` - возвращает копию всех состояний.
-        - `IMappetStates.setAll()` - заменяет все состояния переданными значениями.
-        - `IMappetStates.mergeAll()` - сохраняет переданные состояния поверх остальных.
-        - `IMappetStates.copy()` - возвращает копию значения состояния.
-        - `IMappetStates.copy(fromId, toId)` - копирует значение состояния в другой ID.
-        - `IMappetStates.rename()` - переименовывает состояние.
-        - `IMappetStates.keysMasked()` - возвращает ID состояний по маске.
-        - `IMappetStates.toNBT()` - сериализует состояния в NBT.
-        - `IMappetStates.fromNBT()` - загружает состояния из NBT.
-        - `IMappetStates.toJson()` - сериализует состояния в JSON.
-        - `IMappetStates.fromJson()` - загружает состояния из JSON.
-        - `INBT.getType()` - возвращает имя типа NBT-значения.
-        - `INBT.isNumber()` - проверяет, что NBT-значение является числом.
-        - `INBT.isString()` - проверяет, что NBT-значение является строкой.
-        - `INBT.toJS()` - преобразует NBT-значение в значение JavaScript.
-        - `INBTCompound.getType()` - возвращает имя типа значения по ключу.
-        - `INBTCompound.has(key, type)` - проверяет тип значения по ключу.
-        - `IScriptFactory.fromJS()` - преобразует значение JavaScript в NBT-компаунд.
-        - `IScriptFactory.listFromJS()` - преобразует массив JavaScript в NBT-список.
-        - `IScriptFactory.fromNBT()` - преобразует NBT-значение в значение JavaScript.
-        - `IScriptFactory.createExpression()` - компилирует выражение Mappet.
-        - `IScriptFactory.getSchematicIds()`, `schematicExists()`, `deleteSchematic()` - список, проверка и удаление схематик.
-        - `IScriptFactory.vectorFromRotation()` - вектор из углов поворота.
-        - `IScriptFactory.isPointInBounds(ScriptVector, ScriptBox)` - проверка точки в коробке.
-        - `IScriptFactory.getScriptsDir()`, `getConfigDir()`, `getSchematicsDir()` - папки скриптов, конфигурации и схематик.
-        - `INBT.toJson()` - сериализует NBT-значение в JSON-строку.
-        - `INBTCompound.getByteArray()` - возвращает массив байтов по ключу.
-        - `INBTCompound.setByteArray()` - сохраняет массив байтов по ключу.
-        - `INBTCompound.getIntArray()` - возвращает массив целых чисел по ключу.
-        - `INBTCompound.setIntArray()` - сохраняет массив целых чисел по ключу.
-        - `INBTCompound.getLongArray()` - возвращает массив длинных чисел по ключу.
-        - `INBTCompound.setLongArray()` - сохраняет массив длинных чисел по ключу.
-        - `INBTCompound.getOrCreateCompound()` - возвращает или создаёт вложенный NBT-компаунд.
-        - `INBTCompound.getOrCreateList()` - возвращает или создаёт вложенный NBT-список.
-        - `INBTCompound.clear()` - удаляет все ключи компаунда.
-        - `INBTCompound.merge()` - добавляет отсутствующие ключи из другого компаунда.
-        - `INBTCompound.mergeDeep()` - добавляет отсутствующие ключи рекурсивно.
-        - `INBTCompound.removeIfPresent()` - удаляет ключ и сообщает, был ли он.
-        - `INBTList.addAll()` - добавляет все элементы из другого списка.
-        - `INBTList.clear()` - очищает список.
-        - `INBTList.insert()` - вставляет NBT-значение по индексу.
-        - `INBTList.contains()` - проверяет наличие NBT-значения в списке.
-        - `INBTList.indexOf()` - возвращает индекс NBT-значения в списке.
-        - `INBTList.get()` - возвращает вложенный компаунд или список по индексу.
-        - `INBTList.getValue()` - возвращает значение элемента списка по индексу.
-        - `INBTList.addValue()` - добавляет скалярное значение, массив или объект в список.
-        - `IScriptFactory.createCompoundFromJson()` - разбирает JSON-объект в NBT-компаунд.
-        - `IScriptFactory.createListFromJson()` - разбирает JSON-массив в NBT-список.
-        - `IScriptFactory.parseJson()` - разбирает JSON в значение JavaScript.
-        - `IScriptFactory.parseCompound()` - строго разбирает SNBT-компаунд.
-        - `IScriptFactory.parseList()` - строго разбирает SNBT-список.
-        - `IScriptFactory.isValidNbt()` - проверяет корректность SNBT.
+        - `IScriptConditionModel`: `getScriptChecker()`, `setScriptChecker()`.
+        - `IScriptEvent`: `hasValue()`, `getValue()`, `removeValue()`, `copyValues()`.
+        - `IScriptRayTrace`: `getBlockFace()`, `getBlockState()`, `getDistance()`.
+        - `IScriptServer`: `getWorlds()`, `executeCommand()`, `isOp()`, `isPlayerOp()`, `setOp()`, `getPlayerByUuid()`, `getPlayerCount()`, `getMaxPlayers()`, `saveAll()`, `setDifficulty()`, `setDifficultyLocked()`, `isHardcore()`, `isDifficultyLocked()`, `scheduleScript()`, `getBossBar()`, `removeBossBar()`, `getBossBarIds()`, `getScoreboard()`, `getCustomCommands()`, `getCustomCommand()`, `createCustomCommand()`, `removeCustomCommand()`, `applyCustomCommands()`, `getCommands()`, `reloadCustomContent()`, `reloadCustomBlocks()`, `reloadCustomItems()`, `getRecipeIds()`, `getRecipe()`, `createRecipe()`, `removeRecipe()`, `getRecipes()`, `saveDataSlot()`, `loadDataSlot()`, `hasDataSlot()`, `getDataSlotIds()`, `deleteDataSlot()`, `getDataSlots()`.
+        - `IScriptWorld`: `setBlock()`, `setBlockAndUpdate()`, `breakBlock()`, `getBlockEntity()`, `getBlockLight()`, `getSkyLight()`, `getTopY()`, `isBlockLoaded()`, `getSpawnPoint()`, `setSpawnPoint()`, `isDay()`, `isNight()`, `getPlayers()`, `getClosestPlayer()`, `getDimensionKey()`, `triggerCustomBlock()`, `getRegion()`, `getRegions()`, `isThundering()`, `setThundering()`, `setWeather()`, `getRainGradient()`, `getThunderGradient()`, `spawnParticles()`, `spawnDustParticles()`, `spawnBlockParticles()`, `spawnItemParticles()`, `playSound()`, `stopSound()`, `rayTrace()`, `fill()`, `executeCommand()`, `getEntities()`, `scheduleScript()`, `getScoreboard()`.
+        - `IScriptTileEntity`: `getPosition()`, `getX()`, `getY()`, `getZ()`, `getWorld()`, `getBlockState()`, `markDirty()`, `remove()`.
+        - `IScriptChecker`: `getDefaultValue()`, `setDefaultValue()`, `getScriptCondition()`, `setScriptCondition()`, `check()`, `toNBT()`, `fromNBT()`.
+        - `IScriptCondition`: `getDefaultValue()`, `setDefaultValue()`, `size()`, `clear()`, `addAnd()`, `addOr()`, `copy()`, `test()`, `toNBT()`, `fromNBT()`.
+        - `IScriptConditionConditionBlock`: `getScriptCondition()`, `setScriptCondition()`.
+        - `IScriptConditionFactory`: `createStateConditionBlock()`, `createFactionConditionBlock()`, `createEntityConditionBlock()`.
+        - `IScriptConditionBlock`: `isNot()`, `setNot()`, `isOr()`, `setOr()`.
+        - `IScriptTargetConditionBlock`: `getSelector()`, `setSelector()`.
+        - `ScriptBox`: `getCenter()`, `getSize()`, `expand()`, `getBlocksPositions()`.
+        - `ScriptVector`: `set()`, `floor()`, `blockPos()`, `distanceSquaredTo()`, `horizontalDistanceTo()`, `hashCode()`.
+        - `IScriptEntity`: `getFireTicks()`, `setFireTicks()`, `isInvulnerable()`, `setInvulnerable()`, `giveItemRemainder()`, `cancelRotateTo()`, `stopRotating()`, `damage()`, `getAttacker()`, `setAttacker()`, `setModifier()`, `setAttributeBase()`, `getAttributeBase()`, `getAttributeValue()`, `setBaseValue()`, `getBaseValue()`, `addAttributeModifier()`, `hasAttributeModifier()`, `removeAttributeModifier()`, `clearAttributeModifiers()`, `getAttributeModifiers()`, `applyPotion()`, `getPotionDuration()`, `getPotionAmplifier()`, `getActivePotions()`, `cancelMoveTo()`, `stopMoving()`, `getObservedEntity()`, `clearObservedEntity()`, `getEntityPatrolPoints()`, `removeEntityPatrolPoint()`, `getRepeatingCommands()`, `hasRepeatingCommand()`, `getDimensionKey()`, `teleport()`, `getEntities()`, `scheduleScript()`, `rayTrace()`, `playSound()`.
+        - `IScriptNpc`: `setState()`, `setFaction()`, `isUnique()`, `setUnique()`, `getNpcMaxHealth()`, `setNpcMaxHealth()`, `getNpcHealth()`, `setNpcHealth()`, `getRegenDelay()`, `setRegenDelay()`, `getRegenFrequency()`, `setRegenFrequency()`, `canRanged()`, `setCanRanged()`, `hasPost()`, `setHasPost()`, `getPostPosition()`, `setPostPosition()`, `getPostRadius()`, `setPostRadius()`, `getFallback()`, `setFallback()`, `isPatrolCirculate()`, `setPatrolCirculate()`, `getSightRadius()`, `setSightRadius()`, `getFlee()`, `setFlee()`, `doesAlwaysWander()`, `setAlwaysWander()`, `canFly()`, `setCanFly()`, `setFlightHeight()`, `getFlightMinHeight()`, `getFlightMaxHeight()`, `hasNoGravity()`, `setHasNoGravity()`, `addDrop()`, `clearDrops()`, `doesRespawn()`, `setRespawn()`, `getRespawnDelay()`, `setRespawnDelay()`, `doesRespawnOnCoordinates()`, `setRespawnOnCoordinates()`, `getRespawnPosX()`, `setRespawnPosX()`, `getRespawnPosY()`, `setRespawnPosY()`, `getRespawnPosZ()`, `setRespawnPosZ()`, `getRespawnPosition()`, `setRespawnPosition()`, `clearRespawnPosition()`, `doesRespawnSaveUuid()`, `setRespawnSaveUuid()`, `getStateData()`, `setStateData()`.
+        - `IScriptPlayer`: `setSpawnPoint()`, `getSpawnPointDimension()`, `getSpawnPointAngle()`, `getAir()`, `setAir()`, `getMaxAir()`, `getExhaustion()`, `setExhaustion()`, `setFlying()`, `isFlyingAllowed()`, `sendTitle()`, `sendTitleRaw()`, `clearTitle()`, `resetTitle()`, `sendActionBarRaw()`, `sendTabHeaderFooter()`, `sendTabHeader()`, `sendTabHeaderFooterRaw()`, `clearTabHeaderFooter()`, `loadResourcePack()`, `openInventory()`, `openBlockInventory()`, `closeInventory()`, `grantAdvancement()`, `revokeAdvancement()`, `hasAdvancement()`, `hasAdvancementCriterion()`, `unlockRecipe()`, `getEntities()`, `scheduleScript()`, `isOp()`, `getPermissionLevel()`, `hasPermissionLevel()`, `getFactionScore()`, `hasFaction()`, `setFactionScore()`, `addFactionScore()`, `joinFaction()`, `leaveFaction()`, `getFactionAttitude()`, `startQuest()`, `getQuestState()`, `setQuestState()`, `completeQuest()`, `failQuest()`, `getActiveQuests()`, `getObjective()`, `setObjective()`, `addObjective()`, `completeObjective()`, `isObjectiveComplete()`.
+        - `IScriptFactory`: `fromJS()`, `listFromJS()`, `fromNBT()`, `createCompoundFromJson()`, `createListFromJson()`, `parseJson()`, `parseCompound()`, `parseList()`, `isValidNbt()`, `createExpression()`, `isPointInBounds()`, `vectorFromRotation()`, `getSchematicIds()`, `schematicExists()`, `deleteSchematic()`, `getScriptsDir()`, `getConfigDir()`, `getSchematicsDir()`, `getCustomBlockIds()`, `getCustomItemIds()`, `getCustomBlock()`, `getCustomItem()`, `createCustomItem()`, `createCustomBlockState()`, `reloadCustomContent()`, `reloadCustomBlocks()`, `reloadCustomItems()`, `triggerCustomBlock()`, `getCustomItemId()`, `getItemStates()`, `hasItemState()`, `resetItemState()`, `getRecipeIds()`, `getRecipe()`, `createRecipe()`, `removeRecipe()`, `getRecipes()`, `getCustomCommands()`, `getCustomCommand()`, `createCustomCommand()`, `removeCustomCommand()`, `applyCustomCommands()`, `getCommands()`, `getPermissions()`, `getFactionIds()`, `getFaction()`, `getFactions()`, `getRegion()`, `getRegions()`, `getNpcIds()`, `hasNpc()`, `getNpc()`, `createNpc()`, `getQuests()`, `getQuest()`, `getDataSlots()`, `saveDataSlot()`, `loadDataSlot()`, `hasDataSlot()`, `getDataSlotIds()`, `deleteDataSlot()`.
+        - `IScriptInventory`: `insert()`, `addStack()`, `count()`, `getStackCount()`, `has()`, `contains()`, `hasItem()`, `find()`, `remove()`, `removeFromSlot()`, `removeItem()`, `swapSlots()`, `swap()`, `getStacks()`, `setStacks()`, `transferTo()`, `setSlot()`, `clearSlot()`, `getSize()`.
+        - `IScriptItem`: `getCustomId()`, `isBlockItem()`, `getMaxCount()`, `getMaxDamage()`, `isDamageable()`, `createStack()`, `getTranslationKey()`, `getTags()`, `isInTag()`.
+        - `IScriptItemStack`: `getOrCreateData()`, `clearData()`, `getDamage()`, `setDamage()`, `getMaxDamage()`, `isDamageable()`, `setLoreList()`, `hasLore()`, `getEnchantmentLevel()`, `hasEnchantment()`, `getEnchantments()`, `getEnchantmentIds()`, `addEnchantment()`, `setEnchantments()`, `removeEnchantment()`, `getCustomModelData()`, `setCustomModelData()`, `clearCustomModelData()`, `getCustomItemId()`, `getItemStates()`, `hasItemState()`, `resetItemState()`.
+        - `IMappetLogger`: `error()`, `warning()`, `info()`, `debug()`, `log()`, `setLevel()`, `getLevel()`, `getFile()`, `getLogFile()`.
+        - `IMappetSchematic`: `place()`, `isValid()`, `rotate()`, `mirror()`, `getWidth()`, `getHeight()`, `getLength()`, `getSize()`, `getBlockCount()`, `isEmpty()`, `clear()`, `exists()`.
+        - `IMappetStates`: `setArr()`, `getArr()`, `isArray()`, `setObj()`, `getObj()`, `isObject()`, `setBoolean()`, `getBoolean()`, `isBoolean()`, `set()`, `get()`, `getType()`, `getOr()`, `setIfAbsent()`, `toggle()`, `arrLength()`, `push()`, `pop()`, `unshift()`, `shift()`, `removeAt()`, `insertAt()`, `arrContains()`, `arrIndexOf()`, `arrAddAll()`, `arrSet()`, `arrGet()`, `objHas()`, `objGet()`, `objSet()`, `objRemove()`, `objKeys()`, `objSize()`, `objMerge()`, `hasPath()`, `getPath()`, `setPath()`, `removePath()`, `getFactionScore()`, `setFactionScore()`, `addFactionScore()`, `hasFaction()`, `clearFactionScore()`, `getFactions()`, `clearAllFactionScores()`, `getFactionNames()`, `size()`, `isEmpty()`, `getAll()`, `setAll()`, `mergeAll()`, `copy()`, `rename()`, `keysMasked()`, `toNBT()`, `fromNBT()`, `toJson()`, `fromJson()`, `beginBatch()`, `endBatch()`, `runBatch()`.
+        - `IMappetUIBuilder`: `progressBar()`, `slider()`, `keybind()`, `image()`, `handler()`, `end()`, `remove()`, `clear()`, `getChildren()`.
+        - `IMappetUIContext`: `getDataJS()`, `getValue()`, `setValue()`, `has()`, `getIds()`, `resetData()`, `isOpen()`, `close()`.
+        - `INBT`: `getType()`, `isNumber()`, `isString()`, `toJS()`, `toJson()`.
+        - `INBTCompound`: `getType()`, `has()`, `getByteArray()`, `setByteArray()`, `getIntArray()`, `setIntArray()`, `getLongArray()`, `setLongArray()`, `getOrCreateCompound()`, `getOrCreateList()`, `clear()`, `merge()`, `mergeDeep()`, `removeIfPresent()`.
+        - `INBTList`: `addAll()`, `clear()`, `insert()`, `contains()`, `indexOf()`, `get()`, `getValue()`, `addValue()`.
+        - `IScriptTrigger`: `size()`, `clear()`, `copy()`, `toNBT()`, `fromNBT()`, `trigger()`.
+        - `IScriptTriggerFactory`: `createClientScriptTriggerBlock()`.
+        - `IScriptItemTriggerBlock`: `getItemStack()`, `setItemStack()`, `isIgnoreNBT()`, `setIgnoreNBT()`, `getSelector()`, `setSelector()`.
+        - `IScriptStateTriggerBlock`: `getSelector()`, `setSelector()`.
+        - `IScriptTriggerBlock`: `getFrequency()`, `setFrequency()`, `getType()`, `copy()`.
+        - `IScriptFile`: `resolveSafe()`, `isInside()`, `exists()`, `getSize()`, `getLastModified()`, `getParent()`, `readOr()`, `readLines()`, `writeLines()`, `readBytes()`, `writeBytes()`, `list()`.
+        - `IScriptMath`: `clamp()`, `lerp()`, `map()`, `mod()`, `round()`, `randomInt()`.
+        - `IScriptVoiceChat`: `getTalkingPlayers()`, `getGroupByName()`.
+        - `IScriptVoiceChatPlayer`: `isTalking()`, `isWhispering()`, `isDisconnected()`.
+        - `UIGraphicsComponent`: `markGraphicsChanged()`.
+    - Новые интерфейсы и классы (клиентское API):
+        - `IClientCamera`, `IClientCameraShake`, `IClientHotkey`, `IScriptHud`, `IScriptHudBar`, `IScriptHudElement`, `IScriptHudIcon`, `IScriptHudImage`, `IScriptHudItem`, `IScriptHudText`, `IScriptSound`, `IScriptStatusEffect`, `IScriptTask`, `IScriptWorldOverlay`, `IScriptWorldShape`, `UIComponentRegistry`, `UIImageComponent`, `UIKeybindComponent`, `UIProgressBarComponent`, `UISliderComponent`.
     - Клиентское API:
-        - `IMappetStates.getArr()` - возвращает массив состояния или пустой массив.
-        - `IMappetStates.setArr()` - сохраняет массив в состояние.
-        - `IMappetStates.isArray()` - проверяет, что состояние является массивом.
-        - `IMappetStates.getObj()` - возвращает объект состояния или пустой объект.
-        - `IMappetStates.setObj()` - сохраняет объект в состояние.
-        - `IMappetStates.isObject()` - проверяет, что состояние является объектом.
-        - `IMinecraftCamera.setRenderWithEntity(IScriptEntity)` - привязка камеры к сущности в клиентских скриптах.
-        - `IMappetStates.setBoolean()` - сохраняет логическое значение в состояние.
-        - `IMappetStates.getBoolean()` - возвращает логическое значение состояния.
-        - `IMappetStates.isBoolean()` - проверяет, что состояние является логическим значением.
-        - `IMappetStates.set()` - сохраняет значение состояния любого поддерживаемого типа.
-        - `IMappetStates.get()` - возвращает значение состояния как значение JavaScript.
-        - `IMappetStates.getType()` - возвращает тип значения состояния.
-        - `IMappetStates.getOr()` - возвращает значение состояния или значение по умолчанию.
-        - `IMappetStates.setIfAbsent()` - сохраняет значение, только если состояния ещё нет.
-        - `IMappetStates.toggle()` - переключает логическое состояние и возвращает новое значение.
-        - `IMappetStates.arrLength()` - возвращает длину массива состояния.
-        - `IMappetStates.push()` - добавляет значение в конец массива состояния.
-        - `IMappetStates.pop()` - удаляет и возвращает последнее значение массива состояния.
-        - `IMappetStates.unshift()` - добавляет значение в начало массива состояния.
-        - `IMappetStates.shift()` - удаляет и возвращает первое значение массива состояния.
-        - `IMappetStates.removeAt()` - удаляет элемент массива состояния по индексу.
-        - `IMappetStates.insertAt()` - вставляет значение в массив состояния по индексу.
-        - `IMappetStates.arrContains()` - проверяет наличие значения в массиве состояния.
-        - `IMappetStates.arrIndexOf()` - возвращает индекс значения в массиве состояния.
-        - `IMappetStates.arrAddAll()` - добавляет все значения в массив состояния.
-        - `IMappetStates.arrSet()` - изменяет элемент массива состояния по индексу.
-        - `IMappetStates.arrGet()` - возвращает элемент массива состояния по индексу.
-        - `IMappetStates.objHas()` - проверяет наличие ключа в объекте состояния.
-        - `IMappetStates.objGet()` - возвращает значение объекта состояния по ключу.
-        - `IMappetStates.objSet()` - сохраняет значение объекта состояния по ключу.
-        - `IMappetStates.objRemove()` - удаляет ключ из объекта состояния.
-        - `IMappetStates.objKeys()` - возвращает копию списка ключей объекта состояния.
-        - `IMappetStates.objSize()` - возвращает количество ключей в объекте состояния.
-        - `IMappetStates.objMerge()` - объединяет объект состояния с переданными значениями.
-        - `IMappetStates.hasPath()` - проверяет наличие вложенного значения по пути.
-        - `IMappetStates.getPath()` - возвращает вложенное значение по пути.
-        - `IMappetStates.setPath()` - сохраняет вложенное значение по пути.
-        - `IMappetStates.removePath()` - удаляет вложенное значение по пути.
-        - `IMappetStates.getFactionScore()` - возвращает очки фракции.
-        - `IMappetStates.setFactionScore()` - устанавливает очки фракции.
-        - `IMappetStates.addFactionScore()` - прибавляет очки фракции.
-        - `IMappetStates.hasFaction()` - проверяет наличие фракции.
-        - `IMappetStates.clearFactionScore()` - удаляет фракцию.
-        - `IMappetStates.getFactions()` - возвращает список названий фракций.
-        - `IMappetStates.size()` - возвращает количество состояний.
-        - `IMappetStates.isEmpty()` - проверяет отсутствие состояний.
-        - `IMappetStates.getAll()` - возвращает копию всех состояний.
-        - `IMappetStates.setAll()` - заменяет все состояния переданными значениями.
-        - `IMappetStates.mergeAll()` - сохраняет переданные состояния поверх остальных.
-        - `IMappetStates.copy()` - возвращает копию значения состояния.
-        - `IMappetStates.copy(fromId, toId)` - копирует значение состояния в другой ID.
-        - `IMappetStates.rename()` - переименовывает состояние.
-        - `IMappetStates.keysMasked()` - возвращает ID состояний по маске.
-        - `IMappetStates.toNBT()` - сериализует состояния в NBT.
-        - `IMappetStates.fromNBT()` - загружает состояния из NBT.
-        - `IMappetStates.toJson()` - сериализует состояния в JSON.
-        - `IMappetStates.fromJson()` - загружает состояния из JSON.
-        - `INBT.getType()` - возвращает имя типа NBT-значения.
-        - `INBT.isNumber()` - проверяет, что NBT-значение является числом.
-        - `INBT.isString()` - проверяет, что NBT-значение является строкой.
-        - `INBT.toJS()` - преобразует NBT-значение в значение JavaScript.
-        - `INBTCompound.getType()` - возвращает имя типа значения по ключу.
-        - `INBTCompound.has(key, type)` - проверяет тип значения по ключу.
-        - `IScriptFactory.fromJS()` - преобразует значение JavaScript в NBT-компаунд.
-        - `IScriptFactory.listFromJS()` - преобразует массив JavaScript в NBT-список.
-        - `IScriptFactory.fromNBT()` - преобразует NBT-значение в значение JavaScript.
-        - `IScriptFactory.createExpression()` - компилирует выражение Mappet.
-        - `IScriptFactory.getSchematicIds()`, `schematicExists()`, `deleteSchematic()` - список, проверка и удаление схематик.
-        - `IScriptFactory.vectorFromRotation()` - вектор из углов поворота.
-        - `IScriptFactory.isPointInBounds(ScriptVector, ScriptBox)` - проверка точки в коробке.
-        - `IScriptFactory.getScriptsDir()`, `getConfigDir()`, `getSchematicsDir()` - папки скриптов, конфигурации и схематик.
-        - `INBT.toJson()` - сериализует NBT-значение в JSON-строку.
-        - `INBTCompound.getByteArray()` - возвращает массив байтов по ключу.
-        - `INBTCompound.setByteArray()` - сохраняет массив байтов по ключу.
-        - `INBTCompound.getIntArray()` - возвращает массив целых чисел по ключу.
-        - `INBTCompound.setIntArray()` - сохраняет массив целых чисел по ключу.
-        - `INBTCompound.getLongArray()` - возвращает массив длинных чисел по ключу.
-        - `INBTCompound.setLongArray()` - сохраняет массив длинных чисел по ключу.
-        - `INBTCompound.getOrCreateCompound()` - возвращает или создаёт вложенный NBT-компаунд.
-        - `INBTCompound.getOrCreateList()` - возвращает или создаёт вложенный NBT-список.
-        - `INBTCompound.clear()` - удаляет все ключи компаунда.
-        - `INBTCompound.merge()` - добавляет отсутствующие ключи из другого компаунда.
-        - `INBTCompound.mergeDeep()` - добавляет отсутствующие ключи рекурсивно.
-        - `INBTCompound.removeIfPresent()` - удаляет ключ и сообщает, был ли он.
-        - `INBTList.addAll()` - добавляет все элементы из другого списка.
-        - `INBTList.clear()` - очищает список.
-        - `INBTList.insert()` - вставляет NBT-значение по индексу.
-        - `INBTList.contains()` - проверяет наличие NBT-значения в списке.
-        - `INBTList.indexOf()` - возвращает индекс NBT-значения в списке.
-        - `INBTList.get()` - возвращает вложенный компаунд или список по индексу.
-        - `INBTList.getValue()` - возвращает значение элемента списка по индексу.
-        - `INBTList.addValue()` - добавляет скалярное значение, массив или объект в список.
-        - `IScriptFactory.createCompoundFromJson()` - разбирает JSON-объект в NBT-компаунд.
-        - `IScriptFactory.createListFromJson()` - разбирает JSON-массив в NBT-список.
-        - `IScriptFactory.parseJson()` - разбирает JSON в значение JavaScript.
-        - `IScriptFactory.parseCompound()` - строго разбирает SNBT-компаунд.
-        - `IScriptFactory.parseList()` - строго разбирает SNBT-список.
-        - `IScriptFactory.isValidNbt()` - проверяет корректность SNBT.
+        - `IScriptClient`: `getLocalStates()`, `getGlobalStates()`, `flushStates()`, `isStatesLoaded()`, `createHud()`, `getHud()`, `removeHud()`, `clearHuds()`, `getWorldOverlay()`, `playSound()`, `playSoundAt()`, `schedule()`, `scheduleRepeating()`, `isKeyDown()`, `isMouseButtonDown()`, `registerHotkey()`, `unregisterHotkey()`, `getHotkeys()`, `getHUDIds()`, `isHUDShown()`, `closeClientHUDs()`, `openUI()`.
+        - `IScriptEntity`: `getMorph()`, `setMorph()`, `getSkin()`, `isUsingItem()`, `getUseItem()`, `getUseTicks()`, `getAbsorption()`, `getMaxAir()`, `getEffects()`.
+        - `IScriptEvent`: `scheduleScript()`.
+        - `IScriptFactory`: `getKeyCode()`, `getKeyName()`.
+        - `IScriptPlayer`: `getCursorItem()`, `getCooldown()`, `getAttackCooldown()`, `isFallFlying()`, `isSwimming()`, `getXpProgress()`, `getTotalXp()`, `sendTitle()`, `sendActionBar()`, `clearTitle()`, `showToast()`, `getPerspectiveValue()`, `getClipboardValue()`, `getSettingValue()`, `setSettingValue()`, `getSettingKeys()`, `saveSettings()`, `getResolutionVector()`, `getMousePositionNow()`.
+        - `IScriptWorld`: `spawnParticle()`, `spawnParticles()`, `spawnBlockParticles()`, `spawnItemParticles()`, `spawnDustParticles()`.
+        - `ScriptBox`: `getCenter()`, `getSize()`, `expand()`, `getBlocksPositions()`.
+        - `ScriptVector`: `set()`, `floor()`, `blockPos()`, `distanceSquaredTo()`, `horizontalDistanceTo()`, `hashCode()`.
+        - `IScriptInventory`: `insert()`, `addStack()`, `count()`, `getStackCount()`, `has()`, `contains()`, `hasItem()`, `find()`, `remove()`, `removeFromSlot()`, `removeItem()`, `swapSlots()`, `swap()`, `getStacks()`, `setStacks()`, `transferTo()`, `setSlot()`, `clearSlot()`, `getSize()`.
+        - `IScriptItem`: `getCustomId()`, `isBlockItem()`, `getMaxCount()`, `getMaxDamage()`, `isDamageable()`, `createStack()`, `getTranslationKey()`, `getTags()`, `isInTag()`.
+        - `IScriptItemStack`: `getOrCreateData()`, `clearData()`, `getDamage()`, `setDamage()`, `getMaxDamage()`, `isDamageable()`, `setLoreList()`, `hasLore()`, `getEnchantmentLevel()`, `hasEnchantment()`, `getEnchantments()`, `getEnchantmentIds()`, `addEnchantment()`, `setEnchantments()`, `removeEnchantment()`, `getCustomModelData()`, `setCustomModelData()`, `clearCustomModelData()`, `getCustomItemId()`, `getItemStates()`, `hasItemState()`, `resetItemState()`.
+        - `IMappetLogger`: `error()`, `warning()`, `info()`, `debug()`, `log()`, `setLevel()`, `getLevel()`, `getFile()`, `getLogFile()`.
+        - `IMappetStates`: `setArr()`, `getArr()`, `isArray()`, `setObj()`, `getObj()`, `isObject()`, `setBoolean()`, `getBoolean()`, `isBoolean()`, `set()`, `get()`, `getType()`, `getOr()`, `setIfAbsent()`, `toggle()`, `arrLength()`, `push()`, `pop()`, `unshift()`, `shift()`, `removeAt()`, `insertAt()`, `arrContains()`, `arrIndexOf()`, `arrAddAll()`, `arrSet()`, `arrGet()`, `objHas()`, `objGet()`, `objSet()`, `objRemove()`, `objKeys()`, `objSize()`, `objMerge()`, `hasPath()`, `getPath()`, `setPath()`, `removePath()`, `getFactionScore()`, `setFactionScore()`, `addFactionScore()`, `hasFaction()`, `clearFactionScore()`, `getFactions()`, `clearAllFactionScores()`, `getFactionNames()`, `size()`, `isEmpty()`, `getAll()`, `setAll()`, `mergeAll()`, `copy()`, `rename()`, `keysMasked()`, `toNBT()`, `fromNBT()`, `toJson()`, `fromJson()`, `beginBatch()`, `endBatch()`, `runBatch()`.
+        - `IMappetUIBuilder`: `progressBar()`, `slider()`, `keybind()`, `image()`, `handler()`, `end()`, `remove()`, `clear()`, `getChildren()`.
+        - `IMappetUIContext`: `getDataJS()`, `getValue()`, `setValue()`, `has()`, `getIds()`, `resetData()`, `isOpen()`, `close()`.
+        - `INBT`: `getType()`, `isNumber()`, `isString()`, `toJS()`, `toJson()`.
+        - `INBTCompound`: `getType()`, `has()`, `getByteArray()`, `setByteArray()`, `getIntArray()`, `setIntArray()`, `getLongArray()`, `setLongArray()`, `getOrCreateCompound()`, `getOrCreateList()`, `clear()`, `merge()`, `mergeDeep()`, `removeIfPresent()`.
+        - `INBTList`: `addAll()`, `clear()`, `insert()`, `contains()`, `indexOf()`, `get()`, `getValue()`, `addValue()`.
+        - `IScriptFile`: `resolveSafe()`, `isInside()`, `exists()`, `getSize()`, `getLastModified()`, `getParent()`, `readOr()`, `readLines()`, `writeLines()`, `readBytes()`, `writeBytes()`, `list()`.
+        - `IScriptMath`: `clamp()`, `lerp()`, `map()`, `mod()`, `round()`, `randomInt()`.
+        - `UIGraphicsComponent`: `markGraphicsChanged()`.
+    - Изменённые сигнатуры:
+        - `IScriptEntity.executeCommand()` и `IScriptPlayer.executeCommand()` теперь возвращают `int` — количество выполненных команд.
+        - `IScriptEntity.damage()`, `damageAs()` и `applyPotion()` теперь возвращают `boolean` — применилось ли действие.
+        - `IScriptPlayer` и `IScriptEntity` получили перегрузки команд и планировщика с аргументами, а также методы рейкаста с параметрами сущностей и жидкостей.
+
 - Исправления:
     - Состояния:
         - Прибавление значения к состоянию теперь передаёт в событие изменения новое значение.
