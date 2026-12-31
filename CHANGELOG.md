@@ -10,132 +10,1328 @@
     - В серверной панели появился редактор пользовательских команд: название, алиасы, аргументы с типами и подсказками, триггер и условие включения. Команды показываются в подсказках чата только при выполненном условии включения и с учётом прав; в скриптах доступны значения `command`, `args`, `arg1`, `arg2`... и значения именованных аргументов.
     - Глобальные события в серверной панели показываются компактными карточками с переменными и кнопкой редактирования действий, с фильтром по категориям, поиском и подсказками переменных при наведении; состояния вынесены на первую вкладку.
     - Вкладка «Клиентские настройки» оформлена так же: состояния первой вкладкой и компактные карточки клиентских событий с фильтром и поиском.
-    - В состояниях появились типы Array и Object; состояния можно читать и изменять как типизированные значения, работать с массивами, объектами, вложенными путями, фракциями, копировать, сериализовать в NBT/JSON и выполнять пакетные изменения.
-    - Условия и триггеры можно выполнять из скриптов, собирать, копировать и сохранять в NBT; добавлены флаги `not`/`or`, обёртки State/Faction/Entity/Permission-условий, сравнение и селектор, запуск триггеров и частоты блоков; добавлены функции выражений `state_has`, `state_len`, `state_num`, `state_str`, `state_get`, `random`, `inv_count`, `player_permission`.
-    - В мире доступны флаги обновления блоков и разрушение с дропом, безопасные массовые операции с лимитами, блочные сущности с позицией и состоянием, погода и время, измерения по ключу, звук по категориям, параметрические частицы, расширенный рейкаст с игнорированием сущностей, взрывы с режимами.
-    - В серверном API появились консольные команды, права/OP, сохранение мира, сложность, боссбар, скорборд, планировщик скриптов, расширенные схематики (поворот, зеркало, размеры), операции с файлами, математика, уровни логгера и состояние речи в голосовом чате.
-    - Для игрока и сущностей добавлены воздух, истощение, полёт, огонь, неуязвимость, точки спавна с измерением, титры/actionbar/таб-лист, контейнеры, достижения, рецепты, атрибуты и именованные модификаторы, урон по типам и эффекты зелий, отменяемые анимации движения и поворота, AI-наблюдение, патруль с сохранением, поля NPC, операции с инвентарём, зачарования и CustomModelData.
-    - Клиентские скрипты получили HUD-оверлеи без экрана, маркеры и фигуры в мире, локальные частицы/звуки, уведомления, камеру с FOV/позицией/анимациями, планировщик задач, ввод и динамические хоткеи, локальные состояния, интроспекцию сущностей, отменяемые события чата и взаимодействий, локальные HUD-сцены, прямые геттеры настроек.
-    - В UI-билдере появились progress bar, slider, захват клавиши, image-компонент, перегрузки предметов, смена обработчика, возврат из layout, удаление/очистка компонентов; UI-контекст получил JS-данные, доступ по ID, сброс и закрытие.
-    - Контент-API: типизированные кастомные блоки и предметы, рецепты (включая `campfire_cooking`), пользовательские команды с правами, кулдауном и новыми типами аргументов, права/OP, фракции, регионы, NPC-шаблоны, квесты, слоты сохранений, Forge-триггеры с полным контекстом события, мультидроп/опыт/шёлк и теги блоков/предметов.
+    - В состояниях появились типы Array и Object; они сохраняются после перезапуска, поддерживают вложенные пути, копирование, фракции и пакетные изменения.
+    - В условиях появилось условие «Права игрока» с проверкой уровня прав. У действия состояния появились режимы «Дополнить» и «Удалить элемент».
+    - В выражениях условий и действий добавлены функции `state_has`, `state_len`, `state_num`, `state_str`, `state_get`, `random`, `inv_count` и `player_permission`.
+- Новые глобальные события:
+    - Серверные события:
+        - Регион: вход
+        - Регион: выход
+        - Фракция: изменение оценки
+        - Квест: начат
+        - Квест: завершён
+        - Квест: провален
+        - Квест: прогресс цели
+    - Клиентские события:
+        - Клиент: клавиша
+        - Клиент: клик мыши
+        - Клиент: прокрутка мыши
+        - Клиент: отправка сообщения в чат
+        - Блок: начало разрушения
 - Изменения в API:
-    - Полные описания методов и классов доступны во встроенной документации API.
-    - Новые интерфейсы и классы (серверное API):
-        - `IScriptBossBar`, `IScriptEntityConditionBlock`, `IScriptFactionConditionBlock`, `IScriptStateConditionBlock`, `IScriptPropertyConditionBlock`, `IScriptCommandArgument`, `IScriptCommandManager`, `IScriptCustomBlock`, `IScriptCustomCommand`, `IScriptCustomItem`, `IScriptDataSlots`, `IScriptFaction`, `IScriptFactions`, `IScriptNpcState`, `IScriptNpcTemplate`, `IScriptPermissions`, `IScriptQuest`, `IScriptQuestManager`, `IScriptRecipe`, `IScriptRecipeManager`, `IScriptRegionTileEntity`, `IScriptAttributeModifier`, `IScriptPotionEffect`, `IScriptExpression`, `IScriptScoreboard`, `IScriptClientScriptTriggerBlock`, `UIComponentRegistry`, `UIImageComponent`, `UIKeybindComponent`, `UIProgressBarComponent`, `UISliderComponent`.
     - Серверное API:
-        - `IScriptConditionModel`: `getScriptChecker()`, `setScriptChecker()`.
-        - `IScriptEvent`: `hasValue()`, `getValue()`, `removeValue()`, `copyValues()`.
-        - `IScriptRayTrace`: `getBlockFace()`, `getBlockState()`, `getDistance()`.
-        - `IScriptServer`: `getWorlds()`, `executeCommand()`, `isOp()`, `isPlayerOp()`, `setOp()`, `getPlayerByUuid()`, `getPlayerCount()`, `getMaxPlayers()`, `saveAll()`, `setDifficulty()`, `setDifficultyLocked()`, `isHardcore()`, `isDifficultyLocked()`, `scheduleScript()`, `getBossBar()`, `removeBossBar()`, `getBossBarIds()`, `getScoreboard()`, `getCustomCommands()`, `getCustomCommand()`, `createCustomCommand()`, `removeCustomCommand()`, `applyCustomCommands()`, `getCommands()`, `reloadCustomContent()`, `reloadCustomBlocks()`, `reloadCustomItems()`, `getRecipeIds()`, `getRecipe()`, `createRecipe()`, `removeRecipe()`, `getRecipes()`, `saveDataSlot()`, `loadDataSlot()`, `hasDataSlot()`, `getDataSlotIds()`, `deleteDataSlot()`, `getDataSlots()`.
-        - `IScriptWorld`: `setBlock()`, `setBlockAndUpdate()`, `breakBlock()`, `getBlockEntity()`, `getBlockLight()`, `getSkyLight()`, `getTopY()`, `isBlockLoaded()`, `getSpawnPoint()`, `setSpawnPoint()`, `isDay()`, `isNight()`, `getPlayers()`, `getClosestPlayer()`, `getDimensionKey()`, `triggerCustomBlock()`, `getRegion()`, `getRegions()`, `isThundering()`, `setThundering()`, `setWeather()`, `getRainGradient()`, `getThunderGradient()`, `spawnParticles()`, `spawnDustParticles()`, `spawnBlockParticles()`, `spawnItemParticles()`, `playSound()`, `stopSound()`, `rayTrace()`, `fill()`, `executeCommand()`, `getEntities()`, `scheduleScript()`, `getScoreboard()`.
-        - `IScriptTileEntity`: `getPosition()`, `getX()`, `getY()`, `getZ()`, `getWorld()`, `getBlockState()`, `markDirty()`, `remove()`.
-        - `IScriptChecker`: `getDefaultValue()`, `setDefaultValue()`, `getScriptCondition()`, `setScriptCondition()`, `check()`, `toNBT()`, `fromNBT()`.
-        - `IScriptCondition`: `getDefaultValue()`, `setDefaultValue()`, `size()`, `clear()`, `addAnd()`, `addOr()`, `copy()`, `test()`, `toNBT()`, `fromNBT()`.
-        - `IScriptConditionConditionBlock`: `getScriptCondition()`, `setScriptCondition()`.
-        - `IScriptConditionFactory`: `createStateConditionBlock()`, `createFactionConditionBlock()`, `createEntityConditionBlock()`.
-        - `IScriptConditionBlock`: `isNot()`, `setNot()`, `isOr()`, `setOr()`.
-        - `IScriptTargetConditionBlock`: `getSelector()`, `setSelector()`.
-        - `ScriptBox`: `getCenter()`, `getSize()`, `expand()`, `getBlocksPositions()`.
-        - `ScriptVector`: `set()`, `floor()`, `blockPos()`, `distanceSquaredTo()`, `horizontalDistanceTo()`, `hashCode()`.
-        - `IScriptEntity`: `getFireTicks()`, `setFireTicks()`, `isInvulnerable()`, `setInvulnerable()`, `giveItemRemainder()`, `cancelRotateTo()`, `stopRotating()`, `damage()`, `getAttacker()`, `setAttacker()`, `setModifier()`, `setAttributeBase()`, `getAttributeBase()`, `getAttributeValue()`, `setBaseValue()`, `getBaseValue()`, `addAttributeModifier()`, `hasAttributeModifier()`, `removeAttributeModifier()`, `clearAttributeModifiers()`, `getAttributeModifiers()`, `applyPotion()`, `getPotionDuration()`, `getPotionAmplifier()`, `getActivePotions()`, `cancelMoveTo()`, `stopMoving()`, `getObservedEntity()`, `clearObservedEntity()`, `getEntityPatrolPoints()`, `removeEntityPatrolPoint()`, `getRepeatingCommands()`, `hasRepeatingCommand()`, `getDimensionKey()`, `teleport()`, `getEntities()`, `scheduleScript()`, `rayTrace()`, `playSound()`.
-        - `IScriptNpc`: `setState()`, `setFaction()`, `isUnique()`, `setUnique()`, `getNpcMaxHealth()`, `setNpcMaxHealth()`, `getNpcHealth()`, `setNpcHealth()`, `getRegenDelay()`, `setRegenDelay()`, `getRegenFrequency()`, `setRegenFrequency()`, `canRanged()`, `setCanRanged()`, `hasPost()`, `setHasPost()`, `getPostPosition()`, `setPostPosition()`, `getPostRadius()`, `setPostRadius()`, `getFallback()`, `setFallback()`, `isPatrolCirculate()`, `setPatrolCirculate()`, `getSightRadius()`, `setSightRadius()`, `getFlee()`, `setFlee()`, `doesAlwaysWander()`, `setAlwaysWander()`, `canFly()`, `setCanFly()`, `setFlightHeight()`, `getFlightMinHeight()`, `getFlightMaxHeight()`, `hasNoGravity()`, `setHasNoGravity()`, `addDrop()`, `clearDrops()`, `doesRespawn()`, `setRespawn()`, `getRespawnDelay()`, `setRespawnDelay()`, `doesRespawnOnCoordinates()`, `setRespawnOnCoordinates()`, `getRespawnPosX()`, `setRespawnPosX()`, `getRespawnPosY()`, `setRespawnPosY()`, `getRespawnPosZ()`, `setRespawnPosZ()`, `getRespawnPosition()`, `setRespawnPosition()`, `clearRespawnPosition()`, `doesRespawnSaveUuid()`, `setRespawnSaveUuid()`, `getStateData()`, `setStateData()`.
-        - `IScriptPlayer`: `setSpawnPoint()`, `getSpawnPointDimension()`, `getSpawnPointAngle()`, `getAir()`, `setAir()`, `getMaxAir()`, `getExhaustion()`, `setExhaustion()`, `setFlying()`, `isFlyingAllowed()`, `sendTitle()`, `sendTitleRaw()`, `clearTitle()`, `resetTitle()`, `sendActionBarRaw()`, `sendTabHeaderFooter()`, `sendTabHeader()`, `sendTabHeaderFooterRaw()`, `clearTabHeaderFooter()`, `loadResourcePack()`, `openInventory()`, `openBlockInventory()`, `closeInventory()`, `grantAdvancement()`, `revokeAdvancement()`, `hasAdvancement()`, `hasAdvancementCriterion()`, `unlockRecipe()`, `getEntities()`, `scheduleScript()`, `isOp()`, `getPermissionLevel()`, `hasPermissionLevel()`, `getFactionScore()`, `hasFaction()`, `setFactionScore()`, `addFactionScore()`, `joinFaction()`, `leaveFaction()`, `getFactionAttitude()`, `startQuest()`, `getQuestState()`, `setQuestState()`, `completeQuest()`, `failQuest()`, `getActiveQuests()`, `getObjective()`, `setObjective()`, `addObjective()`, `completeObjective()`, `isObjectiveComplete()`.
-        - `IScriptFactory`: `fromJS()`, `listFromJS()`, `fromNBT()`, `createCompoundFromJson()`, `createListFromJson()`, `parseJson()`, `parseCompound()`, `parseList()`, `isValidNbt()`, `createExpression()`, `isPointInBounds()`, `vectorFromRotation()`, `getSchematicIds()`, `schematicExists()`, `deleteSchematic()`, `getScriptsDir()`, `getConfigDir()`, `getSchematicsDir()`, `getCustomBlockIds()`, `getCustomItemIds()`, `getCustomBlock()`, `getCustomItem()`, `createCustomItem()`, `createCustomBlockState()`, `reloadCustomContent()`, `reloadCustomBlocks()`, `reloadCustomItems()`, `triggerCustomBlock()`, `getCustomItemId()`, `getItemStates()`, `hasItemState()`, `resetItemState()`, `getRecipeIds()`, `getRecipe()`, `createRecipe()`, `removeRecipe()`, `getRecipes()`, `getCustomCommands()`, `getCustomCommand()`, `createCustomCommand()`, `removeCustomCommand()`, `applyCustomCommands()`, `getCommands()`, `getPermissions()`, `getFactionIds()`, `getFaction()`, `getFactions()`, `getRegion()`, `getRegions()`, `getNpcIds()`, `hasNpc()`, `getNpc()`, `createNpc()`, `getQuests()`, `getQuest()`, `getDataSlots()`, `saveDataSlot()`, `loadDataSlot()`, `hasDataSlot()`, `getDataSlotIds()`, `deleteDataSlot()`.
-        - `IScriptInventory`: `insert()`, `addStack()`, `count()`, `getStackCount()`, `has()`, `contains()`, `hasItem()`, `find()`, `remove()`, `removeFromSlot()`, `removeItem()`, `swapSlots()`, `swap()`, `getStacks()`, `setStacks()`, `transferTo()`, `setSlot()`, `clearSlot()`, `getSize()`.
-        - `IScriptItem`: `getCustomId()`, `isBlockItem()`, `getMaxCount()`, `getMaxDamage()`, `isDamageable()`, `createStack()`, `getTranslationKey()`, `getTags()`, `isInTag()`.
-        - `IScriptItemStack`: `getOrCreateData()`, `clearData()`, `getDamage()`, `setDamage()`, `getMaxDamage()`, `isDamageable()`, `setLoreList()`, `hasLore()`, `getEnchantmentLevel()`, `hasEnchantment()`, `getEnchantments()`, `getEnchantmentIds()`, `addEnchantment()`, `setEnchantments()`, `removeEnchantment()`, `getCustomModelData()`, `setCustomModelData()`, `clearCustomModelData()`, `getCustomItemId()`, `getItemStates()`, `hasItemState()`, `resetItemState()`.
-        - `IMappetLogger`: `error()`, `warning()`, `info()`, `debug()`, `log()`, `setLevel()`, `getLevel()`, `getFile()`, `getLogFile()`.
-        - `IMappetSchematic`: `place()`, `isValid()`, `rotate()`, `mirror()`, `getWidth()`, `getHeight()`, `getLength()`, `getSize()`, `getBlockCount()`, `isEmpty()`, `clear()`, `exists()`.
-        - `IMappetStates`: `setArr()`, `getArr()`, `isArray()`, `setObj()`, `getObj()`, `isObject()`, `setBoolean()`, `getBoolean()`, `isBoolean()`, `set()`, `get()`, `getType()`, `getOr()`, `setIfAbsent()`, `toggle()`, `arrLength()`, `push()`, `pop()`, `unshift()`, `shift()`, `removeAt()`, `insertAt()`, `arrContains()`, `arrIndexOf()`, `arrAddAll()`, `arrSet()`, `arrGet()`, `objHas()`, `objGet()`, `objSet()`, `objRemove()`, `objKeys()`, `objSize()`, `objMerge()`, `hasPath()`, `getPath()`, `setPath()`, `removePath()`, `getFactionScore()`, `setFactionScore()`, `addFactionScore()`, `hasFaction()`, `clearFactionScore()`, `getFactions()`, `clearAllFactionScores()`, `getFactionNames()`, `size()`, `isEmpty()`, `getAll()`, `setAll()`, `mergeAll()`, `copy()`, `rename()`, `keysMasked()`, `toNBT()`, `fromNBT()`, `toJson()`, `fromJson()`, `beginBatch()`, `endBatch()`, `runBatch()`.
-        - `IMappetUIBuilder`: `progressBar()`, `slider()`, `keybind()`, `image()`, `handler()`, `end()`, `remove()`, `clear()`, `getChildren()`.
-        - `IMappetUIContext`: `getDataJS()`, `getValue()`, `setValue()`, `has()`, `getIds()`, `resetData()`, `isOpen()`, `close()`.
-        - `INBT`: `getType()`, `isNumber()`, `isString()`, `toJS()`, `toJson()`.
-        - `INBTCompound`: `getType()`, `has()`, `getByteArray()`, `setByteArray()`, `getIntArray()`, `setIntArray()`, `getLongArray()`, `setLongArray()`, `getOrCreateCompound()`, `getOrCreateList()`, `clear()`, `merge()`, `mergeDeep()`, `removeIfPresent()`.
-        - `INBTList`: `addAll()`, `clear()`, `insert()`, `contains()`, `indexOf()`, `get()`, `getValue()`, `addValue()`.
-        - `IScriptTrigger`: `size()`, `clear()`, `copy()`, `toNBT()`, `fromNBT()`, `trigger()`.
-        - `IScriptTriggerFactory`: `createClientScriptTriggerBlock()`.
-        - `IScriptItemTriggerBlock`: `getItemStack()`, `setItemStack()`, `isIgnoreNBT()`, `setIgnoreNBT()`, `getSelector()`, `setSelector()`.
-        - `IScriptStateTriggerBlock`: `getSelector()`, `setSelector()`.
-        - `IScriptTriggerBlock`: `getFrequency()`, `setFrequency()`, `getType()`, `copy()`.
-        - `IScriptFile`: `resolveSafe()`, `isInside()`, `exists()`, `getSize()`, `getLastModified()`, `getParent()`, `readOr()`, `readLines()`, `writeLines()`, `readBytes()`, `writeBytes()`, `list()`.
-        - `IScriptMath`: `clamp()`, `lerp()`, `map()`, `mod()`, `round()`, `randomInt()`.
-        - `IScriptVoiceChat`: `getTalkingPlayers()`, `getGroupByName()`.
-        - `IScriptVoiceChatPlayer`: `isTalking()`, `isWhispering()`, `isDisconnected()`.
-        - `UIGraphicsComponent`: `markGraphicsChanged()`.
-    - Новые интерфейсы и классы (клиентское API):
-        - `IClientCamera`, `IClientCameraShake`, `IClientHotkey`, `IScriptHud`, `IScriptHudBar`, `IScriptHudElement`, `IScriptHudIcon`, `IScriptHudImage`, `IScriptHudItem`, `IScriptHudText`, `IScriptSound`, `IScriptStatusEffect`, `IScriptTask`, `IScriptWorldOverlay`, `IScriptWorldShape`, `UIComponentRegistry`, `UIImageComponent`, `UIKeybindComponent`, `UIProgressBarComponent`, `UISliderComponent`.
+        - `IScriptConditionModel.getScriptChecker()` — получить обёрнутую проверку, управляющую отображением этой модели.
+        - `IScriptConditionModel.setScriptChecker()` — задать обёрнутую проверку, управляющую отображением этой модели.
+        - `IScriptEvent.getValue()` — получить значение по указанному ключу (может быть null).
+        - `IScriptEvent.hasValue()` — проверить наличие значения с указанным ключом в данных события.
+        - `IScriptEvent.removeValue()` — удалить значение с указанным ключом из данных события.
+        - `IScriptEvent.copyValues()` — получить копию всех значений события, включая стандартные значения контекста.
+        - `IScriptRayTrace.getBlockFace()` — получить грань задетого блока («north», «south» и т.п.) или null.
+        - `IScriptRayTrace.getBlockState()` — получить состояние блока в точке попадания или null, если блок не задет.
+        - `IScriptRayTrace.getDistance()` — получить расстояние от начала луча до точки попадания (0, если недоступно).
+        - `IScriptServer.getWorld()` — возвращает мир по ключу измерения или null, если он не загружен.
+        - `IScriptServer.getWorlds()` — получить все загруженные миры.
+        - `IScriptServer.executeCommand()` — выполнить команду от имени консоли сервера (уровень прав 4).
+        - `IScriptServer.isOp()` — проверить, является ли игрок (в сети или в кэше) оператором.
+        - `IScriptServer.isPlayerOp()` — синоним проверки статуса оператора по имени игрока.
+        - `IScriptServer.setOp()` — выдать или отозвать статус оператора у игрока по имени.
+        - `IScriptServer.getPlayerByUuid()` — получить онлайн-игрока по UUID или null, если его нет в сети.
+        - `IScriptServer.getPlayerCount()` — получить количество игроков в сети.
+        - `IScriptServer.getMaxPlayers()` — получить максимальное число игроков на сервере.
+        - `IScriptServer.saveAll()` — сохранить все миры и данные игроков.
+        - `IScriptServer.setDifficulty()` — задать сложность сервера: «peaceful», «easy», «normal» или «hard».
+        - `IScriptServer.setDifficultyLocked()` — заблокировать или разблокировать сложность сервера.
+        - `IScriptServer.isHardcore()` — проверить, включён ли хардкорный режим.
+        - `IScriptServer.isDifficultyLocked()` — проверить, заблокирована ли сложность.
+        - `IScriptServer.scheduleScript()` — запланировать запуск скрипта с функцией по умолчанию через указанную задержку.
+        - `IScriptServer.getBossBar()` — получить или создать скриптовый боссбар с указанным id.
+        - `IScriptServer.removeBossBar()` — удалить скриптовый боссбар по id.
+        - `IScriptServer.getBossBarIds()` — получить id всех скриптовых боссбаров.
+        - `IScriptServer.getScoreboard()` — получить обёртку скорборда сервера.
+        - `IScriptServer.getCustomCommands()` — получить список пользовательских команд сервера.
+        - `IScriptServer.getCustomCommand()` — получить пользовательскую команду по имени.
+        - `IScriptServer.createCustomCommand()` — создать пользовательскую команду с указанным именем.
+        - `IScriptServer.removeCustomCommand()` — удалить пользовательскую команду по имени.
+        - `IScriptServer.applyCustomCommands()` — применить изменения пользовательских команд и обновить дерево команд.
+        - `IScriptServer.getCommands()` — получить менеджер команд сервера.
+        - `IScriptServer.reloadCustomContent()` — перезагрузить пользовательские блоки, предметы и рецепты с диска.
+        - `IScriptServer.reloadCustomBlocks()` — перезагрузить пользовательские блоки с диска.
+        - `IScriptServer.reloadCustomItems()` — перезагрузить пользовательские предметы с диска.
+        - `IScriptServer.getRecipeIds()` — получить id всех пользовательских рецептов.
+        - `IScriptServer.getRecipe()` — получить пользовательский рецепт по id.
+        - `IScriptServer.createRecipe()` — создать пользовательский рецепт с указанным id.
+        - `IScriptServer.removeRecipe()` — удалить пользовательский рецепт по id.
+        - `IScriptServer.getRecipes()` — получить менеджер пользовательских рецептов.
+        - `IScriptServer.saveDataSlot()` — сохранить слот данных для игрока.
+        - `IScriptServer.loadDataSlot()` — загрузить слот данных в игрока с учётом глобального флага.
+        - `IScriptServer.hasDataSlot()` — проверить наличие слота данных по id.
+        - `IScriptServer.getDataSlotIds()` — получить id всех слотов данных.
+        - `IScriptServer.deleteDataSlot()` — удалить слот данных по id.
+        - `IScriptServer.getDataSlots()` — получить менеджер слотов данных.
+        - `IScriptWorld.setBlock()` — установить блок по координатам XYZ, используя состояние блока.
+        - `IScriptWorld.setBlockAndUpdate()` — установить блок по координатам XYZ и уведомить соседей (флаги = 3).
+        - `IScriptWorld.breakBlock()` — разрушить блок по координатам XYZ с выпадением предметов и указанием виновника.
+        - `IScriptWorld.replaceBlocks()` — заменяет все блоки в указанной области на заданное состояние.
+        - `IScriptWorld.getBlockEntity()` — получить блок-сущность по координатам XYZ.
+        - `IScriptWorld.getBlockLight()` — получить уровень освещения от блоков в координатах (0, если чанк не загружен).
+        - `IScriptWorld.getSkyLight()` — получить уровень небесного освещения в координатах (0, если чанк не загружен).
+        - `IScriptWorld.getTopY()` — получить Y самого верхнего твёрдого блока по заданным X и Z.
+        - `IScriptWorld.isBlockLoaded()` — проверить, загружен ли чанк позиции блока.
+        - `IScriptWorld.getSpawnPoint()` — получить точку спавна мира.
+        - `IScriptWorld.setSpawnPoint()` — задать точку спавна мира с указанным углом поворота.
+        - `IScriptWorld.isDay()` — проверить, день ли сейчас в этом мире.
+        - `IScriptWorld.isNight()` — проверить, ночь ли сейчас в этом мире.
+        - `IScriptWorld.getPlayers()` — получить всех игроков в этом мире.
+        - `IScriptWorld.getClosestPlayer()` — получить ближайшего к точке игрока в пределах максимальной дистанции или null.
+        - `IScriptWorld.getDimensionKey()` — получить ключ измерения, например «minecraft:overworld» или «mod:custom».
+        - `IScriptWorld.triggerCustomBlock()` — запустить триггер пользовательского блока указанного типа в позиции.
+        - `IScriptWorld.getRegion()` — получить типизированную регион-блок-сущность в позиции или null.
+        - `IScriptWorld.getRegions()` — получить все типизированные регион-блок-сущности в этом мире.
+        - `IScriptWorld.isThundering()` — проверить, гремит ли сейчас гроза в мире.
+        - `IScriptWorld.setThundering()` — задать состояние грозы без изменения текущего дождя.
+        - `IScriptWorld.setWeather()` — настроить погоду с явными длительностями.
+        - `IScriptWorld.getRainGradient()` — получить текущую интенсивность дождя (0..1).
+        - `IScriptWorld.getThunderGradient()` — получить текущую интенсивность грозы (0..1).
+        - `IScriptWorld.spawnParticles()` — создание ванильных частиц.
+        - `IScriptWorld.spawnDustParticles()` — создание частиц пыли с указанным RGB-цветом и масштабом.
+        - `IScriptWorld.spawnBlockParticles()` — создание частиц указанного блока.
+        - `IScriptWorld.spawnItemParticles()` — создание частиц указанного предмета.
+        - `IScriptWorld.getEntities()` — получить сущности внутри области, заданной координатами, в этом мире.
+        - `IScriptWorld.playSound()` — воспроизвести звук в мире.
+        - `IScriptWorld.stopSound()` — остановить звук только для указанного игрока.
+        - `IScriptWorld.explode()` — создаёт взрыв в указанных координатах с заданной силой.
+        - `IScriptWorld.rayTrace()` — пустить луч между двумя точками (учитывая пересечение сущностей).
+        - `IScriptWorld.fill()` — заполнить трёхмерную область блоком.
+        - `IScriptWorld.executeCommand()` — выполнить команду от имени консоли сервера в точке спавна мира.
+        - `IScriptWorld.scheduleScript()` — запланировать запуск функции скрипта через указанную задержку в тиках.
+        - `IScriptWorld.getScoreboard()` — получить обёртку скорборда сервера.
+        - `IScriptTileEntity.getPosition()` — получить позицию этой блок-сущности.
+        - `IScriptTileEntity.getX()` — получить координату X этой блок-сущности.
+        - `IScriptTileEntity.getY()` — получить координату Y этой блок-сущности.
+        - `IScriptTileEntity.getZ()` — получить координату Z этой блок-сущности.
+        - `IScriptTileEntity.getWorld()` — получить мир, в котором находится блок-сущность, или null.
+        - `IScriptTileEntity.getBlockState()` — получить состояние блока в позиции этой блок-сущности.
+        - `IScriptTileEntity.markDirty()` — пометить данные блок-сущности как изменённые для сохранения и синхронизации.
+        - `IScriptTileEntity.remove()` — удалить эту блок-сущность из мира; возвращает true при успехе.
+        - `IMinecraftCamera.setRenderWithEntity()` — привязывает отрисовку камеры к указанной сущности.
+        - `IScriptChecker.getDefaultValue()` — получить результат, используемый при пустой проверке.
+        - `IScriptChecker.setDefaultValue()` — задать результат, используемый при пустой проверке.
+        - `IScriptChecker.getScriptCondition()` — получить вложенное условие, используемое в режиме «condition».
+        - `IScriptChecker.setScriptCondition()` — задать вложенное условие, используемое в режиме «condition».
+        - `IScriptChecker.check()` — выполнить проверку с данным событием скрипта как контекстом.
+        - `IScriptChecker.toNBT()` — сериализовать проверку в NBT-состав.
+        - `IScriptChecker.fromNBT()` — загрузить состояние проверки из NBT-состава.
+        - `IScriptCondition.getDefaultValue()` — получить результат условия, когда у него нет блоков.
+        - `IScriptCondition.setDefaultValue()` — задать результат условия, когда у него нет блоков.
+        - `IScriptCondition.size()` — количество блоков в условии.
+        - `IScriptCondition.clear()` — удалить все блоки из условия.
+        - `IScriptCondition.addAnd()` — добавить блок со связью И.
+        - `IScriptCondition.addOr()` — добавить блок со связью ИЛИ.
+        - `IScriptCondition.copy()` — создать глубокую копию условия.
+        - `IScriptCondition.test()` — выполнить условие с указанным контекстом события.
+        - `IScriptCondition.toNBT()` — сериализовать условие в NBT-состав.
+        - `IScriptCondition.fromNBT()` — загрузить состояние условия из NBT-состава.
+        - `IScriptConditionConditionBlock.getScriptCondition()` — получить вложенное условие.
+        - `IScriptConditionConditionBlock.setScriptCondition()` — задать вложенное условие.
+        - `IScriptConditionFactory.createChecker()` — создаёт проверку условия со значением по умолчанию.
+        - `IScriptConditionFactory.createCondition()` — создаёт условие со значением по умолчанию или из NBT-данных.
+        - `IScriptConditionFactory.createStateConditionBlock()` — создать блок условия по состоянию.
+        - `IScriptConditionFactory.createFactionConditionBlock()` — создать блок условия по фракции.
+        - `IScriptConditionFactory.createEntityConditionBlock()` — создать блок условия по сущности.
+        - `IScriptConditionFactory.createConditionBlock()` — создаёт блок условия по зарегистрированному ID типа.
+        - `IScriptConditionBlock.isNot()` — проверить, инвертирован ли результат блока.
+        - `IScriptConditionBlock.setNot()` — инвертировать результат блока.
+        - `IScriptConditionBlock.isOr()` — проверить, присоединён ли блок связью ИЛИ вместо И.
+        - `IScriptConditionBlock.setOr()` — присоединить блок к предыдущему через ИЛИ (true) или И (false).
+        - `IScriptTargetConditionBlock.getSelector()` — получить селектор сущностей в режиме цели «selector».
+        - `IScriptTargetConditionBlock.setSelector()` — задать селектор сущностей в режиме цели «selector».
+        - `ScriptBox.getCenter()` — получить центральную точку этого бокса.
+        - `ScriptBox.getSize()` — получить размер этого бокса по каждой оси.
+        - `ScriptBox.expand()` — получить новый бокс, расширенный на заданную величину с обеих сторон по каждой оси.
+        - `ScriptBox.contains()` — проверяет, находятся ли координаты или сущность внутри области.
+        - `ScriptBox.getBlocksPositions()` — получить позиции блоков в боксе, совпадающих с данным состоянием блока.
+        - `ScriptVector.set()` — изменить координаты вектора на месте и вернуть этот вектор.
+        - `ScriptVector.floor()` — получить новый вектор с координатами, округлёнными вниз до целых.
+        - `ScriptVector.blockPos()` — получить координаты блока (целые, округлённые вниз).
+        - `ScriptVector.distanceSquaredTo()` — получить квадрат расстояния от этого вектора до другого.
+        - `ScriptVector.horizontalDistanceTo()` — получить горизонтальное (X/Z) расстояние от этого вектора до другого.
+        - `ScriptVector.equals()` — проверяет равенство двух векторов.
+        - `ScriptVector.hashCode()` — получить хеш-код вектора.
+        - `IScriptEntity.setDimension()` — телепортирует сущность в указанное измерение.
+        - `IScriptEntity.getFireTicks()` — оставшееся время горения сущности в тиках.
+        - `IScriptEntity.setFireTicks()` — устанавливает оставшееся время горения сущности в тиках.
+        - `IScriptEntity.isInvulnerable()` — проверяет, неуязвима ли сущность.
+        - `IScriptEntity.setInvulnerable()` — устанавливает, игнорирует ли сущность обычный урон.
+        - `IScriptEntity.rayTrace()` — трассировка луча по направлению взгляда сущности с учётом сущностей.
+        - `IScriptEntity.giveItemRemainder()` — выдаёт предмет сущности и возвращает не поместившуюся часть стека.
+        - `IScriptEntity.damage()` — наносит сущности указанный урон.
+        - `IScriptEntity.cancelRotateTo()` — отменяет активный скриптовый поворот сущности, оставляя её на текущем направлении.
+        - `IScriptEntity.stopRotating()` — синоним cancelRotateTo.
+        - `IScriptEntity.getAttacker()` — последняя атаковавшая сущность или null.
+        - `IScriptEntity.setAttacker()` — устанавливает сущность, которая последней атаковала эту сущность.
+        - `IScriptEntity.setModifier()` — устанавливает модификатор атрибута сущности.
+        - `IScriptEntity.setAttributeBase()` — устанавливает базовое значение атрибута.
+        - `IScriptEntity.getAttributeBase()` — базовое значение атрибута или 0, если атрибут отсутствует.
+        - `IScriptEntity.getAttributeValue()` — итоговое значение атрибута (база и модификаторы) или 0, если атрибут отсутствует.
+        - `IScriptEntity.setBaseValue()` — синоним setAttributeBase.
+        - `IScriptEntity.getBaseValue()` — синоним getAttributeBase.
+        - `IScriptEntity.addAttributeModifier()` — добавляет или заменяет именованный модификатор атрибута.
+        - `IScriptEntity.hasAttributeModifier()` — проверяет наличие именованного модификатора у атрибута.
+        - `IScriptEntity.removeAttributeModifier()` — удаляет именованный модификатор у атрибута.
+        - `IScriptEntity.clearAttributeModifiers()` — удаляет все модификаторы указанного атрибута.
+        - `IScriptEntity.getAttributeModifiers()` — все текущие модификаторы атрибута.
+        - `IScriptEntity.applyPotion()` — накладывает на сущность эффект зелья на указанное время и с указанной силой.
+        - `IScriptEntity.hasPotion()` — проверяет наличие эффекта зелья у сущности.
+        - `IScriptEntity.getPotionDuration()` — оставшаяся длительность эффекта зелья в тиках или 0, если эффект отсутствует.
+        - `IScriptEntity.getPotionAmplifier()` — сила эффекта зелья или 0, если эффект отсутствует.
+        - `IScriptEntity.getActivePotions()` — все активные эффекты зелья на сущности в виде снимков только для чтения.
+        - `IScriptEntity.removePotion()` — снимает эффект зелья с сущности.
+        - `IScriptEntity.cancelMoveTo()` — отменяет активное скриптовое перемещение сущности, оставляя её на месте.
+        - `IScriptEntity.stopMoving()` — синоним cancelMoveTo.
+        - `IScriptEntity.getObservedEntity()` — сущность, которую наблюдает эта сущность, или null.
+        - `IScriptEntity.clearObservedEntity()` — прекращает наблюдение за сущностью и сбрасывает цель взгляда.
+        - `IScriptEntity.getEntityPatrolPoints()` — все точки патрулирования сущности в виде координат блоков.
+        - `IScriptEntity.removeEntityPatrolPoint()` — удаляет точку патрулирования по указанному индексу.
+        - `IScriptEntity.getRepeatingCommands()` — все повторяющиеся команды, привязанные к сущности.
+        - `IScriptEntity.hasRepeatingCommand()` — проверяет наличие указанной повторяющейся команды у сущности.
+        - `IScriptEntity.getDimensionKey()` — ключ измерения, в котором находится сущность, например «minecraft:overworld».
+        - `IScriptEntity.teleport()` — телепортирует сущность в указанную точку мира и измерения.
+        - `IScriptEntity.getEntities()` — сущности мира сущности, подходящие под селектор команды.
+        - `IScriptEntity.scheduleScript()` — планирует запуск функции скрипта через указанную задержку в тиках.
+        - `IScriptEntity.playSound()` — воспроизводит звук в позиции сущности.
+        - `IScriptNpc.setState()` — переключает NPC на указанное состояние шаблона без возврата к состоянию по умолчанию.
+        - `IScriptNpc.setFaction()` — устанавливает фракцию NPC (пустая строка очищает фракцию).
+        - `IScriptNpc.isUnique()` — отмечен ли NPC как уникальный (не исчезает).
+        - `IScriptNpc.setUnique()` — устанавливает уникальность NPC.
+        - `IScriptNpc.getNpcMaxHealth()` — максимальное здоровье, сохранённое в состоянии NPC.
+        - `IScriptNpc.setNpcMaxHealth()` — устанавливает максимальное здоровье в состоянии NPC и применяет его к сущности.
+        - `IScriptNpc.getNpcHealth()` — начальное здоровье, сохранённое в состоянии NPC.
+        - `IScriptNpc.setNpcHealth()` — устанавливает начальное здоровье в состоянии NPC и обновляет текущее здоровье сущности.
+        - `IScriptNpc.getRegenDelay()` — задержка регенерации в тиках.
+        - `IScriptNpc.setRegenDelay()` — устанавливает задержку регенерации в тиках.
+        - `IScriptNpc.getRegenFrequency()` — частота восстановления одного очка здоровья NPC в тиках.
+        - `IScriptNpc.setRegenFrequency()` — устанавливает частоту восстановления одного очка здоровья NPC в тиках.
+        - `IScriptNpc.canRanged()` — может ли NPC использовать дальнобойное оружие.
+        - `IScriptNpc.setCanRanged()` — устанавливает, может ли NPC использовать дальнобойное оружие.
+        - `IScriptNpc.hasPost()` — стоит ли NPC на своём посту.
+        - `IScriptNpc.setHasPost()` — устанавливает, стоит ли NPC на своём посту.
+        - `IScriptNpc.getPostPosition()` — позиция поста NPC или null, если пост не задан.
+        - `IScriptNpc.setPostPosition()` — устанавливает позицию поста NPC.
+        - `IScriptNpc.getPostRadius()` — радиус вокруг поста, в пределах которого NPC может бродить.
+        - `IScriptNpc.setPostRadius()` — устанавливает радиус вокруг поста, в пределах которого NPC может бродить.
+        - `IScriptNpc.getFallback()` — дистанция, после которой NPC возвращается к посту или патрулю.
+        - `IScriptNpc.setFallback()` — устанавливает дистанцию, после которой NPC возвращается к посту или патрулю.
+        - `IScriptNpc.isPatrolCirculate()` — зациклены ли точки патруля (вместо движения туда-обратно).
+        - `IScriptNpc.setPatrolCirculate()` — устанавливает, должны ли точки патруля зацикливаться.
+        - `IScriptNpc.getSightRadius()` — угол обзора NPC в градусах.
+        - `IScriptNpc.setSightRadius()` — устанавливает угол обзора NPC в градусах.
+        - `IScriptNpc.getFlee()` — порог здоровья, ниже которого NPC убегает.
+        - `IScriptNpc.setFlee()` — устанавливает порог здоровья, ниже которого NPC убегает.
+        - `IScriptNpc.doesAlwaysWander()` — всегда ли NPC бродит.
+        - `IScriptNpc.setAlwaysWander()` — устанавливает, всегда ли NPC бродит.
+        - `IScriptNpc.canFly()` — может ли NPC летать.
+        - `IScriptNpc.setCanFly()` — устанавливает, может ли NPC летать.
+        - `IScriptNpc.setFlightHeight()` — устанавливает минимальную и максимальную высоту полёта.
+        - `IScriptNpc.getFlightMinHeight()` — минимальная высота полёта.
+        - `IScriptNpc.getFlightMaxHeight()` — максимальная высота полёта.
+        - `IScriptNpc.hasNoGravity()` — проверяет, игнорирует ли NPC гравитацию.
+        - `IScriptNpc.setHasNoGravity()` — устанавливает, игнорирует ли NPC гравитацию.
+        - `IScriptNpc.addDrop()` — добавляет предмет в дроп с указанным шансом (0..1).
+        - `IScriptNpc.clearDrops()` — удаляет весь настроенный дроп NPC.
+        - `IScriptNpc.doesRespawn()` — возрождается ли NPC после смерти.
+        - `IScriptNpc.setRespawn()` — устанавливает, возрождается ли NPC после смерти.
+        - `IScriptNpc.getRespawnDelay()` — задержка возрождения в тиках.
+        - `IScriptNpc.setRespawnDelay()` — устанавливает задержку возрождения в тиках.
+        - `IScriptNpc.doesRespawnOnCoordinates()` — возрождается ли NPC по фиксированным координатам.
+        - `IScriptNpc.setRespawnOnCoordinates()` — устанавливает, возрождается ли NPC по фиксированным координатам.
+        - `IScriptNpc.getRespawnPosX()` — заданная координата X возрождения.
+        - `IScriptNpc.setRespawnPosX()` — устанавливает координату X возрождения.
+        - `IScriptNpc.getRespawnPosY()` — заданная координата Y возрождения.
+        - `IScriptNpc.setRespawnPosY()` — устанавливает координату Y возрождения.
+        - `IScriptNpc.getRespawnPosZ()` — заданная координата Z возрождения.
+        - `IScriptNpc.setRespawnPosZ()` — устанавливает координату Z возрождения.
+        - `IScriptNpc.getRespawnPosition()` — заданная позиция возрождения.
+        - `IScriptNpc.setRespawnPosition()` — устанавливает позицию возрождения и включает возрождение по координатам.
+        - `IScriptNpc.clearRespawnPosition()` — очищает позицию возрождения и отключает возрождение по координатам.
+        - `IScriptNpc.doesRespawnSaveUuid()` — сохраняет ли NPC свой UUID при возрождении.
+        - `IScriptNpc.setRespawnSaveUuid()` — устанавливает, сохраняет ли NPC свой UUID при возрождении.
+        - `IScriptNpc.getStateData()` — полное сериализованное состояние NPC.
+        - `IScriptNpc.setStateData()` — заменяет состояние NPC из сериализованных данных и применяет его к сущности.
+        - `IScriptPlayer.setSpawnPoint()` — устанавливает точку возрождения игрока.
+        - `IScriptPlayer.getSpawnPointDimension()` — ключ измерения, в котором находится точка возрождения игрока.
+        - `IScriptPlayer.getSpawnPointAngle()` — угол поворота (yaw) точки возрождения игрока.
+        - `IScriptPlayer.getAir()` — оставшийся запас воздуха игрока в тиках.
+        - `IScriptPlayer.setAir()` — устанавливает оставшийся запас воздуха игрока в тиках.
+        - `IScriptPlayer.getMaxAir()` — максимальный запас воздуха игрока.
+        - `IScriptPlayer.getExhaustion()` — значение усталости игрока.
+        - `IScriptPlayer.setExhaustion()` — устанавливает значение усталости игрока.
+        - `IScriptPlayer.setFlying()` — включает или выключает полёт игрока, не меняя разрешение на полёт.
+        - `IScriptPlayer.isFlyingAllowed()` — разрешён ли игроку полёт.
+        - `IScriptPlayer.sendRaw()` — отправляет игроку сообщение с текстовым компонентом.
+        - `IScriptPlayer.sendTitle()` — отправляет игроку заголовок по центру экрана.
+        - `IScriptPlayer.sendTitleRaw()` — отправляет заголовок и подзаголовок из сырых JSON-текстовых компонентов.
+        - `IScriptPlayer.clearTitle()` — убирает текущий заголовок без сброса его таймингов.
+        - `IScriptPlayer.resetTitle()` — убирает текущий заголовок и сбрасывает его тайминги.
+        - `IScriptPlayer.sendActionBarRaw()` — отправляет сообщение в строку действий из сырого JSON-текстового компонента.
+        - `IScriptPlayer.sendTabHeaderFooter()` — отправляет заголовок и подвал списка игроков (Tab).
+        - `IScriptPlayer.sendTabHeader()` — синоним sendTabHeaderFooter.
+        - `IScriptPlayer.sendTabHeaderFooterRaw()` — отправляет заголовок и подвал списка игроков из сырых JSON-компонентов.
+        - `IScriptPlayer.clearTabHeaderFooter()` — очищает заголовок и подвал списка игроков.
+        - `IScriptPlayer.loadResourcePack()` — отправляет игроку набор ресурсов.
+        - `IScriptPlayer.openInventory()` — открывает экран контейнера на основе указанного инвентаря.
+        - `IScriptPlayer.openBlockInventory()` — открывает экран контейнера блока в указанной позиции (сундук, бочка, печь и т.п.).
+        - `IScriptPlayer.closeInventory()` — закрывает открытый экран контейнера.
+        - `IScriptPlayer.grantAdvancement()` — выдаёт одно условие достижения.
+        - `IScriptPlayer.revokeAdvancement()` — отзывает одно условие достижения.
+        - `IScriptPlayer.hasAdvancement()` — проверяет, получено ли игроком указанное достижение.
+        - `IScriptPlayer.hasAdvancementCriterion()` — проверяет, получено ли игроком конкретное условие достижения.
+        - `IScriptPlayer.unlockRecipe()` — открывает рецепт в книге рецептов игрока.
+        - `IScriptPlayer.getEntities()` — сущности мира игрока, подходящие под селектор команды.
+        - `IScriptPlayer.scheduleScript()` — планирует запуск функции скрипта через указанную задержку в тиках.
+        - `IScriptPlayer.isOp()` — является ли игрок оператором сервера.
+        - `IScriptPlayer.getPermissionLevel()` — уровень прав игрока (0–4).
+        - `IScriptPlayer.hasPermissionLevel()` — проверяет, есть ли у игрока как минимум указанный уровень прав.
+        - `IScriptPlayer.getFactionScore()` — очки игрока в указанной фракции.
+        - `IScriptPlayer.hasFaction()` — принадлежит ли игрок к указанной фракции.
+        - `IScriptPlayer.setFactionScore()` — устанавливает очки игрока в указанной фракции.
+        - `IScriptPlayer.addFactionScore()` — добавляет очки игроку в указанной фракции.
+        - `IScriptPlayer.joinFaction()` — добавляет игрока во фракцию.
+        - `IScriptPlayer.leaveFaction()` — удаляет игрока из фракции.
+        - `IScriptPlayer.getFactionAttitude()` — название отношения игрока к указанной фракции.
+        - `IScriptPlayer.startQuest()` — запускает квест для игрока.
+        - `IScriptPlayer.getQuestState()` — состояние квеста игрока.
+        - `IScriptPlayer.setQuestState()` — устанавливает состояние квеста игрока.
+        - `IScriptPlayer.completeQuest()` — завершает квест для игрока.
+        - `IScriptPlayer.failQuest()` — проваливает квест для игрока.
+        - `IScriptPlayer.getActiveQuests()` — ID активных квестов игрока.
+        - `IScriptPlayer.getObjective()` — текущий прогресс цели квеста у игрока.
+        - `IScriptPlayer.setObjective()` — устанавливает прогресс цели квеста у игрока.
+        - `IScriptPlayer.addObjective()` — добавляет прогресс цели квеста у игрока.
+        - `IScriptPlayer.completeObjective()` — отмечает цель квеста выполненной для игрока.
+        - `IScriptPlayer.isObjectiveComplete()` — проверяет, выполнена ли цель квеста у игрока.
+        - `IScriptFactory.fromJS()` — преобразовать значение JavaScript (объект, массив, Map, List или NBT) в NBT-состав.
+        - `IScriptFactory.listFromJS()` — преобразовать массив JavaScript, List или NBT в NBT-список.
+        - `IScriptFactory.fromNBT()` — преобразовать NBT-значение в обычное значение JavaScript (массив, объект или скаляр).
+        - `IScriptFactory.createCompoundFromJson()` — разобрать строку JSON-объекта в NBT-состав или вернуть null при ошибке.
+        - `IScriptFactory.createListFromJson()` — разобрать строку JSON-массива в NBT-список или вернуть null при ошибке.
+        - `IScriptFactory.parseJson()` — разобрать строку JSON в обычное значение JavaScript или вернуть null при ошибке.
+        - `IScriptFactory.parseCompound()` — строго разобрать SNBT-состав; вернуть null при ошибке синтаксиса или неверном типе.
+        - `IScriptFactory.parseList()` — строго разобрать SNBT-список; вернуть null при ошибке синтаксиса или неверном типе.
+        - `IScriptFactory.isValidNbt()` — проверить корректность синтаксиса строки SNBT.
+        - `IScriptFactory.createExpression()` — скомпилировать выражение Mappet для вычисления из скриптов.
+        - `IScriptFactory.isPointInBounds()` — определить, находится ли точка внутри ограничивающего объёма, заданного двумя углами.
+        - `IScriptFactory.vectorFromRotation()` — создать единичный вектор направления по углам наклона и поворота в градусах.
+        - `IScriptFactory.getSchematicIds()` — получить идентификаторы всех сохранённых схем.
+        - `IScriptFactory.schematicExists()` — проверить существование схемы с указанным названием.
+        - `IScriptFactory.deleteSchematic()` — удалить схему по названию и вернуть, была ли она удалена.
+        - `IScriptFactory.getScriptsDir()` — получить каталог серверных скриптов мира.
+        - `IScriptFactory.getConfigDir()` — получить каталог конфигурации Mappet.
+        - `IScriptFactory.getSchematicsDir()` — получить каталог схем мира.
+        - `IScriptFactory.getCustomBlockIds()` — идентификаторы определений всех кастомных блоков из config/mappet/blocks.
+        - `IScriptFactory.getCustomItemIds()` — идентификаторы определений всех кастомных предметов из config/mappet/items.
+        - `IScriptFactory.getCustomBlock()` — найти кастомный блок по идентификатору определения (или slug) либо вернуть null.
+        - `IScriptFactory.getCustomItem()` — найти кастомный предмет по идентификатору определения (или slug) либо вернуть null.
+        - `IScriptFactory.createCustomItem()` — создать один предмет из определения кастомного предмета.
+        - `IScriptFactory.createCustomBlockState()` — создать состояние блока по умолчанию для определения кастомного блока.
+        - `IScriptFactory.reloadCustomContent()` — перезагрузить кастомные блоки, предметы и рецепты с диска и синхронизировать клиентов.
+        - `IScriptFactory.reloadCustomBlocks()` — перезагрузить кастомные блоки с диска и синхронизировать клиентов.
+        - `IScriptFactory.reloadCustomItems()` — перезагрузить кастомные предметы с диска и синхронизировать клиентов.
+        - `IScriptFactory.triggerCustomBlock()` — вызвать триггер кастомного блока в указанной позиции.
+        - `IScriptFactory.getCustomItemId()` — идентификатор определения кастомного предмета для стека или null.
+        - `IScriptFactory.getItemStates()` — текущие значения всех свойств состояния кастомного предмета в стеке.
+        - `IScriptFactory.hasItemState()` — проверить, объявляет ли кастомный предмет в стеке указанное свойство состояния.
+        - `IScriptFactory.resetItemState()` — сбросить явное значение свойства состояния к значению по умолчанию.
+        - `IScriptFactory.getRecipeIds()` — получить идентификаторы всех рецептов.
+        - `IScriptFactory.getRecipe()` — получить рецепт по идентификатору.
+        - `IScriptFactory.createRecipe()` — создать рецепт с указанным идентификатором.
+        - `IScriptFactory.removeRecipe()` — удалить рецепт по идентификатору и вернуть, был ли он удалён.
+        - `IScriptFactory.getRecipes()` — получить менеджер рецептов.
+        - `IScriptFactory.getCustomCommands()` — получить список всех кастомных команд.
+        - `IScriptFactory.getCustomCommand()` — получить кастомную команду по метке.
+        - `IScriptFactory.createCustomCommand()` — создать кастомную команду с указанным названием.
+        - `IScriptFactory.removeCustomCommand()` — удалить кастомную команду и вернуть, была ли она удалена.
+        - `IScriptFactory.applyCustomCommands()` — сохранить настройки сервера, перестроить дерево кастомных команд и синхронизировать его с операторами.
+        - `IScriptFactory.getCommands()` — получить менеджер кастомных команд.
+        - `IScriptFactory.getPermissions()` — получить менеджер разрешений.
+        - `IScriptFactory.getFactionIds()` — получить идентификаторы всех фракций.
+        - `IScriptFactory.getFaction()` — получить фракцию по идентификатору.
+        - `IScriptFactory.getFactions()` — получить менеджер фракций.
+        - `IScriptFactory.getRegion()` — получить регион по позиции в мире или по блоку-сущности.
+        - `IScriptFactory.getRegions()` — получить регионы в указанном мире (все или с заданным названием).
+        - `IScriptFactory.getNpcIds()` — получить идентификаторы всех шаблонов NPC.
+        - `IScriptFactory.hasNpc()` — проверить существование шаблона NPC с указанным идентификатором.
+        - `IScriptFactory.getNpc()` — получить шаблон NPC по идентификатору.
+        - `IScriptFactory.createNpc()` — создать новый шаблон NPC с указанным идентификатором.
+        - `IScriptFactory.getQuests()` — получить менеджер квестов.
+        - `IScriptFactory.getQuest()` — получить квест по цели и идентификатору квеста.
+        - `IScriptFactory.getDataSlots()` — получить менеджер слотов сохранения данных.
+        - `IScriptFactory.saveDataSlot()` — сохранить слот данных с указанным идентификатором для игрока.
+        - `IScriptFactory.loadDataSlot()` — загрузить слот данных с указанным идентификатором для игрока.
+        - `IScriptFactory.hasDataSlot()` — проверить существование слота данных с указанным идентификатором.
+        - `IScriptFactory.getDataSlotIds()` — получить идентификаторы всех слотов данных.
+        - `IScriptFactory.deleteDataSlot()` — удалить слот данных по идентификатору.
+        - `IScriptInventory.insert()` — вставить в инвентарь максимум предметов из указанного стека; вернуть остаток.
+        - `IScriptInventory.addStack()` — псевдоним insert — вставить стек в инвентарь и вернуть остаток.
+        - `IScriptInventory.count()` — посчитать общее количество предметов, совпадающих со стеком (тип и NBT).
+        - `IScriptInventory.getStackCount()` — псевдоним count — количество предметов, совпадающих со стеком.
+        - `IScriptInventory.has()` — проверить, содержит ли инвентарь не менее указанного количества предметов из стека.
+        - `IScriptInventory.contains()` — псевдоним has — проверить наличие нужного количества предметов из стека.
+        - `IScriptInventory.hasItem()` — проверить, содержит ли инвентарь хотя бы один предмет, совпадающий со стеком.
+        - `IScriptInventory.find()` — найти первый слот с предметом, совпадающим со стеком (-1, если не найден).
+        - `IScriptInventory.remove()` — удалить из указанного слота до заданного количества предметов; вернуть удалённый стек.
+        - `IScriptInventory.removeFromSlot()` — псевдоним remove — удалить из слота до заданного количества предметов.
+        - `IScriptInventory.removeItem()` — псевдоним remove — найти и удалить до заданного количества предметов, совпадающих со стеком.
+        - `IScriptInventory.swapSlots()` — поменять местами содержимое двух слотов; вернуть, удалось ли это.
+        - `IScriptInventory.swap()` — псевдоним swapSlots — поменять местами содержимое двух слотов.
+        - `IScriptInventory.getStacks()` — получить копии всех слотов инвентаря (пустые слоты включаются как пустые стеки).
+        - `IScriptInventory.setStacks()` — заменить содержимое инвентаря указанными стеками; лишние слоты очищаются.
+        - `IScriptInventory.transferTo()` — переместить максимум предметов из инвентаря в целевой; вернуть число перемещённых.
+        - `IScriptInventory.setSlot()` — заменить стек в указанном слоте.
+        - `IScriptInventory.clearSlot()` — очистить стек в указанном слоте.
+        - `IScriptInventory.getSize()` — получить размер инвентаря (то же, что size()).
+        - `IScriptItem.getCustomId()` — получить идентификатор определения кастомного предмета или null для обычных предметов.
+        - `IScriptItem.isBlockItem()` — проверить, является ли предмет блоком.
+        - `IScriptItem.getMaxCount()` — получить максимальный размер стека этого предмета.
+        - `IScriptItem.getMaxDamage()` — получить максимальную прочность этого предмета.
+        - `IScriptItem.isDamageable()` — проверить, может ли предмет терять прочность.
+        - `IScriptItem.createStack()` — создать новый стек предметов этого предмета с указанным количеством.
+        - `IScriptItem.getTranslationKey()` — получить ключ локализации предмета, например item.minecraft.diamond.
+        - `IScriptItem.getTags()` — получить все теги предмета в виде идентификаторов, например minecraft:planks.
+        - `IScriptItem.isInTag()` — проверить, принадлежит ли предмет указанному тегу, например minecraft:planks.
+        - `IScriptItemStack.getOrCreateData()` — получить NBT-состав стека, создав его при необходимости (псевдоним getData).
+        - `IScriptItemStack.clearData()` — удалить все NBT-данные со стека предметов.
+        - `IScriptItemStack.getDamage()` — получить значение урона (износа) стека предметов.
+        - `IScriptItemStack.setDamage()` — установить значение урона стека предметов.
+        - `IScriptItemStack.getMaxDamage()` — получить максимальную прочность этого стека предметов.
+        - `IScriptItemStack.isDamageable()` — проверить, может ли стек предметов терять прочность.
+        - `IScriptItemStack.setLoreList()` — заменить все строки описания (лор) стека указанным списком.
+        - `IScriptItemStack.hasLore()` — проверить, есть ли у стека хотя бы одна строка описания.
+        - `IScriptItemStack.getEnchantmentLevel()` — получить уровень указанного зачарования на стеке или 0, если его нет.
+        - `IScriptItemStack.hasEnchantment()` — проверить, есть ли на стеке указанное зачарование.
+        - `IScriptItemStack.getEnchantments()` — получить карту идентификаторов зачарований и их уровней на стеке.
+        - `IScriptItemStack.getEnchantmentIds()` — получить список идентификаторов всех зачарований на стеке.
+        - `IScriptItemStack.addEnchantment()` — добавить или заменить зачарование на стеке; уровень 0 и ниже удаляет его.
+        - `IScriptItemStack.setEnchantments()` — заменить все зачарования на стеке указанной картой идентификаторов и уровней.
+        - `IScriptItemStack.removeEnchantment()` — удалить зачарование со стека.
+        - `IScriptItemStack.getCustomModelData()` — получить значение custom model data стека или -1, если оно не задано.
+        - `IScriptItemStack.setCustomModelData()` — установить custom model data стека; отрицательные значения очищают его.
+        - `IScriptItemStack.clearCustomModelData()` — удалить custom model data со стека.
+        - `IScriptItemStack.equals()` — проверяет равенство двух предметов.
+        - `IScriptItemStack.getCustomItemId()` — получить идентификатор определения кастомного предмета для стека или null.
+        - `IScriptItemStack.getItemStates()` — получить все свойства состояния кастомного предмета в виде карты.
+        - `IScriptItemStack.hasItemState()` — проверить, есть ли у кастомного предмета в стеке указанное свойство состояния.
+        - `IScriptItemStack.resetItemState()` — сбросить указанное свойство состояния к значению по умолчанию.
+        - `IMappetLogger.error()` — записать сообщение в лог с уровнем ERROR.
+        - `IMappetLogger.warning()` — записать сообщение в лог с уровнем WARNING.
+        - `IMappetLogger.info()` — записать сообщение в лог с уровнем INFO.
+        - `IMappetLogger.debug()` — записать сообщение в лог с уровнем DEBUG.
+        - `IMappetLogger.log()` — записать сообщение с явно указанным уровнем ("debug", "info", "warning" или "error").
+        - `IMappetLogger.setLevel()` — установить минимальный уровень логирования ("debug", "info", "warning" или "error").
+        - `IMappetLogger.getLevel()` — получить текущее название минимального уровня логирования.
+        - `IMappetLogger.getFile()` — получить файл лога или null, если логирование недоступно.
+        - `IMappetLogger.getLogFile()` — получить файл лога, обёрнутый как скриптовый файл.
+        - `IMappetSchematic.place()` — разместить блоки схемы в мире.
+        - `IMappetSchematic.isValid()` — проверить, успешно ли загружена схема и корректны ли её размеры.
+        - `IMappetSchematic.rotate()` — вернуть новую копию схемы, повёрнутую на указанное число четвертей оборота.
+        - `IMappetSchematic.mirror()` — вернуть новую копию схемы, отражённую по указанной оси.
+        - `IMappetSchematic.getWidth()` — ширина схемы по оси X.
+        - `IMappetSchematic.getHeight()` — высота схемы по оси Y.
+        - `IMappetSchematic.getLength()` — длина схемы по оси Z.
+        - `IMappetSchematic.getSize()` — размер схемы в виде (ширина, высота, длина).
+        - `IMappetSchematic.getBlockCount()` — общее число позиций блоков в схеме.
+        - `IMappetSchematic.isEmpty()` — проверить, нет ли в схеме блоков, отличных от воздуха.
+        - `IMappetSchematic.clear()` — очистить все блоки, блок-сущности и сущности схемы.
+        - `IMappetSchematic.exists()` — проверить существование файла схемы с указанным названием.
+        - `IMappetStates.setArr()` — запись массива (JS-массив, список или NBT-список) в состояние по ID.
+        - `IMappetStates.getArr()` — получение массива состояния по ID; пустой массив, если состояние отсутствует или не является массивом.
+        - `IMappetStates.isArray()` — проверка, является ли состояние массивом.
+        - `IMappetStates.setObj()` — запись объекта (JS-объект, карта или NBT-компаунд) в состояние по ID.
+        - `IMappetStates.getObj()` — получение объекта состояния по ID; пустой объект, если состояние отсутствует или не является объектом.
+        - `IMappetStates.isObject()` — проверка, является ли состояние объектом.
+        - `IMappetStates.setBoolean()` — запись логического значения в состояние по ID.
+        - `IMappetStates.getBoolean()` — получение логического значения состояния по ID или false, если оно не логическое.
+        - `IMappetStates.isBoolean()` — проверка, является ли состояние логическим значением.
+        - `IMappetStates.set()` — запись значения любого поддерживаемого типа; передача null удаляет состояние.
+        - `IMappetStates.get()` — получение значения состояния, преобразованного в JS-значение, или null, если состояние отсутствует.
+        - `IMappetStates.getType()` — получение типа значения состояния: "number", "string", "boolean", "array", "object" или "null".
+        - `IMappetStates.getOr()` — получение значения состояния или указанного значения по умолчанию, если состояние отсутствует.
+        - `IMappetStates.setIfAbsent()` — запись значения только если состояние с данным ID ещё не существует.
+        - `IMappetStates.toggle()` — переключение логического состояния с возвратом нового значения.
+        - `IMappetStates.arrLength()` — длина массива-состояния или 0, если состояние отсутствует или не является массивом.
+        - `IMappetStates.push()` — добавление значения в конец массива-состояния.
+        - `IMappetStates.pop()` — удаление и возврат последнего значения массива-состояния или null, если он пуст.
+        - `IMappetStates.unshift()` — вставка значения в начало массива-состояния.
+        - `IMappetStates.shift()` — удаление и возврат первого значения массива-состояния или null, если он пуст.
+        - `IMappetStates.removeAt()` — удаление элемента массива по указанному индексу.
+        - `IMappetStates.insertAt()` — вставка значения в массив-состояние по указанному индексу.
+        - `IMappetStates.arrContains()` — проверка, содержит ли массив-состояние указанное значение.
+        - `IMappetStates.arrIndexOf()` — получение индекса значения в массиве-состоянии или -1, если оно не найдено.
+        - `IMappetStates.arrAddAll()` — добавление всех значений из другого массива в массив-состояние.
+        - `IMappetStates.arrSet()` — установка элемента массива по указанному индексу.
+        - `IMappetStates.arrGet()` — получение элемента массива по индексу или null при выходе за границы.
+        - `IMappetStates.objHas()` — проверка, есть ли у объекта-состояния указанный ключ.
+        - `IMappetStates.objGet()` — получение значения объекта-состояния по ключу или null, если ключ отсутствует.
+        - `IMappetStates.objSet()` — установка значения объекта-состояния по ключу.
+        - `IMappetStates.objRemove()` — удаление ключа из объекта-состояния.
+        - `IMappetStates.objKeys()` — копия всех ключей объекта-состояния.
+        - `IMappetStates.objSize()` — число ключей в объекте-состоянии.
+        - `IMappetStates.objMerge()` — рекурсивное слияние значений в объект-состояние.
+        - `IMappetStates.hasPath()` — проверка наличия вложенного значения по пути вида "stats.kills" или "party.0.name".
+        - `IMappetStates.getPath()` — получение вложенного значения по пути или null, если оно отсутствует.
+        - `IMappetStates.setPath()` — установка вложенного значения по пути с созданием недостающих контейнеров.
+        - `IMappetStates.removePath()` — удаление вложенного значения по пути.
+        - `IMappetStates.getFactionScore()` — получение счёта фракции из состояния-фракции или 0, если оно отсутствует.
+        - `IMappetStates.setFactionScore()` — установка счёта фракции.
+        - `IMappetStates.addFactionScore()` — прибавление к счёту фракции с использованием значения по умолчанию, если состояние-фракция отсутствует.
+        - `IMappetStates.hasFaction()` — проверка существования состояния-фракции.
+        - `IMappetStates.clearFactionScore()` — удаление состояния-фракции с возвратом того, существовало ли оно.
+        - `IMappetStates.getFactions()` — имена всех состояний-фракций.
+        - `IMappetStates.clearAllFactionScores()` — удаление всех состояний-фракций.
+        - `IMappetStates.getFactionNames()` — имена всех состояний-фракций (псевдоним getFactions()).
+        - `IMappetStates.size()` — число состояний.
+        - `IMappetStates.isEmpty()` — проверка отсутствия состояний.
+        - `IMappetStates.getAll()` — копия всех состояний в виде карты.
+        - `IMappetStates.setAll()` — замена всех состояний переданными значениями.
+        - `IMappetStates.mergeAll()` — установка или замена переданных состояний без удаления остальных.
+        - `IMappetStates.copy()` — копия значения состояния.
+        - `IMappetStates.rename()` — переименование ID состояния.
+        - `IMappetStates.keysMasked()` — ID состояний, подходящих под маску.
+        - `IMappetStates.toNBT()` — сериализация всех состояний в NBT-компаунд.
+        - `IMappetStates.fromNBT()` — загрузка состояний из NBT-компаунда; при clear заменяет все состояния.
+        - `IMappetStates.toJson()` — сериализация всех состояний в строку JSON-объекта.
+        - `IMappetStates.fromJson()` — загрузка состояний из строки JSON; при clear заменяет все состояния.
+        - `IMappetStates.beginBatch()` — начало сбора событий изменения состояний; изменения отправляются при завершении внешнего пакета.
+        - `IMappetStates.endBatch()` — завершение текущего пакета и отправка накопленных событий изменения состояний.
+        - `IMappetStates.runBatch()` — выполнение переданной функции внутри пакета с отправкой событий после, даже при ошибке.
+        - `IMappetUIBuilder.item()` — добавляет компонент предмета в собираемый интерфейс.
+        - `IMappetUIBuilder.progressBar()` — создание и вставка компонента полосы прогресса.
+        - `IMappetUIBuilder.slider()` — создание и вставка компонента ползунка.
+        - `IMappetUIBuilder.keybind()` — создание и вставка компонента привязки клавиши.
+        - `IMappetUIBuilder.image()` — создание и вставка компонента изображения.
+        - `IMappetUIBuilder.handler()` — изменение скрипта или функции-обработчика этого построителя UI.
+        - `IMappetUIBuilder.end()` — возврат к родительскому построителю компоновки или к этому построителю в корне.
+        - `IMappetUIBuilder.remove()` — удаление дочернего компонента из текущего контейнера.
+        - `IMappetUIBuilder.clear()` — удаление всех дочерних компонентов из текущего контейнера.
+        - `IMappetUIBuilder.getChildren()` — дочерние компоненты текущего контейнера.
+        - `IMappetUIContext.getDataJS()` — данные UI, преобразованные в настоящий JS-объект.
+        - `IMappetUIContext.getValue()` — текущее значение данных UI по ID в виде JS-значения или запасное значение, если ID отсутствует.
+        - `IMappetUIContext.setValue()` — установка значения данных UI (принимаются JS-значения, NBT-значения и примитивы).
+        - `IMappetUIContext.has()` — проверка, содержат ли данные UI указанный ID.
+        - `IMappetUIContext.getIds()` — ID, присутствующие в текущих данных UI.
+        - `IMappetUIContext.resetData()` — очистка всех данных UI.
+        - `IMappetUIContext.isOpen()` — открыт ли UI в данный момент (ещё не закрыт).
+        - `IMappetUIContext.close()` — закрытие UI.
+        - `INBT.getType()` — имя типа NBT: "byte", "short", "int", "long", "float", "double", "string", "list", "compound", "byte_array", "int_array" или "long_array".
+        - `INBT.isNumber()` — проверка, является ли значение NBT числовым тегом.
+        - `INBT.isString()` — проверка, является ли значение NBT строковым тегом.
+        - `INBT.toJS()` — преобразование значения NBT в настоящее JS-значение.
+        - `INBT.toJson()` — сериализация значения NBT в строку JSON.
+        - `INBTCompound.has()` — проверка наличия значения по указанному ключу.
+        - `INBTCompound.getType()` — имя типа значения под указанным ключом или null, если ключ отсутствует.
+        - `INBTCompound.getByteArray()` — массив байтов под указанным ключом или пустой массив.
+        - `INBTCompound.setByteArray()` — запись массива байтов по указанному ключу.
+        - `INBTCompound.getIntArray()` — массив int под указанным ключом или пустой массив.
+        - `INBTCompound.setIntArray()` — запись массива int по указанному ключу.
+        - `INBTCompound.getLongArray()` — массив long под указанным ключом или пустой массив.
+        - `INBTCompound.setLongArray()` — запись массива long по указанному ключу.
+        - `INBTCompound.getOrCreateCompound()` — получение существующего вложенного компаунда по ключу или создание и прикрепление нового пустого.
+        - `INBTCompound.getOrCreateList()` — получение существующего списка по ключу или создание и прикрепление нового пустого.
+        - `INBTCompound.clear()` — удаление всех ключей из этого компаунда.
+        - `INBTCompound.merge()` — копирование отсутствующих ключей из другого компаунда без перезаписи существующих.
+        - `INBTCompound.mergeDeep()` — рекурсивное копирование отсутствующих ключей с объединением вложенных компаундов без перезаписи существующих значений.
+        - `INBTCompound.removeIfPresent()` — удаление ключа, если он присутствует, с возвратом того, был ли он удалён.
+        - `INBTList.addAll()` — добавление всех элементов из другого списка.
+        - `INBTList.clear()` — удаление всех элементов из этого списка.
+        - `INBTList.insert()` — вставка NBT-обёртки (компаунда или списка) по индексу.
+        - `INBTList.contains()` — проверка, содержит ли список элемент, равный указанной NBT-обёртке.
+        - `INBTList.indexOf()` — индекс элемента, равного указанной NBT-обёртке, или -1.
+        - `INBTList.get()` — NBT-обёртка для элемента-компаунда или списка по индексу, или null для примитивов и при отсутствии элемента.
+        - `INBTList.getValue()` — скалярное значение или NBT-обёртка по индексу, или null при выходе за границы.
+        - `INBTList.addValue()` — добавление скаляра, JS-значения, массива или объекта в список.
+        - `IScriptTrigger.size()` — число блоков триггера.
+        - `IScriptTrigger.clear()` — удаление всех блоков триггера.
+        - `IScriptTrigger.copy()` — создание глубокой копии этого триггера.
+        - `IScriptTrigger.toNBT()` — сериализация этого триггера в NBT-компаунд.
+        - `IScriptTrigger.fromNBT()` — загрузка блоков триггера из NBT-компаунда с заменой существующих.
+        - `IScriptTrigger.trigger()` — запуск этого триггера в контексте указанного скриптового события.
+        - `IScriptTriggerFactory.createTrigger()` — создаёт триггер из NBT-данных.
+        - `IScriptTriggerFactory.createClientScriptTriggerBlock()` — создание клиентского блока-триггера скрипта.
+        - `IScriptTriggerFactory.createTriggerBlock()` — создаёт действие по зарегистрированному ID типа.
+        - `IScriptItemTriggerBlock.getItemStack()` — предметный стак, выдаваемый или забираемый этим блоком.
+        - `IScriptItemTriggerBlock.setItemStack()` — установка предметного стака, выдаваемого или забираемого этим блоком.
+        - `IScriptItemTriggerBlock.isIgnoreNBT()` — игнорируются ли NBT-данные предмета при сравнении при заборе предметов.
+        - `IScriptItemTriggerBlock.setIgnoreNBT()` — установка игнорирования NBT-данных при сравнении при заборе предметов.
+        - `IScriptItemTriggerBlock.getSelector()` — селектор сущностей для режима цели "selector".
+        - `IScriptItemTriggerBlock.setSelector()` — установка селектора сущностей для режима цели "selector".
+        - `IScriptStateTriggerBlock.getSelector()` — селектор сущностей для режима цели "selector".
+        - `IScriptStateTriggerBlock.setSelector()` — установка селектора сущностей для режима цели "selector".
+        - `IScriptTriggerBlock.getFrequency()` — частота выполнения блока триггера.
+        - `IScriptTriggerBlock.setFrequency()` — установка частоты выполнения блока триггера.
+        - `IScriptTriggerBlock.getType()` — ID типа зарегистрированного блока триггера (например, "script", "client_script", "command", "state").
+        - `IScriptTriggerBlock.copy()` — создание глубокой копии этого блока триггера в новой скриптовой обёртке.
+        - `IScriptFile.resolveSafe()` — преобразование относительного пути с сохранением результата внутри каталога этого файла (ошибка при выходе за его пределы).
+        - `IScriptFile.isInside()` — возвращает true, если этот путь находится внутри указанного корневого каталога.
+        - `IScriptFile.exists()` — существует ли этот путь в файловой системе.
+        - `IScriptFile.getSize()` — размер файла в байтах или 0, если файл не существует.
+        - `IScriptFile.getLastModified()` — метка времени последнего изменения в миллисекундах или 0, если файл отсутствует.
+        - `IScriptFile.getParent()` — родительский каталог или null, если родителя нет.
+        - `IScriptFile.readOr()` — чтение содержимого файла или возврат указанного значения по умолчанию, если файл не существует или не читается.
+        - `IScriptFile.readLines()` — чтение всех строк файла в UTF-8.
+        - `IScriptFile.writeLines()` — запись строк в файл в UTF-8 с разделением переносами строк.
+        - `IScriptFile.readBytes()` — чтение сырых байтов файла.
+        - `IScriptFile.writeBytes()` — запись сырых байтов в файл с заменой содержимого.
+        - `IScriptFile.list()` — список содержимого каталога.
+        - `IScriptMath.clamp()` — ограничение значения между указанным минимумом и максимумом.
+        - `IScriptMath.lerp()` — линейная интерполяция между a и b с коэффициентом t.
+        - `IScriptMath.map()` — отображение значения из одного входного диапазона в другой выходной.
+        - `IScriptMath.mod()` — математический остаток от деления a на b (знак результата совпадает со знаком b).
+        - `IScriptMath.round()` — округление значения до указанного числа знаков после запятой.
+        - `IScriptMath.randomInt()` — случайное целое число в диапазоне [min, max).
+        - `IScriptVoiceChat.getTalkingPlayers()` — обработчики голосового чата для игроков, которые сейчас говорят.
+        - `IScriptVoiceChat.getGroupByName()` — поиск существующей группы голосового чата по отображаемому имени (без учёта регистра).
+        - `IScriptVoiceChatPlayer.isTalking()` — говорит ли игрок в данный момент (передаёт голосовые данные).
+        - `IScriptVoiceChatPlayer.isWhispering()` — говорит ли игрок в данный момент шёпотом (на шепчущей дистанции).
+        - `IScriptVoiceChatPlayer.isDisconnected()` — отключён ли игрок от голосового чата.
+        - `UIGraphicsComponent.markGraphicsChanged()` — пометка графического компонента как изменённого для обновления UI в реальном времени.
+        - `UIStackComponent.stack()` — устанавливает предмет в компоненте предмета из скрипта.
+        - `IScriptBossBar.getId()` — уникальный ID этого боссбара.
+        - `IScriptBossBar.setTitle()` — установка заголовка боссбара (поддерживаются коды форматирования §).
+        - `IScriptBossBar.setProgress()` — установка прогресса от 0.0 до 1.0.
+        - `IScriptBossBar.getProgress()` — текущий прогресс от 0.0 до 1.0.
+        - `IScriptBossBar.setColor()` — установка цвета полосы: "pink", "blue", "red", "green", "yellow", "purple" или "white".
+        - `IScriptBossBar.setStyle()` — установка стиля полосы: "progress", "notched_6", "notched_10", "notched_12" или "notched_20".
+        - `IScriptBossBar.setDarkenSky()` — включение затемнения неба при показе боссбара.
+        - `IScriptBossBar.setDragonMusic()` — включение музыки дракона (боссовой музыки) при показе боссбара.
+        - `IScriptBossBar.setThickenFog()` — включение сгущения тумана при показе боссбара.
+        - `IScriptBossBar.isVisible()` — видим ли боссбар игрокам.
+        - `IScriptBossBar.setVisible()` — установка видимости боссбара.
+        - `IScriptBossBar.addPlayer()` — добавление игрока к зрителям боссбара.
+        - `IScriptBossBar.removePlayer()` — удаление игрока из зрителей боссбара.
+        - `IScriptBossBar.addAllPlayers()` — добавление всех онлайн-игроков, включая подключающихся позже.
+        - `IScriptBossBar.clearPlayers()` — удаление всех игроков из зрителей боссбара.
+        - `IScriptBossBar.remove()` — удаление боссбара с сервера и скрытие его у всех игроков.
+        - `IScriptFactionConditionBlock.getFactionCheck()` — тип проверки фракции: score, aggressive, passive или friendly.
+        - `IScriptFactionConditionBlock.setFactionCheck()` — задаёт тип проверки фракции (без учёта регистра).
+        - `IScriptStateConditionBlock.isArray()` — проверяет, является ли состояние с указанным id массивом.
+        - `IScriptStateConditionBlock.isObject()` — проверяет, является ли состояние с указанным id объектом.
+        - `IScriptStateConditionBlock.contains()` — проверяет, содержит ли массив или объект состояния с указанным id указанное значение.
+        - `IScriptStateConditionBlock.size()` — возвращает длину строкового состояния или размер массива/объекта, иначе 0.
+        - `IScriptPropertyConditionBlock.getComparison()` — возвращает название режима сравнения (например, equals, greater, contains_string, expression).
+        - `IScriptPropertyConditionBlock.setComparison()` — задаёт режим сравнения по названию (без учёта регистра).
+        - `IScriptPropertyConditionBlock.getValue()` — возвращает числовое значение для сравнений, кроме режима expression.
+        - `IScriptPropertyConditionBlock.setValue()` — задаёт числовое значение для сравнений, кроме режима expression.
+        - `IScriptPropertyConditionBlock.getComparisonExpression()` — возвращает выражение для режима сравнения expression.
+        - `IScriptPropertyConditionBlock.setComparisonExpression()` — задаёт выражение для режима сравнения expression.
+        - `IScriptPropertyConditionBlock.compare()` — вручную сравнивает указанное значение с настройками сравнения блока.
+        - `IScriptCommandArgument.getName()` — возвращает имя аргумента команды.
+        - `IScriptCommandArgument.setName()` — задаёт имя аргумента команды.
+        - `IScriptCommandArgument.getType()` — возвращает тип аргумента команды.
+        - `IScriptCommandArgument.setType()` — задаёт тип аргумента команды.
+        - `IScriptCommandArgument.isOptional()` — проверяет, является ли аргумент необязательным.
+        - `IScriptCommandArgument.setOptional()` — задаёт, является ли аргумент необязательным.
+        - `IScriptCommandArgument.getChoices()` — возвращает список допустимых значений аргумента.
+        - `IScriptCommandArgument.setChoices()` — задаёт список допустимых значений аргумента.
+        - `IScriptCommandArgument.getDefaultValue()` — возвращает значение аргумента по умолчанию.
+        - `IScriptCommandArgument.setDefaultValue()` — задаёт значение аргумента по умолчанию.
+        - `IScriptCommandManager.getAll()` — возвращает все пользовательские команды сервера.
+        - `IScriptCommandManager.get()` — находит команду по основному имени или псевдониму.
+        - `IScriptCommandManager.remove()` — удаляет команду по основному имени или псевдониму.
+        - `IScriptCommandManager.apply()` — сохраняет настройки, перестраивает дерево команд и синхронизирует операторов.
+        - `IScriptCommandManager.getArgumentTypes()` — возвращает названия встроенных и зарегистрированных типов аргументов команд.
+        - `IScriptCustomBlock.getId()` — возвращает id определения в конфигурации (имя файла без расширения).
+        - `IScriptCustomBlock.getRegistryId()` — возвращает стабильный слаг регистрации, назначенный определению.
+        - `IScriptCustomBlock.getBlockId()` — возвращает полный id блока в реестре (например, mappet:custom/demo или ns:demo).
+        - `IScriptCustomBlock.getItemId()` — возвращает полный id предмета-блока в реестре.
+        - `IScriptCustomBlock.getName()` — возвращает название блока для отображения.
+        - `IScriptCustomBlock.getForm()` — возвращает форму блока: full, stairs, slab, door и т.п.
+        - `IScriptCustomBlock.getStateProperties()` — возвращает имена всех свойств состояния, объявленных определением и блоком.
+        - `IScriptCustomBlock.getDefaultState()` — возвращает состояние блока по умолчанию или состояние воздуха, если блок не зарегистрирован.
+        - `IScriptCustomBlock.createState()` — создаёт состояние блока из состояния по умолчанию с применёнными свойствами.
+        - `IScriptCustomBlock.isRegistered()` — проверяет, зарегистрирован ли блок в реестре блоков Minecraft.
+        - `IScriptCustomBlock.getTriggerTypes()` — возвращает поддерживаемые типы триггеров блока.
+        - `IScriptCustomBlock.getTrigger()` — возвращает триггер блока по типу (place, break, interact и т.д.) или null.
+        - `IScriptCustomBlock.getTags()` — возвращает теги, к которым относится блок.
+        - `IScriptCustomBlock.setTags()` — задаёт список тегов блока.
+        - `IScriptCustomBlock.addTag()` — добавляет тег блоку.
+        - `IScriptCustomBlock.save()` — сохраняет определение и синхронизирует клиентов и схему блоков.
+        - `IScriptCustomBlock.delete()` — удаляет определение и убирает его из менеджера.
+        - `IScriptCustomCommand.getName()` — возвращает основное имя команды.
+        - `IScriptCustomCommand.setName()` — задаёт основное имя команды.
+        - `IScriptCustomCommand.getAliases()` — возвращает строку псевдонимов команды.
+        - `IScriptCustomCommand.setAliases()` — задаёт строку псевдонимов команды.
+        - `IScriptCustomCommand.getLabels()` — возвращает все имена и псевдонимы команды без повторов.
+        - `IScriptCustomCommand.getUsage()` — возвращает строку использования команды с её аргументами.
+        - `IScriptCustomCommand.getEnabled()` — возвращает условие, при котором команда включена.
+        - `IScriptCustomCommand.setEnabled()` — задаёт условие включения команды.
+        - `IScriptCustomCommand.getTrigger()` — возвращает триггер, срабатывающий при вызове команды.
+        - `IScriptCustomCommand.setTrigger()` — задаёт триггер команды.
+        - `IScriptCustomCommand.getArguments()` — возвращает список аргументов команды.
+        - `IScriptCustomCommand.addArgument()` — добавляет аргумент с именем и типом и возвращает его.
+        - `IScriptCustomCommand.clearArguments()` — удаляет все аргументы команды.
+        - `IScriptCustomCommand.getPermissionLevel()` — возвращает требуемый уровень прав (0–4) для команды.
+        - `IScriptCustomCommand.setPermissionLevel()` — задаёт уровень прав команды (0–4).
+        - `IScriptCustomCommand.getCooldown()` — возвращает задержку команды в тиках (0 — без задержки).
+        - `IScriptCustomCommand.setCooldown()` — задаёт задержку команды в тиках.
+        - `IScriptCustomCommand.save()` — сохраняет настройки сервера и синхронизирует дерево пользовательских команд.
+        - `IScriptCustomItem.getId()` — возвращает id определения в конфигурации (имя файла без расширения).
+        - `IScriptCustomItem.getRegistryId()` — возвращает стабильный слаг регистрации, назначенный определению.
+        - `IScriptCustomItem.getItemId()` — возвращает полный id предмета в реестре (например, mappet:custom_item/foo или ns:foo).
+        - `IScriptCustomItem.getName()` — возвращает название предмета для отображения.
+        - `IScriptCustomItem.getStateProperties()` — возвращает имена всех свойств состояния, объявленных определением предмета.
+        - `IScriptCustomItem.createStack()` — создаёт один стек этого пользовательского предмета.
+        - `IScriptCustomItem.isRegistered()` — проверяет, зарегистрирован ли предмет в реестре предметов Minecraft.
+        - `IScriptCustomItem.getTriggerTypes()` — возвращает поддерживаемые типы триггеров предмета.
+        - `IScriptCustomItem.getTrigger()` — возвращает триггер предмета по типу (use, crafted, held_tick и т.д.) или null.
+        - `IScriptCustomItem.getTags()` — возвращает теги, к которым относится предмет.
+        - `IScriptCustomItem.setTags()` — задаёт список тегов предмета.
+        - `IScriptCustomItem.addTag()` — добавляет тег предмету.
+        - `IScriptCustomItem.save()` — сохраняет определение и синхронизирует клиентов и настройки предмета.
+        - `IScriptCustomItem.delete()` — удаляет определение и убирает его из менеджера.
+        - `IScriptDataSlots.save()` — сохраняет состояния мира и игрока вместе с инвентарём в слот сохранения.
+        - `IScriptDataSlots.load()` — загружает слот сохранения игроку вместе с глобальными состояниями.
+        - `IScriptDataSlots.has()` — проверяет, существует ли слот сохранения с указанным id.
+        - `IScriptDataSlots.getIds()` — возвращает список id всех слотов сохранения.
+        - `IScriptDataSlots.delete()` — удаляет слот сохранения.
+        - `IScriptFaction.getId()` — возвращает id фракции.
+        - `IScriptFaction.getTitle()` — возвращает отображаемое название фракции.
+        - `IScriptFaction.setTitle()` — задаёт отображаемое название фракции.
+        - `IScriptFaction.getColor()` — возвращает цвет фракции в виде целого числа.
+        - `IScriptFaction.setColor()` — задаёт цвет фракции.
+        - `IScriptFaction.getDefaultScore()` — возвращает очки фракции по умолчанию при вступлении.
+        - `IScriptFaction.setDefaultScore()` — задаёт очки фракции по умолчанию при вступлении.
+        - `IScriptFaction.getPlayerAttitude()` — возвращает отношение фракции к игрокам без фракции.
+        - `IScriptFaction.setPlayerAttitude()` — задаёт отношение фракции к игрокам без фракции.
+        - `IScriptFaction.getOthersAttitude()` — возвращает отношение фракции к NPC и другим сущностям без фракции.
+        - `IScriptFaction.setOthersAttitude()` — задаёт отношение фракции к NPC и другим сущностям без фракции.
+        - `IScriptFaction.getRelation()` — возвращает отношение этой фракции к другой фракции по её id.
+        - `IScriptFaction.setRelation()` — задаёт отношение к другой фракции по её id.
+        - `IScriptFaction.save()` — сохраняет фракцию.
+        - `IScriptFaction.delete()` — удаляет фракцию.
+        - `IScriptFactions.getIds()` — возвращает список id всех фракций.
+        - `IScriptFactions.getAll()` — возвращает все фракции.
+        - `IScriptFactions.get()` — возвращает фракцию по id или null.
+        - `IScriptFactions.has()` — проверяет, существует ли фракция с указанным id.
+        - `IScriptFactions.remove()` — удаляет фракцию по id.
+        - `IScriptFactions.getScore()` — возвращает очки сущности во фракции.
+        - `IScriptFactions.setScore()` — устанавливает очки сущности во фракции.
+        - `IScriptFactions.addScore()` — увеличивает очки сущности во фракции на указанную величину.
+        - `IScriptFactions.hasFaction()` — проверяет, состоит ли сущность во фракции.
+        - `IScriptFactions.join()` — добавляет сущность во фракцию с очками по умолчанию; возвращает false, если она уже в ней.
+        - `IScriptFactions.leave()` — удаляет сущность из фракции.
+        - `IScriptFactions.getEntityFactions()` — возвращает набор id фракций, в которых состоит сущность.
+        - `IScriptFactions.clearScores()` — очищает очки сущности во всех фракциях.
+        - `IScriptFactions.getAttitude()` — возвращает отношение фракции к сущности (friendly, neutral или aggressive) или null, если фракции нет.
+        - `IScriptFactions.getRelation()` — возвращает отношение одной фракции к другой по их id.
+        - `IScriptNpcState.getId()` — возвращает id состояния NPC.
+        - `IScriptNpcState.getStateName()` — возвращает название состояния NPC.
+        - `IScriptNpcState.setStateName()` — задаёт название состояния NPC.
+        - `IScriptNpcState.getTemplateId()` — возвращает id шаблона NPC, которому принадлежит состояние.
+        - `IScriptNpcState.getMorph()` — возвращает морф этого состояния NPC.
+        - `IScriptNpcState.setMorph()` — задаёт морф состояния NPC.
+        - `IScriptNpcState.getFaction()` — возвращает id фракции состояния NPC.
+        - `IScriptNpcState.setFaction()` — задаёт фракцию состояния NPC.
+        - `IScriptNpcState.edit()` — изменяет одно свойство состояния NPC по имени и значению.
+        - `IScriptNpcState.getTriggerTypes()` — возвращает список поддерживаемых типов триггеров состояния NPC.
+        - `IScriptNpcState.getTrigger()` — возвращает триггер состояния по типу (initialize, interact, damaged, died, tick, target, collision, respawn) или null.
+        - `IScriptNpcState.save()` — сохраняет шаблон NPC с изменениями состояния.
+        - `IScriptNpcTemplate.getId()` — возвращает id шаблона NPC.
+        - `IScriptNpcTemplate.getStateIds()` — возвращает список id состояний шаблона NPC.
+        - `IScriptNpcTemplate.getState()` — возвращает состояние NPC по id или null.
+        - `IScriptNpcTemplate.createState()` — создаёт новое состояние с указанным id или возвращает null, если оно уже есть.
+        - `IScriptNpcTemplate.removeState()` — удаляет состояние по id; возвращает true при успехе.
+        - `IScriptNpcTemplate.save()` — сохраняет шаблон NPC.
+        - `IScriptNpcTemplate.delete()` — удаляет шаблон NPC.
+        - `IScriptPermissions.isOp()` — проверяет, есть ли у сущности уровень прав выше 0.
+        - `IScriptPermissions.getPermissionLevel()` — возвращает уровень прав сущности от 0 до 4 (для не-игроков — 0).
+        - `IScriptPermissions.hasPermissionLevel()` — проверяет, достаточно ли сущности указанного уровня прав (0–4).
+        - `IScriptPermissions.isPlayerOp()` — проверяет, является ли игрок с таким именем оператором.
+        - `IScriptPermissions.getPlayerPermissionLevel()` — возвращает уровень прав игрока с указанным именем.
+        - `IScriptPermissions.setOp()` — выдаёт или отзывает права оператора у игрока по имени.
+        - `IScriptPermissions.setPermissionLevel()` — устанавливает игроку уровень прав (0–4) и сохраняет список операторов.
+        - `IScriptPermissions.executeCommand()` — выполняет команду от имени консоли сервера (уровень прав 4).
+        - `IScriptQuest.getQuestId()` — возвращает id квеста, к которому привязан помощник.
+        - `IScriptQuest.start()` — запускает квест, переводя его в состояние active, и вызывает событие начала.
+        - `IScriptQuest.getState()` — возвращает текущее состояние квеста (inactive по умолчанию).
+        - `IScriptQuest.setState()` — задаёт состояние квеста.
+        - `IScriptQuest.complete()` — завершает квест успешно и вызывает событие завершения.
+        - `IScriptQuest.fail()` — помечает квест проваленным и вызывает событие провала.
+        - `IScriptQuest.reset()` — сбрасывает состояние, цели и награду квеста.
+        - `IScriptQuest.getProgress()` — возвращает текущий прогресс цели квеста.
+        - `IScriptQuest.setProgress()` — устанавливает прогресс цели квеста и вызывает событие цели.
+        - `IScriptQuest.addProgress()` — увеличивает прогресс цели на указанную величину и возвращает новое значение.
+        - `IScriptQuest.completeObjective()` — помечает цель квеста выполненной и вызывает событие цели.
+        - `IScriptQuest.isObjectiveComplete()` — проверяет, выполнена ли цель квеста.
+        - `IScriptQuest.isRewardClaimed()` — проверяет, получена ли уже награда за квест.
+        - `IScriptQuest.reward()` — отмечает награду за квест полученной; возвращает false, если она уже получена.
+        - `IScriptQuestManager.getQuest()` — получает квест по идентификатору для указанной сущности.
+        - `IScriptQuestManager.start()` — запускает квест для сущности и сообщает, удалось ли это.
+        - `IScriptQuestManager.getState()` — текущее состояние квеста у сущности.
+        - `IScriptQuestManager.setState()` — устанавливает состояние квеста для сущности.
+        - `IScriptQuestManager.complete()` — завершает квест сущности как выполненный.
+        - `IScriptQuestManager.fail()` — помечает квест сущности как проваленный.
+        - `IScriptQuestManager.reset()` — сбрасывает состояние квеста сущности.
+        - `IScriptQuestManager.getActive()` — список идентификаторов активных квестов сущности.
+        - `IScriptQuestManager.getProgress()` — текущий прогресс цели квеста.
+        - `IScriptQuestManager.setProgress()` — устанавливает прогресс цели квеста.
+        - `IScriptQuestManager.addProgress()` — прибавляет значение к прогрессу цели квеста.
+        - `IScriptQuestManager.completeObjective()` — засчитывает цель квеста выполненной.
+        - `IScriptQuestManager.isObjectiveComplete()` — проверяет, выполнена ли цель квеста.
+        - `IScriptQuestManager.isRewardClaimed()` — проверяет, получена ли награда за квест.
+        - `IScriptQuestManager.reward()` — выдаёт награду за квест сущности.
+        - `IScriptRecipe.getId()` — идентификатор рецепта.
+        - `IScriptRecipe.getType()` — тип рецепта.
+        - `IScriptRecipe.setType()` — задаёт тип рецепта.
+        - `IScriptRecipe.getResult()` — предмет, получаемый в результате крафта.
+        - `IScriptRecipe.setResult()` — задаёт результирующий предмет рецепта.
+        - `IScriptRecipe.getResultCount()` — количество результирующих предметов.
+        - `IScriptRecipe.setResultCount()` — задаёт количество результирующих предметов.
+        - `IScriptRecipe.getIngredients()` — список ингредиентов рецепта.
+        - `IScriptRecipe.getIngredient()` — ингредиент рецепта по указанному индексу.
+        - `IScriptRecipe.setIngredient()` — заменяет ингредиент рецепта по индексу.
+        - `IScriptRecipe.getGroup()` — группа рецепта в книге рецептов.
+        - `IScriptRecipe.setGroup()` — задаёт группу рецепта.
+        - `IScriptRecipe.getCategory()` — категория рецепта, например для печи.
+        - `IScriptRecipe.setCategory()` — задаёт категорию рецепта.
+        - `IScriptRecipe.getExperience()` — опыт, выдаваемый за приготовление по рецепту.
+        - `IScriptRecipe.setExperience()` — задаёт выдаваемый опыт.
+        - `IScriptRecipe.getCookingTime()` — время приготовления в тиках.
+        - `IScriptRecipe.setCookingTime()` — задаёт время приготовления в тиках.
+        - `IScriptRecipe.isShowNotification()` — показывать ли уведомление о новом рецепте.
+        - `IScriptRecipe.setShowNotification()` — включает или отключает уведомление о рецепте.
+        - `IScriptRecipe.save()` — сохраняет рецепт и синхронизирует его с игроками онлайн.
+        - `IScriptRecipe.delete()` — удаляет рецепт с диска и синхронизирует список рецептов.
+        - `IScriptRecipeManager.getIds()` — идентификаторы всех пользовательских рецептов.
+        - `IScriptRecipeManager.get()` — рецепт по идентификатору.
+        - `IScriptRecipeManager.remove()` — удаляет рецепт по идентификатору.
+        - `IScriptRecipeManager.apply()` — пересобирает и рассылает список рецептов всем игрокам онлайн.
+        - `IScriptRecipeManager.reload()` — перезагружает рецепты с диска и применяет их.
+        - `IScriptRegionTileEntity.getName()` — название блока-региона.
+        - `IScriptRegionTileEntity.setName()` — задаёт название блока-региона.
+        - `IScriptRegionTileEntity.contains()` — проверяет, находится ли сущность или точка внутри региона.
+        - `IScriptRegionTileEntity.getEntitiesInside()` — все сущности внутри региона.
+        - `IScriptRegionTileEntity.getPlayersInside()` — все игроки внутри региона.
+        - `IScriptRegionTileEntity.isEnabled()` — проверяет, включён ли регион для указанной сущности.
+        - `IScriptRegionTileEntity.getEnabled()` — условие включённости региона.
+        - `IScriptRegionTileEntity.setEnabled()` — задаёт условие включённости региона.
+        - `IScriptRegionTileEntity.getEnterTrigger()` — триггер входа в регион.
+        - `IScriptRegionTileEntity.setEnterTrigger()` — задаёт триггер входа в регион.
+        - `IScriptRegionTileEntity.getExitTrigger()` — триггер выхода из региона.
+        - `IScriptRegionTileEntity.setExitTrigger()` — задаёт триггер выхода из региона.
+        - `IScriptRegionTileEntity.getTickTrigger()` — триггер, срабатывающий каждый тик региона.
+        - `IScriptRegionTileEntity.setTickTrigger()` — задаёт тиковый триггер региона.
+        - `IScriptRegionTileEntity.getDelay()` — задержка региона в тиках.
+        - `IScriptRegionTileEntity.setDelay()` — задаёт задержку региона в тиках.
+        - `IScriptRegionTileEntity.getUpdateRate()` — частота обновления региона в тиках.
+        - `IScriptRegionTileEntity.setUpdateRate()` — задаёт частоту обновления региона в тиках.
+        - `IScriptRegionTileEntity.isPassable()` — проходим ли регион насквозь.
+        - `IScriptRegionTileEntity.setPassable()` — делает регион проходимым или непроходимым.
+        - `IScriptRegionTileEntity.isCheckEntities()` — проверяет ли регион сущности внутри.
+        - `IScriptRegionTileEntity.setCheckEntities()` — включает или отключает проверку сущностей.
+        - `IScriptRegionTileEntity.isOnce()` — срабатывает ли регион только один раз.
+        - `IScriptRegionTileEntity.setOnce()` — включает или отключает однократное срабатывание.
+        - `IScriptRegionTileEntity.isWriteState()` — записывает ли регион состояние при срабатывании.
+        - `IScriptRegionTileEntity.setWriteState()` — включает или отключает запись состояния.
+        - `IScriptRegionTileEntity.getStateName()` — имя состояния, с которым работает регион.
+        - `IScriptRegionTileEntity.setStateName()` — задаёт имя состояния региона.
+        - `IScriptRegionTileEntity.getStateTarget()` — цель записи состояния региона.
+        - `IScriptRegionTileEntity.setStateTarget()` — задаёт цель записи состояния.
+        - `IScriptRegionTileEntity.isAdditive()` — складывается ли состояние с текущим значением.
+        - `IScriptRegionTileEntity.setAdditive()` — включает или отключает суммирование состояния.
+        - `IScriptRegionTileEntity.clearShapes()` — очищает все фигуры региона.
+        - `IScriptRegionTileEntity.addBox()` — добавляет прямоугольную область региона в мировых координатах.
+        - `IScriptRegionTileEntity.save()` — сохраняет изменения региона и рассылает обновлённые данные.
+        - `IScriptAttributeModifier.getUuid()` — UUID модификатора в виде строки.
+        - `IScriptAttributeModifier.getName()` — отображаемое имя модификатора.
+        - `IScriptAttributeModifier.getValue()` — числовое значение модификатора.
+        - `IScriptAttributeModifier.getOperation()` — тип операции модификатора: add, multiply_base или multiply_total.
+        - `IScriptPotionEffect.getId()` — идентификатор эффекта, например minecraft:speed.
+        - `IScriptPotionEffect.getDuration()` — оставшаяся длительность эффекта в тиках.
+        - `IScriptPotionEffect.getAmplifier()` — уровень эффекта (уровень I — 0).
+        - `IScriptPotionEffect.isAmbient()` — является ли эффект фоновым, как от маяка.
+        - `IScriptPotionEffect.isShowParticles()` — испускает ли эффект частицы.
+        - `IScriptPotionEffect.isShowIcon()` — показывается ли значок эффекта в HUD игрока.
+        - `IScriptExpression.asNumber()` — вычисляет выражение как число.
+        - `IScriptExpression.asBoolean()` — вычисляет выражение как логическое значение.
+        - `IScriptExpression.asString()` — вычисляет выражение как строку.
+        - `IScriptExpression.eval()` — вычисляет выражение с переменными из контекста события.
+        - `IScriptScoreboard.createObjective()` — создаёт новую цель скорборда.
+        - `IScriptScoreboard.removeObjective()` — удаляет цель скорборда по имени.
+        - `IScriptScoreboard.hasObjective()` — проверяет наличие цели с указанным именем.
+        - `IScriptScoreboard.setObjectiveDisplayName()` — меняет отображаемое имя цели.
+        - `IScriptScoreboard.displaySidebar()` — показывает цель в боковой панели; null или пустая строка скрывают её.
+        - `IScriptScoreboard.displayList()` — показывает цель в списке игроков по Tab; null или пустая строка скрывают её.
+        - `IScriptScoreboard.getScore()` — очки держателя (имя игрока или ключ) или 0, если их нет.
+        - `IScriptScoreboard.setScore()` — устанавливает очки держателя.
+        - `IScriptScoreboard.addScore()` — прибавляет значение к очкам держателя.
+        - `IScriptScoreboard.resetScore()` — удаляет очки держателя из цели.
+        - `IScriptScoreboard.createTeam()` — создаёт команду.
+        - `IScriptScoreboard.removeTeam()` — удаляет команду.
+        - `IScriptScoreboard.addToTeam()` — добавляет держателя в команду, убирая его из прежней.
+        - `IScriptScoreboard.removeFromTeam()` — удаляет держателя из указанной команды.
+        - `IScriptScoreboard.setTeamPrefix()` — задаёт префикс команды.
+        - `IScriptScoreboard.setTeamSuffix()` — задаёт суффикс команды.
+        - `IScriptScoreboard.setTeamColor()` — задаёт цвет команды, например red или dark_blue.
+        - `IScriptScoreboard.setTeamFriendlyFire()` — включает или отключает урон союзников внутри команды.
+        - `UIImageComponent.texture()` — путь к текстуре изображения.
+        - `UIImageComponent.color()` — цветовой оттенок изображения.
+        - `UIImageComponent.textureSize()` — размер текстуры в пикселях (ширина и высота).
+        - `UIKeybindComponent.key()` — код назначенной клавиши.
+        - `UIKeybindComponent.allowModifiers()` — разрешает ли захват клавиш с модификаторами.
+        - `UIProgressBarComponent.value()` — текущее значение прогресс-бара.
+        - `UIProgressBarComponent.min()` — минимальное значение шкалы.
+        - `UIProgressBarComponent.max()` — максимальное значение шкалы.
+        - `UIProgressBarComponent.colors()` — цвет заполнения и цвет фона.
+        - `UIProgressBarComponent.label()` — текстовая подпись прогресс-бара.
+        - `UIProgressBarComponent.showLabel()` — показывать ли подпись.
+        - `UISliderComponent.min()` — минимальное значение ползунка.
+        - `UISliderComponent.max()` — максимальное значение ползунка.
+        - `UISliderComponent.value()` — текущее значение ползунка.
+        - `UISliderComponent.step()` — шаг перемещения ползунка.
+        - `UISliderComponent.label()` — текстовая подпись ползунка.
+        - `UISliderComponent.colors()` — цвет заполнения и цвет фона.
     - Клиентское API:
-        - `IScriptClient`: `getLocalStates()`, `getGlobalStates()`, `flushStates()`, `isStatesLoaded()`, `createHud()`, `getHud()`, `removeHud()`, `clearHuds()`, `getWorldOverlay()`, `playSound()`, `playSoundAt()`, `schedule()`, `scheduleRepeating()`, `isKeyDown()`, `isMouseButtonDown()`, `registerHotkey()`, `unregisterHotkey()`, `getHotkeys()`, `getHUDIds()`, `isHUDShown()`, `closeClientHUDs()`, `openUI()`.
-        - `IScriptEntity`: `getMorph()`, `setMorph()`, `getSkin()`, `isUsingItem()`, `getUseItem()`, `getUseTicks()`, `getAbsorption()`, `getMaxAir()`, `getEffects()`.
-        - `IScriptEvent`: `scheduleScript()`.
-        - `IScriptFactory`: `getKeyCode()`, `getKeyName()`.
-        - `IScriptPlayer`: `getCursorItem()`, `getCooldown()`, `getAttackCooldown()`, `isFallFlying()`, `isSwimming()`, `getXpProgress()`, `getTotalXp()`, `sendTitle()`, `sendActionBar()`, `clearTitle()`, `showToast()`, `getPerspectiveValue()`, `getClipboardValue()`, `getSettingValue()`, `setSettingValue()`, `getSettingKeys()`, `saveSettings()`, `getResolutionVector()`, `getMousePositionNow()`.
-        - `IScriptWorld`: `spawnParticle()`, `spawnParticles()`, `spawnBlockParticles()`, `spawnItemParticles()`, `spawnDustParticles()`.
-        - `ScriptBox`: `getCenter()`, `getSize()`, `expand()`, `getBlocksPositions()`.
-        - `ScriptVector`: `set()`, `floor()`, `blockPos()`, `distanceSquaredTo()`, `horizontalDistanceTo()`, `hashCode()`.
-        - `IScriptInventory`: `insert()`, `addStack()`, `count()`, `getStackCount()`, `has()`, `contains()`, `hasItem()`, `find()`, `remove()`, `removeFromSlot()`, `removeItem()`, `swapSlots()`, `swap()`, `getStacks()`, `setStacks()`, `transferTo()`, `setSlot()`, `clearSlot()`, `getSize()`.
-        - `IScriptItem`: `getCustomId()`, `isBlockItem()`, `getMaxCount()`, `getMaxDamage()`, `isDamageable()`, `createStack()`, `getTranslationKey()`, `getTags()`, `isInTag()`.
-        - `IScriptItemStack`: `getOrCreateData()`, `clearData()`, `getDamage()`, `setDamage()`, `getMaxDamage()`, `isDamageable()`, `setLoreList()`, `hasLore()`, `getEnchantmentLevel()`, `hasEnchantment()`, `getEnchantments()`, `getEnchantmentIds()`, `addEnchantment()`, `setEnchantments()`, `removeEnchantment()`, `getCustomModelData()`, `setCustomModelData()`, `clearCustomModelData()`, `getCustomItemId()`, `getItemStates()`, `hasItemState()`, `resetItemState()`.
-        - `IMappetLogger`: `error()`, `warning()`, `info()`, `debug()`, `log()`, `setLevel()`, `getLevel()`, `getFile()`, `getLogFile()`.
-        - `IMappetStates`: `setArr()`, `getArr()`, `isArray()`, `setObj()`, `getObj()`, `isObject()`, `setBoolean()`, `getBoolean()`, `isBoolean()`, `set()`, `get()`, `getType()`, `getOr()`, `setIfAbsent()`, `toggle()`, `arrLength()`, `push()`, `pop()`, `unshift()`, `shift()`, `removeAt()`, `insertAt()`, `arrContains()`, `arrIndexOf()`, `arrAddAll()`, `arrSet()`, `arrGet()`, `objHas()`, `objGet()`, `objSet()`, `objRemove()`, `objKeys()`, `objSize()`, `objMerge()`, `hasPath()`, `getPath()`, `setPath()`, `removePath()`, `getFactionScore()`, `setFactionScore()`, `addFactionScore()`, `hasFaction()`, `clearFactionScore()`, `getFactions()`, `clearAllFactionScores()`, `getFactionNames()`, `size()`, `isEmpty()`, `getAll()`, `setAll()`, `mergeAll()`, `copy()`, `rename()`, `keysMasked()`, `toNBT()`, `fromNBT()`, `toJson()`, `fromJson()`, `beginBatch()`, `endBatch()`, `runBatch()`.
-        - `IMappetUIBuilder`: `progressBar()`, `slider()`, `keybind()`, `image()`, `handler()`, `end()`, `remove()`, `clear()`, `getChildren()`.
-        - `IMappetUIContext`: `getDataJS()`, `getValue()`, `setValue()`, `has()`, `getIds()`, `resetData()`, `isOpen()`, `close()`.
-        - `INBT`: `getType()`, `isNumber()`, `isString()`, `toJS()`, `toJson()`.
-        - `INBTCompound`: `getType()`, `has()`, `getByteArray()`, `setByteArray()`, `getIntArray()`, `setIntArray()`, `getLongArray()`, `setLongArray()`, `getOrCreateCompound()`, `getOrCreateList()`, `clear()`, `merge()`, `mergeDeep()`, `removeIfPresent()`.
-        - `INBTList`: `addAll()`, `clear()`, `insert()`, `contains()`, `indexOf()`, `get()`, `getValue()`, `addValue()`.
-        - `IScriptFile`: `resolveSafe()`, `isInside()`, `exists()`, `getSize()`, `getLastModified()`, `getParent()`, `readOr()`, `readLines()`, `writeLines()`, `readBytes()`, `writeBytes()`, `list()`.
-        - `IScriptMath`: `clamp()`, `lerp()`, `map()`, `mod()`, `round()`, `randomInt()`.
-        - `UIGraphicsComponent`: `markGraphicsChanged()`.
+        - `IScriptClient.getLocalStates()` — локальные клиентские состояния для текущего сервера или мира.
+        - `IScriptClient.getGlobalStates()` — локальные клиентские состояния, общие для всех серверов и миров.
+        - `IScriptClient.flushStates()` — немедленно отправляет синхронизируемые клиентские состояния на сервер.
+        - `IScriptClient.isStatesLoaded()` — получен ли снимок клиентских состояний с сервера.
+        - `IScriptClient.createHud()` — создаёт и показывает новый HUD-оверлей с автоматическим ID.
+        - `IScriptClient.getHud()` — возвращает HUD-оверлей по ID или null.
+        - `IScriptClient.removeHud()` — удаляет HUD-оверлей по ID.
+        - `IScriptClient.clearHuds()` — удаляет все HUD-оверлеи, созданные скриптами.
+        - `IScriptClient.getWorldOverlay()` — локальный оверлей мира для фигур, маркеров и надписей.
+        - `IScriptClient.playSound()` — проигрывает локальный звук без привязки к позиции.
+        - `IScriptClient.playSoundAt()` — проигрывает локальный звук в указанной точке мира.
+        - `IScriptClient.schedule()` — вызывает JavaScript-функцию через заданную задержку в тиках.
+        - `IScriptClient.scheduleRepeating()` — вызывает JavaScript-функцию повторно с заданным интервалом.
+        - `IScriptClient.isKeyDown()` — нажата ли указанная клавиша.
+        - `IScriptClient.isMouseButtonDown()` — нажата ли указанная кнопка мыши.
+        - `IScriptClient.registerHotkey()` — регистрирует горячую клавишу для клиентского скрипта.
+        - `IScriptClient.unregisterHotkey()` — удаляет ранее зарегистрированную горячую клавишу.
+        - `IScriptClient.getHotkeys()` — список зарегистрированных горячих клавиш.
+        - `IScriptClient.getHUDIds()` — ID всех отображаемых HUD-сцен (серверных и клиентских).
+        - `IScriptClient.isHUDShown()` — отображается ли HUD-сцена с указанным ID.
+        - `IScriptClient.closeClientHUDs()` — закрывает только HUD-сцены, показанные клиентскими скриптами.
+        - `IScriptClient.openUI()` — открывает UI Mappet локально на этом клиенте.
+        - `IScriptEntity.getMorph()` — локальный морф сущности игрока или null.
+        - `IScriptEntity.setMorph()` — локально меняет морф игрока и сообщает, удалось ли это.
+        - `IScriptEntity.getSkin()` — идентификатор текстуры скина игрока или null для не-игроков.
+        - `IScriptEntity.isUsingItem()` — использует ли сущность предмет в данный момент.
+        - `IScriptEntity.getUseItem()` — предмет, который используется сейчас, или null.
+        - `IScriptEntity.getUseTicks()` — сколько тиков используется текущий предмет.
+        - `IScriptEntity.getAbsorption()` — запас поглощённого здоровья.
+        - `IScriptEntity.getMaxAir()` — максимальный запас воздуха.
+        - `IScriptEntity.getEffects()` — активные эффекты живой сущности.
+        - `IScriptEvent.scheduleScript()` — повторно вызывает текущую функцию через заданную задержку.
+        - `IScriptFactory.getKeyCode()` — преобразует название клавиши (W, SPACE, F6, MOUSE_1) в код клавиши.
+        - `IScriptFactory.getKeyName()` — человекочитаемое название клавиши по её коду.
+        - `IScriptPlayer.getCursorItem()` — предмет на курсоре в открытом контейнере или null/пустой стек.
+        - `IScriptPlayer.getCooldown()` — остаток перезарядки указанного стека предметов (0..1).
+        - `IScriptPlayer.getAttackCooldown()` — прогресс перезарядки атаки (0..1).
+        - `IScriptPlayer.isFallFlying()` — признак полёта на элитрах.
+        - `IScriptPlayer.isSwimming()` — признак плавания игрока.
+        - `IScriptPlayer.getXpProgress()` — прогресс опыта в пределах текущего уровня (0..1).
+        - `IScriptPlayer.getTotalXp()` — общее накопленное количество опыта.
+        - `IScriptPlayer.sendTitle()` — показ локального заголовка с подзаголовком и временем показа.
+        - `IScriptPlayer.sendActionBar()` — показ локального сообщения над хотбаром.
+        - `IScriptPlayer.clearTitle()` — очистка текущего заголовка на экране.
+        - `IScriptPlayer.showToast()` — показ локального всплывающего уведомления с иконкой.
+        - `IScriptPlayer.getPerspectiveValue()` — текущий режим камеры (перспектива).
+        - `IScriptPlayer.getClipboardValue()` — текст из буфера обмена клиента.
+        - `IScriptPlayer.getSettingValue()` — значение клиентской настройки по ключу.
+        - `IScriptPlayer.setSettingValue()` — установка клиентской настройки по ключу с возвратом признака успеха.
+        - `IScriptPlayer.getSettingKeys()` — список ключей доступных клиентских настроек.
+        - `IScriptPlayer.saveSettings()` — сохранение клиентских настроек на диск.
+        - `IScriptPlayer.getResolutionVector()` — масштабированное разрешение GUI (x, y).
+        - `IScriptPlayer.getMousePositionNow()` — текущая позиция мыши в пикселях GUI; z равен 1 внутри окна.
+        - `IScriptWorld.spawnParticle()` — создание одной локальной частицы по идентификатору.
+        - `IScriptWorld.spawnParticles()` — создание нескольких локальных частиц по идентификатору.
+        - `IScriptWorld.spawnBlockParticles()` — создание локальных частиц разрушения блока.
+        - `IScriptWorld.spawnItemParticles()` — создание локальных частиц предмета.
+        - `IScriptWorld.spawnDustParticles()` — создание локальных цветных частиц пыли.
+        - `IMinecraftCamera.setRenderWithEntity()` — привязывает отрисовку камеры к указанной сущности.
+        - `ScriptBox.getCenter()` — центральная точка этого бокса.
+        - `ScriptBox.getSize()` — размеры этого бокса по каждой оси.
+        - `ScriptBox.expand()` — новый бокс, расширенный на заданную величину с обеих сторон по каждой оси.
+        - `ScriptBox.contains()` — проверяет, находятся ли координаты или сущность внутри области.
+        - `ScriptBox.getBlocksPositions()` — позиции блоков в боксе, совпадающих с заданным состоянием блока.
+        - `ScriptVector.set()` — изменение координат вектора на месте с возвратом этого вектора.
+        - `ScriptVector.floor()` — новый вектор с координатами, округлёнными вниз до целых.
+        - `ScriptVector.blockPos()` — вектор, преобразованный в целые координаты блока (округление вниз).
+        - `ScriptVector.distanceSquaredTo()` — квадрат расстояния до другого вектора.
+        - `ScriptVector.horizontalDistanceTo()` — горизонтальное (X/Z) расстояние до другого вектора.
+        - `ScriptVector.equals()` — проверяет равенство двух векторов.
+        - `ScriptVector.hashCode()` — хеш-код вектора для хеш-коллекций.
+        - `IScriptInventory.insert()` — вставка максимально возможного количества предметов из стека в инвентарь.
+        - `IScriptInventory.addStack()` — синоним insert(IScriptItemStack).
+        - `IScriptInventory.count()` — общее количество предметов, совпадающих со стеком (тип и NBT).
+        - `IScriptInventory.getStackCount()` — синоним count(IScriptItemStack).
+        - `IScriptInventory.has()` — проверка наличия в инвентаре не менее заданного количества предметов.
+        - `IScriptInventory.contains()` — синоним has(IScriptItemStack, int).
+        - `IScriptInventory.hasItem()` — проверка наличия хотя бы одного предмета, совпадающего со стеком.
+        - `IScriptInventory.find()` — поиск первого слота с предметом, совпадающим со стеком.
+        - `IScriptInventory.remove()` — удаление до заданного количества предметов из указанного слота.
+        - `IScriptInventory.removeFromSlot()` — синоним remove(int, int).
+        - `IScriptInventory.removeItem()` — синоним remove(IScriptItemStack, int).
+        - `IScriptInventory.swapSlots()` — обмен содержимым двух слотов.
+        - `IScriptInventory.swap()` — синоним swapSlots(int, int).
+        - `IScriptInventory.getStacks()` — копии всех слотов инвентаря, включая пустые.
+        - `IScriptInventory.setStacks()` — замена содержимого инвентаря заданными стеками; лишние отбрасываются.
+        - `IScriptInventory.transferTo()` — перенос максимально возможного количества предметов в целевой инвентарь.
+        - `IScriptInventory.setSlot()` — замена стека в указанном слоте.
+        - `IScriptInventory.clearSlot()` — очистка указанного слота.
+        - `IScriptInventory.getSize()` — размер инвентаря (то же, что size()).
+        - `IScriptItem.getCustomId()` — ID пользовательского определения предмета или null для ванильных предметов.
+        - `IScriptItem.isBlockItem()` — является ли предмет блоком.
+        - `IScriptItem.getMaxCount()` — максимальный размер стека этого предмета.
+        - `IScriptItem.getMaxDamage()` — максимальная прочность этого предмета.
+        - `IScriptItem.isDamageable()` — может ли предмет терять прочность.
+        - `IScriptItem.createStack()` — создание нового стека этого предмета с указанным количеством.
+        - `IScriptItem.getTranslationKey()` — ключ локализации предмета.
+        - `IScriptItem.getTags()` — теги предмета в виде идентификаторов.
+        - `IScriptItem.isInTag()` — принадлежность предмета к указанному тегу.
+        - `IScriptItemStack.getOrCreateData()` — NBT-данные стека с созданием при отсутствии.
+        - `IScriptItemStack.clearData()` — удаление всех NBT-данных со стека предметов.
+        - `IScriptItemStack.getDamage()` — значение урона (износа) стека.
+        - `IScriptItemStack.setDamage()` — установка значения урона (износа) стека.
+        - `IScriptItemStack.getMaxDamage()` — максимальный износ этого стека.
+        - `IScriptItemStack.isDamageable()` — может ли этот стек терять прочность.
+        - `IScriptItemStack.setLoreList()` — замена всех строк описания (lore) стека заданным списком.
+        - `IScriptItemStack.hasLore()` — есть ли у стека хотя бы одна строка описания.
+        - `IScriptItemStack.getEnchantmentLevel()` — уровень указанного зачарования на стеке или 0.
+        - `IScriptItemStack.hasEnchantment()` — наличие указанного зачарования на стеке.
+        - `IScriptItemStack.getEnchantments()` — карта ID зачарований и их уровней на стеке.
+        - `IScriptItemStack.getEnchantmentIds()` — список ID всех зачарований на стеке.
+        - `IScriptItemStack.addEnchantment()` — добавление или замена зачарования; уровень 0 и ниже снимает его.
+        - `IScriptItemStack.setEnchantments()` — замена всех зачарований стека заданной картой.
+        - `IScriptItemStack.removeEnchantment()` — снятие указанного зачарования со стека.
+        - `IScriptItemStack.getCustomModelData()` — значение custom model data или -1, если оно не задано.
+        - `IScriptItemStack.setCustomModelData()` — установка custom model data; отрицательное значение очищает его.
+        - `IScriptItemStack.clearCustomModelData()` — очистка custom model data стека.
+        - `IScriptItemStack.equals()` — проверяет равенство двух предметов.
+        - `IScriptItemStack.getCustomItemId()` — ID пользовательского определения предмета для стека или null.
+        - `IScriptItemStack.getItemStates()` — все свойства состояния пользовательского предмета как карта.
+        - `IScriptItemStack.hasItemState()` — наличие указанного свойства состояния у предмета.
+        - `IScriptItemStack.resetItemState()` — сброс указанного свойства состояния к значению по умолчанию.
+        - `IMappetLogger.error()` — запись сообщения с уровнем ERROR.
+        - `IMappetLogger.warning()` — запись сообщения с уровнем WARNING.
+        - `IMappetLogger.info()` — запись сообщения с уровнем INFO.
+        - `IMappetLogger.debug()` — запись сообщения с уровнем DEBUG.
+        - `IMappetLogger.log()` — запись сообщения с явно заданным уровнем.
+        - `IMappetLogger.setLevel()` — установка минимального уровня логирования.
+        - `IMappetLogger.getLevel()` — текущий минимальный уровень логирования.
+        - `IMappetLogger.getFile()` — файл журнала или null, если логирование недоступно.
+        - `IMappetLogger.getLogFile()` — файл журнала как объект файла скрипта.
+        - `IMappetStates.setArr()` — запись массива (список, Java-массив, NBT-список) в существующее состояние.
+        - `IMappetStates.getArr()` — массив состояния по ID или пустой массив.
+        - `IMappetStates.isArray()` — является ли состояние массивом.
+        - `IMappetStates.setObj()` — запись объекта (JS-объект, карта, NBT-состав) в существующее состояние.
+        - `IMappetStates.getObj()` — объект состояния по ID или пустой объект.
+        - `IMappetStates.isObject()` — является ли состояние объектом.
+        - `IMappetStates.setBoolean()` — запись логического значения в состояние.
+        - `IMappetStates.getBoolean()` — логическое значение состояния или false.
+        - `IMappetStates.isBoolean()` — является ли состояние логическим значением.
+        - `IMappetStates.set()` — установка значения состояния любого типа; null удаляет состояние.
+        - `IMappetStates.get()` — значение состояния как JS-значение или null.
+        - `IMappetStates.getType()` — тип значения состояния: number, string, boolean, array, object или null.
+        - `IMappetStates.getOr()` — значение состояния или заданное значение по умолчанию.
+        - `IMappetStates.setIfAbsent()` — установка значения, только если состояния с таким ID нет.
+        - `IMappetStates.toggle()` — переключение логического состояния с возвратом нового значения.
+        - `IMappetStates.arrLength()` — длина массива состояния или 0.
+        - `IMappetStates.push()` — добавление значения в конец массива состояния.
+        - `IMappetStates.pop()` — удаление и возврат последнего значения массива или null.
+        - `IMappetStates.unshift()` — вставка значения в начало массива состояния.
+        - `IMappetStates.shift()` — удаление и возврат первого значения массива или null.
+        - `IMappetStates.removeAt()` — удаление элемента массива по индексу.
+        - `IMappetStates.insertAt()` — вставка значения в массив по индексу.
+        - `IMappetStates.arrContains()` — проверка наличия значения в массиве состояния.
+        - `IMappetStates.arrIndexOf()` — индекс значения в массиве или -1.
+        - `IMappetStates.arrAddAll()` — добавление всех значений другого массива в массив состояния.
+        - `IMappetStates.arrSet()` — установка элемента массива по индексу.
+        - `IMappetStates.arrGet()` — элемент массива по индексу или null вне границ.
+        - `IMappetStates.objHas()` — наличие ключа в объекте состояния.
+        - `IMappetStates.objGet()` — значение объекта состояния по ключу или null.
+        - `IMappetStates.objSet()` — установка значения объекта состояния по ключу.
+        - `IMappetStates.objRemove()` — удаление ключа из объекта состояния.
+        - `IMappetStates.objKeys()` — копия всех ключей объекта состояния.
+        - `IMappetStates.objSize()` — число ключей в объекте состояния.
+        - `IMappetStates.objMerge()` — рекурсивное слияние значений в объект состояния.
+        - `IMappetStates.hasPath()` — проверка вложенного значения по пути вида "stats.kills".
+        - `IMappetStates.getPath()` — вложенное значение по пути или null.
+        - `IMappetStates.setPath()` — установка вложенного значения по пути с созданием недостающих контейнеров.
+        - `IMappetStates.removePath()` — удаление вложенного значения по пути.
+        - `IMappetStates.getFactionScore()` — очки фракции из состояния фракции или 0.
+        - `IMappetStates.setFactionScore()` — установка очков фракции.
+        - `IMappetStates.addFactionScore()` — прибавление к очкам фракции; при отсутствии используется значение по умолчанию.
+        - `IMappetStates.hasFaction()` — наличие состояния фракции.
+        - `IMappetStates.clearFactionScore()` — удаление состояния фракции с возвратом признака существования.
+        - `IMappetStates.getFactions()` — имена всех состояний фракций.
+        - `IMappetStates.clearAllFactionScores()` — удаление всех состояний фракций.
+        - `IMappetStates.getFactionNames()` — имена всех состояний фракций (синоним getFactions()).
+        - `IMappetStates.size()` — число состояний.
+        - `IMappetStates.isEmpty()` — отсутствие состояний.
+        - `IMappetStates.getAll()` — копия всех состояний в виде карты.
+        - `IMappetStates.setAll()` — замена всех состояний заданными значениями.
+        - `IMappetStates.mergeAll()` — установка или замена состояний без удаления остальных.
+        - `IMappetStates.copy()` — копия значения состояния.
+        - `IMappetStates.rename()` — переименование ID состояния.
+        - `IMappetStates.keysMasked()` — ID состояний, подходящих под маску.
+        - `IMappetStates.toNBT()` — сериализация всех состояний в NBT-состав.
+        - `IMappetStates.fromNBT()` — загрузка состояний из NBT-состава; clear заменяет все состояния.
+        - `IMappetStates.toJson()` — сериализация всех состояний в JSON-строку.
+        - `IMappetStates.fromJson()` — загрузка состояний из JSON-строки; clear заменяет все состояния.
+        - `IMappetStates.beginBatch()` — начало сбора событий изменения состояний.
+        - `IMappetStates.endBatch()` — завершение пакета и отправка накопленных событий.
+        - `IMappetStates.runBatch()` — выполнение callback в пакете с отправкой событий после завершения.
+        - `IMappetUIBuilder.item()` — добавляет компонент предмета в собираемый интерфейс.
+        - `IMappetUIBuilder.progressBar()` — создание и добавление компонента полосы прогресса.
+        - `IMappetUIBuilder.slider()` — создание и добавление ползунка с диапазоном и значением.
+        - `IMappetUIBuilder.keybind()` — создание и добавление компонента привязки клавиши.
+        - `IMappetUIBuilder.image()` — создание и добавление компонента изображения.
+        - `IMappetUIBuilder.handler()` — изменение скрипта/функции обработчика UI.
+        - `IMappetUIBuilder.end()` — возврат к родительскому layout или к корневому построителю.
+        - `IMappetUIBuilder.remove()` — удаление дочернего компонента из текущего контейнера.
+        - `IMappetUIBuilder.clear()` — удаление всех дочерних компонентов из текущего контейнера.
+        - `IMappetUIBuilder.getChildren()` — дочерние компоненты текущего контейнера.
+        - `IMappetUIContext.getDataJS()` — UI-данные в виде обычного объекта JavaScript.
+        - `IMappetUIContext.getValue()` — текущее значение данных UI по ID или запасное значение, если ID отсутствует.
+        - `IMappetUIContext.setValue()` — устанавливает значение данных UI (принимает JS-значения, NBT и примитивы).
+        - `IMappetUIContext.has()` — проверяет, содержит ли UI-данные указанный ID.
+        - `IMappetUIContext.getIds()` — список ID, присутствующих в текущих данных UI.
+        - `IMappetUIContext.resetData()` — очищает все данные UI.
+        - `IMappetUIContext.isOpen()` — проверяет, открыт ли ещё UI.
+        - `IMappetUIContext.close()` — закрывает UI.
+        - `INBT.getType()` — название типа NBT (byte, short, int, long, float, double, string, list, compound, byte_array, int_array или long_array).
+        - `INBT.isNumber()` — проверяет, является ли значение числовым тегом NBT.
+        - `INBT.isString()` — проверяет, является ли значение строковым тегом NBT.
+        - `INBT.toJS()` — преобразует значение NBT в обычное значение JavaScript.
+        - `INBT.toJson()` — сериализует значение NBT в строку JSON.
+        - `INBTCompound.has()` — проверяет наличие значения с указанным ключом.
+        - `INBTCompound.getType()` — название типа значения по ключу или null при его отсутствии.
+        - `INBTCompound.getByteArray()` — массив байтов по ключу или пустой массив.
+        - `INBTCompound.setByteArray()` — устанавливает массив байтов по ключу.
+        - `INBTCompound.getIntArray()` — массив целых чисел по ключу или пустой массив.
+        - `INBTCompound.setIntArray()` — устанавливает массив целых чисел по ключу.
+        - `INBTCompound.getLongArray()` — массив длинных целых по ключу или пустой массив.
+        - `INBTCompound.setLongArray()` — устанавливает массив длинных целых по ключу.
+        - `INBTCompound.getOrCreateCompound()` — возвращает существующий NBT-состав по ключу или создаёт новый пустой.
+        - `INBTCompound.getOrCreateList()` — возвращает существующий NBT-список по ключу или создаёт новый пустой.
+        - `INBTCompound.clear()` — удаляет все ключи из NBT-состава.
+        - `INBTCompound.merge()` — копирует отсутствующие ключи из другого NBT-состава, не перезаписывая существующие.
+        - `INBTCompound.mergeDeep()` — рекурсивно копирует отсутствующие ключи и объединяет вложенные NBT-составы, не перезаписывая значения.
+        - `INBTCompound.removeIfPresent()` — удаляет ключ, если он есть, и сообщает, был ли он удалён.
+        - `INBTList.addAll()` — добавляет все элементы другого NBT-списка в конец.
+        - `INBTList.clear()` — удаляет все элементы из NBT-списка.
+        - `INBTList.insert()` — вставляет NBT-обёртку (состав или список) по указанному индексу.
+        - `INBTList.contains()` — проверяет, содержит ли список элемент, равный данной NBT-обёртке.
+        - `INBTList.indexOf()` — индекс элемента, равного данной NBT-обёртке, или -1.
+        - `INBTList.get()` — NBT-обёртка составного или списочного элемента по индексу или null для скаляров и отсутствующих элементов.
+        - `INBTList.getValue()` — скалярное значение или NBT-обёртка по индексу или null при выходе за границы.
+        - `INBTList.addValue()` — добавляет в конец скаляр, JS-значение, массив или объект.
+        - `IScriptFile.resolveSafe()` — разрешает относительный путь, не позволяя выйти за пределы каталога этого файла.
+        - `IScriptFile.isInside()` — проверяет, находится ли путь внутри указанного корневого каталога.
+        - `IScriptFile.exists()` — проверяет существование пути в файловой системе.
+        - `IScriptFile.getSize()` — размер файла в байтах или 0, если файл не существует.
+        - `IScriptFile.getLastModified()` — время последнего изменения в миллисекундах или 0, если файл отсутствует.
+        - `IScriptFile.getParent()` — родительский каталог или null, если родителя нет.
+        - `IScriptFile.readOr()` — содержимое файла или заданное значение по умолчанию, если файл не существует или не читается.
+        - `IScriptFile.readLines()` — все строки файла в кодировке UTF-8.
+        - `IScriptFile.writeLines()` — записывает строки в кодировке UTF-8 с разделением переносами строк.
+        - `IScriptFile.readBytes()` — необработанные байты файла.
+        - `IScriptFile.writeBytes()` — записывает необработанные байты в файл, заменяя его содержимое.
+        - `IScriptFile.list()` — список содержимого каталога.
+        - `IScriptMath.clamp()` — ограничивает значение заданными минимумом и максимумом.
+        - `IScriptMath.lerp()` — линейно интерполирует между a и b с коэффициентом t.
+        - `IScriptMath.map()` — пересчитывает значение из одного диапазона в другой.
+        - `IScriptMath.mod()` — математический остаток от деления a на b (знак результата совпадает со знаком b).
+        - `IScriptMath.round()` — округляет значение до заданного числа знаков после запятой.
+        - `IScriptMath.randomInt()` — случайное целое число в диапазоне [min, max).
+        - `UIGraphicsComponent.markGraphicsChanged()` — помечает компонент графики как изменённый для обновления UI в реальном времени.
+        - `UIStackComponent.stack()` — устанавливает предмет в компоненте предмета из скрипта.
+        - `IClientCamera.getShake()` — возвращает контроллер тряски камеры.
+        - `IClientCamera.setFov()` — устанавливает абсолютный угол обзора в градусах.
+        - `IClientCamera.setFovModifier()` — устанавливает множитель обычного угла обзора.
+        - `IClientCamera.resetFov()` — восстанавливает стандартное поведение угла обзора.
+        - `IClientCamera.setPosition()` — устанавливает абсолютную позицию камеры в мире.
+        - `IClientCamera.setOffset()` — задаёт смещение камеры относительно глаз привязанной сущности или игрока.
+        - `IClientCamera.getOffset()` — текущее смещение камеры относительно глаз привязанной сущности или игрока.
+        - `IClientCamera.clearPosition()` — восстанавливает стандартную позицию камеры.
+        - `IClientCamera.lookAt()` — направляет камеру на указанные координаты в мире.
+        - `IClientCamera.setRenderWithEntity()` — привязывает камеру к указанной сущности, чтобы она следовала за ней (можно со смещением).
+        - `IClientCamera.getRenderWithEntity()` — сущность, к которой привязана камера, или null.
+        - `IClientCamera.clearRenderWithEntity()` — отвязывает камеру от сущности.
+        - `IClientCamera.rotateTo()` — плавно поворачивает камеру за указанное время с заданной интерполяцией, при необходимости по кратчайшей дуге рысканья.
+        - `IClientCamera.stopAnimation()` — останавливает активную анимацию поворота камеры.
+        - `IClientCamera.isAnimating()` — проверяет, идёт ли сейчас анимация поворота камеры.
+        - `IClientCameraShake.play()` — запускает однократную тряску камеры с линейным затуханием.
+        - `IClientCameraShake.setOffset()` — задаёт амплитуду позиционной тряски по каждой оси в блоках.
+        - `IClientHotkey.getId()` — ID этой горячей клавиши.
+        - `IClientHotkey.getKeyCode()` — устаревший код клавиши LWJGL2 для этой горячей клавиши.
+        - `IClientHotkey.isPressed()` — нажата ли горячая клавиша в данный момент.
+        - `IClientHotkey.isEnabled()` — включена ли горячая клавиша.
+        - `IClientHotkey.setEnabled()` — включает или отключает горячую клавишу.
+        - `IClientHotkey.unregister()` — снимает горячую клавишу с регистрации.
+        - `IScriptHud.getId()` — уникальный ID этого HUD-оверлея.
+        - `IScriptHud.setVisible()` — задаёт видимость оверлея.
+        - `IScriptHud.isVisible()` — проверяет, виден ли оверлей.
+        - `IScriptHud.setPosition()` — устанавливает начало отсчёта оверлея в масштабированных пикселях GUI.
+        - `IScriptHud.setScale()` — устанавливает масштаб оверлея.
+        - `IScriptHud.setAnchor()` — устанавливает опорную точку оверлея в диапазоне 0..1.
+        - `IScriptHud.clear()` — удаляет все элементы из оверлея.
+        - `IScriptHud.remove()` — удаляет оверлей с клиента.
+        - `IScriptHud.text()` — добавляет текстовый элемент в оверлей.
+        - `IScriptHud.bar()` — добавляет элемент полосы прогресса в оверлей.
+        - `IScriptHud.image()` — добавляет элемент изображения в оверлей.
+        - `IScriptHud.icon()` — добавляет элемент иконки в оверлей.
+        - `IScriptHud.item()` — добавляет элемент предмета в оверлей.
+        - `IScriptHudBar.setProgress()` — устанавливает прогресс полосы в диапазоне 0..1.
+        - `IScriptHudBar.setColors()` — задаёт цвета заполнения и фона полосы.
+        - `IScriptHudBar.setLabel()` — устанавливает подпись полосы.
+        - `IScriptHudElement.setPosition()` — меняет локальную позицию элемента в масштабированных пикселях GUI.
+        - `IScriptHudElement.setVisible()` — показывает или скрывает элемент.
+        - `IScriptHudElement.setScale()` — устанавливает масштаб элемента.
+        - `IScriptHudElement.remove()` — удаляет элемент из его HUD-оверлея.
+        - `IScriptHudIcon.setIcon()` — устанавливает ID иконки из реестра иконок McLib.
+        - `IScriptHudIcon.setColor()` — устанавливает цвет иконки.
+        - `IScriptHudImage.setTexture()` — устанавливает идентификатор текстуры (например, minecraft:textures/...).
+        - `IScriptHudImage.setColor()` — устанавливает цветовое тонирование изображения.
+        - `IScriptHudImage.setSize()` — устанавливает ширину и высоту изображения.
+        - `IScriptHudItem.setItem()` — устанавливает отображаемый стек предметов.
+        - `IScriptHudText.setText()` — устанавливает текст.
+        - `IScriptHudText.setColor()` — устанавливает цвет текста.
+        - `IScriptHudText.setShadow()` — включает или отключает тень текста.
+        - `IScriptHudText.setAlign()` — задаёт горизонтальную и вертикальную опорную точку выравнивания текста (0..1).
+        - `IScriptSound.stop()` — останавливает воспроизведение звука.
+        - `IScriptSound.isPlaying()` — проверяет, воспроизводится ли звук сейчас.
+        - `IScriptStatusEffect.getId()` — ID эффекта состояния в реестре, например minecraft:speed.
+        - `IScriptStatusEffect.getAmplifier()` — уровень (усилитель) эффекта состояния.
+        - `IScriptStatusEffect.getDuration()` — оставшаяся длительность в тиках или -1 для бесконечных эффектов.
+        - `IScriptStatusEffect.isAmbient()` — проверяет, является ли эффект фоновым.
+        - `IScriptStatusEffect.showParticles()` — показывать ли частицы эффекта.
+        - `IScriptStatusEffect.showIcon()` — показывать ли значок эффекта в интерфейсе.
+        - `IScriptTask.cancel()` — отменяет задачу.
+        - `IScriptTask.isCancelled()` — проверяет, отменена ли задача.
+        - `IScriptTask.getTicksLeft()` — оставшиеся тики до следующего (или единственного) выполнения.
+        - `IScriptWorldOverlay.line()` — рисует линию в мире между двумя точками.
+        - `IScriptWorldOverlay.box()` — рисует контурную рамку области в мире.
+        - `IScriptWorldOverlay.filledBox()` — рисует заполненную область с контурной рамкой в мире.
+        - `IScriptWorldOverlay.beam()` — рисует луч между двумя точками в мире.
+        - `IScriptWorldOverlay.polyline()` — рисует ломаную линию по списку точек в мире.
+        - `IScriptWorldOverlay.sprite()` — рисует текстурированный спрайт в точке мира.
+        - `IScriptWorldOverlay.text()` — рисует текст в точке мира.
+        - `IScriptWorldOverlay.clear()` — удаляет все фигуры мира, созданные этим оверлеем.
+        - `IScriptWorldShape.setDuration()` — автоматически удаляет фигуру через указанное число тиков; значения ≤ 0 оставляют её до ручного удаления или выгрузки мира.
+        - `IScriptWorldShape.setThroughWalls()` — при значении true фигура рисуется сквозь стены (без проверки глубины).
+        - `IScriptWorldShape.setColor()` — устанавливает цвет фигуры.
+        - `IScriptWorldShape.attachTo()` — привязывает фигуру к локальной сущности, чтобы она следовала за ней (null — отвязать).
+        - `IScriptWorldShape.setMaxDistance()` — максимальная дальность отрисовки от камеры в блоках; ≤ 0 — без ограничения.
+        - `IScriptWorldShape.remove()` — удаляет фигуру.
+        - `IScriptWorldShape.isRemoved()` — проверяет, удалена ли фигура.
+        - `UIImageComponent.texture()` — устанавливает текстуру изображения.
+        - `UIImageComponent.color()` — устанавливает цвет (тонирование) изображения.
+        - `UIImageComponent.textureSize()` — задаёт исходный размер текстуры (ширину и высоту).
+        - `UIKeybindComponent.key()` — устанавливает код клавиши.
+        - `UIKeybindComponent.allowModifiers()` — разрешает или запрещает использовать модификаторы в сочетании клавиш.
+        - `UIProgressBarComponent.value()` — устанавливает текущее значение полосы прогресса.
+        - `UIProgressBarComponent.min()` — устанавливает минимальное значение.
+        - `UIProgressBarComponent.max()` — устанавливает максимальное значение.
+        - `UIProgressBarComponent.colors()` — задаёт цвета заполнения и фона.
+        - `UIProgressBarComponent.label()` — устанавливает подпись.
+        - `UIProgressBarComponent.showLabel()` — показывать или скрывать подпись.
+        - `UISliderComponent.min()` — устанавливает минимальное значение ползунка.
+        - `UISliderComponent.max()` — устанавливает максимальное значение ползунка.
+        - `UISliderComponent.value()` — устанавливает текущее значение ползунка.
+        - `UISliderComponent.step()` — устанавливает шаг ползунка.
+        - `UISliderComponent.label()` — устанавливает подпись ползунка.
+        - `UISliderComponent.colors()` — задаёт цвета заполнения и фона.
     - Изменённые сигнатуры:
-        - `IScriptEntity.executeCommand()` и `IScriptPlayer.executeCommand()` теперь возвращают `int` — количество выполненных команд.
-        - `IScriptEntity.damage()`, `damageAs()` и `applyPotion()` теперь возвращают `boolean` — применилось ли действие.
-        - `IScriptPlayer` и `IScriptEntity` получили перегрузки команд и планировщика с аргументами, а также методы рейкаста с параметрами сущностей и жидкостей.
-
+        - `IScriptWorld.replaceBlocks()` теперь возвращает количество изменённых блоков.
+        - `IScriptWorld.fill()` теперь возвращает количество изменённых блоков.
+        - `IScriptWorld.fillTileEntities()` теперь возвращает количество изменённых блоков.
+        - `IScriptWorld.setBlockEntity()` теперь возвращает признак успеха.
+        - `IScriptWorld.clone()` теперь возвращает признак успеха или количество блоков в зависимости от перегрузки.
+        - `IScriptWorld.createSchematic()` возвращает `IMappetSchematic`.
+        - `IScriptEntity.damage()` теперь возвращает `boolean` — применилось ли действие.
+        - `IScriptEntity.damageAs()` теперь возвращает `boolean` — применилось ли действие.
+        - `IScriptEntity.applyPotion()` теперь возвращает `boolean` — применилось ли действие.
+        - `IScriptEntity.executeCommand()` теперь возвращает `int` — результат выполнения команды.
+        - `IScriptPlayer.executeCommand()` теперь возвращает `int` — результат выполнения команды.
+        - `IScriptItemConditionBlock.getItemStack()` теперь возвращает `IScriptItemStack`.
+        - `IScriptItemConditionBlock.setItemStack()` теперь принимает `IScriptItemStack`.
+        - `IScriptClient.getCamera()` возвращает `IClientCamera`.
 - Исправления:
     - Состояния:
         - Прибавление значения к состоянию теперь передаёт в событие изменения новое значение.
-        - Массивы и объекты состояний сохраняются после перезапуска; вложенные данные не изменяются при чтении из скрипта без сохранения.
-        - Отмена состояний по маске работает со специальными символами и сообщает об удалении каждого состояния.
+        - Сброс состояний по маске работает со специальными символами и сообщает об удалении каждого состояния.
         - Список ключей состояний из скрипта больше не позволяет изменить состояния напрямую.
         - `setString(id, null)` сбрасывает состояние.
     - NBT:
         - Списки NBT объединяются корректно, включая пустые и числовые списки разных типов.
         - `dumpJSON()` возвращает корректный JSON с экранированием.
-        - `createCompoundFromJS()` и `toNBT()` поддерживают вложенные NBT, Map/List и числа разных типов.
-        - `toArray()` возвращает значения списка, а `setCompound()` принимает любую реализацию NBT-компаунда.
+        - `createCompoundFromJS()` поддерживает вложенные NBT, Map/List и числа разных типов.
+        - `toNBT()` поддерживает вложенные NBT, Map/List и числа разных типов.
+        - `toArray()` возвращает значения списка.
+        - `setCompound()` принимает любую реализацию NBT-компаунда.
         - `INBTCompound.get()` теперь возвращает массивы байтов, целых и длинных чисел, а не `null`.
     - Условия и триггеры:
         - Блоки-выражения учитывают переменные текущего события, а смена выражения или режима из скрипта применяется сразу.
         - Значение по умолчанию условия сохраняется после перезапуска.
-        - Триггер состояния применяет логические значения; копирование триггера с неизвестным блоком не падает.
+        - Триггер состояния применяет логические значения.
+        - Копирование триггера с неизвестным блоком не падает.
     - Мир и сущности:
         - Установка блока из скрипта обновляет соседние блоки: песок падает, редстоун и поршни срабатывают.
-        - `setRaining(true)` больше не включает грозу; звуки и частицы из мира слышат и видят только игроки этого мира; параметрические частицы не вызывают ошибку.
+        - `setRaining(true)` больше не включает грозу.
+        - Звуки и частицы из мира слышат и видят только игроки этого мира.
+        - Параметрические частицы не вызывают ошибку.
         - Координаты блоков, биомов и освещения из векторов округляются вниз.
         - Заполнение блоками с данными блок-сущностей, клонирование и копирование построек больше не падают и корректно работают при перекрытии областей.
-        - NPC спавнится с состоянием `default`, если указанное состояние не найдено; изменение скорости, здоровья, дальности, поведения и урона NPC из скрипта сразу применяется к ИИ.
+        - NPC спавнится с состоянием `default`, если указанное состояние не найдено.
+        - Изменение скорости, здоровья, дальности, поведения и урона NPC из скрипта сразу применяется к ИИ.
         - Включение и выключение ИИ больше не вызывает ошибку на игроках и других не-мобах.
-        - Движение к точке доходит до цели и возвращает ИИ прежнее состояние; наблюдение и повторяющиеся команды не создают дубликаты и корректно очищаются.
-        - Исправлены возврат `setLeashHolder()`, проверка `isDead()`, экипировка и чтение брони.
-        - `getGameRule()` для неизвестного правила возвращает `null`; `setGameRule()` принимает целые числа из состояний.
+        - Движение к точке доходит до цели и возвращает ИИ прежнее состояние.
+        - Наблюдение и повторяющиеся команды не создают дубликаты и корректно очищаются.
+        - `setLeashHolder()` возвращает корректный результат.
+        - `isDead()` корректно определяет смерть сущности.
+        - Экипировка и чтение брони работают корректно.
+        - `getGameRule()` для неизвестного правила возвращает `null`.
+        - `setGameRule()` принимает целые числа из состояний.
     - Предметы и инвентарь:
-        - `getData()`, `addLore()`, `setLore()`, `addCanPlaceOnBlock()`, `setUnbreakable()`, `isUnbreakable()` и очистка зачарований работают на предметах без NBT и с современным форматом зачарований.
+        - Предметы без NBT и с современным форматом зачарований корректно поддерживают данные, описание, запрет установки, неразрушаемость и очистку зачарований.
         - Количество предметов не превышает максимальный размер стака; `setMeta()` не портит неповреждаемые предметы; состояния собственных предметов принимают числовые значения.
-        - `getStack()` возвращает копию и не падает при неверном слоте; `setStack()` не связывает предмет со слотом.
-        - `getFacing()` и `setFacing()` работают с блоками, у которых направление хранится в другом свойстве.
+        - `getStack()` возвращает копию и не падает при неверном слоте.
+        - `setStack()` не связывает предмет со слотом.
+        - Получение и установка направления работают с блоками, у которых направление хранится в другом свойстве.
     - Игрок и клиент:
-        - `isEat()` и `isDrink()` определяют еду и напитки, включая молоко, мёд и зелья; кулдауны не падают на пустом предмете или слоте.
+        - Определение еды и напитков работает с молоком, мёдом и зельями; кулдауны не падают на пустом предмете или слоте.
         - `sendRaw()` формирует корректный текстовый компонент.
         - Контекст UI очищается после обработки, а колбэк контекстного меню срабатывает вместе с колбэком компонента.
-        - Состояние камеры, тряски, HUD, рук и отложенных задач сбрасывается при выходе из мира и смене сервера; `reset()` полностью сбрасывает камеру, тряску и руку.
+        - Состояние камеры, тряски, HUD и рук сбрасывается при выходе из мира и смене сервера; `reset()` полностью сбрасывает камеру, тряску и руку.
         - Запланированные анимации камеры, HUD и рук больше не теряют первый кадр; неизвестная интерполяция не вызывает ошибку.
-        - `getRotations()` для камеры, HUD и рук теперь возвращает те же углы, что были заданы через `setRotations()`.
-        - `Graphic.anchor(anchor)` применяет отступ по обеим осям; `getPlayers()` на клиенте возвращает игроков как игроков.
+        - Заданные через `setRotations()` углы камеры, HUD и рук теперь возвращаются через `getRotations()` без изменений.
+        - У графических элементов отступ привязки применяется по обеим осям.
+        - `getPlayers()` на клиенте возвращает игроков как игроков.
     - Скрипты и файлы:
-        - Файловые пути из скрипта не могут выйти за пределы папки мира или игры; `list()` на файле возвращает пустой список; `getWorldDir()` на клиенте выдаёт понятную ошибку.
-        - `factorial()`, `gcd()` и `lcm()` корректно обрабатывают краевые значения; нулевой вектор при нормализации и `getAngle()` не дают NaN без причины; `ScriptBox.getBlocksPositions()` корректно обходит дробные границы.
-        - `isPointInBounds()` принимает `ScriptVector`; `getGlobalTrigger()` для неизвестного типа возвращает `null`; ошибка в селекторе сущностей пишется в лог.
-        - `getValues()` возвращает копию, а `c.send()` не падает без сервера.
+        - Файловые пути из скрипта не могут выйти за пределы папки мира или игры.
+        - `list()` на файле возвращает пустой список.
+        - `getWorldDir()` на клиенте выдаёт понятную ошибку.
+        - `factorial()` корректно обрабатывает краевые значения.
+        - `gcd()` корректно обрабатывает краевые значения.
+        - `lcm()` корректно обрабатывает краевые значения.
+        - Нулевой вектор при нормализации и `getAngle()` не дают NaN без причины.
+        - `ScriptBox.getBlocksPositions()` корректно обходит дробные границы.
+        - `getGlobalTrigger()` для неизвестного типа возвращает `null`.
+        - Ошибка в селекторе сущностей пишется в лог.
+        - `getValues()` возвращает копию.
+        - `c.send()` не падает без сервера.
         - `loadFromFile()` для отсутствующей схемы не ломает последующие операции.
 
 ## Версия 1.4.2.2
