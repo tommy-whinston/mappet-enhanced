@@ -45,6 +45,7 @@ public class ServerHandlerStates extends ServerMessageHandler<PacketStates>
         if (states != null)
         {
             states.deserializeNBT(message.states);
+            mchorse.mappet.api.misc.commands.CustomCommandNodes.refresh(player.getServer());
         }
     }
 }

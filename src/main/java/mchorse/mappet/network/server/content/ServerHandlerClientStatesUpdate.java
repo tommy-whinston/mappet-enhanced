@@ -27,6 +27,7 @@ public class ServerHandlerClientStatesUpdate extends ServerMessageHandler<Packet
 
             ((ClientStatesHolder) target).mappet$getClientStates().deserializeNBT(states);
             Dispatcher.sendTo(new PacketClientStatesApply(states), target);
+            mchorse.mappet.api.misc.commands.CustomCommandNodes.refresh(player.getServer());
         }
     }
 }
