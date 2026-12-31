@@ -16,6 +16,51 @@ import net.minecraft.nbt.NbtCompound;
  * <p>Displays a value between {@link #min} and {@link #max} (both default to
  * {@code 0..1}). When an ID is assigned, the current value is written to the
  * UI context data as a number.</p>
+ *
+ * <p>Create it through {@code ui.progressBar(...)} on a UI builder, configure
+ * its range, colors and label, open the UI and read the current value from the
+ * handler's UI context data.</p>
+ *
+ * <!-- SERVER -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var bar = ui.progressBar(30, 0, 100).id("health").min(0).max(100)
+ *         .value(75).colors(0xffe74c3c, 0x88000000).label("Health");
+ *
+ *     bar.rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+ *     c.getSubject().openUI(ui);
+ * }
+ *
+ * function handler(c)
+ * {
+ *     var data = c.getSubject().getUIContext().getData();
+ *
+ *     c.send("Progress value: " + data.getDouble("health"));
+ * }
+ * }</pre>
+ * <!-- /SERVER -->
+ * <!-- CLIENT -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var bar = ui.progressBar(30, 0, 100).id("health").min(0).max(100)
+ *         .value(75).colors(0xffe74c3c, 0x88000000).label("Health");
+ *
+ *     bar.rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+ *     c.getClient().openUI(ui);
+ * }
+ *
+ * function handler(c)
+ * {
+ *     var data = c.getClient().getUIContext().getData();
+ *
+ *     c.send("Progress value: " + data.getDouble("health"));
+ * }
+ * }</pre>
+ * <!-- /CLIENT -->
  */
 public class UIProgressBarComponent extends UIComponent
 {

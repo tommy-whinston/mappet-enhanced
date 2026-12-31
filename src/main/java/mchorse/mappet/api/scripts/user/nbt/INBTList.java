@@ -4,6 +4,27 @@ import net.minecraft.nbt.NbtList;
 
 /**
  * Interface that represents an NBT list tag
+ *
+ * <p>Create new lists with {@code mappet.createList(...)} or obtain them from
+ * compounds and other lists. Elements can be accessed through typed getters
+ * and setters or wrapped as {@link INBTCompound}/{@link INBTList} tags.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var list = mappet.createList();
+ *
+ *     list.addInt(10);
+ *     list.addString("hello");
+ *     list.addCompound(mappet.createCompound('{name:"Alex",level:5}'));
+ *
+ *     c.send("Size: " + list.size() + ", first: " + list.getValue(0) + ", second: " + list.getString(1));
+ *     c.send("Player: " + list.getCompound(2).getString("name"));
+ *
+ *     list.remove(0);
+ *     c.send("After removal: " + list.stringify());
+ * }
+ * }</pre>
  */
 public interface INBTList extends INBT
 {

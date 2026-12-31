@@ -1,7 +1,22 @@
 package mchorse.mappet.api.scripts.client.user;
 
 /**
- * Text element of a client HUD overlay.
+ * Text element of a client HUD overlay. Returned by
+ * {@link IScriptHud#text(String, double, double, int, float)} and can be used
+ * to update the displayed text, color, shadow and alignment at runtime.
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var hud = c.getClient().createHud("status");
+ *     var label = hud.text("Coins: 0", 10, 10, 0xffffffff, 1.0);
+ *
+ *     label.setText("Coins: 120");
+ *     label.setColor(0xffffcc00);
+ *     label.setShadow(false);
+ *     label.setAlign(0.5, 0.5);
+ * }
+ * }</pre>
  */
 public interface IScriptHudText extends IScriptHudElement
 {

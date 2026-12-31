@@ -7,6 +7,26 @@ import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
  *
  * <p>Obtained via {@code c.getServer().getBossBar("id")}. Each id is unique per
  * server; requesting the same id again returns the same boss bar.</p>
+ *
+ * <p>Use it to configure the title, progress, color, style and visibility of
+ * the bar and to control which players can see it.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var bar = c.getServer().getBossBar("raid");
+ *
+ *     bar.setTitle("Raid - Wave 1");
+ *     bar.setProgress(0.5);
+ *     bar.setColor("purple");
+ *     bar.setStyle("notched_10");
+ *     bar.setDarkenSky(true);
+ *     bar.addAllPlayers();
+ *     bar.setVisible(true);
+ *
+ *     c.send("Boss bar " + bar.getId() + " visible: " + bar.isVisible());
+ * }
+ * }</pre>
  */
 public interface IScriptBossBar
 {

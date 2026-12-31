@@ -9,6 +9,26 @@ import mchorse.mappet.api.scripts.user.data.ScriptVector;
  *
  * <p>Create a new schematic through {@code c.getWorld().createSchematic()},
  * then fill it with {@link #loadFromWorld} or {@link #loadFromFile}.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var schematic = c.getWorld().createSchematic();
+ *
+ *     if (!schematic.exists("arena"))
+ *     {
+ *         c.send("Schematic arena is missing");
+ *         return;
+ *     }
+ *
+ *     schematic.loadFromFile("arena");
+ *     c.send("Size: " + schematic.getWidth() + " x " + schematic.getHeight() + " x " + schematic.getLength());
+ *
+ *     var rotated = schematic.rotate(1);
+ *     rotated.place(100, 64, 100, true, false, true);
+ *     c.send("Placed rotated arena using " + schematic.getBlockCount() + " block positions");
+ * }
+ * }</pre>
  */
 public interface IMappetSchematic
 {

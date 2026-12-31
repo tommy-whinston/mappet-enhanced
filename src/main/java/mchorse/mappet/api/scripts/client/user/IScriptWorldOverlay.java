@@ -11,6 +11,31 @@ import java.util.List;
  * <p>Obtain it with {@code c.getClient().getWorldOverlay()}. Every method adds
  * a shape and returns an {@link IScriptWorldShape} handle that can be used to
  * set duration, render through walls, attach to an entity or remove the shape.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var overlay = c.getClient().getWorldOverlay();
+ *     var player = c.getPlayer();
+ *
+ *     if (player === null)
+ *     {
+ *         return;
+ *     }
+ *
+ *     var pos = player.getPosition();
+ *     var marker = overlay.filledBox(
+ *         mappet.box(pos.x - 2, pos.y, pos.z - 2, pos.x + 2, pos.y + 3, pos.z + 2),
+ *         0x3333ff33, 0xff33ff33, 2);
+ *     var line = overlay.line(
+ *         mappet.vector(pos.x, pos.y, pos.z),
+ *         mappet.vector(pos.x + 10, pos.y + 2, pos.z), 0xffffaa00, 2);
+ *
+ *     marker.setDuration(100).setThroughWalls(true);
+ *     line.setDuration(100).setThroughWalls(true).setMaxDistance(64);
+ *     overlay.text(mappet.vector(pos.x, pos.y + 4, pos.z), "Objective marker", 0xffffff00, 1.5);
+ * }
+ * }</pre>
  */
 public interface IScriptWorldOverlay
 {

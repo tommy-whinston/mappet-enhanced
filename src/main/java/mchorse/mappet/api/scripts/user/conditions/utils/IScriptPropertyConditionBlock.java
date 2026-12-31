@@ -3,6 +3,28 @@ package mchorse.mappet.api.scripts.user.conditions.utils;
 /**
  * Base interface for condition blocks that compare a property against a value
  * or an expression (state, faction score, entity property, etc.).
+ *
+ * <p>Create concrete blocks through {@code mappet.getConditionFactory()}, for
+ * example with {@code createStateConditionBlock()}, configure them and add
+ * them to a condition.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var factory = mappet.getConditionFactory();
+ *     var block = factory.createStateConditionBlock();
+ *     var condition = factory.createCondition();
+ *
+ *     block.setTarget("subject");
+ *     block.setId("coins");
+ *     block.setComparison("greater");
+ *     block.setValue(100);
+ *     condition.add(block);
+ *
+ *     c.send("Comparison: " + block.getComparison() + ", passes for 150: " + block.compare(150));
+ *     c.send("More than 100 coins: " + condition.test(c));
+ * }
+ * }</pre>
  */
 public interface IScriptPropertyConditionBlock extends IScriptTargetConditionBlock
 {

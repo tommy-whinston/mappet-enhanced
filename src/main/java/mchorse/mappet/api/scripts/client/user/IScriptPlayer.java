@@ -10,6 +10,29 @@ import java.util.function.Consumer;
 
 /**
  * Client-safe view of the local player.
+ *
+ * <p>Obtained via {@code c.getPlayer()} in client scripts. It exposes the local
+ * player's position, health, inventory, client services (camera, HUD, voice
+ * chat) and client-only notifications.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var player = c.getPlayer();
+ *     var pos = player.getPosition();
+ *
+ *     c.send("Hello, " + player.getName() + "! HP: " + player.getHp() + "/" + player.getMaxHp());
+ *     c.send("Position: " + pos.x + ", " + pos.y + ", " + pos.z);
+ *
+ *     player.sendActionBar("Game mode: " + player.getGameMode());
+ *     player.sendTitle("Welcome!", "Enjoy your stay", 10, 60, 20);
+ *     player.showToast("item:minecraft:diamond", "Status", "Health: " + player.getHp());
+ *
+ *     var resolution = player.getResolutionVector();
+ *
+ *     c.send("GUI resolution: " + resolution.x + "x" + resolution.y);
+ * }
+ * }</pre>
  */
 public interface IScriptPlayer extends IScriptEntity
 {

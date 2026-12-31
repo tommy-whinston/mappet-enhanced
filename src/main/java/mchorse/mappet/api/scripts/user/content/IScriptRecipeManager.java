@@ -3,7 +3,26 @@ package mchorse.mappet.api.scripts.user.content;
 import java.util.List;
 
 /**
- * Script access to custom recipes and their synchronization.
+ * Script access to custom recipes and their synchronization. Obtain the
+ * manager through {@code mappet.getRecipes()}.
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var recipes = mappet.getRecipes();
+ *     var recipe = recipes.create("ruby_pickaxe");
+ *
+ *     if (recipe !== null)
+ *     {
+ *         recipe.setType("crafting");
+ *         recipe.setResult("minecraft:diamond_pickaxe");
+ *         recipe.setIngredient(0, "minecraft:diamond");
+ *         recipe.save();
+ *     }
+ *
+ *     c.send("Recipes: " + recipes.getIds().size() + ", applied: " + recipes.apply());
+ * }
+ * }</pre>
  */
 public interface IScriptRecipeManager
 {

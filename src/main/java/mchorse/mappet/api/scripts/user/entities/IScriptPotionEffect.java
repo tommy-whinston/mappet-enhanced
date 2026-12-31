@@ -2,6 +2,31 @@ package mchorse.mappet.api.scripts.user.entities;
 
 /**
  * Read-only snapshot of an active status effect on a living entity.
+ *
+ * <p>Obtained from {@code entity.getActivePotions()} (for example
+ * {@code c.getSubject().getActivePotions()}), which returns a list of currently
+ * applied effects with their duration, amplifier and display flags.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var effects = c.getSubject().getActivePotions();
+ *
+ *     for (var i = 0; i < effects.size(); i++)
+ *     {
+ *         var effect = effects.get(i);
+ *
+ *         if (effect.getId() === "minecraft:speed")
+ *         {
+ *             c.send("Speed level " + (effect.getAmplifier() + 1)
+ *                 + " for " + effect.getDuration() + " more ticks"
+ *                 + " (ambient: " + effect.isAmbient()
+ *                 + ", particles: " + effect.isShowParticles()
+ *                 + ", icon: " + effect.isShowIcon() + ")");
+ *         }
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptPotionEffect
 {

@@ -16,6 +16,35 @@ import java.util.Set;
 
 /**
  * Client-side view of the local game client.
+ *
+ * <p>Obtained with {@code c.getClient()} in client scripts. It exposes the
+ * local world, synchronized and local states, HUD overlays, camera, sounds,
+ * input hotkeys, scheduling and local UI screens.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var client = c.getClient();
+ *     var world = client.getWorld();
+ *
+ *     if (world === null || !client.isStatesLoaded())
+ *     {
+ *         return;
+ *     }
+ *
+ *     var states = client.getStates();
+ *
+ *     states.setNumber("coins", states.getNumber("coins") + 10);
+ *     client.flushStates();
+ *
+ *     var hud = client.createHud("status");
+ *
+ *     hud.text("Coins: " + states.getNumber("coins"), 10, 10, 0xffffcc00, 1.0);
+ *     client.playSound("minecraft:entity.experience_orb.pickup", 1.0, 1.0);
+ *
+ *     c.send("Ping: " + client.getPing() + " ms, players: " + client.getPlayerCount());
+ * }
+ * }</pre>
  */
 public interface IScriptClient
 {

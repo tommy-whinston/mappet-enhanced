@@ -4,6 +4,34 @@ import java.util.List;
 
 /**
  * Script wrapper around one argument of a custom chat command.
+ *
+ * <p>Obtained from a custom command created with
+ * {@code mappet.createCustomCommand(name)} or loaded with
+ * {@code mappet.getCustomCommand(name)}, by calling
+ * {@code command.addArgument(name, type)} or reading
+ * {@code command.getArguments()}. Remember to call
+ * {@code mappet.applyCustomCommands()} after editing arguments.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var command = mappet.createCustomCommand("heal");
+ *     var target = command.addArgument("target", "player");
+ *     var amount = command.addArgument("amount", "word");
+ *
+ *     target.setOptional(true);
+ *     target.setDefaultValue("self");
+ *
+ *     amount.setType("integer");
+ *     amount.setOptional(true);
+ *     amount.setDefaultValue("4");
+ *
+ *     mappet.applyCustomCommands();
+ *
+ *     c.send("Command argument: " + target.getName() + " (" + target.getType() + "), default: " + target.getDefaultValue());
+ *     c.send("Amount argument: " + amount.getName() + " (" + amount.getType() + "), default: " + amount.getDefaultValue());
+ * }
+ * }</pre>
  */
 public interface IScriptCommandArgument
 {

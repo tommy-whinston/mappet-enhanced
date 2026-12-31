@@ -2,6 +2,37 @@ package mchorse.mappet.api.scripts.user.scoreboard;
 
 /**
  * Script wrapper around the server scoreboard.
+ *
+ * <p>Obtained from {@code c.getServer().getScoreboard()} or
+ * {@code c.getWorld().getScoreboard()}. It allows creating objectives and teams,
+ * managing scores and controlling what is shown in the sidebar and tab
+ * list.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var scoreboard = c.getServer().getScoreboard();
+ *     var player = c.getPlayer().getName();
+ *
+ *     if (scoreboard.createObjective("kills", "playerKillCount", "Kills"))
+ *     {
+ *         c.send("Objective created");
+ *     }
+ *
+ *     scoreboard.setObjectiveDisplayName("kills", "Total Kills");
+ *     scoreboard.setScore("kills", player, 5);
+ *     scoreboard.addScore("kills", player, 1);
+ *     scoreboard.displaySidebar("kills");
+ *
+ *     scoreboard.createTeam("red");
+ *     scoreboard.addToTeam("red", player);
+ *     scoreboard.setTeamPrefix("red", "[RED] ");
+ *     scoreboard.setTeamColor("red", "red");
+ *     scoreboard.setTeamFriendlyFire("red", false);
+ *
+ *     c.send("Your kills: " + scoreboard.getScore("kills", player));
+ * }
+ * }</pre>
  */
 public interface IScriptScoreboard
 {

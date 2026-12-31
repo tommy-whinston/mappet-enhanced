@@ -9,6 +9,32 @@ import java.util.List;
  *
  * <p>Returned by {@code IScriptVoiceChat.createGroup()}, {@code getGroup()},
  * {@code getGroups()} and {@code player.getVoiceChat().getGroup()}.</p>
+ *
+ * <p>Use it to inspect the group's type and flags, manage member players and
+ * remove empty persistent groups.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var vc = c.getServer().getVoiceChat();
+ *     var player = c.getPlayer();
+ *
+ *     if (vc === null || !vc.isAvailable() || player === null)
+ *     {
+ *         return;
+ *     }
+ *
+ *     var group = vc.createGroup("Squad", { type: "open", hidden: true, persistent: true });
+ *
+ *     if (group !== null)
+ *     {
+ *         group.join(player);
+ *         c.send("Group: " + group.getName() + " (" + group.getType() + "), members: " + group.getPlayers().size());
+ *         group.leave(player);
+ *         group.remove();
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptVoiceChatGroup
 {

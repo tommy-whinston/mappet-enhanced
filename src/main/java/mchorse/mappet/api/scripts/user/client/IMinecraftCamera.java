@@ -11,6 +11,47 @@ import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
  * camera through
  * {@link mchorse.mappet.api.scripts.client.user.IScriptClient#getCamera()},
  * which also exposes extended client-only camera controls.</p>
+ *
+ * <p>Enable the controller to apply custom rotation, target entity rendering
+ * and camera shake, animate rotation changes with {@code rotateTo}, and call
+ * {@code reset()} to restore the vanilla camera.</p>
+ *
+ * <!-- SERVER -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var camera = c.getPlayer().getCamera();
+ *
+ *     camera.setEnabled(true);
+ *     camera.setYaw(90);
+ *     camera.setPitch(15);
+ *     camera.setRoll(0);
+ *     camera.rotateTo("quad_out", 20, 10, 180, 0);
+ *     camera.getShake().setActive(true);
+ *     camera.getShake().setSpeed(0.5);
+ *
+ *     c.send("Camera enabled: " + camera.isEnabled() + ", yaw: " + camera.getYaw());
+ * }
+ * }</pre>
+ * <!-- /SERVER -->
+ * <!-- CLIENT -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var camera = c.getClient().getCamera();
+ *
+ *     camera.setEnabled(true);
+ *     camera.setYaw(90);
+ *     camera.setPitch(15);
+ *     camera.setRoll(0);
+ *     camera.rotateTo("quad_out", 20, 10, 180, 0);
+ *     camera.getShake().setActive(true);
+ *     camera.getShake().setSpeed(0.5);
+ *
+ *     c.send("Camera enabled: " + camera.isEnabled() + ", yaw: " + camera.getYaw());
+ * }
+ * }</pre>
+ * <!-- /CLIENT -->
  */
 public interface IMinecraftCamera
 {

@@ -14,6 +14,31 @@ import net.minecraft.nbt.NbtCompound;
  *
  * <p>When an ID is assigned, the slider value is written to the UI context
  * data as a number and updates are sent according to {@link #updateDelay}.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var slider = ui.slider(0, 100, 50);
+ *
+ *     slider.id("volume");
+ *     slider.label("Volume");
+ *     slider.step(5);
+ *     slider.colors(0xff3fa34d, 0x88000000);
+ *     slider.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+ *     c.getSubject().openUI(ui);
+ * }
+ *
+ * function handler(c)
+ * {
+ *     var context = c.getSubject().getUIContext();
+ *
+ *     if (context.getLast() === "volume")
+ *     {
+ *         c.send("Volume: " + context.getData().getDouble("volume"));
+ *     }
+ * }
+ * }</pre>
  */
 public class UISliderComponent extends UIComponent
 {

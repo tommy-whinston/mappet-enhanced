@@ -6,6 +6,36 @@ package mchorse.mappet.api.scripts.client.user;
  *
  * <p>Coordinates and sizes are in scaled GUI pixels, with {@code (0, 0)} in
  * the top-left corner of the game window.</p>
+ *
+ * <p>Create an overlay with {@code c.getClient().createHud("id")} and populate
+ * it with text, bars, images, icons or item stacks. The overlay can be moved,
+ * scaled, anchored, hidden, cleared or removed at any time.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var hud = c.getClient().createHud("status");
+ *
+ *     hud.setPosition(10, 10);
+ *     hud.setScale(1.0);
+ *     hud.setAnchor(0, 0);
+ *
+ *     var title = hud.text("Player status", 0, 0, 0xffffcc00, 1.2);
+ *
+ *     title.setShadow(true);
+ *
+ *     var health = hud.bar(0, 24, 120, 10, 0.75, 0xff3fa34d, 0x88000000);
+ *
+ *     health.setLabel("HP");
+ *
+ *     var icon = hud.icon("other_star", 0, 42, 0xffffffff);
+ *
+ *     icon.setColor(0xffffcc00);
+ *     hud.setVisible(true);
+ *
+ *     c.send("HUD " + hud.getId() + " visible: " + hud.isVisible());
+ * }
+ * }</pre>
  */
 public interface IScriptHud
 {

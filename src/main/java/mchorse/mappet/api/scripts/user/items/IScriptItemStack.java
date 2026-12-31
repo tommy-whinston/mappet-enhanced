@@ -9,6 +9,29 @@ import java.util.Map;
 
 /**
  * This interface represents an item stack
+ *
+ * <p>Item stacks can be created with {@code mappet.createItem(...)} or obtained
+ * from entities, inventories and containers. They support count and metadata,
+ * NBT data, durability, custom names and lore, enchantments, attributes and
+ * custom item state properties.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var stack = mappet.createItem("minecraft:diamond_sword");
+ *
+ *     stack.setDisplayName("Ruby Blade");
+ *     stack.addLore("Forged for the arena");
+ *     stack.addEnchantment("minecraft:sharpness", 5);
+ *     stack.addEnchantment("minecraft:unbreaking", 3);
+ *     stack.setUnbreakable(true);
+ *     stack.setCustomModelData(12);
+ *
+ *     c.send("Item: " + stack.getDisplayName() + " x" + stack.getCount()
+ *         + ", sharpness " + stack.getEnchantmentLevel("minecraft:sharpness")
+ *         + ", unbreakable: " + stack.isUnbreakable());
+ * }
+ * }</pre>
  */
 public interface IScriptItemStack
 {

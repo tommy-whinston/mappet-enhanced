@@ -2,6 +2,27 @@ package mchorse.mappet.api.scripts.client.user;
 
 /**
  * Base interface for elements of a non-blocking client HUD overlay.
+ *
+ * <p>Concrete elements such as text, bars, images, icons and item stacks are
+ * created through an {@code IScriptHud} overlay. Every element can be moved,
+ * scaled, hidden and removed independently.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var hud = c.getClient().createHud("elements");
+ *     var text = hud.text("Hello, world!", 10, 10, 0xffffffff, 1.0);
+ *     var bar = hud.bar(10, 34, 120, 10, 0.5, 0xff3fa34d, 0x88000000);
+ *
+ *     text.setPosition(20, 20);
+ *     text.setScale(1.5);
+ *     bar.setPosition(20, 44);
+ *     bar.setVisible(false);
+ *
+ *     text.setVisible(true);
+ *     text.remove();
+ * }
+ * }</pre>
  */
 public interface IScriptHudElement
 {

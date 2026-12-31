@@ -4,6 +4,35 @@ import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 
 /**
  * Operator/permission helpers and console command execution for scripts.
+ *
+ * <p>Obtained with {@code mappet.getPermissions()}. Use it to query or change
+ * operator status and permission levels by entity or username, and to run
+ * commands as the server console.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var permissions = mappet.getPermissions();
+ *     var player = c.getPlayer();
+ *
+ *     if (player === null)
+ *     {
+ *         return;
+ *     }
+ *
+ *     c.send(player.getName() + " op: " + permissions.isOp(player) + ", level: " + permissions.getPermissionLevel(player));
+ *
+ *     if (permissions.hasPermissionLevel(player, 2))
+ *     {
+ *         permissions.executeCommand("give " + player.getName() + " minecraft:diamond 1");
+ *     }
+ *
+ *     if (permissions.setPermissionLevel("Helper", 2))
+ *     {
+ *         c.send("Helper permission level updated");
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptPermissions
 {

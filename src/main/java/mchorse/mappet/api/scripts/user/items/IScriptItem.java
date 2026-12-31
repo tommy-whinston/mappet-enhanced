@@ -13,6 +13,38 @@ import java.util.List;
 
 /**
  * This interface represents an item
+ *
+ * <p>Returned by {@code IScriptItemStack#getItem()}. It wraps a Minecraft item
+ * and exposes its registry ID, tags, durability information, stack creation
+ * helpers and a few client/server independent checks.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var subject = c.getSubject();
+ *
+ *     if (subject === null)
+ *     {
+ *         return;
+ *     }
+ *
+ *     var item = subject.getMainItem().getItem();
+ *     var diamond = mappet.createItem("minecraft:diamond").getItem();
+ *
+ *     if (item.isBlockItem() && item.isInTag("minecraft:planks"))
+ *     {
+ *         c.send("Holding a wooden block: " + item.getId());
+ *     }
+ *
+ *     c.send("Same as diamond: " + item.isSame(diamond)
+ *         + ", max stack: " + item.getMaxCount()
+ *         + ", damageable: " + item.isDamageable());
+ *
+ *     var stack = item.createStack(4);
+ *
+ *     c.send("Created stack: " + stack.getCount() + "x " + stack.getDisplayName());
+ * }
+ * }</pre>
  */
 public interface IScriptItem
 {

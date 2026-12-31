@@ -14,6 +14,44 @@ import net.minecraft.nbt.NbtCompound;
  *
  * <p>Draws a texture resource location inside the component's frame. The
  * texture is scaled to fit the component size.</p>
+ *
+ * <p>Created with {@code ui.image(texture)} or
+ * {@code ui.image(texture, width, height)} on a builder obtained from
+ * {@code mappet.createUI(...)}. Texture path, tint color and source texture
+ * size can be changed later with the component's setters.</p>
+ *
+ * <!-- SERVER -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var image = ui.image("minecraft:textures/gui/container/inventory.png", 176, 166);
+ *
+ *     image.texture("minecraft:textures/item/diamond.png")
+ *         .textureSize(16, 16)
+ *         .color(0xffffffff)
+ *         .id("icon");
+ *     image.rxy(0.5, 0.5).wh(48, 48).anchor(0.5);
+ *     c.getSubject().openUI(ui);
+ * }
+ * }</pre>
+ * <!-- /SERVER -->
+ * <!-- CLIENT -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var image = ui.image("minecraft:textures/gui/container/inventory.png", 176, 166);
+ *
+ *     image.texture("minecraft:textures/item/diamond.png")
+ *         .textureSize(16, 16)
+ *         .color(0xffffffff)
+ *         .id("icon");
+ *     image.rxy(0.5, 0.5).wh(48, 48).anchor(0.5);
+ *     c.getClient().openUI(ui);
+ * }
+ * }</pre>
+ * <!-- /CLIENT -->
  */
 public class UIImageComponent extends UIComponent
 {

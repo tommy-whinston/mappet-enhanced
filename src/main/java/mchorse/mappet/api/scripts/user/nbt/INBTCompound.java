@@ -6,6 +6,29 @@ import java.util.Set;
 
 /**
  * Interface that represents an NBT compound tag
+ *
+ * <p>Compounds store key-value pairs of NBT values and may contain nested
+ * compounds, lists and primitive arrays. Create one with
+ * {@code mappet.createCompound()} or
+ * {@code mappet.createCompound('{key:"value"}')}, then read and write values
+ * with typed getters and setters.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var tag = mappet.createCompound('{name:"Steve",coins:10}');
+ *
+ *     tag.setInt("coins", tag.getInt("coins") + 5);
+ *     tag.setString("rank", "adventurer");
+ *
+ *     var stats = tag.getOrCreateCompound("stats");
+ *
+ *     stats.setInt("kills", 3);
+ *
+ *     c.send("Coins: " + tag.getInt("coins") + ", keys: " + tag.keys().size());
+ *     c.send("JSON: " + tag.dumpJSON());
+ * }
+ * }</pre>
  */
 public interface INBTCompound extends INBT
 {

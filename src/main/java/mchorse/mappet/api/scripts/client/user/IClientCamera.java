@@ -6,6 +6,29 @@ import mchorse.mappet.api.scripts.user.data.ScriptVector;
 /**
  * Extended client-only camera controls: FOV, world position, offsets,
  * entity binding and animated rotation.
+ *
+ * <p>Obtain it in client scripts with {@code c.getClient().getCamera()}. The
+ * controller extends the regular camera API with client-side positioning,
+ * entity binding and rotation animations.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var camera = c.getClient().getCamera();
+ *
+ *     camera.setEnabled(true);
+ *     camera.setFovModifier(1.25);
+ *     camera.setRenderWithEntity(c.getPlayer(), 0, 3, -6);
+ *     camera.lookAt(0, 64, 0);
+ *     camera.rotateTo("quad_out", 40, 10, 180, 0, true);
+ *     camera.getShake().play(10, 1.2, 18.0);
+ *
+ *     if (camera.isAnimating())
+ *     {
+ *         c.send("Camera animation is running");
+ *     }
+ * }
+ * }</pre>
  */
 public interface IClientCamera extends IMinecraftCamera
 {

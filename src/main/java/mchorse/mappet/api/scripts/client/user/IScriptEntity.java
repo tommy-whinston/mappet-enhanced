@@ -13,6 +13,29 @@ import java.util.List;
  * <p>The client only receives entities within its tracking range. This wrapper
  * exposes local entity state and local-only changes; it never sends anything to
  * the server.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var player = c.getPlayer();
+ *     var pos = player.getPosition();
+ *     var entities = c.getWorld().getEntitiesInRadius(pos.x, pos.y, pos.z, 10);
+ *
+ *     c.send("Local player: " + player.getName() + " at " + pos.x + ", " + pos.y + ", " + pos.z);
+ *
+ *     for (var i = 0; i < entities.size(); i++)
+ *     {
+ *         var entity = entities.get(i);
+ *
+ *         if (entity.isLivingBase() && !entity.isPlayer())
+ *         {
+ *             // Highlight nearby mobs locally (client-side only)
+ *             entity.setGlowing(true);
+ *             c.send("Glowing " + entity.getEntityId() + " with " + entity.getHp() + " HP");
+ *         }
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptEntity
 {

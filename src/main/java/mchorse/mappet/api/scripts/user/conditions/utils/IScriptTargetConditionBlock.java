@@ -6,6 +6,26 @@ import mchorse.mappet.api.conditions.blocks.TargetConditionBlock;
  * Base interface for condition blocks that evaluate a target selected by a
  * target mode ({@code "global"}, {@code "subject"}, {@code "object"},
  * {@code "selector"}, {@code "player"} or {@code "npc"}) and an identifier.
+ *
+ * <p>Concrete blocks are created through {@code mappet.getConditionFactory()}
+ * and can be added to a condition via {@code condition.add(block)}.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var factory = mappet.getConditionFactory();
+ *     var condition = factory.createCondition();
+ *     var block = factory.createStateConditionBlock();
+ *
+ *     block.setTarget("selector");
+ *     block.setSelector("@a[distance=..5]");
+ *     block.setId("coins");
+ *     condition.add(block);
+ *
+ *     c.send("Target: " + block.getTarget() + ", selector: " + block.getSelector() + ", id: " + block.getId());
+ *     c.send("Condition result: " + condition.test(c));
+ * }
+ * }</pre>
  */
 public interface IScriptTargetConditionBlock extends IScriptConditionBlock
 {

@@ -2,6 +2,25 @@ package mchorse.mappet.api.scripts.client.user;
 
 /**
  * Textured image element of a client HUD overlay.
+ *
+ * <p>Create one with {@code hud.image(texture, x, y, width, height, color)}.
+ * Its texture, tint color, size and position can be changed after creation.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var hud = c.getClient().createHud("images");
+ *     var image = hud.image("minecraft:textures/gui/container/inventory.png", 10, 10, 176, 166, 0xffffffff);
+ *
+ *     image.setTexture("minecraft:textures/gui/widgets.png");
+ *     image.setSize(64, 64);
+ *     image.setColor(0x80ffffff);
+ *     image.setPosition(20, 20);
+ *     image.setVisible(true);
+ *
+ *     c.send("Image added to " + hud.getId());
+ * }
+ * }</pre>
  */
 public interface IScriptHudImage extends IScriptHudElement
 {

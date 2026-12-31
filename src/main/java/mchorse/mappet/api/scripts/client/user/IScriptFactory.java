@@ -24,6 +24,32 @@ import java.util.Set;
 
 /**
  * Client-side view of the {@code mappet} global.
+ *
+ * <p>Available as the {@code mappet} variable in client scripts. It creates
+ * NBT data, item stacks, morphs, UI builders, vectors, boxes and other helper
+ * objects, and provides logging, file, key and HUD utility methods.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var player = c.getPlayer();
+ *
+ *     if (player === null)
+ *     {
+ *         return;
+ *     }
+ *
+ *     var pos = player.getPosition();
+ *     var tag = mappet.createCompound('{owner:"' + player.getName() + '",level:7}');
+ *     var item = mappet.createItem("minecraft:bread", 8);
+ *     var above = mappet.vector(pos.x, pos.y + 2, pos.z);
+ *
+ *     mappet.set("last_pos", above);
+ *     c.send(mappet.style("gold", "bold") + "Level " + tag.getInt("level")
+ *         + " at " + above.x + ", " + above.y + ", " + above.z);
+ *     c.send("Prepared " + item.getDisplayName() + " x" + item.getCount());
+ * }
+ * }</pre>
  */
 public interface IScriptFactory
 {

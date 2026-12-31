@@ -4,6 +4,27 @@ import mchorse.mappet.api.scripts.user.conditions.utils.IScriptPropertyCondition
 
 /**
  * Script wrapper around a faction condition block.
+ *
+ * <p>Checks the faction score or attitude of a target entity. Create one with
+ * {@code mappet.getConditionFactory().createFactionConditionBlock()} and add it
+ * to an {@code IScriptCondition} to evaluate it.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var factory = mappet.getConditionFactory();
+ *     var block = factory.createFactionConditionBlock();
+ *     var condition = factory.createCondition();
+ *
+ *     block.setTarget("subject");
+ *     block.setId("guards");
+ *     block.setFactionCheck("friendly");
+ *     condition.add(block);
+ *
+ *     c.send("Faction check: " + block.getFactionCheck());
+ *     c.send("Friendly with guards: " + condition.test(c));
+ * }
+ * }</pre>
  */
 public interface IScriptFactionConditionBlock extends IScriptPropertyConditionBlock
 {

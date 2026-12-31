@@ -3,6 +3,31 @@ package mchorse.mappet.api.scripts.user.content;
 /**
  * Script wrapper around a faction definition from the server's factions
  * folder.
+ *
+ * <p>Get an existing faction with {@code mappet.getFaction(id)} or create a
+ * new one with {@code mappet.getFactions().create(id)}. Setters only update
+ * the in-memory definition, so call {@link #save()} to persist the changes.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var faction = mappet.getFaction("guards");
+ *
+ *     if (faction === null)
+ *     {
+ *         faction = mappet.getFactions().create("guards");
+ *     }
+ *
+ *     if (faction !== null)
+ *     {
+ *         faction.setTitle("City Guards");
+ *         faction.setColor(0x3366ff);
+ *         faction.setPlayerAttitude("friendly");
+ *         faction.setRelation("bandits", "aggressive");
+ *         c.send("Saved " + faction.getTitle() + ": " + faction.save());
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptFaction
 {

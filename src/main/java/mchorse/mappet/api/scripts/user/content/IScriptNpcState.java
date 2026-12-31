@@ -7,6 +7,41 @@ import java.util.List;
 
 /**
  * Script wrapper around one state of an NPC template.
+ *
+ * <p>Obtained from an NPC template with {@code npc.getState(id)}, for example
+ * after looking it up via {@code mappet.getNpc("guard")}. It exposes the
+ * state's name, morph, faction, editable properties and trigger, and can save
+ * the owning template.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var npc = mappet.getNpc("guard");
+ *
+ *     if (npc === null)
+ *     {
+ *         c.send("NPC template 'guard' not found");
+ *         return;
+ *     }
+ *
+ *     var state = npc.getState("default");
+ *
+ *     if (state === null)
+ *     {
+ *         c.send("State 'default' not found");
+ *         return;
+ *     }
+ *
+ *     state.setStateName("Guard");
+ *     state.setFaction("guards");
+ *     state.edit("maxHealth", "40");
+ *
+ *     if (state.save())
+ *     {
+ *         c.send("Saved state " + state.getId() + " of template " + state.getTemplateId() + " (max HP 40)");
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptNpcState
 {

@@ -16,6 +16,49 @@ import java.util.LinkedHashSet;
  *
  * <p>Click the component and press a key to assign it. When an ID is assigned,
  * the resulting key code is written to UI context data as an integer.</p>
+ *
+ * <p>Create it through {@code ui.keybind(initialKey)} on a UI builder, position
+ * it with layout methods, open the UI and read the captured key code from the
+ * handler's UI context data.</p>
+ *
+ * <!-- SERVER -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var keybind = ui.keybind(30).allowModifiers(true).id("key");
+ *
+ *     keybind.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+ *     c.getSubject().openUI(ui);
+ * }
+ *
+ * function handler(c)
+ * {
+ *     var data = c.getSubject().getUIContext().getData();
+ *
+ *     c.send("Bound key code: " + data.getInt("key"));
+ * }
+ * }</pre>
+ * <!-- /SERVER -->
+ * <!-- CLIENT -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var keybind = ui.keybind(30).allowModifiers(true).id("key");
+ *
+ *     keybind.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+ *     c.getClient().openUI(ui);
+ * }
+ *
+ * function handler(c)
+ * {
+ *     var data = c.getClient().getUIContext().getData();
+ *
+ *     c.send("Bound key code: " + data.getInt("key"));
+ * }
+ * }</pre>
+ * <!-- /CLIENT -->
  */
 public class UIKeybindComponent extends UIComponent
 {

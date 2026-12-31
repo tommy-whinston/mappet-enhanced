@@ -15,6 +15,30 @@ import net.fabricmc.api.Environment;
  *
  * <p>Provides shared label text, optional text color and text shadow settings,
  * and background toggling for input and button components.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var title = ui.label("Settings");
+ *     var toggle = ui.toggle("God mode");
+ *
+ *     title.color(0xffffcc00).label("Player settings");
+ *     title.rxy(0.5, 0.25).wh(160, 20).anchor(0.5);
+ *
+ *     toggle.id("god");
+ *     toggle.color(0xffffff);
+ *     toggle.rxy(0.5, 0.4).wh(120, 20).anchor(0.5);
+ *     c.getSubject().openUI(ui);
+ * }
+ *
+ * function handler(c)
+ * {
+ *     var data = c.getSubject().getUIContext().getData();
+ *
+ *     c.send("God mode: " + data.getBoolean("god"));
+ * }
+ * }</pre>
  */
 public abstract class UILabelBaseComponent extends UIComponent
 {

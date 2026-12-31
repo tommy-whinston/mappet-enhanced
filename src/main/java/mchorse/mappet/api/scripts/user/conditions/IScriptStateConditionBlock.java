@@ -4,6 +4,31 @@ import mchorse.mappet.api.scripts.user.conditions.utils.IScriptPropertyCondition
 
 /**
  * Script wrapper around a state condition block.
+ *
+ * <p>Created with
+ * {@code mappet.getConditionFactory().createStateConditionBlock()}. The block
+ * compares a state value of its target (for example {@code "subject"} or a
+ * selector) against a value or expression, and also offers helpers for
+ * inspecting array, object and string states.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var factory = mappet.getConditionFactory();
+ *     var block = factory.createStateConditionBlock();
+ *
+ *     block.setTarget("subject");
+ *     block.setId("inventory_items");
+ *     block.setComparison("greater");
+ *     block.setValue(0);
+ *
+ *     var condition = factory.createCondition();
+ *
+ *     condition.add(block);
+ *     c.send("Inventory entries: " + block.size("inventory_items"));
+ *     c.send("Condition result: " + condition.test(c));
+ * }
+ * }</pre>
  */
 public interface IScriptStateConditionBlock extends IScriptPropertyConditionBlock
 {

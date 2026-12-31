@@ -16,6 +16,33 @@ import java.util.List;
  * in {@link #children}, serialize them into a {@code "Components"} NBT list,
  * and recreate them from that list during deserialization. Scripts can access
  * the live list through {@link #getChildComponents()}.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var column = ui.column(4, 10);
+ *
+ *     column.label("Profile");
+ *     column.textbox("Steve").id("name");
+ *     column.button("Save").id("save");
+ *
+ *     var children = column.getCurrent().getChildComponents();
+ *
+ *     c.send("Column contains " + children.size() + " child component(s)");
+ *     c.getSubject().openUI(ui);
+ * }
+ *
+ * function handler(c)
+ * {
+ *     var context = c.getSubject().getUIContext();
+ *
+ *     if (context.getLast() === "save")
+ *     {
+ *         c.send("Saved name: " + context.getData().getString("name"));
+ *     }
+ * }
+ * }</pre>
  */
 public abstract class UIParentComponent extends UIComponent
 {

@@ -5,6 +5,26 @@ import net.minecraft.util.math.Vec3d;
 
 /**
  * Script vector (position) represents a position in the space
+ *
+ * <p>Create new vectors with {@code mappet.vector(x, y, z)} or receive them
+ * from position, look and HUD methods. The class provides arithmetic helpers
+ * that return new vectors as well as distance, rotation and interpolation
+ * helpers.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var start = mappet.vector(10, 64, -5);
+ *     var target = mappet.vector(13, 68, -1);
+ *     var midpoint = start.interpolation(target, 0.5);
+ *     var direction = target.subtract(start).normalize();
+ *     var rotations = start.toRotations(target);
+ *
+ *     c.send("Distance: " + start.distanceTo(target));
+ *     c.send("Midpoint: " + midpoint + ", direction: " + direction.toArrayString());
+ *     c.send("Pitch: " + rotations.x + ", yaw: " + rotations.y);
+ * }
+ * }</pre>
  */
 public class ScriptVector
 {

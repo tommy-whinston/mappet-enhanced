@@ -4,6 +4,45 @@ package mchorse.mappet.api.scripts.user.content;
  * Quest progress helper bound to a target entity and a quest id. Progress is
  * stored in states under predictable keys:
  * {@code quests.<id>.state} and {@code quests.<id>.objectives.<objective>}.
+ *
+ * <p>Obtained with {@code mappet.getQuest(target, questId)}. It can start,
+ * complete, fail and reset the quest, update objective progress, and track
+ * whether the reward was claimed.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var player = c.getPlayer();
+ *
+ *     if (player === null)
+ *     {
+ *         return;
+ *     }
+ *
+ *     var quest = mappet.getQuest(player, "intro");
+ *
+ *     if (quest.getState() === "inactive")
+ *     {
+ *         quest.start();
+ *     }
+ *
+ *     var total = quest.addProgress("wood", 3);
+ *
+ *     if (total >= 5)
+ *     {
+ *         quest.completeObjective("wood");
+ *         quest.complete();
+ *     }
+ *
+ *     if (!quest.isRewardClaimed())
+ *     {
+ *         quest.reward();
+ *     }
+ *
+ *     c.send("Quest " + quest.getQuestId() + " is " + quest.getState()
+ *         + ", wood: " + quest.getProgress("wood"));
+ * }
+ * }</pre>
  */
 public interface IScriptQuest
 {

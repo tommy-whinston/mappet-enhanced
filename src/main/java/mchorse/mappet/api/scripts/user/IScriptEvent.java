@@ -16,6 +16,30 @@ import java.util.function.Consumer;
  * <p>This interface represent the event, the only argument that was passed
  * into script's function. It contains many different useful methods to
  * interact with MinecraftClient on the server side.</p>
+ *
+ * <p>The event is passed as the {@code c} argument to script functions and
+ * gives access to the event subject, object, world, server and extra values,
+ * as well as helpers for canceling, scheduling and sending messages.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var player = c.getPlayer();
+ *     var world = c.getWorld();
+ *
+ *     if (player === null)
+ *     {
+ *         return;
+ *     }
+ *
+ *     c.setValue("greeted", true);
+ *     c.send("Triggered by " + player.getName() + " in dimension " + world.getDimensionId());
+ *     c.scheduleScript(20, function(event)
+ *     {
+ *         event.send("Hello again! Greeted: " + event.getValue("greeted"));
+ *     });
+ * }
+ * }</pre>
  */
 public interface IScriptEvent
 {

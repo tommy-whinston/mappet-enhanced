@@ -8,6 +8,38 @@ import java.util.List;
 /**
  * Script wrapper around a user-defined server command configured in the
  * server settings.
+ *
+ * <p>Obtain an existing command with {@code mappet.getCustomCommand(name)} or
+ * create one with {@code mappet.createCustomCommand(name)}. Configure its name,
+ * aliases, arguments, cooldown, permission level and trigger, then call
+ * {@link #save()} to persist and synchronize the changes.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var command = mappet.getCustomCommand("heal");
+ *
+ *     if (command === null)
+ *     {
+ *         command = mappet.createCustomCommand("heal");
+ *     }
+ *
+ *     command.setName("mend");
+ *     command.setAliases("heal,hp");
+ *     command.setPermissionLevel(0);
+ *     command.setCooldown(600);
+ *
+ *     var amount = command.addArgument("amount", "integer");
+ *
+ *     amount.setOptional(true);
+ *     amount.setDefaultValue("1");
+ *
+ *     if (command.save())
+ *     {
+ *         c.send("Saved /" + command.getName() + " - usage: " + command.getUsage());
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptCustomCommand
 {

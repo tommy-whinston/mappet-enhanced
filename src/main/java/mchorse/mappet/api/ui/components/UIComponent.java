@@ -37,6 +37,43 @@ import java.util.Set;
  * <p>Every UI component in UI API is based off this base component, and therefore
  * they have all of the methods available for changing ID, margins, frame (x, y,
  * width, and height), tooltip, visibility, enabled, keybinds and update delay.</p>
+ *
+ * <p>Components are created through an {@code IMappetUIBuilder} obtained with
+ * {@code mappet.createUI(...)} and then attached to a screen with
+ * {@code openUI(ui)}. Most setters return the component for chaining.</p>
+ *
+ * <!-- SERVER -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var button = ui.button("Show details").id("details").tooltip("Click to show details");
+ *
+ *     button.rxy(0.5, 0.5).wh(120, 20).anchor(0.5);
+ *     button.margin(4).visible(true).enabled(true).callback(function (event, component, uiContext, id)
+ *     {
+ *         event.send("Clicked: " + id);
+ *     });
+ *     c.getSubject().openUI(ui);
+ * }
+ * }</pre>
+ * <!-- /SERVER -->
+ * <!-- CLIENT -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var button = ui.button("Show details").id("details").tooltip("Click to show details");
+ *
+ *     button.rxy(0.5, 0.5).wh(120, 20).anchor(0.5);
+ *     button.margin(4).visible(true).enabled(true).callback(function (event, component, uiContext, id)
+ *     {
+ *         event.send("Clicked: " + id);
+ *     });
+ *     c.getClient().openUI(ui);
+ * }
+ * }</pre>
+ * <!-- /CLIENT -->
  */
 public abstract class UIComponent implements INBTSerializable<NbtCompound>
 {

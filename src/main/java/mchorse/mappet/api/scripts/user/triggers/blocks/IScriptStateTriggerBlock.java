@@ -4,6 +4,25 @@ package mchorse.mappet.api.scripts.user.triggers.blocks;
  * Script wrapper around a state trigger block that changes a state when the
  * trigger fires. Such blocks can be created with
  * {@code mappet.getTriggerFactory().createStateTriggerBlock()}.
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var factory = mappet.getTriggerFactory();
+ *     var trigger = factory.createTrigger();
+ *     var block = factory.createStateTriggerBlock();
+ *
+ *     block.setTarget("selector");
+ *     block.setSelector("@p[distance=..10]");
+ *     block.setString("coins");
+ *     block.setMode("add");
+ *     block.setValue(25);
+ *     trigger.add(block);
+ *
+ *     c.send("Target: " + block.getTarget() + ", selector: " + block.getSelector());
+ *     c.send("State: " + block.getString() + " " + block.getMode() + " " + block.getValue());
+ * }
+ * }</pre>
  */
 public interface IScriptStateTriggerBlock extends IScriptStringTriggerBlock
 {

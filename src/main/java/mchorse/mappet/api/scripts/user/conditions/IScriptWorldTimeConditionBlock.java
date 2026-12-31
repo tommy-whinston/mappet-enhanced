@@ -9,6 +9,26 @@ import mchorse.mappet.api.conditions.blocks.WorldTimeConditionBlock;
  * <p>It checks the world's time of day either as a simple day/night check or
  * as a tick range. Create one with
  * {@code mappet.getConditionFactory().createWorldTimeConditionBlock()}.</p>
+ *
+ * <p>Add the block to an {@code IScriptCondition} to test whether the current
+ * world time matches the configured mode and range.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var factory = mappet.getConditionFactory();
+ *     var block = factory.createWorldTimeConditionBlock();
+ *     var condition = factory.createCondition();
+ *
+ *     block.setTime("range");
+ *     block.setMin(12000);
+ *     block.setMax(23000);
+ *     condition.add(block);
+ *
+ *     c.send("Time mode: " + block.getTime() + " (" + block.getMin() + ".." + block.getMax() + ")");
+ *     c.send("Is night time: " + condition.test(c));
+ * }
+ * }</pre>
  */
 public interface IScriptWorldTimeConditionBlock extends IScriptConditionBlock
 {

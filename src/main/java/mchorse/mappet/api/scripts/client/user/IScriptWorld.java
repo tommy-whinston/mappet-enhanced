@@ -7,6 +7,32 @@ import java.util.List;
 
 /**
  * Client-safe view of the local world.
+ *
+ * <p>Available as {@code c.getWorld()} (or {@code c.getClient().getWorld()}) in
+ * client scripts. It provides read access to the local world as well as
+ * local-only block, entity and particle changes that are not sent to the
+ * server.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var world = c.getWorld();
+ *     var pos = c.getPlayer().getPosition();
+ *     var x = Math.floor(pos.x) + 2;
+ *     var y = Math.floor(pos.y);
+ *     var z = Math.floor(pos.z);
+ *
+ *     c.send("Dimension: " + world.getDimensionKey() + ", time: " + world.getTime());
+ *
+ *     // Change a block and spawn particles locally (server is not notified)
+ *     var state = world.createBlockState("minecraft:oak_stairs[facing=east,half=top]");
+ *
+ *     world.setBlock(state, x, y, z);
+ *     world.spawnParticles("minecraft:flame", 20, x + 0.5, y + 1, z + 0.5, 0.3, 0.3, 0.3, 0.02);
+ *
+ *     c.send("Local block at (" + x + ", " + y + ", " + z + ") is now " + world.getBlock(x, y, z).getBlockId());
+ * }
+ * }</pre>
  */
 public interface IScriptWorld
 {

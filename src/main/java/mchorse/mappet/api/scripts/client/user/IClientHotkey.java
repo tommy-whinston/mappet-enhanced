@@ -2,6 +2,26 @@ package mchorse.mappet.api.scripts.client.user;
 
 /**
  * Dynamic client hotkey registered from a script.
+ *
+ * <p>Obtained from {@code c.getClient().registerHotkey(...)}. A hotkey can be
+ * enabled or disabled, queried for its pressed state and unregistered when it
+ * is no longer needed.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var client = c.getClient();
+ *     var hotkey = client.registerHotkey("menu", 34, c.getScript(), "onKey", false, false);
+ *
+ *     hotkey.setEnabled(true);
+ *     c.send("Hotkey " + hotkey.getId() + " uses key code " + hotkey.getKeyCode());
+ *     c.send("Enabled: " + hotkey.isEnabled() + ", pressed: " + hotkey.isPressed());
+ *
+ *     hotkey.setEnabled(false);
+ *     hotkey.unregister();
+ *     c.send("Hotkeys left: " + client.getHotkeys().size());
+ * }
+ * }</pre>
  */
 public interface IClientHotkey
 {

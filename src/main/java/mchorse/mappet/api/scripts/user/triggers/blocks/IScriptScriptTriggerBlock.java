@@ -3,6 +3,27 @@ package mchorse.mappet.api.scripts.user.triggers.blocks;
 /**
  * Script wrapper around a script trigger block that runs a function from a
  * script file or inline JavaScript code when the trigger fires.
+ *
+ * <p>Create one with
+ * {@code mappet.getTriggerFactory().createScriptTriggerBlock()}, configure
+ * either a script file and function or inline code, add the block to an
+ * {@code IScriptTrigger} and execute that trigger.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var factory = mappet.getTriggerFactory();
+ *     var trigger = factory.createTrigger();
+ *     var block = factory.createScriptTriggerBlock();
+ *
+ *     block.setInline(true);
+ *     block.setInlineCode("c.send('Script trigger fired!');");
+ *     trigger.add(block);
+ *
+ *     c.send("Inline mode: " + block.isInline() + ", blocks: " + trigger.size());
+ *     trigger.trigger(c);
+ * }
+ * }</pre>
  */
 public interface IScriptScriptTriggerBlock extends IScriptDataTriggerBlock
 {

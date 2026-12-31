@@ -20,6 +20,32 @@ import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
  * <p>Available through {@code mappet.getConditionFactory()}. Each factory
  * method either creates a fresh empty wrapper or wraps an existing underlying
  * Mappet condition object.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var factory = mappet.getConditionFactory();
+ *     var condition = factory.createCondition();
+ *     var expression = factory.createExpressionConditionBlock();
+ *     var stateBlock = factory.createStateConditionBlock();
+ *     var timeBlock = factory.createWorldTimeConditionBlock();
+ *
+ *     expression.setExpression("1 + 1 == 2");
+ *     stateBlock.setTarget("subject");
+ *     stateBlock.setId("quest_stage");
+ *     stateBlock.setComparison("greater");
+ *     stateBlock.setValue(0);
+ *     timeBlock.setTime("range");
+ *     timeBlock.setMin(0);
+ *     timeBlock.setMax(12000);
+ *
+ *     condition.add(expression);
+ *     condition.add(stateBlock);
+ *     condition.add(timeBlock);
+ *
+ *     c.send("Condition blocks: " + condition.size() + ", result: " + condition.test(c));
+ * }
+ * }</pre>
  */
 public interface IScriptConditionFactory
 {

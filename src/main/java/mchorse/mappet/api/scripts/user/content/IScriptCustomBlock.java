@@ -9,6 +9,33 @@ import java.util.Map;
 /**
  * Typed script wrapper around a custom block definition from
  * {@code config/mappet/blocks}.
+ *
+ * <p>Obtained with {@code mappet.getCustomBlock(id)}. It exposes the block's
+ * identifiers, state properties, triggers and tags, and can build block states
+ * for placing with the world API. Changes to tags must be persisted with
+ * {@link #save()}.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var block = mappet.getCustomBlock("demo_lamp");
+ *
+ *     if (block === null)
+ *     {
+ *         return;
+ *     }
+ *
+ *     var state = block.createState({lit: true, color: "green"});
+ *
+ *     block.addTag("interactive");
+ *     c.getWorld().setBlock(state, 10, 64, 10);
+ *
+ *     if (block.save())
+ *     {
+ *         c.send("Placed " + block.getName() + " (" + block.getBlockId() + "), form: " + block.getForm());
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptCustomBlock
 {

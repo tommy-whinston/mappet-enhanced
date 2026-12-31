@@ -7,6 +7,38 @@ import java.util.List;
 /**
  * Script access to save slots managed by {@code DataManager} (same slots as
  * {@code /mp data save|load}).
+ *
+ * <p>Obtained with {@code mappet.getDataSlots()} or
+ * {@code c.getServer().getDataSlots()}. Use it to save or restore a player's
+ * states and inventory, list existing slots and delete old checkpoints.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var slots = mappet.getDataSlots();
+ *     var player = c.getPlayer();
+ *
+ *     if (player === null)
+ *     {
+ *         return;
+ *     }
+ *
+ *     if (slots.save("checkpoint_1", player))
+ *     {
+ *         c.send("Saved checkpoint! Available slots: " + slots.getIds());
+ *     }
+ *
+ *     if (slots.has("checkpoint_1") && slots.load("checkpoint_1", player, false))
+ *     {
+ *         c.send("Loaded checkpoint_1 (player data only)");
+ *     }
+ *
+ *     if (slots.has("old_checkpoint"))
+ *     {
+ *         slots.delete("old_checkpoint");
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptDataSlots
 {

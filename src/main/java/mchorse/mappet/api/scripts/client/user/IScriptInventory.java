@@ -4,6 +4,24 @@ import net.minecraft.inventory.Inventory;
 
 /**
  * Client-safe view of a local inventory. Changes affect only the local copy.
+ *
+ * <p>Obtain it from the local player with {@code c.getPlayer().getInventory()}.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var inventory = c.getPlayer().getInventory();
+ *     var first = inventory.getStack(0);
+ *
+ *     if (!first.isEmpty())
+ *     {
+ *         inventory.setStack(1, first);
+ *         inventory.setStack(0, null);
+ *     }
+ *
+ *     c.send("Inventory " + inventory.getName() + ": " + inventory.size() + " slots, empty: " + inventory.isEmpty());
+ * }
+ * }</pre>
  */
 public interface IScriptInventory
 {

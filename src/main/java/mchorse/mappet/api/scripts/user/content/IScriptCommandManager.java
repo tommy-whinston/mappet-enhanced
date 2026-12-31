@@ -4,6 +4,36 @@ import java.util.List;
 
 /**
  * Script manager for user-defined server commands.
+ *
+ * <p>Obtained with {@code mappet.getCommands()} or
+ * {@code c.getServer().getCommands()}. It lists, creates and removes custom
+ * commands, and requires calling {@link #apply()} after changes to persist them
+ * and rebuild the command tree.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var manager = mappet.getCommands();
+ *     var command = manager.create("spawnvote");
+ *
+ *     if (command !== null)
+ *     {
+ *         command.setAliases("sv");
+ *         command.setPermissionLevel(0);
+ *         command.setCooldown(600);
+ *         manager.apply();
+ *     }
+ *
+ *     var found = manager.get("spawnvote");
+ *
+ *     if (found !== null)
+ *     {
+ *         c.send("Command /" + found.getName() + " usage: " + found.getUsage());
+ *     }
+ *
+ *     c.send("Argument types: " + manager.getArgumentTypes().size());
+ * }
+ * }</pre>
  */
 public interface IScriptCommandManager
 {

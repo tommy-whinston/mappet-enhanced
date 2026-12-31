@@ -12,6 +12,35 @@ import mchorse.mappet.api.scripts.user.data.ScriptVectorAngle;
  * {@code player.getMinecraftHUD("HOTBAR")} or
  * {@code c.getPlayer().getMinecraftHUD("HOTBAR")}, while client scripts use
  * {@code c.getClient().getMinecraftHUD("HOTBAR")}.</p>
+ *
+ * <!-- SERVER -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var hud = c.getPlayer().getMinecraftHUD("HOTBAR");
+ *
+ *     hud.setPosition(0, 20);
+ *     hud.setScale(1.25, 1.25);
+ *     hud.setRotate(5, 0, 0, 1);
+ *     hud.moveTo("quad_out", 10, 20, 0);
+ *     c.send("Hotbar offset: " + hud.getPosition().x + ", " + hud.getPosition().y);
+ * }
+ * }</pre>
+ * <!-- /SERVER -->
+ * <!-- CLIENT -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var hud = c.getClient().getMinecraftHUD("HOTBAR");
+ *
+ *     hud.setPosition(0, 20);
+ *     hud.setScale(1.25, 1.25);
+ *     hud.setRotate(5, 0, 0, 1);
+ *     hud.moveTo("quad_out", 10, 20, 0);
+ *     c.send("Hotbar offset: " + hud.getPosition().x + ", " + hud.getPosition().y);
+ * }
+ * }</pre>
+ * <!-- /CLIENT -->
  */
 public interface IMinecraftHUD
 {

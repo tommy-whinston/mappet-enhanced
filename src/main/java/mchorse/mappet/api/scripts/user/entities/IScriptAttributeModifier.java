@@ -2,6 +2,27 @@ package mchorse.mappet.api.scripts.user.entities;
 
 /**
  * Read-only view of an entity attribute modifier.
+ *
+ * <p>Returned by {@code IScriptEntity.getAttributeModifiers(attributeId)}.
+ * Modifiers can be added with {@code addAttributeModifier(...)} and then
+ * inspected through this view for their UUID, name, amount and operation.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var subject = c.getSubject();
+ *
+ *     subject.addAttributeModifier("generic.max_health", "armor_bonus", 4, "add");
+ *
+ *     var modifiers = subject.getAttributeModifiers("generic.max_health");
+ *
+ *     for each (var modifier in modifiers)
+ *     {
+ *         c.send(modifier.getName() + ": +" + modifier.getValue()
+ *             + " (" + modifier.getOperation() + ", " + modifier.getUuid() + ")");
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptAttributeModifier
 {

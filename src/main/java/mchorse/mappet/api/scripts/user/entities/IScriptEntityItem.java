@@ -7,6 +7,30 @@ import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
  * ItemEntity interface.
  *
  * <p>This interface represents an item entity.</p>
+ *
+ * <p>Obtained by dropping an item stack into the world with
+ * {@code c.getWorld().dropItemStack(...)} or by finding an entity for which
+ * {@code entity.isItem()} returns {@code true}. It exposes the dropped item
+ * stack, pickup delay, owner, thrower and lifespan.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var player = c.getPlayer();
+ *     var pos = player.getPosition();
+ *     var item = mappet.createItem("minecraft:diamond", 3);
+ *     var entityItem = c.getWorld().dropItemStack(item, pos.x, pos.y + 2, pos.z);
+ *
+ *     entityItem.setOwner(player.getName());
+ *     entityItem.setThrower(player.getName());
+ *     entityItem.setPickupDelay(100);
+ *     entityItem.setLifespan(2400);
+ *
+ *     c.send("Dropped " + entityItem.getItem().getCount() + "x " + entityItem.getItem().getItem().getId()
+ *         + " (pickup in " + entityItem.getPickupDelay() + " ticks, owner: " + entityItem.getOwner()
+ *         + ", lifespan: " + entityItem.getLifespan() + ")");
+ * }
+ * }</pre>
  */
 public interface IScriptEntityItem extends IScriptEntity
 {

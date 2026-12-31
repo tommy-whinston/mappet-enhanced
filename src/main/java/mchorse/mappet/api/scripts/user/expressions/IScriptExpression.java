@@ -3,7 +3,21 @@ package mchorse.mappet.api.scripts.user.expressions;
 import mchorse.mappet.api.scripts.user.IScriptEvent;
 
 /**
- * A compiled Mappet expression that can be evaluated from scripts.
+ * A compiled Mappet expression that can be evaluated from scripts. Create one
+ * with {@code mappet.createExpression(expression)} and evaluate it as a
+ * number, boolean, string or with a specific event context.
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var arithmetic = mappet.createExpression("2 + 3 * 4");
+ *     var score = mappet.createExpression('state("score") * 2 + 1');
+ *
+ *     c.send("Arithmetic: " + arithmetic.asNumber());
+ *     c.send("As text: " + arithmetic.asString() + ", truthy: " + arithmetic.asBoolean());
+ *     c.send("Score expression: " + score.eval(c));
+ * }
+ * }</pre>
  */
 public interface IScriptExpression
 {

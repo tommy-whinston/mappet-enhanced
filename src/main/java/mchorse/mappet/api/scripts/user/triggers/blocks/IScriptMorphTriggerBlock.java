@@ -6,6 +6,31 @@ import mchorse.metamorph.api.morphs.AbstractMorph;
  * Script wrapper around a morph trigger block that morphs or demorphs a target
  * entity when the trigger fires. Obtain one through
  * {@code mappet.getTriggerFactory().createMorphTriggerBlock()}.
+ *
+ * <p>The block can target a subject, object, player, NPC, selector or the whole
+ * server, and stores the morph applied when its parent trigger runs.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var factory = mappet.getTriggerFactory();
+ *     var block = factory.createMorphTriggerBlock();
+ *     var morph = mappet.createMorph('{Name:"blockbuster.alex"}');
+ *
+ *     block.setTarget("selector");
+ *     block.setSelector("@p[distance=..8]");
+ *     block.setMorph(morph);
+ *
+ *     var trigger = factory.createTrigger();
+ *
+ *     trigger.add(block);
+ *     trigger.trigger(c.getPlayer());
+ *
+ *     c.send("Morph trigger: target=" + block.getTarget()
+ *         + ", selector=" + block.getSelector()
+ *         + ", morph set: " + (block.getMorph() !== null));
+ * }
+ * }</pre>
  */
 public interface IScriptMorphTriggerBlock extends IScriptTriggerBlock
 {

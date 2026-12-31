@@ -5,6 +5,24 @@ package mchorse.mappet.api.scripts.user.triggers.blocks;
  * the trigger fires. The sound event ID is stored as the block's string value
  * (see {@link #getString()}/{@link #setString(String)}). Obtain one through
  * {@code mappet.getTriggerFactory().createSoundTriggerBlock()}.
+ *
+ * <p>The target mode controls who hears the sound and is configured with
+ * {@link #setTarget(String)}.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var factory = mappet.getTriggerFactory();
+ *     var trigger = factory.createTrigger();
+ *     var block = factory.createSoundTriggerBlock();
+ *
+ *     block.setString("minecraft:entity.player.levelup");
+ *     block.setTarget("subject");
+ *     trigger.add(block);
+ *
+ *     c.send("Sound trigger: " + block.getString() + " with target mode " + block.getTarget());
+ * }
+ * }</pre>
  */
 public interface IScriptSoundTriggerBlock extends IScriptStringTriggerBlock
 {

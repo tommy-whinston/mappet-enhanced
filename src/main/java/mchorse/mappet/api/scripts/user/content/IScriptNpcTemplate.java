@@ -4,6 +4,46 @@ import java.util.List;
 
 /**
  * Script wrapper around an NPC template stored by {@code NpcManager}.
+ *
+ * <p>Obtained with {@code mappet.getNpc(id)} or created with
+ * {@code mappet.createNpc(id)}. It provides access to the template's states and
+ * allows adding, removing, saving and deleting the template on disk.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var npc = mappet.createNpc("merchant");
+ *
+ *     if (npc === null)
+ *     {
+ *         npc = mappet.getNpc("merchant");
+ *     }
+ *
+ *     if (npc === null)
+ *     {
+ *         return;
+ *     }
+ *
+ *     var trade = npc.createState("trade");
+ *
+ *     if (trade !== null)
+ *     {
+ *         trade.setMorph(mappet.createMorph('{Name:"blockbuster.fred"}'));
+ *     }
+ *
+ *     var defaultState = npc.getState("default");
+ *
+ *     if (defaultState !== null)
+ *     {
+ *         defaultState.setFaction("merchants");
+ *     }
+ *
+ *     if (npc.save())
+ *     {
+ *         c.send("NPC " + npc.getId() + " states: " + npc.getStateIds());
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptNpcTemplate
 {

@@ -10,6 +10,40 @@ import mchorse.mappet.api.scripts.user.data.ScriptVectorAngle;
  * ({@code 1}) on the client. On the server side obtain it with
  * {@code c.getPlayer().getArmRender(hand)}, and on the client side with
  * {@code c.getClient().getArmRender(hand)}.</p>
+ *
+ * <p>Position, rotation and visibility of the selected arm can be changed
+ * instantly or animated smoothly, and reset back to vanilla defaults.</p>
+ *
+ * <!-- SERVER -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var arm = c.getPlayer().getArmRender(0);
+ *
+ *     arm.setRotations(15, -30, 10);
+ *     arm.setPosition(0.1, -0.05, 0.2);
+ *     arm.setRender(true);
+ *     arm.rotateTo("quad_out", 20, 35, 0, 1, 0);
+ *
+ *     c.send("Arm rendered: " + arm.isRender() + ", offset: " + arm.getPosition());
+ * }
+ * }</pre>
+ * <!-- /SERVER -->
+ * <!-- CLIENT -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var arm = c.getClient().getArmRender(0);
+ *
+ *     arm.setRotations(15, -30, 10);
+ *     arm.setPosition(0.1, -0.05, 0.2);
+ *     arm.setRender(true);
+ *     arm.rotateTo("quad_out", 20, 35, 0, 1, 0);
+ *
+ *     c.send("Arm rendered: " + arm.isRender() + ", offset: " + arm.getPosition());
+ * }
+ * }</pre>
+ * <!-- /CLIENT -->
  */
 public interface IMinecraftArmRender
 {

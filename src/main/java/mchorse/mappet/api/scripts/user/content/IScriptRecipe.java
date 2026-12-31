@@ -5,6 +5,37 @@ import java.util.List;
 /**
  * Script wrapper around a custom recipe definition from
  * {@code config/mappet/recipes}.
+ *
+ * <p>Obtained from the recipe manager via
+ * {@code mappet.getRecipes().get(id)}. Changes such as result, ingredients,
+ * category or cooking time must be persisted with {@link #save()}, which also
+ * synchronizes recipes to online players.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var recipe = mappet.getRecipes().get("ruby_pickaxe");
+ *
+ *     if (recipe === null)
+ *     {
+ *         c.send("Recipe 'ruby_pickaxe' not found");
+ *         return;
+ *     }
+ *
+ *     recipe.setType("crafting_shapeless");
+ *     recipe.setResult("minecraft:diamond_pickaxe");
+ *     recipe.setResultCount(2);
+ *     recipe.setIngredient(0, "minecraft:diamond");
+ *     recipe.setIngredient(1, "minecraft:stick");
+ *     recipe.setCategory("EQUIPMENT");
+ *     recipe.setGroup("tools");
+ *
+ *     if (recipe.save())
+ *     {
+ *         c.send("Saved " + recipe.getId() + " (" + recipe.getType() + "): " + recipe.getResult() + " x" + recipe.getResultCount());
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptRecipe
 {

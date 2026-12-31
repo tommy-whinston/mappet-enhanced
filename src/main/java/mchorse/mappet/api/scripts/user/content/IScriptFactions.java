@@ -10,6 +10,26 @@ import java.util.Set;
  * players, NPCs and other entities with states.
  *
  * <p>Obtain it through {@code mappet.getFactions()}.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var player = c.getPlayer();
+ *
+ *     if (player === null)
+ *     {
+ *         return;
+ *     }
+ *
+ *     var factions = mappet.getFactions();
+ *
+ *     factions.join(player, "guards");
+ *     factions.addScore(player, "guards", 25);
+ *     c.send("Guards score: " + factions.getScore(player, "guards"));
+ *     c.send("Attitude: " + factions.getAttitude(player, "guards"));
+ *     c.send("Saved factions: " + factions.getIds().size());
+ * }
+ * }</pre>
  */
 public interface IScriptFactions
 {

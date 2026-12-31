@@ -2,6 +2,28 @@ package mchorse.mappet.api.scripts.client.user;
 
 /**
  * Client-side view of the server this client is connected to.
+ *
+ * <p>Available as {@code c.getServer()} in client scripts. It exposes connection
+ * information and allows sending data back to the server via
+ * {@link #sendToServer(Object)}.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var server = c.getServer();
+ *
+ *     c.send("Connected to " + server.getName() + " (" + server.getAddress() + ")");
+ *     c.send("Version: " + server.getVersion() + ", players: " + server.getPlayerCount() + "/" + server.getMaxPlayers());
+ *
+ *     if (server.isSingleplayer())
+ *     {
+ *         c.send("Playing in singleplayer");
+ *     }
+ *
+ *     // Notify the server; the client_data trigger receives this payload
+ *     server.sendToServer("status", {action: "ping", online: server.getPlayerCount()});
+ * }
+ * }</pre>
  */
 public interface IScriptServer
 {

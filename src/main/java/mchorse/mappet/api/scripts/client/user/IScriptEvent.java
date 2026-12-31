@@ -7,6 +7,38 @@ import java.util.Map;
 /**
  * Client-side script event passed to the script's {@code main} function as
  * the {@code c} variable.
+ *
+ * <p>It gives access to the local client, player, world and server connection,
+ * event values, cancellation state and script scheduling helpers.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var player = c.getPlayer();
+ *
+ *     if (player === null)
+ *     {
+ *         return;
+ *     }
+ *
+ *     var payload = c.getValue("obj");
+ *
+ *     c.setValue("last_script", c.getScript());
+ *     c.send("Running " + c.getFunction() + " for " + player.getName());
+ *
+ *     if (payload !== null)
+ *     {
+ *         c.send("Payload id: " + payload.id);
+ *     }
+ *
+ *     c.scheduleScript("onLater", 20);
+ * }
+ *
+ * function onLater(c)
+ * {
+ *     c.send("One second later, last script: " + c.getValue("last_script"));
+ * }
+ * }</pre>
  */
 public interface IScriptEvent
 {

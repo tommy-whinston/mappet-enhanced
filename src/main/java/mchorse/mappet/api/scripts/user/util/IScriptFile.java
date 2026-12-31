@@ -8,6 +8,50 @@ import java.util.List;
  *
  * <p>Paths are resolved relative to the current file and are not allowed to
  * escape the base directory.</p>
+ *
+ * <p>Obtain the base directory with {@code mappet.getWorldDir()} and navigate
+ * using {@link #resolve(String)} or {@link #resolveSafe(String)}. Directories
+ * can be created, listed and traversed, while files can be read, written,
+ * appended, copied, moved and deleted.</p>
+ *
+ * <!-- SERVER -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var dir = mappet.getWorldDir().resolve("mappet/notes");
+ *     var file = dir.resolve("notes.txt");
+ *
+ *     dir.createDirectory();
+ *     file.write("First line\n");
+ *     file.append("Second line\n");
+ *
+ *     if (file.exists())
+ *     {
+ *         c.send("File: " + file.getFullName() + " (" + file.readLines().size() + " lines)");
+ *         c.send(file.read());
+ *     }
+ * }
+ * }</pre>
+ * <!-- /SERVER -->
+ * <!-- CLIENT -->
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var dir = mappet.getWorldDir().resolve("mappet/notes");
+ *     var file = dir.resolve("notes.txt");
+ *
+ *     dir.createDirectory();
+ *     file.write("First line\n");
+ *     file.append("Second line\n");
+ *
+ *     if (file.exists())
+ *     {
+ *         c.send("File: " + file.getFullName() + " (" + file.readLines().size() + " lines)");
+ *         c.send(file.read());
+ *     }
+ * }
+ * }</pre>
+ * <!-- /CLIENT -->
  */
 public interface IScriptFile
 {

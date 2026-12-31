@@ -2,7 +2,7 @@
   "classes": [
     {
       "name": "mchorse.mappet.api.scripts.client.user.IClientCamera",
-      "doc": "Extended client-only camera controls: FOV, world position, offsets,\nentity binding and animated rotation.",
+      "doc": "Extended client-only camera controls: FOV, world position, offsets,\nentity binding and animated rotation.\n\n<p>Obtain it in client scripts with {@code c.getClient().getCamera()}. The\ncontroller extends the regular camera API with client-side positioning,\nentity binding and rotation animations.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var camera = c.getClient().getCamera();\n\n    camera.setEnabled(true);\n    camera.setFovModifier(1.25);\n    camera.setRenderWithEntity(c.getPlayer(), 0, 3, -6);\n    camera.lookAt(0, 64, 0);\n    camera.rotateTo(\"quad_out\", 40, 10, 180, 0, true);\n    camera.getShake().play(10, 1.2, 18.0);\n\n    if (camera.isAnimating())\n    {\n        c.send(\"Camera animation is running\");\n    }\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.client.IMinecraftCamera"
       ],
@@ -308,7 +308,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IClientCameraShake",
-      "doc": "Extended client camera shake controls.",
+      "doc": "Extended client camera shake controls.\n\n<p>Extends {@link IMinecraftCameraShake} with one-shot timed shakes and\npositional offsets. Obtain it from the local camera using\n{@code c.getClient().getCamera().getShake()}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var shake = c.getClient().getCamera().getShake();\n\n    // One-shot shake: 40 ticks, 2 degrees amplitude, frequency 15, fading out over the last 25%\n    shake.play(40, 2.0, 15.0, 0.25);\n\n    // Add a slight positional offset and keep the shake active\n    shake.setOffset(0.05, 0.1, 0.05);\n    shake.setActive(true);\n\n    c.send(\"Camera shake active: \" + shake.isActive());\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.client.IMinecraftCameraShake"
       ],
@@ -401,7 +401,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IClientHotkey",
-      "doc": "Dynamic client hotkey registered from a script.",
+      "doc": "Dynamic client hotkey registered from a script.\n\n<p>Obtained from {@code c.getClient().registerHotkey(...)}. A hotkey can be\nenabled or disabled, queried for its pressed state and unregistered when it\nis no longer needed.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var client = c.getClient();\n    var hotkey = client.registerHotkey(\"menu\", 34, c.getScript(), \"onKey\", false, false);\n\n    hotkey.setEnabled(true);\n    c.send(\"Hotkey \" + hotkey.getId() + \" uses key code \" + hotkey.getKeyCode());\n    c.send(\"Enabled: \" + hotkey.isEnabled() + \", pressed: \" + hotkey.isPressed());\n\n    hotkey.setEnabled(false);\n    hotkey.unregister();\n    c.send(\"Hotkeys left: \" + client.getHotkeys().size());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -475,7 +475,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
-      "doc": "Client-safe view of a block state.",
+      "doc": "Client-safe view of a block state.\n\n<p>Obtained from {@link IScriptWorld#getBlock(int, int, int)} or created with\n{@link IScriptWorld#createBlockState(String)}. Property changes return copies\nthat can be applied locally with\n{@link IScriptWorld#setBlock(IScriptBlockState, int, int, int)}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var world = c.getWorld();\n    var state = world.getBlock(100, 64, 100);\n\n    c.send(\"Block at (100, 64, 100): \" + state.getBlockId() + \", facing: \" + state.getFacing());\n\n    // Create a configured stairs state and place it locally\n    var stairs = world.createBlockState(\"minecraft:oak_stairs\");\n    var oriented = stairs.setFacing(\"east\").withState(\"half\", \"top\");\n\n    world.setBlock(oriented, 100, 64, 100);\n\n    var placed = world.getBlock(100, 64, 100);\n\n    c.send(\"Placed \" + placed.getBlockId() + \" facing \" + placed.getFacing() + \", half: \" + placed.getState(\"half\"));\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -747,7 +747,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptClient",
-      "doc": "Client-side view of the local game client.",
+      "doc": "Client-side view of the local game client.\n\n<p>Obtained with {@code c.getClient()} in client scripts. It exposes the\nlocal world, synchronized and local states, HUD overlays, camera, sounds,\ninput hotkeys, scheduling and local UI screens.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var client = c.getClient();\n    var world = client.getWorld();\n\n    if (world === null || !client.isStatesLoaded())\n    {\n        return;\n    }\n\n    var states = client.getStates();\n\n    states.setNumber(\"coins\", states.getNumber(\"coins\") + 10);\n    client.flushStates();\n\n    var hud = client.createHud(\"status\");\n\n    hud.text(\"Coins: \" + states.getNumber(\"coins\"), 10, 10, 0xffffcc00, 1.0);\n    client.playSound(\"minecraft:entity.experience_orb.pickup\", 1.0, 1.0);\n\n    c.send(\"Ping: \" + client.getPing() + \" ms, players: \" + client.getPlayerCount());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -1622,7 +1622,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
-      "doc": "Client-safe view of an entity that the client currently knows about.\n\n<p>The client only receives entities within its tracking range. This wrapper\nexposes local entity state and local-only changes; it never sends anything to\nthe server.</p>",
+      "doc": "Client-safe view of an entity that the client currently knows about.\n\n<p>The client only receives entities within its tracking range. This wrapper\nexposes local entity state and local-only changes; it never sends anything to\nthe server.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var player = c.getPlayer();\n    var pos = player.getPosition();\n    var entities = c.getWorld().getEntitiesInRadius(pos.x, pos.y, pos.z, 10);\n\n    c.send(\"Local player: \" + player.getName() + \" at \" + pos.x + \", \" + pos.y + \", \" + pos.z);\n\n    for (var i = 0; i < entities.size(); i++)\n    {\n        var entity = entities.get(i);\n\n        if (entity.isLivingBase() && !entity.isPlayer())\n        {\n            // Highlight nearby mobs locally (client-side only)\n            entity.setGlowing(true);\n            c.send(\"Glowing \" + entity.getEntityId() + \" with \" + entity.getHp() + \" HP\");\n        }\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -2663,7 +2663,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptEvent",
-      "doc": "Client-side script event passed to the script's {@code main} function as\nthe {@code c} variable.",
+      "doc": "Client-side script event passed to the script's {@code main} function as\nthe {@code c} variable.\n\n<p>It gives access to the local client, player, world and server connection,\nevent values, cancellation state and script scheduling helpers.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var player = c.getPlayer();\n\n    if (player === null)\n    {\n        return;\n    }\n\n    var payload = c.getValue(\"obj\");\n\n    c.setValue(\"last_script\", c.getScript());\n    c.send(\"Running \" + c.getFunction() + \" for \" + player.getName());\n\n    if (payload !== null)\n    {\n        c.send(\"Payload id: \" + payload.id);\n    }\n\n    c.scheduleScript(\"onLater\", 20);\n}\n\nfunction onLater(c)\n{\n    c.send(\"One second later, last script: \" + c.getValue(\"last_script\"));\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -2960,7 +2960,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptFactory",
-      "doc": "Client-side view of the {@code mappet} global.",
+      "doc": "Client-side view of the {@code mappet} global.\n\n<p>Available as the {@code mappet} variable in client scripts. It creates\nNBT data, item stacks, morphs, UI builders, vectors, boxes and other helper\nobjects, and provides logging, file, key and HUD utility methods.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var player = c.getPlayer();\n\n    if (player === null)\n    {\n        return;\n    }\n\n    var pos = player.getPosition();\n    var tag = mappet.createCompound('{owner:\"' + player.getName() + '\",level:7}');\n    var item = mappet.createItem(\"minecraft:bread\", 8);\n    var above = mappet.vector(pos.x, pos.y + 2, pos.z);\n\n    mappet.set(\"last_pos\", above);\n    c.send(mappet.style(\"gold\", \"bold\") + \"Level \" + tag.getInt(\"level\")\n        + \" at \" + above.x + \", \" + above.y + \", \" + above.z);\n    c.send(\"Prepared \" + item.getDisplayName() + \" x\" + item.getCount());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -3961,7 +3961,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptHud",
-      "doc": "Non-blocking client HUD overlay. It is rendered on top of the vanilla HUD\nwithout opening a screen and without capturing any user input.\n\n<p>Coordinates and sizes are in scaled GUI pixels, with {@code (0, 0)} in\nthe top-left corner of the game window.</p>",
+      "doc": "Non-blocking client HUD overlay. It is rendered on top of the vanilla HUD\nwithout opening a screen and without capturing any user input.\n\n<p>Coordinates and sizes are in scaled GUI pixels, with {@code (0, 0)} in\nthe top-left corner of the game window.</p>\n\n<p>Create an overlay with {@code c.getClient().createHud(\"id\")} and populate\nit with text, bars, images, icons or item stacks. The overlay can be moved,\nscaled, anchored, hidden, cleared or removed at any time.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var hud = c.getClient().createHud(\"status\");\n\n    hud.setPosition(10, 10);\n    hud.setScale(1.0);\n    hud.setAnchor(0, 0);\n\n    var title = hud.text(\"Player status\", 0, 0, 0xffffcc00, 1.2);\n\n    title.setShadow(true);\n\n    var health = hud.bar(0, 24, 120, 10, 0.75, 0xff3fa34d, 0x88000000);\n\n    health.setLabel(\"HP\");\n\n    var icon = hud.icon(\"other_star\", 0, 42, 0xffffffff);\n\n    icon.setColor(0xffffcc00);\n    hud.setVisible(true);\n\n    c.send(\"HUD \" + hud.getId() + \" visible: \" + hud.isVisible());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -4268,7 +4268,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptHudBar",
-      "doc": "Progress bar element of a client HUD overlay.",
+      "doc": "Progress bar element of a client HUD overlay.\n\n<p>Created with {@code hud.bar(...)} on a HUD overlay returned by\n{@code c.getClient().createHud(...)}. It renders a filled progress bar with\noptional label that can be updated at any time.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var hud = c.getClient().createHud(\"status\");\n    var bar = hud.bar(10, 10, 140, 12, 0.5, 0xff3fa34d, 0x88000000);\n\n    bar.setLabel(\"Health\");\n    bar.setProgress(0.75);\n    bar.setColors(0xffff5252, 0xaa000000);\n    bar.setPosition(20, 30);\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.client.user.IScriptHudElement"
       ],
@@ -4331,7 +4331,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptHudElement",
-      "doc": "Base interface for elements of a non-blocking client HUD overlay.",
+      "doc": "Base interface for elements of a non-blocking client HUD overlay.\n\n<p>Concrete elements such as text, bars, images, icons and item stacks are\ncreated through an {@code IScriptHud} overlay. Every element can be moved,\nscaled, hidden and removed independently.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var hud = c.getClient().createHud(\"elements\");\n    var text = hud.text(\"Hello, world!\", 10, 10, 0xffffffff, 1.0);\n    var bar = hud.bar(10, 34, 120, 10, 0.5, 0xff3fa34d, 0x88000000);\n\n    text.setPosition(20, 20);\n    text.setScale(1.5);\n    bar.setPosition(20, 44);\n    bar.setVisible(false);\n\n    text.setVisible(true);\n    text.remove();\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -4402,7 +4402,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptHudIcon",
-      "doc": "McLib icon element of a client HUD overlay.",
+      "doc": "McLib icon element of a client HUD overlay.\n\n<p>Created with {@link IScriptHud#icon(String, double, double, int)} on a\nnon-blocking HUD overlay obtained from {@code c.getClient().createHud(...)}.\nIts icon, tint color, position and scale can be changed at any time.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var hud = c.getClient().createHud(\"status\");\n    var icon = hud.icon(\"other_star\", 10, 10, 0xffffffff);\n\n    icon.setIcon(\"solid_like\");\n    icon.setColor(0xffff3333);\n    icon.setPosition(20, 30);\n    icon.setScale(1.5);\n\n    c.send(\"Status icon configured on HUD: \" + hud.getId());\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.client.user.IScriptHudElement"
       ],
@@ -4444,7 +4444,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptHudImage",
-      "doc": "Textured image element of a client HUD overlay.",
+      "doc": "Textured image element of a client HUD overlay.\n\n<p>Create one with {@code hud.image(texture, x, y, width, height, color)}.\nIts texture, tint color, size and position can be changed after creation.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var hud = c.getClient().createHud(\"images\");\n    var image = hud.image(\"minecraft:textures/gui/container/inventory.png\", 10, 10, 176, 166, 0xffffffff);\n\n    image.setTexture(\"minecraft:textures/gui/widgets.png\");\n    image.setSize(64, 64);\n    image.setColor(0x80ffffff);\n    image.setPosition(20, 20);\n    image.setVisible(true);\n\n    c.send(\"Image added to \" + hud.getId());\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.client.user.IScriptHudElement"
       ],
@@ -4507,7 +4507,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptHudItem",
-      "doc": "Item stack element of a client HUD overlay.",
+      "doc": "Item stack element of a client HUD overlay.\n\n<p>Created with {@code hud.item(stack, x, y, size)} on a HUD overlay returned\nby {@code c.getClient().createHud(...)}. The displayed stack can be replaced\nlater or cleared by passing {@code null}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var player = c.getPlayer();\n\n    if (player === null)\n    {\n        return;\n    }\n\n    var hud = c.getClient().createHud(\"held_item\");\n    var element = hud.item(player.getMainItem(), 10, 10, 32);\n\n    element.setItem(mappet.createItem(\"minecraft:diamond_sword\"));\n    element.setPosition(16, 20);\n    element.setScale(1.25);\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.client.user.IScriptHudElement"
       ],
@@ -4533,7 +4533,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptHudText",
-      "doc": "Text element of a client HUD overlay.",
+      "doc": "Text element of a client HUD overlay. Returned by\n{@link IScriptHud#text(String, double, double, int, float)} and can be used\nto update the displayed text, color, shadow and alignment at runtime.\n\n<pre>{@code\nfunction main(c)\n{\n    var hud = c.getClient().createHud(\"status\");\n    var label = hud.text(\"Coins: 0\", 10, 10, 0xffffffff, 1.0);\n\n    label.setText(\"Coins: 120\");\n    label.setColor(0xffffcc00);\n    label.setShadow(false);\n    label.setAlign(0.5, 0.5);\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.client.user.IScriptHudElement"
       ],
@@ -4612,7 +4612,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptInventory",
-      "doc": "Client-safe view of a local inventory. Changes affect only the local copy.",
+      "doc": "Client-safe view of a local inventory. Changes affect only the local copy.\n\n<p>Obtain it from the local player with {@code c.getPlayer().getInventory()}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var inventory = c.getPlayer().getInventory();\n    var first = inventory.getStack(0);\n\n    if (!first.isEmpty())\n    {\n        inventory.setStack(1, first);\n        inventory.setStack(0, null);\n    }\n\n    c.send(\"Inventory \" + inventory.getName() + \": \" + inventory.size() + \" slots, empty: \" + inventory.isEmpty());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -4723,7 +4723,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
-      "doc": "Client-safe view of an item stack. It only reads the local item copy.",
+      "doc": "Client-safe view of an item stack. It only reads the local item copy.\n\n<p>Obtained from the local player's hand or inventory, for example through\n{@code c.getPlayer().getMainItem()} or {@code inventory.getStack(index)}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var stack = c.getPlayer().getMainItem();\n\n    if (stack.isEmpty())\n    {\n        c.send(\"You are not holding any item\");\n        return;\n    }\n\n    c.send(\"Holding \" + stack.getDisplayName() + \" x\" + stack.getCount());\n    c.send(\"Durability: \" + stack.getMeta() + \"/\" + stack.getMaxDamage() + \", NBT: \" + stack.getData().stringify());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -4851,7 +4851,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptPlayer",
-      "doc": "Client-safe view of the local player.",
+      "doc": "Client-safe view of the local player.\n\n<p>Obtained via {@code c.getPlayer()} in client scripts. It exposes the local\nplayer's position, health, inventory, client services (camera, HUD, voice\nchat) and client-only notifications.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var player = c.getPlayer();\n    var pos = player.getPosition();\n\n    c.send(\"Hello, \" + player.getName() + \"! HP: \" + player.getHp() + \"/\" + player.getMaxHp());\n    c.send(\"Position: \" + pos.x + \", \" + pos.y + \", \" + pos.z);\n\n    player.sendActionBar(\"Game mode: \" + player.getGameMode());\n    player.sendTitle(\"Welcome!\", \"Enjoy your stay\", 10, 60, 20);\n    player.showToast(\"item:minecraft:diamond\", \"Status\", \"Health: \" + player.getHp());\n\n    var resolution = player.getResolutionVector();\n\n    c.send(\"GUI resolution: \" + resolution.x + \"x\" + resolution.y);\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.client.user.IScriptEntity"
       ],
@@ -5615,7 +5615,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptRayTrace",
-      "doc": "Client-side ray trace result.",
+      "doc": "Client-side ray trace result.\n\n<p>Returned by entity ray tracing methods such as\n{@code c.getPlayer().rayTrace(maxDistance)} and\n{@code c.getPlayer().rayTraceBlock(maxDistance)}. It tells whether a block or\nentity was hit and provides the corresponding hit data.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var trace = c.getPlayer().rayTrace(32);\n\n    if (trace.isMissed())\n    {\n        c.send(\"You are looking at nothing within 32 blocks\");\n        return;\n    }\n\n    if (trace.isEntity())\n    {\n        var entity = trace.getEntity();\n\n        c.send(\"Looking at entity: \" + entity.getName() + \" (\" + entity.getEntityId() + \")\");\n    }\n    else if (trace.isBlock())\n    {\n        var block = trace.getBlock();\n\n        c.send(\"Looking at block at \" + block.x + \", \" + block.y + \", \" + block.z);\n    }\n\n    var hit = trace.getHitPosition();\n\n    if (hit !== null)\n    {\n        c.getWorld().spawnParticle(\"minecraft:flame\", hit.x, hit.y, hit.z, 0, 0, 0);\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -5693,7 +5693,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptServer",
-      "doc": "Client-side view of the server this client is connected to.",
+      "doc": "Client-side view of the server this client is connected to.\n\n<p>Available as {@code c.getServer()} in client scripts. It exposes connection\ninformation and allows sending data back to the server via\n{@link #sendToServer(Object)}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var server = c.getServer();\n\n    c.send(\"Connected to \" + server.getName() + \" (\" + server.getAddress() + \")\");\n    c.send(\"Version: \" + server.getVersion() + \", players: \" + server.getPlayerCount() + \"/\" + server.getMaxPlayers());\n\n    if (server.isSingleplayer())\n    {\n        c.send(\"Playing in singleplayer\");\n    }\n\n    // Notify the server; the client_data trigger receives this payload\n    server.sendToServer(\"status\", {action: \"ping\", online: server.getPlayerCount()});\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -5798,7 +5798,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptSound",
-      "doc": "Handle to a locally playing client sound.",
+      "doc": "Handle to a locally playing client sound.\n\n<p>Returned by {@code c.getClient().playSound(...)} and\n{@code c.getClient().playSoundAt(...)}, or {@code null} when the sound ID is\ninvalid. The handle can be queried or stopped while the sound is playing.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var client = c.getClient();\n    var sound = client.playSound(\"minecraft:block.note_block.bell\", 1.0, 1.2, true);\n\n    if (sound !== null && sound.isPlaying())\n    {\n        c.send(\"Looping bell started\");\n        client.schedule(60, function (event)\n        {\n            if (sound.isPlaying())\n            {\n                sound.stop();\n                event.send(\"Looping bell stopped\");\n            }\n        });\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -5826,7 +5826,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptStatusEffect",
-      "doc": "Read-only client-side status effect instance.",
+      "doc": "Read-only client-side status effect instance. Active effects of the local\nplayer are available through {@code c.getPlayer().getEffects()}.\n\n<pre>{@code\nfunction main(c)\n{\n    var effects = c.getPlayer().getEffects();\n\n    for (var i = 0; i < effects.size(); i++)\n    {\n        var effect = effects.get(i);\n        var duration = effect.getDuration() === -1 ? \"infinite\" : effect.getDuration() + \" ticks\";\n\n        c.send(effect.getId() + \" \" + (effect.getAmplifier() + 1) + \" (\" + duration + \")\");\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -5894,7 +5894,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptTask",
-      "doc": "Handle to a delayed or repeating client task.",
+      "doc": "Handle to a delayed or repeating client task. Such handles are returned by\n{@code c.getClient().schedule(...)} and\n{@code c.getClient().scheduleRepeating(...)}.\n\n<pre>{@code\nfunction main(c)\n{\n    var task = c.getClient().scheduleRepeating(20, 20, 5, function(c)\n    {\n        c.send(\"Repeating message\");\n    });\n\n    c.send(\"Ticks left: \" + task.getTicksLeft());\n    task.cancel();\n    c.send(\"Cancelled: \" + task.isCancelled());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -5932,7 +5932,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptTileEntity",
-      "doc": "Client-safe view of a block entity.",
+      "doc": "Client-safe view of a block entity.\n\n<p>Obtained from {@link IScriptWorld#getBlockEntity(int, int, int)}. It exposes\nthe block entity type and NBT data; changes made through\n{@link #setData(INBTCompound)} are local-only and are not sent to the\nserver.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var tile = c.getWorld().getBlockEntity(10, 64, 10);\n\n    if (tile === null || tile.isInvalid())\n    {\n        c.send(\"No valid block entity at (10, 64, 10)\");\n        return;\n    }\n\n    c.send(\"Block entity type: \" + tile.getId());\n\n    var data = tile.getData();\n\n    data.setString(\"CustomName\", \"Local Chest\");\n    tile.setData(data);\n\n    c.send(\"Local tile data: \" + tile.getData().stringify());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -5996,7 +5996,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptWorld",
-      "doc": "Client-safe view of the local world.",
+      "doc": "Client-safe view of the local world.\n\n<p>Available as {@code c.getWorld()} (or {@code c.getClient().getWorld()}) in\nclient scripts. It provides read access to the local world as well as\nlocal-only block, entity and particle changes that are not sent to the\nserver.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var world = c.getWorld();\n    var pos = c.getPlayer().getPosition();\n    var x = Math.floor(pos.x) + 2;\n    var y = Math.floor(pos.y);\n    var z = Math.floor(pos.z);\n\n    c.send(\"Dimension: \" + world.getDimensionKey() + \", time: \" + world.getTime());\n\n    // Change a block and spawn particles locally (server is not notified)\n    var state = world.createBlockState(\"minecraft:oak_stairs[facing=east,half=top]\");\n\n    world.setBlock(state, x, y, z);\n    world.spawnParticles(\"minecraft:flame\", 20, x + 0.5, y + 1, z + 0.5, 0.3, 0.3, 0.3, 0.02);\n\n    c.send(\"Local block at (\" + x + \", \" + y + \", \" + z + \") is now \" + world.getBlock(x, y, z).getBlockId());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -6761,7 +6761,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptWorldOverlay",
-      "doc": "Local world-space overlay rendered without creating server entities.\n\n<p>Obtain it with {@code c.getClient().getWorldOverlay()}. Every method adds\na shape and returns an {@link IScriptWorldShape} handle that can be used to\nset duration, render through walls, attach to an entity or remove the shape.</p>",
+      "doc": "Local world-space overlay rendered without creating server entities.\n\n<p>Obtain it with {@code c.getClient().getWorldOverlay()}. Every method adds\na shape and returns an {@link IScriptWorldShape} handle that can be used to\nset duration, render through walls, attach to an entity or remove the shape.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var overlay = c.getClient().getWorldOverlay();\n    var player = c.getPlayer();\n\n    if (player === null)\n    {\n        return;\n    }\n\n    var pos = player.getPosition();\n    var marker = overlay.filledBox(\n        mappet.box(pos.x - 2, pos.y, pos.z - 2, pos.x + 2, pos.y + 3, pos.z + 2),\n        0x3333ff33, 0xff33ff33, 2);\n    var line = overlay.line(\n        mappet.vector(pos.x, pos.y, pos.z),\n        mappet.vector(pos.x + 10, pos.y + 2, pos.z), 0xffffaa00, 2);\n\n    marker.setDuration(100).setThroughWalls(true);\n    line.setDuration(100).setThroughWalls(true).setMaxDistance(64);\n    overlay.text(mappet.vector(pos.x, pos.y + 4, pos.z), \"Objective marker\", 0xffffff00, 1.5);\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -6991,7 +6991,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptWorldShape",
-      "doc": "A local shape drawn in the world by {@link IScriptWorldOverlay}.",
+      "doc": "A local shape drawn in the world by {@link IScriptWorldOverlay}.\n\n<p>Shapes are returned by the overlay's drawing methods and automatically\ndisappear after their duration expires, when removed manually, or when the\noverlay is cleared. Other settings like depth test, color, entity attachment\nand maximum render distance can be chained.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var overlay = c.getClient().getWorldOverlay();\n    var player = c.getPlayer();\n\n    if (player === null)\n    {\n        return;\n    }\n\n    var pos = player.getPosition();\n    var shape = overlay.beam(\n        mappet.vector(pos.x, pos.y, pos.z),\n        mappet.vector(pos.x, pos.y + 8, pos.z),\n        0xff00ffff, 4);\n\n    shape.setDuration(120).setColor(0xffff00ff).setMaxDistance(48);\n    shape.attachTo(player);\n\n    c.getClient().schedule(100, function (event)\n    {\n        if (!shape.isRemoved())\n        {\n            shape.remove();\n            event.send(\"Beam removed\");\n        }\n    });\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -7335,7 +7335,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChatGroup",
-      "doc": "Client-side snapshot of the local player's Simple Voice Chat group.",
+      "doc": "Client-side snapshot of the local player's Simple Voice Chat group.\n\n<p>Obtained from {@code c.getPlayer().getVoiceChat().getGroup()} when the\nclient voice chat integration is available and the local player is in a\ngroup. All values reflect the client's current view of the group.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var vc = c.getPlayer().getVoiceChat();\n\n    if (vc === null || !vc.isAvailable() || !vc.isInGroup())\n    {\n        c.send(\"You are not in a voice chat group\");\n        return;\n    }\n\n    var group = vc.getGroup();\n\n    c.send(\"Group: \" + group.getName() + \" (\" + group.getId() + \")\");\n    c.send(\"Type: \" + group.getType() + \", password protected: \" + group.hasPassword());\n    c.send(\"Persistent: \" + group.isPersistent() + \", hidden: \" + group.isHidden());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -7403,7 +7403,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.client.IMinecraftArmRender",
-      "doc": "Script control over the first-person rendering of a hand and its held item.\n\n<p>Each controller edits either the main hand ({@code 0}) or the off hand\n({@code 1}) on the client. On the server side obtain it with\n{@code c.getPlayer().getArmRender(hand)}, and on the client side with\n{@code c.getClient().getArmRender(hand)}.</p>",
+      "doc": "Script control over the first-person rendering of a hand and its held item.\n\n<p>Each controller edits either the main hand ({@code 0}) or the off hand\n({@code 1}) on the client. On the server side obtain it with\n{@code c.getPlayer().getArmRender(hand)}, and on the client side with\n{@code c.getClient().getArmRender(hand)}.</p>\n\n<p>Position, rotation and visibility of the selected arm can be changed\ninstantly or animated smoothly, and reset back to vanilla defaults.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var arm = c.getClient().getArmRender(0);\n\n    arm.setRotations(15, -30, 10);\n    arm.setPosition(0.1, -0.05, 0.2);\n    arm.setRender(true);\n    arm.rotateTo(\"quad_out\", 20, 35, 0, 1, 0);\n\n    c.send(\"Arm rendered: \" + arm.isRender() + \", offset: \" + arm.getPosition());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -7653,7 +7653,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.client.IMinecraftCamera",
-      "doc": "Camera controller that allows scripts to override the vanilla game camera.\n\n<p>Server scripts obtain a controller for a specific player using\n{@link mchorse.mappet.api.scripts.user.entities.IScriptPlayer#getCamera()} and\napply camera changes to that player's client. Client scripts obtain the local\ncamera through\n{@link mchorse.mappet.api.scripts.client.user.IScriptClient#getCamera()},\nwhich also exposes extended client-only camera controls.</p>",
+      "doc": "Camera controller that allows scripts to override the vanilla game camera.\n\n<p>Server scripts obtain a controller for a specific player using\n{@link mchorse.mappet.api.scripts.user.entities.IScriptPlayer#getCamera()} and\napply camera changes to that player's client. Client scripts obtain the local\ncamera through\n{@link mchorse.mappet.api.scripts.client.user.IScriptClient#getCamera()},\nwhich also exposes extended client-only camera controls.</p>\n\n<p>Enable the controller to apply custom rotation, target entity rendering\nand camera shake, animate rotation changes with {@code rotateTo}, and call\n{@code reset()} to restore the vanilla camera.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var camera = c.getClient().getCamera();\n\n    camera.setEnabled(true);\n    camera.setYaw(90);\n    camera.setPitch(15);\n    camera.setRoll(0);\n    camera.rotateTo(\"quad_out\", 20, 10, 180, 0);\n    camera.getShake().setActive(true);\n    camera.getShake().setSpeed(0.5);\n\n    c.send(\"Camera enabled: \" + camera.isEnabled() + \", yaw: \" + camera.getYaw());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -8037,7 +8037,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.client.IMinecraftHUD",
-      "doc": "Controller for a vanilla Minecraft HUD element.\n\n<p>Allows scripts to offset, scale, rotate, hide or animate a HUD element by\nits name (for example {@code \"HOTBAR\"}, {@code \"CROSSHAIRS\"}, {@code \"HEALTH\"}\nor {@code \"ALL\"}). Server scripts get controls for a player using\n{@code player.getMinecraftHUD(\"HOTBAR\")} or\n{@code c.getPlayer().getMinecraftHUD(\"HOTBAR\")}, while client scripts use\n{@code c.getClient().getMinecraftHUD(\"HOTBAR\")}.</p>",
+      "doc": "Controller for a vanilla Minecraft HUD element.\n\n<p>Allows scripts to offset, scale, rotate, hide or animate a HUD element by\nits name (for example {@code \"HOTBAR\"}, {@code \"CROSSHAIRS\"}, {@code \"HEALTH\"}\nor {@code \"ALL\"}). Server scripts get controls for a player using\n{@code player.getMinecraftHUD(\"HOTBAR\")} or\n{@code c.getPlayer().getMinecraftHUD(\"HOTBAR\")}, while client scripts use\n{@code c.getClient().getMinecraftHUD(\"HOTBAR\")}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var hud = c.getClient().getMinecraftHUD(\"HOTBAR\");\n\n    hud.setPosition(0, 20);\n    hud.setScale(1.25, 1.25);\n    hud.setRotate(5, 0, 0, 1);\n    hud.moveTo(\"quad_out\", 10, 20, 0);\n    c.send(\"Hotbar offset: \" + hud.getPosition().x + \", \" + hud.getPosition().y);\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -8573,7 +8573,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.data.ScriptVector",
-      "doc": "Script vector (position) represents a position in the space",
+      "doc": "Script vector (position) represents a position in the space\n\n<p>Create new vectors with {@code mappet.vector(x, y, z)} or receive them\nfrom position, look and HUD methods. The class provides arithmetic helpers\nthat return new vectors as well as distance, rotation and interpolation\nhelpers.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var start = mappet.vector(10, 64, -5);\n    var target = mappet.vector(13, 68, -1);\n    var midpoint = start.interpolation(target, 0.5);\n    var direction = target.subtract(start).normalize();\n    var rotations = start.toRotations(target);\n\n    c.send(\"Distance: \" + start.distanceTo(target));\n    c.send(\"Midpoint: \" + midpoint + \", direction: \" + direction.toArrayString());\n    c.send(\"Pitch: \" + rotations.x + \", yaw: \" + rotations.y);\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -9064,7 +9064,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.data.ScriptVectorAngle",
-      "doc": "Vector with an additional angle component.\n\n<p>Used by camera shake, HUD and arm render APIs where a rotation angle is\ncombined with an XYZ vector.</p>",
+      "doc": "Vector with an additional angle component.\n\n<p>Used by camera shake, HUD and arm render APIs where a rotation angle is\ncombined with an XYZ vector. Such objects are returned, for example, by\n{@code IMinecraftHUD.getRotate()}; the rotation angle is stored in the\npublic {@code angle} field and the axis in {@code x}, {@code y} and\n{@code z}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var hud = c.getClient().getMinecraftHUD(\"HOTBAR\");\n\n    hud.setRotate(15, 0, 0, 1);\n\n    var rotate = hud.getRotate();\n\n    rotate.angle += 15;\n    hud.setRotate(rotate.angle, rotate.x, rotate.y, rotate.z);\n    c.send(\"Angle: \" + rotate.angle + \", axis: \" + rotate.x + \", \" + rotate.y + \", \" + rotate.z);\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.scripts.user.data.ScriptVector",
       "interfaces": [],
       "methods": [],
@@ -9658,7 +9658,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.items.IScriptItem",
-      "doc": "This interface represents an item",
+      "doc": "This interface represents an item\n\n<p>Returned by {@code IScriptItemStack#getItem()}. It wraps a Minecraft item\nand exposes its registry ID, tags, durability information, stack creation\nhelpers and a few client/server independent checks.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var subject = c.getSubject();\n\n    if (subject === null)\n    {\n        return;\n    }\n\n    var item = subject.getMainItem().getItem();\n    var diamond = mappet.createItem(\"minecraft:diamond\").getItem();\n\n    if (item.isBlockItem() && item.isInTag(\"minecraft:planks\"))\n    {\n        c.send(\"Holding a wooden block: \" + item.getId());\n    }\n\n    c.send(\"Same as diamond: \" + item.isSame(diamond)\n        + \", max stack: \" + item.getMaxCount()\n        + \", damageable: \" + item.isDamageable());\n\n    var stack = item.createStack(4);\n\n    c.send(\"Created stack: \" + stack.getCount() + \"x \" + stack.getDisplayName());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -9835,7 +9835,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
-      "doc": "This interface represents an item stack",
+      "doc": "This interface represents an item stack\n\n<p>Item stacks can be created with {@code mappet.createItem(...)} or obtained\nfrom entities, inventories and containers. They support count and metadata,\nNBT data, durability, custom names and lore, enchantments, attributes and\ncustom item state properties.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var stack = mappet.createItem(\"minecraft:diamond_sword\");\n\n    stack.setDisplayName(\"Ruby Blade\");\n    stack.addLore(\"Forged for the arena\");\n    stack.addEnchantment(\"minecraft:sharpness\", 5);\n    stack.addEnchantment(\"minecraft:unbreaking\", 3);\n    stack.setUnbreakable(true);\n    stack.setCustomModelData(12);\n\n    c.send(\"Item: \" + stack.getDisplayName() + \" x\" + stack.getCount()\n        + \", sharpness \" + stack.getEnchantmentLevel(\"minecraft:sharpness\")\n        + \", unbreakable: \" + stack.isUnbreakable());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -13165,7 +13165,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.nbt.INBT",
-      "doc": "Common interface for NBT data types.",
+      "doc": "Common interface for NBT data types.\n\n<p>Base type for NBT tags such as compounds, lists and primitive values\ncreated with the {@code mappet.create...} helpers (for example\n{@code mappet.createCompound(...)}). It provides type inspection, conversion\nto JavaScript/JSON, copying and merging.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var tag = mappet.createCompound(\"{name:\\\"Steve\\\",level:5}\");\n    var extra = mappet.createCompound(\"{coins:100}\");\n    var copy = tag.copy();\n\n    tag.combine(extra);\n\n    c.send(\"NBT type: \" + tag.getType() + \", entries: \" + tag.size());\n    c.send(\"JSON: \" + tag.toJson());\n    c.send(\"Copy unchanged: \" + copy.isSame(mappet.createCompound(\"{name:\\\"Steve\\\",level:5}\")));\n    c.send(\"Combined coins: \" + tag.toJS().coins);\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -13315,7 +13315,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
-      "doc": "Interface that represents an NBT compound tag",
+      "doc": "Interface that represents an NBT compound tag\n\n<p>Compounds store key-value pairs of NBT values and may contain nested\ncompounds, lists and primitive arrays. Create one with\n{@code mappet.createCompound()} or\n{@code mappet.createCompound('{key:\"value\"}')}, then read and write values\nwith typed getters and setters.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var tag = mappet.createCompound('{name:\"Steve\",coins:10}');\n\n    tag.setInt(\"coins\", tag.getInt(\"coins\") + 5);\n    tag.setString(\"rank\", \"adventurer\");\n\n    var stats = tag.getOrCreateCompound(\"stats\");\n\n    stats.setInt(\"kills\", 3);\n\n    c.send(\"Coins: \" + tag.getInt(\"coins\") + \", keys: \" + tag.keys().size());\n    c.send(\"JSON: \" + tag.dumpJSON());\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.nbt.INBT"
       ],
@@ -14088,7 +14088,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.nbt.INBTList",
-      "doc": "Interface that represents an NBT list tag",
+      "doc": "Interface that represents an NBT list tag\n\n<p>Create new lists with {@code mappet.createList(...)} or obtain them from\ncompounds and other lists. Elements can be accessed through typed getters\nand setters or wrapped as {@link INBTCompound}/{@link INBTList} tags.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var list = mappet.createList();\n\n    list.addInt(10);\n    list.addString(\"hello\");\n    list.addCompound(mappet.createCompound('{name:\"Alex\",level:5}'));\n\n    c.send(\"Size: \" + list.size() + \", first: \" + list.getValue(0) + \", second: \" + list.getString(1));\n    c.send(\"Player: \" + list.getCompound(2).getString(\"name\"));\n\n    list.remove(0);\n    c.send(\"After removal: \" + list.stringify());\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.nbt.INBT"
       ],
@@ -14819,7 +14819,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.util.IScriptFile",
-      "doc": "File system helper exposed to scripts.\n\n<p>Paths are resolved relative to the current file and are not allowed to\nescape the base directory.</p>",
+      "doc": "File system helper exposed to scripts.\n\n<p>Paths are resolved relative to the current file and are not allowed to\nescape the base directory.</p>\n\n<p>Obtain the base directory with {@code mappet.getWorldDir()} and navigate\nusing {@link #resolve(String)} or {@link #resolveSafe(String)}. Directories\ncan be created, listed and traversed, while files can be read, written,\nappended, copied, moved and deleted.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var dir = mappet.getWorldDir().resolve(\"mappet/notes\");\n    var file = dir.resolve(\"notes.txt\");\n\n    dir.createDirectory();\n    file.write(\"First line\\n\");\n    file.append(\"Second line\\n\");\n\n    if (file.exists())\n    {\n        c.send(\"File: \" + file.getFullName() + \" (\" + file.readLines().size() + \" lines)\");\n        c.send(file.read());\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -15183,7 +15183,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.util.IScriptMath",
-      "doc": "Common math helpers exposed to scripts.",
+      "doc": "Common math helpers exposed to scripts. Obtain it through\n{@code mappet.getMath()}.\n\n<pre>{@code\nfunction main(c)\n{\n    var math = mappet.getMath();\n    var value = math.clamp(math.round(3.14159, 2), 0, 10);\n    var mapped = math.map(value, 0, 3.14, 0, 100);\n\n    c.send(\"Clamped: \" + value + \", mapped: \" + math.round(mapped, 1));\n    c.send(\"GCD(48, 18): \" + math.gcd(48, 18) + \", roll: \" + math.randomInt(1, 7));\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -15622,7 +15622,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIComponent",
-      "doc": "Base UI component.\n\n<p>Every UI component in UI API is based off this base component, and therefore\nthey have all of the methods available for changing ID, margins, frame (x, y,\nwidth, and height), tooltip, visibility, enabled, keybinds and update delay.</p>",
+      "doc": "Base UI component.\n\n<p>Every UI component in UI API is based off this base component, and therefore\nthey have all of the methods available for changing ID, margins, frame (x, y,\nwidth, and height), tooltip, visibility, enabled, keybinds and update delay.</p>\n\n<p>Components are created through an {@code IMappetUIBuilder} obtained with\n{@code mappet.createUI(...)} and then attached to a screen with\n{@code openUI(ui)}. Most setters return the component for chaining.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var button = ui.button(\"Show details\").id(\"details\").tooltip(\"Click to show details\");\n\n    button.rxy(0.5, 0.5).wh(120, 20).anchor(0.5);\n    button.margin(4).visible(true).enabled(true).callback(function (event, component, uiContext, id)\n    {\n        event.send(\"Clicked: \" + id);\n    });\n    c.getClient().openUI(ui);\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.compat.INBTSerializable<NbtCompound>"
       ],
@@ -16743,7 +16743,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIComponentRegistry",
-      "doc": "Helpers for creating and naming UI components, including built-in\ncomponents added by the client API even when the common factory was\nregistered before they existed.",
+      "doc": "Helpers for creating and naming UI components, including built-in\ncomponents added by the client API even when the common factory was\nregistered before they existed.\n\n<p>Used internally by the UI builder and UI serialization. In scripts the\nregistry can be reached through {@code Java.type} to create a component by\nits type ID or to look up the type name of an existing component.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var Registry = Java.type(\"mchorse.mappet.api.ui.components.UIComponentRegistry\");\n    var component = Registry.create(\"image\");\n\n    if (component !== null)\n    {\n        component.id(\"icon\").rxy(0.5, 0.5).wh(32, 32).anchor(0.5);\n\n        var image = component.texture(\"minecraft:textures/item/diamond.png\").color(0x80ffffff);\n        var tag = mappet.createCompound();\n\n        image.serializeNBT(tag.getNbtCompound());\n        c.send(\"Component type: \" + Registry.getType(image));\n        c.send(\"Serialized: \" + tag.stringify());\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [],
       "fields": []
@@ -17604,7 +17604,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIImageComponent",
-      "doc": "Image UI component.\n\n<p>Draws a texture resource location inside the component's frame. The\ntexture is scaled to fit the component size.</p>",
+      "doc": "Image UI component.\n\n<p>Draws a texture resource location inside the component's frame. The\ntexture is scaled to fit the component size.</p>\n\n<p>Created with {@code ui.image(texture)} or\n{@code ui.image(texture, width, height)} on a builder obtained from\n{@code mappet.createUI(...)}. Texture path, tint color and source texture\nsize can be changed later with the component's setters.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var image = ui.image(\"minecraft:textures/gui/container/inventory.png\", 176, 166);\n\n    image.texture(\"minecraft:textures/item/diamond.png\")\n        .textureSize(16, 16)\n        .color(0xffffffff)\n        .id(\"icon\");\n    image.rxy(0.5, 0.5).wh(48, 48).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -17750,7 +17750,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIKeybindComponent",
-      "doc": "Key capture UI component.\n\n<p>Click the component and press a key to assign it. When an ID is assigned,\nthe resulting key code is written to UI context data as an integer.</p>",
+      "doc": "Key capture UI component.\n\n<p>Click the component and press a key to assign it. When an ID is assigned,\nthe resulting key code is written to UI context data as an integer.</p>\n\n<p>Create it through {@code ui.keybind(initialKey)} on a UI builder, position\nit with layout methods, open the UI and read the captured key code from the\nhandler's UI context data.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var keybind = ui.keybind(30).allowModifiers(true).id(\"key\");\n\n    keybind.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var data = c.getClient().getUIContext().getData();\n\n    c.send(\"Bound key code: \" + data.getInt(\"key\"));\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -17884,7 +17884,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UILabelBaseComponent",
-      "doc": "Base class for UI components that display a label, such as labels, toggles,\nbuttons, text boxes and text areas.\n\n<p>Provides shared label text, optional text color and text shadow settings,\nand background toggling for input and button components.</p>",
+      "doc": "Base class for UI components that display a label, such as labels, toggles,\nbuttons, text boxes and text areas.\n\n<p>Provides shared label text, optional text color and text shadow settings,\nand background toggling for input and button components.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var title = ui.label(\"Settings\");\n    var toggle = ui.toggle(\"God mode\");\n\n    title.color(0xffffcc00).label(\"Player settings\");\n    title.rxy(0.5, 0.25).wh(160, 20).anchor(0.5);\n\n    toggle.id(\"god\");\n    toggle.color(0xffffff);\n    toggle.rxy(0.5, 0.4).wh(120, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var data = c.getClient().getUIContext().getData();\n\n    c.send(\"God mode: \" + data.getBoolean(\"god\"));\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -18579,7 +18579,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIParentComponent",
-      "doc": "Base class for UI components that can contain child components.\n\n<p>Parent components (such as {@link UILayoutComponent}) keep their children\nin {@link #children}, serialize them into a {@code \"Components\"} NBT list,\nand recreate them from that list during deserialization. Scripts can access\nthe live list through {@link #getChildComponents()}.</p>",
+      "doc": "Base class for UI components that can contain child components.\n\n<p>Parent components (such as {@link UILayoutComponent}) keep their children\nin {@link #children}, serialize them into a {@code \"Components\"} NBT list,\nand recreate them from that list during deserialization. Scripts can access\nthe live list through {@link #getChildComponents()}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var column = ui.column(4, 10);\n\n    column.label(\"Profile\");\n    column.textbox(\"Steve\").id(\"name\");\n    column.button(\"Save\").id(\"save\");\n\n    var children = column.getCurrent().getChildComponents();\n\n    c.send(\"Column contains \" + children.size() + \" child component(s)\");\n    c.getClient().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var context = c.getClient().getUIContext();\n\n    if (context.getLast() === \"save\")\n    {\n        c.send(\"Saved name: \" + context.getData().getString(\"name\"));\n    }\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -18645,7 +18645,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIProgressBarComponent",
-      "doc": "Progress bar UI component.\n\n<p>Displays a value between {@link #min} and {@link #max} (both default to\n{@code 0..1}). When an ID is assigned, the current value is written to the\nUI context data as a number.</p>",
+      "doc": "Progress bar UI component.\n\n<p>Displays a value between {@link #min} and {@link #max} (both default to\n{@code 0..1}). When an ID is assigned, the current value is written to the\nUI context data as a number.</p>\n\n<p>Create it through {@code ui.progressBar(...)} on a UI builder, configure\nits range, colors and label, open the UI and read the current value from the\nhandler's UI context data.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var bar = ui.progressBar(30, 0, 100).id(\"health\").min(0).max(100)\n        .value(75).colors(0xffe74c3c, 0x88000000).label(\"Health\");\n\n    bar.rxy(0.5, 0.5).wh(200, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var data = c.getClient().getUIContext().getData();\n\n    c.send(\"Progress value: \" + data.getDouble(\"health\"));\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -18873,7 +18873,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UISliderComponent",
-      "doc": "Horizontal slider UI component.\n\n<p>When an ID is assigned, the slider value is written to the UI context\ndata as a number and updates are sent according to {@link #updateDelay}.</p>",
+      "doc": "Horizontal slider UI component.\n\n<p>When an ID is assigned, the slider value is written to the UI context\ndata as a number and updates are sent according to {@link #updateDelay}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var slider = ui.slider(0, 100, 50);\n\n    slider.id(\"volume\");\n    slider.label(\"Volume\");\n    slider.step(5);\n    slider.colors(0xff3fa34d, 0x88000000);\n    slider.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var context = c.getClient().getUIContext();\n\n    if (context.getLast() === \"volume\")\n    {\n        c.send(\"Volume: \" + context.getData().getDouble(\"volume\"));\n    }\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [

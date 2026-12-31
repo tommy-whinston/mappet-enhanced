@@ -4,6 +4,26 @@ import mchorse.mappet.api.scripts.user.client.IMinecraftCameraShake;
 
 /**
  * Extended client camera shake controls.
+ *
+ * <p>Extends {@link IMinecraftCameraShake} with one-shot timed shakes and
+ * positional offsets. Obtain it from the local camera using
+ * {@code c.getClient().getCamera().getShake()}.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var shake = c.getClient().getCamera().getShake();
+ *
+ *     // One-shot shake: 40 ticks, 2 degrees amplitude, frequency 15, fading out over the last 25%
+ *     shake.play(40, 2.0, 15.0, 0.25);
+ *
+ *     // Add a slight positional offset and keep the shake active
+ *     shake.setOffset(0.05, 0.1, 0.05);
+ *     shake.setActive(true);
+ *
+ *     c.send("Camera shake active: " + shake.isActive());
+ * }
+ * }</pre>
  */
 public interface IClientCameraShake extends IMinecraftCameraShake
 {

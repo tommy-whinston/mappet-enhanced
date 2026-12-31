@@ -1,7 +1,23 @@
 package mchorse.mappet.api.scripts.client.user;
 
 /**
- * Read-only client-side status effect instance.
+ * Read-only client-side status effect instance. Active effects of the local
+ * player are available through {@code c.getPlayer().getEffects()}.
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var effects = c.getPlayer().getEffects();
+ *
+ *     for (var i = 0; i < effects.size(); i++)
+ *     {
+ *         var effect = effects.get(i);
+ *         var duration = effect.getDuration() === -1 ? "infinite" : effect.getDuration() + " ticks";
+ *
+ *         c.send(effect.getId() + " " + (effect.getAmplifier() + 1) + " (" + duration + ")");
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptStatusEffect
 {

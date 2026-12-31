@@ -6,6 +6,33 @@ import java.util.List;
 
 /**
  * Quest helpers built on top of entity states.
+ *
+ * <p>Available as {@code mappet.getQuests()}. It can start, complete, fail and
+ * reset quests for an entity, track objective progress and manage reward flags
+ * through the entity state system.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var player = c.getPlayer();
+ *     var quests = mappet.getQuests();
+ *
+ *     if (player === null || !quests.start(player, "intro"))
+ *     {
+ *         return;
+ *     }
+ *
+ *     quests.setProgress(player, "intro", "wood", 3);
+ *     quests.addProgress(player, "intro", "wood", 2);
+ *
+ *     c.send("Wood collected: " + quests.getProgress(player, "intro", "wood"));
+ *
+ *     if (quests.completeObjective(player, "intro", "wood"))
+ *     {
+ *         c.send("Objective complete! Active quests: " + quests.getActive(player));
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptQuestManager
 {

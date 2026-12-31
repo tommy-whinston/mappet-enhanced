@@ -2,6 +2,31 @@ package mchorse.mappet.api.scripts.client.user;
 
 /**
  * Handle to a locally playing client sound.
+ *
+ * <p>Returned by {@code c.getClient().playSound(...)} and
+ * {@code c.getClient().playSoundAt(...)}, or {@code null} when the sound ID is
+ * invalid. The handle can be queried or stopped while the sound is playing.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var client = c.getClient();
+ *     var sound = client.playSound("minecraft:block.note_block.bell", 1.0, 1.2, true);
+ *
+ *     if (sound !== null && sound.isPlaying())
+ *     {
+ *         c.send("Looping bell started");
+ *         client.schedule(60, function (event)
+ *         {
+ *             if (sound.isPlaying())
+ *             {
+ *                 sound.stop();
+ *                 event.send("Looping bell stopped");
+ *             }
+ *         });
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptSound
 {

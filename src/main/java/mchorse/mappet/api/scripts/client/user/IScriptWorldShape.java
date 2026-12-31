@@ -2,6 +2,42 @@ package mchorse.mappet.api.scripts.client.user;
 
 /**
  * A local shape drawn in the world by {@link IScriptWorldOverlay}.
+ *
+ * <p>Shapes are returned by the overlay's drawing methods and automatically
+ * disappear after their duration expires, when removed manually, or when the
+ * overlay is cleared. Other settings like depth test, color, entity attachment
+ * and maximum render distance can be chained.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var overlay = c.getClient().getWorldOverlay();
+ *     var player = c.getPlayer();
+ *
+ *     if (player === null)
+ *     {
+ *         return;
+ *     }
+ *
+ *     var pos = player.getPosition();
+ *     var shape = overlay.beam(
+ *         mappet.vector(pos.x, pos.y, pos.z),
+ *         mappet.vector(pos.x, pos.y + 8, pos.z),
+ *         0xff00ffff, 4);
+ *
+ *     shape.setDuration(120).setColor(0xffff00ff).setMaxDistance(48);
+ *     shape.attachTo(player);
+ *
+ *     c.getClient().schedule(100, function (event)
+ *     {
+ *         if (!shape.isRemoved())
+ *         {
+ *             shape.remove();
+ *             event.send("Beam removed");
+ *         }
+ *     });
+ * }
+ * }</pre>
  */
 public interface IScriptWorldShape
 {

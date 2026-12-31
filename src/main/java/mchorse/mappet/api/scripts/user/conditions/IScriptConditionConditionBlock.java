@@ -8,6 +8,28 @@ import mchorse.mappet.api.conditions.blocks.ConditionConditionBlock;
  * Script wrapper around a nested condition block that evaluates another
  * condition when it is checked. Such blocks can be created with
  * {@code mappet.getConditionFactory().createConditionConditionBlock()}.
+ *
+ * <p>The wrapped nested condition is accessible and replaceable through
+ * {@link #getScriptCondition()} and {@link #setScriptCondition(IScriptCondition)},
+ * making it possible to reuse a condition as a single block inside a larger one.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var factory = mappet.getConditionFactory();
+ *     var block = factory.createConditionConditionBlock();
+ *     var nested = block.getScriptCondition();
+ *     var expression = factory.createExpressionConditionBlock();
+ *
+ *     expression.setExpression("1 + 1 == 2");
+ *     nested.add(expression);
+ *
+ *     var condition = factory.createCondition();
+ *
+ *     condition.add(block);
+ *     c.send("Nested blocks: " + nested.size() + ", result: " + condition.test(c));
+ * }
+ * }</pre>
  */
 public interface IScriptConditionConditionBlock extends IScriptConditionBlock
 {

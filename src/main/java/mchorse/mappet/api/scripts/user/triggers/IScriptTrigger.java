@@ -10,6 +10,34 @@ import java.util.List;
 
 /**
  * Script wrapper around a Mappet trigger.
+ *
+ * <p>A trigger is an ordered list of trigger blocks that can be edited,
+ * copied, serialized to NBT and executed against a script event or entities.
+ * Obtain a new one with {@code mappet.getTriggerFactory().createTrigger()} or
+ * access existing global triggers through {@code c.getServer().getGlobalTrigger(...)}.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var factory = mappet.getTriggerFactory();
+ *     var trigger = factory.createTrigger();
+ *     var first = factory.createCommandTriggerBlock();
+ *     var second = factory.createCommandTriggerBlock();
+ *
+ *     first.setString("/say Trigger fired!");
+ *     second.setString("/say Copy only!");
+ *     trigger.add(first);
+ *     trigger.add(second);
+ *
+ *     var copy = trigger.copy();
+ *
+ *     copy.remove(1);
+ *     copy.trigger(c.getPlayer());
+ *
+ *     c.send("Original blocks: " + trigger.size() + ", copy blocks: " + copy.size());
+ *     c.send("Serialized trigger: " + trigger.toNBT().stringify());
+ * }
+ * }</pre>
  */
 public interface IScriptTrigger
 {

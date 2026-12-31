@@ -6,6 +6,25 @@ import net.minecraft.item.ItemStack;
 
 /**
  * Client-safe view of an item stack. It only reads the local item copy.
+ *
+ * <p>Obtained from the local player's hand or inventory, for example through
+ * {@code c.getPlayer().getMainItem()} or {@code inventory.getStack(index)}.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var stack = c.getPlayer().getMainItem();
+ *
+ *     if (stack.isEmpty())
+ *     {
+ *         c.send("You are not holding any item");
+ *         return;
+ *     }
+ *
+ *     c.send("Holding " + stack.getDisplayName() + " x" + stack.getCount());
+ *     c.send("Durability: " + stack.getMeta() + "/" + stack.getMaxDamage() + ", NBT: " + stack.getData().stringify());
+ * }
+ * }</pre>
  */
 public interface IScriptItemStack
 {

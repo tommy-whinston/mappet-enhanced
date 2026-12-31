@@ -2,6 +2,29 @@ package mchorse.mappet.api.scripts.client.user.voicechat;
 
 /**
  * Client-side snapshot of the local player's Simple Voice Chat group.
+ *
+ * <p>Obtained from {@code c.getPlayer().getVoiceChat().getGroup()} when the
+ * client voice chat integration is available and the local player is in a
+ * group. All values reflect the client's current view of the group.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var vc = c.getPlayer().getVoiceChat();
+ *
+ *     if (vc === null || !vc.isAvailable() || !vc.isInGroup())
+ *     {
+ *         c.send("You are not in a voice chat group");
+ *         return;
+ *     }
+ *
+ *     var group = vc.getGroup();
+ *
+ *     c.send("Group: " + group.getName() + " (" + group.getId() + ")");
+ *     c.send("Type: " + group.getType() + ", password protected: " + group.hasPassword());
+ *     c.send("Persistent: " + group.isPersistent() + ", hidden: " + group.isHidden());
+ * }
+ * }</pre>
  */
 public interface IScriptClientVoiceChatGroup
 {

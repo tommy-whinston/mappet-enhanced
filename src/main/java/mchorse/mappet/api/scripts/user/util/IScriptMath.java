@@ -1,7 +1,20 @@
 package mchorse.mappet.api.scripts.user.util;
 
 /**
- * Common math helpers exposed to scripts.
+ * Common math helpers exposed to scripts. Obtain it through
+ * {@code mappet.getMath()}.
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var math = mappet.getMath();
+ *     var value = math.clamp(math.round(3.14159, 2), 0, 10);
+ *     var mapped = math.map(value, 0, 3.14, 0, 100);
+ *
+ *     c.send("Clamped: " + value + ", mapped: " + math.round(mapped, 1));
+ *     c.send("GCD(48, 18): " + math.gcd(48, 18) + ", roll: " + math.randomInt(1, 7));
+ * }
+ * }</pre>
  */
 public interface IScriptMath
 {

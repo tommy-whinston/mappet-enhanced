@@ -13,6 +13,39 @@ import java.util.List;
  *
  * <p>Obtain a region wrapper through {@code mappet.getRegion(world, x, y, z)},
  * {@code mappet.getRegions(world)} or {@code world.getRegion(x, y, z)}.</p>
+ *
+ * <p>Regions track entities inside their shapes and run enter, exit and tick
+ * triggers. Use this wrapper to edit the region's shapes, triggers, state
+ * writing and enabled checker, then call {@link #save()} to broadcast changes.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var region = mappet.getRegion(c.getWorld(), 10, 64, 10);
+ *
+ *     if (region === null)
+ *     {
+ *         return;
+ *     }
+ *
+ *     var factory = mappet.getTriggerFactory();
+ *     var trigger = factory.createTrigger();
+ *     var block = factory.createCommandTriggerBlock();
+ *
+ *     block.setString("/say Welcome to the spawn area!");
+ *     trigger.add(block);
+ *
+ *     region.setName("spawn_area");
+ *     region.clearShapes();
+ *     region.addBox(0, 60, 0, 20, 80, 20);
+ *     region.setPassable(false);
+ *     region.setDelay(20);
+ *     region.setEnterTrigger(trigger);
+ *     region.save();
+ *
+ *     c.send("Updated region " + region.getName() + ", players inside: " + region.getPlayersInside().size());
+ * }
+ * }</pre>
  */
 public interface IScriptRegionTileEntity extends IScriptTileEntity
 {

@@ -8,6 +8,36 @@ import java.util.List;
 /**
  * Typed script wrapper around a custom item definition from
  * {@code config/mappet/items}.
+ *
+ * <p>Obtain a definition with {@code mappet.getCustomItem(id)} or spawn a stack
+ * directly with {@code mappet.createCustomItem(id)}. The wrapper exposes item
+ * metadata, state properties, triggers and tags, and can create item stacks.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var item = mappet.getCustomItem("demo_sword");
+ *
+ *     if (item !== null)
+ *     {
+ *         c.send("Item: " + item.getName() + " (" + item.getItemId() + ")");
+ *
+ *         var stack = item.createStack(1);
+ *
+ *         if (!stack.isEmpty())
+ *         {
+ *             c.getSubject().giveItem(stack);
+ *         }
+ *
+ *         item.addTag("legendary");
+ *
+ *         if (item.save())
+ *         {
+ *             c.send("Saved tags: " + item.getTags());
+ *         }
+ *     }
+ * }
+ * }</pre>
  */
 public interface IScriptCustomItem
 {

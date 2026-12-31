@@ -5,6 +5,33 @@ import net.minecraft.block.entity.BlockEntity;
 
 /**
  * Client-safe view of a block entity.
+ *
+ * <p>Obtained from {@link IScriptWorld#getBlockEntity(int, int, int)}. It exposes
+ * the block entity type and NBT data; changes made through
+ * {@link #setData(INBTCompound)} are local-only and are not sent to the
+ * server.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var tile = c.getWorld().getBlockEntity(10, 64, 10);
+ *
+ *     if (tile === null || tile.isInvalid())
+ *     {
+ *         c.send("No valid block entity at (10, 64, 10)");
+ *         return;
+ *     }
+ *
+ *     c.send("Block entity type: " + tile.getId());
+ *
+ *     var data = tile.getData();
+ *
+ *     data.setString("CustomName", "Local Chest");
+ *     tile.setData(data);
+ *
+ *     c.send("Local tile data: " + tile.getData().stringify());
+ * }
+ * }</pre>
  */
 public interface IScriptTileEntity
 {

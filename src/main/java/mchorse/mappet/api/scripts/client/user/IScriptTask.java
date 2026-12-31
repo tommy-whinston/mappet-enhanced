@@ -1,7 +1,23 @@
 package mchorse.mappet.api.scripts.client.user;
 
 /**
- * Handle to a delayed or repeating client task.
+ * Handle to a delayed or repeating client task. Such handles are returned by
+ * {@code c.getClient().schedule(...)} and
+ * {@code c.getClient().scheduleRepeating(...)}.
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var task = c.getClient().scheduleRepeating(20, 20, 5, function(c)
+ *     {
+ *         c.send("Repeating message");
+ *     });
+ *
+ *     c.send("Ticks left: " + task.getTicksLeft());
+ *     task.cancel();
+ *     c.send("Cancelled: " + task.isCancelled());
+ * }
+ * }</pre>
  */
 public interface IScriptTask
 {

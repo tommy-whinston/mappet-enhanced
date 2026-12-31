@@ -7,6 +7,27 @@ import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
  * Script wrapper around an item condition block that checks whether a target
  * player is holding, wearing or carrying a specific item stack. Obtain one
  * through {@code mappet.getConditionFactory().createItemConditionBlock()}.
+ *
+ * <p>Add the configured block to a condition with
+ * {@code condition.add(block)} and test the condition against a script
+ * event.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var factory = mappet.getConditionFactory();
+ *     var condition = factory.createCondition();
+ *     var block = factory.createItemConditionBlock();
+ *
+ *     block.setTarget("subject");
+ *     block.setCheckType("inventory");
+ *     block.setItemStack(mappet.createItem("minecraft:diamond", 5));
+ *     condition.add(block);
+ *
+ *     c.send("Checking target " + block.getTarget() + " for 5 diamonds in " + block.getCheckType());
+ *     c.send("Condition result: " + condition.test(c));
+ * }
+ * }</pre>
  */
 public interface IScriptItemConditionBlock extends IScriptTargetConditionBlock
 {

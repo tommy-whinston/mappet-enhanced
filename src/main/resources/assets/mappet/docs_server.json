@@ -92,7 +92,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.IScriptEvent",
-      "doc": "Script event.\n\n<p>This interface represent the event, the only argument that was passed\ninto script's function. It contains many different useful methods to\ninteract with MinecraftClient on the server side.</p>",
+      "doc": "Script event.\n\n<p>This interface represent the event, the only argument that was passed\ninto script's function. It contains many different useful methods to\ninteract with MinecraftClient on the server side.</p>\n\n<p>The event is passed as the {@code c} argument to script functions and\ngives access to the event subject, object, world, server and extra values,\nas well as helpers for canceling, scheduling and sending messages.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var player = c.getPlayer();\n    var world = c.getWorld();\n\n    if (player === null)\n    {\n        return;\n    }\n\n    c.setValue(\"greeted\", true);\n    c.send(\"Triggered by \" + player.getName() + \" in dimension \" + world.getDimensionId());\n    c.scheduleScript(20, function(event)\n    {\n        event.send(\"Hello again! Greeted: \" + event.getValue(\"greeted\"));\n    });\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -6661,7 +6661,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.bossbar.IScriptBossBar",
-      "doc": "Script wrapper around a server boss bar.\n\n<p>Obtained via {@code c.getServer().getBossBar(\"id\")}. Each id is unique per\nserver; requesting the same id again returns the same boss bar.</p>",
+      "doc": "Script wrapper around a server boss bar.\n\n<p>Obtained via {@code c.getServer().getBossBar(\"id\")}. Each id is unique per\nserver; requesting the same id again returns the same boss bar.</p>\n\n<p>Use it to configure the title, progress, color, style and visibility of\nthe bar and to control which players can see it.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var bar = c.getServer().getBossBar(\"raid\");\n\n    bar.setTitle(\"Raid - Wave 1\");\n    bar.setProgress(0.5);\n    bar.setColor(\"purple\");\n    bar.setStyle(\"notched_10\");\n    bar.setDarkenSky(true);\n    bar.addAllPlayers();\n    bar.setVisible(true);\n\n    c.send(\"Boss bar \" + bar.getId() + \" visible: \" + bar.isVisible());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -6889,7 +6889,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.client.IMinecraftArmRender",
-      "doc": "Script control over the first-person rendering of a hand and its held item.\n\n<p>Each controller edits either the main hand ({@code 0}) or the off hand\n({@code 1}) on the client. On the server side obtain it with\n{@code c.getPlayer().getArmRender(hand)}, and on the client side with\n{@code c.getClient().getArmRender(hand)}.</p>",
+      "doc": "Script control over the first-person rendering of a hand and its held item.\n\n<p>Each controller edits either the main hand ({@code 0}) or the off hand\n({@code 1}) on the client. On the server side obtain it with\n{@code c.getPlayer().getArmRender(hand)}, and on the client side with\n{@code c.getClient().getArmRender(hand)}.</p>\n\n<p>Position, rotation and visibility of the selected arm can be changed\ninstantly or animated smoothly, and reset back to vanilla defaults.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var arm = c.getPlayer().getArmRender(0);\n\n    arm.setRotations(15, -30, 10);\n    arm.setPosition(0.1, -0.05, 0.2);\n    arm.setRender(true);\n    arm.rotateTo(\"quad_out\", 20, 35, 0, 1, 0);\n\n    c.send(\"Arm rendered: \" + arm.isRender() + \", offset: \" + arm.getPosition());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -7139,7 +7139,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.client.IMinecraftCamera",
-      "doc": "Camera controller that allows scripts to override the vanilla game camera.\n\n<p>Server scripts obtain a controller for a specific player using\n{@link mchorse.mappet.api.scripts.user.entities.IScriptPlayer#getCamera()} and\napply camera changes to that player's client. Client scripts obtain the local\ncamera through\n{@link mchorse.mappet.api.scripts.client.user.IScriptClient#getCamera()},\nwhich also exposes extended client-only camera controls.</p>",
+      "doc": "Camera controller that allows scripts to override the vanilla game camera.\n\n<p>Server scripts obtain a controller for a specific player using\n{@link mchorse.mappet.api.scripts.user.entities.IScriptPlayer#getCamera()} and\napply camera changes to that player's client. Client scripts obtain the local\ncamera through\n{@link mchorse.mappet.api.scripts.client.user.IScriptClient#getCamera()},\nwhich also exposes extended client-only camera controls.</p>\n\n<p>Enable the controller to apply custom rotation, target entity rendering\nand camera shake, animate rotation changes with {@code rotateTo}, and call\n{@code reset()} to restore the vanilla camera.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var camera = c.getPlayer().getCamera();\n\n    camera.setEnabled(true);\n    camera.setYaw(90);\n    camera.setPitch(15);\n    camera.setRoll(0);\n    camera.rotateTo(\"quad_out\", 20, 10, 180, 0);\n    camera.getShake().setActive(true);\n    camera.getShake().setSpeed(0.5);\n\n    c.send(\"Camera enabled: \" + camera.isEnabled() + \", yaw: \" + camera.getYaw());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -7523,7 +7523,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.client.IMinecraftHUD",
-      "doc": "Controller for a vanilla Minecraft HUD element.\n\n<p>Allows scripts to offset, scale, rotate, hide or animate a HUD element by\nits name (for example {@code \"HOTBAR\"}, {@code \"CROSSHAIRS\"}, {@code \"HEALTH\"}\nor {@code \"ALL\"}). Server scripts get controls for a player using\n{@code player.getMinecraftHUD(\"HOTBAR\")} or\n{@code c.getPlayer().getMinecraftHUD(\"HOTBAR\")}, while client scripts use\n{@code c.getClient().getMinecraftHUD(\"HOTBAR\")}.</p>",
+      "doc": "Controller for a vanilla Minecraft HUD element.\n\n<p>Allows scripts to offset, scale, rotate, hide or animate a HUD element by\nits name (for example {@code \"HOTBAR\"}, {@code \"CROSSHAIRS\"}, {@code \"HEALTH\"}\nor {@code \"ALL\"}). Server scripts get controls for a player using\n{@code player.getMinecraftHUD(\"HOTBAR\")} or\n{@code c.getPlayer().getMinecraftHUD(\"HOTBAR\")}, while client scripts use\n{@code c.getClient().getMinecraftHUD(\"HOTBAR\")}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var hud = c.getPlayer().getMinecraftHUD(\"HOTBAR\");\n\n    hud.setPosition(0, 20);\n    hud.setScale(1.25, 1.25);\n    hud.setRotate(5, 0, 0, 1);\n    hud.moveTo(\"quad_out\", 10, 20, 0);\n    c.send(\"Hotbar offset: \" + hud.getPosition().x + \", \" + hud.getPosition().y);\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -8237,7 +8237,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptConditionConditionBlock",
-      "doc": "Script wrapper around a nested condition block that evaluates another\ncondition when it is checked. Such blocks can be created with\n{@code mappet.getConditionFactory().createConditionConditionBlock()}.",
+      "doc": "Script wrapper around a nested condition block that evaluates another\ncondition when it is checked. Such blocks can be created with\n{@code mappet.getConditionFactory().createConditionConditionBlock()}.\n\n<p>The wrapped nested condition is accessible and replaceable through\n{@link #getScriptCondition()} and {@link #setScriptCondition(IScriptCondition)},\nmaking it possible to reuse a condition as a single block inside a larger one.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getConditionFactory();\n    var block = factory.createConditionConditionBlock();\n    var nested = block.getScriptCondition();\n    var expression = factory.createExpressionConditionBlock();\n\n    expression.setExpression(\"1 + 1 == 2\");\n    nested.add(expression);\n\n    var condition = factory.createCondition();\n\n    condition.add(block);\n    c.send(\"Nested blocks: \" + nested.size() + \", result: \" + condition.test(c));\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.conditions.utils.IScriptConditionBlock"
       ],
@@ -8315,7 +8315,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptConditionFactory",
-      "doc": "Factory for creating script condition objects and condition blocks.\n\n<p>Available through {@code mappet.getConditionFactory()}. Each factory\nmethod either creates a fresh empty wrapper or wraps an existing underlying\nMappet condition object.</p>",
+      "doc": "Factory for creating script condition objects and condition blocks.\n\n<p>Available through {@code mappet.getConditionFactory()}. Each factory\nmethod either creates a fresh empty wrapper or wraps an existing underlying\nMappet condition object.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getConditionFactory();\n    var condition = factory.createCondition();\n    var expression = factory.createExpressionConditionBlock();\n    var stateBlock = factory.createStateConditionBlock();\n    var timeBlock = factory.createWorldTimeConditionBlock();\n\n    expression.setExpression(\"1 + 1 == 2\");\n    stateBlock.setTarget(\"subject\");\n    stateBlock.setId(\"quest_stage\");\n    stateBlock.setComparison(\"greater\");\n    stateBlock.setValue(0);\n    timeBlock.setTime(\"range\");\n    timeBlock.setMin(0);\n    timeBlock.setMax(12000);\n\n    condition.add(expression);\n    condition.add(stateBlock);\n    condition.add(timeBlock);\n\n    c.send(\"Condition blocks: \" + condition.size() + \", result: \" + condition.test(c));\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -8663,7 +8663,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptEntityConditionBlock",
-      "doc": "Script wrapper around an entity property condition block.",
+      "doc": "Script wrapper around an entity property condition block.\n\n<p>Checks an entity property such as health or XP level against a value.\nCreate one with\n{@code mappet.getConditionFactory().createEntityConditionBlock()} and add it\nto an {@code IScriptCondition} to evaluate it.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getConditionFactory();\n    var block = factory.createEntityConditionBlock();\n    var condition = factory.createCondition();\n\n    block.setTarget(\"subject\");\n    block.setId(\"hp\");\n    block.setComparison(\"less\");\n    block.setValue(10);\n    condition.add(block);\n\n    c.send(\"Subject is low on health: \" + condition.test(c));\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.conditions.utils.IScriptPropertyConditionBlock"
       ],
@@ -8720,7 +8720,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptFactionConditionBlock",
-      "doc": "Script wrapper around a faction condition block.",
+      "doc": "Script wrapper around a faction condition block.\n\n<p>Checks the faction score or attitude of a target entity. Create one with\n{@code mappet.getConditionFactory().createFactionConditionBlock()} and add it\nto an {@code IScriptCondition} to evaluate it.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getConditionFactory();\n    var block = factory.createFactionConditionBlock();\n    var condition = factory.createCondition();\n\n    block.setTarget(\"subject\");\n    block.setId(\"guards\");\n    block.setFactionCheck(\"friendly\");\n    condition.add(block);\n\n    c.send(\"Faction check: \" + block.getFactionCheck());\n    c.send(\"Friendly with guards: \" + condition.test(c));\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.conditions.utils.IScriptPropertyConditionBlock"
       ],
@@ -8756,7 +8756,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptItemConditionBlock",
-      "doc": "Script wrapper around an item condition block that checks whether a target\nplayer is holding, wearing or carrying a specific item stack. Obtain one\nthrough {@code mappet.getConditionFactory().createItemConditionBlock()}.",
+      "doc": "Script wrapper around an item condition block that checks whether a target\nplayer is holding, wearing or carrying a specific item stack. Obtain one\nthrough {@code mappet.getConditionFactory().createItemConditionBlock()}.\n\n<p>Add the configured block to a condition with\n{@code condition.add(block)} and test the condition against a script\nevent.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getConditionFactory();\n    var condition = factory.createCondition();\n    var block = factory.createItemConditionBlock();\n\n    block.setTarget(\"subject\");\n    block.setCheckType(\"inventory\");\n    block.setItemStack(mappet.createItem(\"minecraft:diamond\", 5));\n    condition.add(block);\n\n    c.send(\"Checking target \" + block.getTarget() + \" for 5 diamonds in \" + block.getCheckType());\n    c.send(\"Condition result: \" + condition.test(c));\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.conditions.utils.IScriptTargetConditionBlock"
       ],
@@ -8880,7 +8880,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptStateConditionBlock",
-      "doc": "Script wrapper around a state condition block.",
+      "doc": "Script wrapper around a state condition block.\n\n<p>Created with\n{@code mappet.getConditionFactory().createStateConditionBlock()}. The block\ncompares a state value of its target (for example {@code \"subject\"} or a\nselector) against a value or expression, and also offers helpers for\ninspecting array, object and string states.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getConditionFactory();\n    var block = factory.createStateConditionBlock();\n\n    block.setTarget(\"subject\");\n    block.setId(\"inventory_items\");\n    block.setComparison(\"greater\");\n    block.setValue(0);\n\n    var condition = factory.createCondition();\n\n    condition.add(block);\n    c.send(\"Inventory entries: \" + block.size(\"inventory_items\"));\n    c.send(\"Condition result: \" + condition.test(c));\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.conditions.utils.IScriptPropertyConditionBlock"
       ],
@@ -8959,7 +8959,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.IScriptWorldTimeConditionBlock",
-      "doc": "Script wrapper around a world time condition block.\n\n<p>It checks the world's time of day either as a simple day/night check or\nas a tick range. Create one with\n{@code mappet.getConditionFactory().createWorldTimeConditionBlock()}.</p>",
+      "doc": "Script wrapper around a world time condition block.\n\n<p>It checks the world's time of day either as a simple day/night check or\nas a tick range. Create one with\n{@code mappet.getConditionFactory().createWorldTimeConditionBlock()}.</p>\n\n<p>Add the block to an {@code IScriptCondition} to test whether the current\nworld time matches the configured mode and range.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getConditionFactory();\n    var block = factory.createWorldTimeConditionBlock();\n    var condition = factory.createCondition();\n\n    block.setTime(\"range\");\n    block.setMin(12000);\n    block.setMax(23000);\n    condition.add(block);\n\n    c.send(\"Time mode: \" + block.getTime() + \" (\" + block.getMin() + \"..\" + block.getMax() + \")\");\n    c.send(\"Is night time: \" + condition.test(c));\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.conditions.utils.IScriptConditionBlock"
       ],
@@ -9129,7 +9129,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.utils.IScriptPropertyConditionBlock",
-      "doc": "Base interface for condition blocks that compare a property against a value\nor an expression (state, faction score, entity property, etc.).",
+      "doc": "Base interface for condition blocks that compare a property against a value\nor an expression (state, faction score, entity property, etc.).\n\n<p>Create concrete blocks through {@code mappet.getConditionFactory()}, for\nexample with {@code createStateConditionBlock()}, configure them and add\nthem to a condition.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getConditionFactory();\n    var block = factory.createStateConditionBlock();\n    var condition = factory.createCondition();\n\n    block.setTarget(\"subject\");\n    block.setId(\"coins\");\n    block.setComparison(\"greater\");\n    block.setValue(100);\n    condition.add(block);\n\n    c.send(\"Comparison: \" + block.getComparison() + \", passes for 150: \" + block.compare(150));\n    c.send(\"More than 100 coins: \" + condition.test(c));\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.conditions.utils.IScriptTargetConditionBlock"
       ],
@@ -9233,7 +9233,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.conditions.utils.IScriptTargetConditionBlock",
-      "doc": "Base interface for condition blocks that evaluate a target selected by a\ntarget mode ({@code \"global\"}, {@code \"subject\"}, {@code \"object\"},\n{@code \"selector\"}, {@code \"player\"} or {@code \"npc\"}) and an identifier.",
+      "doc": "Base interface for condition blocks that evaluate a target selected by a\ntarget mode ({@code \"global\"}, {@code \"subject\"}, {@code \"object\"},\n{@code \"selector\"}, {@code \"player\"} or {@code \"npc\"}) and an identifier.\n\n<p>Concrete blocks are created through {@code mappet.getConditionFactory()}\nand can be added to a condition via {@code condition.add(block)}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getConditionFactory();\n    var condition = factory.createCondition();\n    var block = factory.createStateConditionBlock();\n\n    block.setTarget(\"selector\");\n    block.setSelector(\"@a[distance=..5]\");\n    block.setId(\"coins\");\n    condition.add(block);\n\n    c.send(\"Target: \" + block.getTarget() + \", selector: \" + block.getSelector() + \", id: \" + block.getId());\n    c.send(\"Condition result: \" + condition.test(c));\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.conditions.utils.IScriptConditionBlock"
       ],
@@ -9333,7 +9333,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptCommandArgument",
-      "doc": "Script wrapper around one argument of a custom chat command.",
+      "doc": "Script wrapper around one argument of a custom chat command.\n\n<p>Obtained from a custom command created with\n{@code mappet.createCustomCommand(name)} or loaded with\n{@code mappet.getCustomCommand(name)}, by calling\n{@code command.addArgument(name, type)} or reading\n{@code command.getArguments()}. Remember to call\n{@code mappet.applyCustomCommands()} after editing arguments.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var command = mappet.createCustomCommand(\"heal\");\n    var target = command.addArgument(\"target\", \"player\");\n    var amount = command.addArgument(\"amount\", \"word\");\n\n    target.setOptional(true);\n    target.setDefaultValue(\"self\");\n\n    amount.setType(\"integer\");\n    amount.setOptional(true);\n    amount.setDefaultValue(\"4\");\n\n    mappet.applyCustomCommands();\n\n    c.send(\"Command argument: \" + target.getName() + \" (\" + target.getType() + \"), default: \" + target.getDefaultValue());\n    c.send(\"Amount argument: \" + amount.getName() + \" (\" + amount.getType() + \"), default: \" + amount.getDefaultValue());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -9471,7 +9471,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptCommandManager",
-      "doc": "Script manager for user-defined server commands.",
+      "doc": "Script manager for user-defined server commands.\n\n<p>Obtained with {@code mappet.getCommands()} or\n{@code c.getServer().getCommands()}. It lists, creates and removes custom\ncommands, and requires calling {@link #apply()} after changes to persist them\nand rebuild the command tree.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var manager = mappet.getCommands();\n    var command = manager.create(\"spawnvote\");\n\n    if (command !== null)\n    {\n        command.setAliases(\"sv\");\n        command.setPermissionLevel(0);\n        command.setCooldown(600);\n        manager.apply();\n    }\n\n    var found = manager.get(\"spawnvote\");\n\n    if (found !== null)\n    {\n        c.send(\"Command /\" + found.getName() + \" usage: \" + found.getUsage());\n    }\n\n    c.send(\"Argument types: \" + manager.getArgumentTypes().size());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -9557,7 +9557,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptCustomBlock",
-      "doc": "Typed script wrapper around a custom block definition from\n{@code config/mappet/blocks}.",
+      "doc": "Typed script wrapper around a custom block definition from\n{@code config/mappet/blocks}.\n\n<p>Obtained with {@code mappet.getCustomBlock(id)}. It exposes the block's\nidentifiers, state properties, triggers and tags, and can build block states\nfor placing with the world API. Changes to tags must be persisted with\n{@link #save()}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var block = mappet.getCustomBlock(\"demo_lamp\");\n\n    if (block === null)\n    {\n        return;\n    }\n\n    var state = block.createState({lit: true, color: \"green\"});\n\n    block.addTag(\"interactive\");\n    c.getWorld().setBlock(state, 10, 64, 10);\n\n    if (block.save())\n    {\n        c.send(\"Placed \" + block.getName() + \" (\" + block.getBlockId() + \"), form: \" + block.getForm());\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -9775,7 +9775,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptCustomCommand",
-      "doc": "Script wrapper around a user-defined server command configured in the\nserver settings.",
+      "doc": "Script wrapper around a user-defined server command configured in the\nserver settings.\n\n<p>Obtain an existing command with {@code mappet.getCustomCommand(name)} or\ncreate one with {@code mappet.createCustomCommand(name)}. Configure its name,\naliases, arguments, cooldown, permission level and trigger, then call\n{@link #save()} to persist and synchronize the changes.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var command = mappet.getCustomCommand(\"heal\");\n\n    if (command === null)\n    {\n        command = mappet.createCustomCommand(\"heal\");\n    }\n\n    command.setName(\"mend\");\n    command.setAliases(\"heal,hp\");\n    command.setPermissionLevel(0);\n    command.setCooldown(600);\n\n    var amount = command.addArgument(\"amount\", \"integer\");\n\n    amount.setOptional(true);\n    amount.setDefaultValue(\"1\");\n\n    if (command.save())\n    {\n        c.send(\"Saved /\" + command.getName() + \" - usage: \" + command.getUsage());\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -10010,7 +10010,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptCustomItem",
-      "doc": "Typed script wrapper around a custom item definition from\n{@code config/mappet/items}.",
+      "doc": "Typed script wrapper around a custom item definition from\n{@code config/mappet/items}.\n\n<p>Obtain a definition with {@code mappet.getCustomItem(id)} or spawn a stack\ndirectly with {@code mappet.createCustomItem(id)}. The wrapper exposes item\nmetadata, state properties, triggers and tags, and can create item stacks.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var item = mappet.getCustomItem(\"demo_sword\");\n\n    if (item !== null)\n    {\n        c.send(\"Item: \" + item.getName() + \" (\" + item.getItemId() + \")\");\n\n        var stack = item.createStack(1);\n\n        if (!stack.isEmpty())\n        {\n            c.getSubject().giveItem(stack);\n        }\n\n        item.addTag(\"legendary\");\n\n        if (item.save())\n        {\n            c.send(\"Saved tags: \" + item.getTags());\n        }\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -10192,7 +10192,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptDataSlots",
-      "doc": "Script access to save slots managed by {@code DataManager} (same slots as\n{@code /mp data save|load}).",
+      "doc": "Script access to save slots managed by {@code DataManager} (same slots as\n{@code /mp data save|load}).\n\n<p>Obtained with {@code mappet.getDataSlots()} or\n{@code c.getServer().getDataSlots()}. Use it to save or restore a player's\nstates and inventory, list existing slots and delete old checkpoints.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var slots = mappet.getDataSlots();\n    var player = c.getPlayer();\n\n    if (player === null)\n    {\n        return;\n    }\n\n    if (slots.save(\"checkpoint_1\", player))\n    {\n        c.send(\"Saved checkpoint! Available slots: \" + slots.getIds());\n    }\n\n    if (slots.has(\"checkpoint_1\") && slots.load(\"checkpoint_1\", player, false))\n    {\n        c.send(\"Loaded checkpoint_1 (player data only)\");\n    }\n\n    if (slots.has(\"old_checkpoint\"))\n    {\n        slots.delete(\"old_checkpoint\");\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -10310,7 +10310,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptFaction",
-      "doc": "Script wrapper around a faction definition from the server's factions\nfolder.",
+      "doc": "Script wrapper around a faction definition from the server's factions\nfolder.\n\n<p>Get an existing faction with {@code mappet.getFaction(id)} or create a\nnew one with {@code mappet.getFactions().create(id)}. Setters only update\nthe in-memory definition, so call {@link #save()} to persist the changes.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var faction = mappet.getFaction(\"guards\");\n\n    if (faction === null)\n    {\n        faction = mappet.getFactions().create(\"guards\");\n    }\n\n    if (faction !== null)\n    {\n        faction.setTitle(\"City Guards\");\n        faction.setColor(0x3366ff);\n        faction.setPlayerAttitude(\"friendly\");\n        faction.setRelation(\"bandits\", \"aggressive\");\n        c.send(\"Saved \" + faction.getTitle() + \": \" + faction.save());\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -10515,7 +10515,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptFactions",
-      "doc": "Script manager for factions and faction membership/score manipulation on\nplayers, NPCs and other entities with states.\n\n<p>Obtain it through {@code mappet.getFactions()}.</p>",
+      "doc": "Script manager for factions and faction membership/score manipulation on\nplayers, NPCs and other entities with states.\n\n<p>Obtain it through {@code mappet.getFactions()}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var player = c.getPlayer();\n\n    if (player === null)\n    {\n        return;\n    }\n\n    var factions = mappet.getFactions();\n\n    factions.join(player, \"guards\");\n    factions.addScore(player, \"guards\", 25);\n    c.send(\"Guards score: \" + factions.getScore(player, \"guards\"));\n    c.send(\"Attitude: \" + factions.getAttitude(player, \"guards\"));\n    c.send(\"Saved factions: \" + factions.getIds().size());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -10817,7 +10817,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptNpcState",
-      "doc": "Script wrapper around one state of an NPC template.",
+      "doc": "Script wrapper around one state of an NPC template.\n\n<p>Obtained from an NPC template with {@code npc.getState(id)}, for example\nafter looking it up via {@code mappet.getNpc(\"guard\")}. It exposes the\nstate's name, morph, faction, editable properties and trigger, and can save\nthe owning template.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var npc = mappet.getNpc(\"guard\");\n\n    if (npc === null)\n    {\n        c.send(\"NPC template 'guard' not found\");\n        return;\n    }\n\n    var state = npc.getState(\"default\");\n\n    if (state === null)\n    {\n        c.send(\"State 'default' not found\");\n        return;\n    }\n\n    state.setStateName(\"Guard\");\n    state.setFaction(\"guards\");\n    state.edit(\"maxHealth\", \"40\");\n\n    if (state.save())\n    {\n        c.send(\"Saved state \" + state.getId() + \" of template \" + state.getTemplateId() + \" (max HP 40)\");\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -10980,7 +10980,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptNpcTemplate",
-      "doc": "Script wrapper around an NPC template stored by {@code NpcManager}.",
+      "doc": "Script wrapper around an NPC template stored by {@code NpcManager}.\n\n<p>Obtained with {@code mappet.getNpc(id)} or created with\n{@code mappet.createNpc(id)}. It provides access to the template's states and\nallows adding, removing, saving and deleting the template on disk.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var npc = mappet.createNpc(\"merchant\");\n\n    if (npc === null)\n    {\n        npc = mappet.getNpc(\"merchant\");\n    }\n\n    if (npc === null)\n    {\n        return;\n    }\n\n    var trade = npc.createState(\"trade\");\n\n    if (trade !== null)\n    {\n        trade.setMorph(mappet.createMorph('{Name:\"blockbuster.fred\"}'));\n    }\n\n    var defaultState = npc.getState(\"default\");\n\n    if (defaultState !== null)\n    {\n        defaultState.setFaction(\"merchants\");\n    }\n\n    if (npc.save())\n    {\n        c.send(\"NPC \" + npc.getId() + \" states: \" + npc.getStateIds());\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -11076,7 +11076,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptPermissions",
-      "doc": "Operator/permission helpers and console command execution for scripts.",
+      "doc": "Operator/permission helpers and console command execution for scripts.\n\n<p>Obtained with {@code mappet.getPermissions()}. Use it to query or change\noperator status and permission levels by entity or username, and to run\ncommands as the server console.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var permissions = mappet.getPermissions();\n    var player = c.getPlayer();\n\n    if (player === null)\n    {\n        return;\n    }\n\n    c.send(player.getName() + \" op: \" + permissions.isOp(player) + \", level: \" + permissions.getPermissionLevel(player));\n\n    if (permissions.hasPermissionLevel(player, 2))\n    {\n        permissions.executeCommand(\"give \" + player.getName() + \" minecraft:diamond 1\");\n    }\n\n    if (permissions.setPermissionLevel(\"Helper\", 2))\n    {\n        c.send(\"Helper permission level updated\");\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -11227,7 +11227,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptQuest",
-      "doc": "Quest progress helper bound to a target entity and a quest id. Progress is\nstored in states under predictable keys:\n{@code quests.<id>.state} and {@code quests.<id>.objectives.<objective>}.",
+      "doc": "Quest progress helper bound to a target entity and a quest id. Progress is\nstored in states under predictable keys:\n{@code quests.<id>.state} and {@code quests.<id>.objectives.<objective>}.\n\n<p>Obtained with {@code mappet.getQuest(target, questId)}. It can start,\ncomplete, fail and reset the quest, update objective progress, and track\nwhether the reward was claimed.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var player = c.getPlayer();\n\n    if (player === null)\n    {\n        return;\n    }\n\n    var quest = mappet.getQuest(player, \"intro\");\n\n    if (quest.getState() === \"inactive\")\n    {\n        quest.start();\n    }\n\n    var total = quest.addProgress(\"wood\", 3);\n\n    if (total >= 5)\n    {\n        quest.completeObjective(\"wood\");\n        quest.complete();\n    }\n\n    if (!quest.isRewardClaimed())\n    {\n        quest.reward();\n    }\n\n    c.send(\"Quest \" + quest.getQuestId() + \" is \" + quest.getState()\n        + \", wood: \" + quest.getProgress(\"wood\"));\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -11421,7 +11421,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptQuestManager",
-      "doc": "Quest helpers built on top of entity states.",
+      "doc": "Quest helpers built on top of entity states.\n\n<p>Available as {@code mappet.getQuests()}. It can start, complete, fail and\nreset quests for an entity, track objective progress and manage reward flags\nthrough the entity state system.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var player = c.getPlayer();\n    var quests = mappet.getQuests();\n\n    if (player === null || !quests.start(player, \"intro\"))\n    {\n        return;\n    }\n\n    quests.setProgress(player, \"intro\", \"wood\", 3);\n    quests.addProgress(player, \"intro\", \"wood\", 2);\n\n    c.send(\"Wood collected: \" + quests.getProgress(player, \"intro\", \"wood\"));\n\n    if (quests.completeObjective(player, \"intro\", \"wood\"))\n    {\n        c.send(\"Objective complete! Active quests: \" + quests.getActive(player));\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -11779,7 +11779,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptRecipe",
-      "doc": "Script wrapper around a custom recipe definition from\n{@code config/mappet/recipes}.",
+      "doc": "Script wrapper around a custom recipe definition from\n{@code config/mappet/recipes}.\n\n<p>Obtained from the recipe manager via\n{@code mappet.getRecipes().get(id)}. Changes such as result, ingredients,\ncategory or cooking time must be persisted with {@link #save()}, which also\nsynchronizes recipes to online players.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var recipe = mappet.getRecipes().get(\"ruby_pickaxe\");\n\n    if (recipe === null)\n    {\n        c.send(\"Recipe 'ruby_pickaxe' not found\");\n        return;\n    }\n\n    recipe.setType(\"crafting_shapeless\");\n    recipe.setResult(\"minecraft:diamond_pickaxe\");\n    recipe.setResultCount(2);\n    recipe.setIngredient(0, \"minecraft:diamond\");\n    recipe.setIngredient(1, \"minecraft:stick\");\n    recipe.setCategory(\"EQUIPMENT\");\n    recipe.setGroup(\"tools\");\n\n    if (recipe.save())\n    {\n        c.send(\"Saved \" + recipe.getId() + \" (\" + recipe.getType() + \"): \" + recipe.getResult() + \" x\" + recipe.getResultCount());\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -12072,7 +12072,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptRecipeManager",
-      "doc": "Script access to custom recipes and their synchronization.",
+      "doc": "Script access to custom recipes and their synchronization. Obtain the\nmanager through {@code mappet.getRecipes()}.\n\n<pre>{@code\nfunction main(c)\n{\n    var recipes = mappet.getRecipes();\n    var recipe = recipes.create(\"ruby_pickaxe\");\n\n    if (recipe !== null)\n    {\n        recipe.setType(\"crafting\");\n        recipe.setResult(\"minecraft:diamond_pickaxe\");\n        recipe.setIngredient(0, \"minecraft:diamond\");\n        recipe.save();\n    }\n\n    c.send(\"Recipes: \" + recipes.getIds().size() + \", applied: \" + recipes.apply());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -12158,7 +12158,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity",
-      "doc": "Typed script wrapper for a region block entity ({@code mappet:region}).\n\n<p>Obtain a region wrapper through {@code mappet.getRegion(world, x, y, z)},\n{@code mappet.getRegions(world)} or {@code world.getRegion(x, y, z)}.</p>",
+      "doc": "Typed script wrapper for a region block entity ({@code mappet:region}).\n\n<p>Obtain a region wrapper through {@code mappet.getRegion(world, x, y, z)},\n{@code mappet.getRegions(world)} or {@code world.getRegion(x, y, z)}.</p>\n\n<p>Regions track entities inside their shapes and run enter, exit and tick\ntriggers. Use this wrapper to edit the region's shapes, triggers, state\nwriting and enabled checker, then call {@link #save()} to broadcast changes.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var region = mappet.getRegion(c.getWorld(), 10, 64, 10);\n\n    if (region === null)\n    {\n        return;\n    }\n\n    var factory = mappet.getTriggerFactory();\n    var trigger = factory.createTrigger();\n    var block = factory.createCommandTriggerBlock();\n\n    block.setString(\"/say Welcome to the spawn area!\");\n    trigger.add(block);\n\n    region.setName(\"spawn_area\");\n    region.clearShapes();\n    region.addBox(0, 60, 0, 20, 80, 20);\n    region.setPassable(false);\n    region.setDelay(20);\n    region.setEnterTrigger(trigger);\n    region.save();\n\n    c.send(\"Updated region \" + region.getName() + \", players inside: \" + region.getPlayersInside().size());\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity"
       ],
@@ -12952,7 +12952,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.data.ScriptVector",
-      "doc": "Script vector (position) represents a position in the space",
+      "doc": "Script vector (position) represents a position in the space\n\n<p>Create new vectors with {@code mappet.vector(x, y, z)} or receive them\nfrom position, look and HUD methods. The class provides arithmetic helpers\nthat return new vectors as well as distance, rotation and interpolation\nhelpers.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var start = mappet.vector(10, 64, -5);\n    var target = mappet.vector(13, 68, -1);\n    var midpoint = start.interpolation(target, 0.5);\n    var direction = target.subtract(start).normalize();\n    var rotations = start.toRotations(target);\n\n    c.send(\"Distance: \" + start.distanceTo(target));\n    c.send(\"Midpoint: \" + midpoint + \", direction: \" + direction.toArrayString());\n    c.send(\"Pitch: \" + rotations.x + \", yaw: \" + rotations.y);\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -13443,7 +13443,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.data.ScriptVectorAngle",
-      "doc": "Vector with an additional angle component.\n\n<p>Used by camera shake, HUD and arm render APIs where a rotation angle is\ncombined with an XYZ vector.</p>",
+      "doc": "Vector with an additional angle component.\n\n<p>Used by camera shake, HUD and arm render APIs where a rotation angle is\ncombined with an XYZ vector. Such objects are returned, for example, by\n{@code IMinecraftHUD.getRotate()}; the rotation angle is stored in the\npublic {@code angle} field and the axis in {@code x}, {@code y} and\n{@code z}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var hud = c.getPlayer().getMinecraftHUD(\"HOTBAR\");\n\n    hud.setRotate(15, 0, 0, 1);\n\n    var rotate = hud.getRotate();\n\n    rotate.angle += 15;\n    hud.setRotate(rotate.angle, rotate.x, rotate.y, rotate.z);\n    c.send(\"Angle: \" + rotate.angle + \", axis: \" + rotate.x + \", \" + rotate.y + \", \" + rotate.z);\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.scripts.user.data.ScriptVector",
       "interfaces": [],
       "methods": [],
@@ -13457,7 +13457,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.entities.IScriptAttributeModifier",
-      "doc": "Read-only view of an entity attribute modifier.",
+      "doc": "Read-only view of an entity attribute modifier.\n\n<p>Returned by {@code IScriptEntity.getAttributeModifiers(attributeId)}.\nModifiers can be added with {@code addAttributeModifier(...)} and then\ninspected through this view for their UUID, name, amount and operation.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var subject = c.getSubject();\n\n    subject.addAttributeModifier(\"generic.max_health\", \"armor_bonus\", 4, \"add\");\n\n    var modifiers = subject.getAttributeModifiers(\"generic.max_health\");\n\n    for each (var modifier in modifiers)\n    {\n        c.send(modifier.getName() + \": +\" + modifier.getValue()\n            + \" (\" + modifier.getOperation() + \", \" + modifier.getUuid() + \")\");\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -16847,7 +16847,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.entities.IScriptEntityItem",
-      "doc": "ItemEntity interface.\n\n<p>This interface represents an item entity.</p>",
+      "doc": "ItemEntity interface.\n\n<p>This interface represents an item entity.</p>\n\n<p>Obtained by dropping an item stack into the world with\n{@code c.getWorld().dropItemStack(...)} or by finding an entity for which\n{@code entity.isItem()} returns {@code true}. It exposes the dropped item\nstack, pickup delay, owner, thrower and lifespan.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var player = c.getPlayer();\n    var pos = player.getPosition();\n    var item = mappet.createItem(\"minecraft:diamond\", 3);\n    var entityItem = c.getWorld().dropItemStack(item, pos.x, pos.y + 2, pos.z);\n\n    entityItem.setOwner(player.getName());\n    entityItem.setThrower(player.getName());\n    entityItem.setPickupDelay(100);\n    entityItem.setLifespan(2400);\n\n    c.send(\"Dropped \" + entityItem.getItem().getCount() + \"x \" + entityItem.getItem().getItem().getId()\n        + \" (pickup in \" + entityItem.getPickupDelay() + \" ticks, owner: \" + entityItem.getOwner()\n        + \", lifespan: \" + entityItem.getLifespan() + \")\");\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.entities.IScriptEntity"
       ],
@@ -21427,7 +21427,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.entities.IScriptPotionEffect",
-      "doc": "Read-only snapshot of an active status effect on a living entity.",
+      "doc": "Read-only snapshot of an active status effect on a living entity.\n\n<p>Obtained from {@code entity.getActivePotions()} (for example\n{@code c.getSubject().getActivePotions()}), which returns a list of currently\napplied effects with their duration, amplifier and display flags.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var effects = c.getSubject().getActivePotions();\n\n    for (var i = 0; i < effects.size(); i++)\n    {\n        var effect = effects.get(i);\n\n        if (effect.getId() === \"minecraft:speed\")\n        {\n            c.send(\"Speed level \" + (effect.getAmplifier() + 1)\n                + \" for \" + effect.getDuration() + \" more ticks\"\n                + \" (ambient: \" + effect.isAmbient()\n                + \", particles: \" + effect.isShowParticles()\n                + \", icon: \" + effect.isShowIcon() + \")\");\n        }\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -21495,7 +21495,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.expressions.IScriptExpression",
-      "doc": "A compiled Mappet expression that can be evaluated from scripts.",
+      "doc": "A compiled Mappet expression that can be evaluated from scripts. Create one\nwith {@code mappet.createExpression(expression)} and evaluate it as a\nnumber, boolean, string or with a specific event context.\n\n<pre>{@code\nfunction main(c)\n{\n    var arithmetic = mappet.createExpression(\"2 + 3 * 4\");\n    var score = mappet.createExpression('state(\"score\") * 2 + 1');\n\n    c.send(\"Arithmetic: \" + arithmetic.asNumber());\n    c.send(\"As text: \" + arithmetic.asString() + \", truthy: \" + arithmetic.asBoolean());\n    c.send(\"Score expression: \" + score.eval(c));\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -24255,7 +24255,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.items.IScriptItem",
-      "doc": "This interface represents an item",
+      "doc": "This interface represents an item\n\n<p>Returned by {@code IScriptItemStack#getItem()}. It wraps a Minecraft item\nand exposes its registry ID, tags, durability information, stack creation\nhelpers and a few client/server independent checks.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var subject = c.getSubject();\n\n    if (subject === null)\n    {\n        return;\n    }\n\n    var item = subject.getMainItem().getItem();\n    var diamond = mappet.createItem(\"minecraft:diamond\").getItem();\n\n    if (item.isBlockItem() && item.isInTag(\"minecraft:planks\"))\n    {\n        c.send(\"Holding a wooden block: \" + item.getId());\n    }\n\n    c.send(\"Same as diamond: \" + item.isSame(diamond)\n        + \", max stack: \" + item.getMaxCount()\n        + \", damageable: \" + item.isDamageable());\n\n    var stack = item.createStack(4);\n\n    c.send(\"Created stack: \" + stack.getCount() + \"x \" + stack.getDisplayName());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -24432,7 +24432,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
-      "doc": "This interface represents an item stack",
+      "doc": "This interface represents an item stack\n\n<p>Item stacks can be created with {@code mappet.createItem(...)} or obtained\nfrom entities, inventories and containers. They support count and metadata,\nNBT data, durability, custom names and lore, enchantments, attributes and\ncustom item state properties.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var stack = mappet.createItem(\"minecraft:diamond_sword\");\n\n    stack.setDisplayName(\"Ruby Blade\");\n    stack.addLore(\"Forged for the arena\");\n    stack.addEnchantment(\"minecraft:sharpness\", 5);\n    stack.addEnchantment(\"minecraft:unbreaking\", 3);\n    stack.setUnbreakable(true);\n    stack.setCustomModelData(12);\n\n    c.send(\"Item: \" + stack.getDisplayName() + \" x\" + stack.getCount()\n        + \", sharpness \" + stack.getEnchantmentLevel(\"minecraft:sharpness\")\n        + \", unbreakable: \" + stack.isUnbreakable());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -25488,7 +25488,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.mappet.IMappetSchematic",
-      "doc": "Script wrapper around a Mappet schematic. A schematic stores blocks, block\nentities and entities and can capture them from the world, place them back,\nrotate/mirror them and save/load them as files.\n\n<p>Create a new schematic through {@code c.getWorld().createSchematic()},\nthen fill it with {@link #loadFromWorld} or {@link #loadFromFile}.</p>",
+      "doc": "Script wrapper around a Mappet schematic. A schematic stores blocks, block\nentities and entities and can capture them from the world, place them back,\nrotate/mirror them and save/load them as files.\n\n<p>Create a new schematic through {@code c.getWorld().createSchematic()},\nthen fill it with {@link #loadFromWorld} or {@link #loadFromFile}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var schematic = c.getWorld().createSchematic();\n\n    if (!schematic.exists(\"arena\"))\n    {\n        c.send(\"Schematic arena is missing\");\n        return;\n    }\n\n    schematic.loadFromFile(\"arena\");\n    c.send(\"Size: \" + schematic.getWidth() + \" x \" + schematic.getHeight() + \" x \" + schematic.getLength());\n\n    var rotated = schematic.rotate(1);\n    rotated.place(100, 64, 100, true, false, true);\n    c.send(\"Placed rotated arena using \" + schematic.getBlockCount() + \" block positions\");\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -28105,7 +28105,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.nbt.INBT",
-      "doc": "Common interface for NBT data types.",
+      "doc": "Common interface for NBT data types.\n\n<p>Base type for NBT tags such as compounds, lists and primitive values\ncreated with the {@code mappet.create...} helpers (for example\n{@code mappet.createCompound(...)}). It provides type inspection, conversion\nto JavaScript/JSON, copying and merging.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var tag = mappet.createCompound(\"{name:\\\"Steve\\\",level:5}\");\n    var extra = mappet.createCompound(\"{coins:100}\");\n    var copy = tag.copy();\n\n    tag.combine(extra);\n\n    c.send(\"NBT type: \" + tag.getType() + \", entries: \" + tag.size());\n    c.send(\"JSON: \" + tag.toJson());\n    c.send(\"Copy unchanged: \" + copy.isSame(mappet.createCompound(\"{name:\\\"Steve\\\",level:5}\")));\n    c.send(\"Combined coins: \" + tag.toJS().coins);\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -28255,7 +28255,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
-      "doc": "Interface that represents an NBT compound tag",
+      "doc": "Interface that represents an NBT compound tag\n\n<p>Compounds store key-value pairs of NBT values and may contain nested\ncompounds, lists and primitive arrays. Create one with\n{@code mappet.createCompound()} or\n{@code mappet.createCompound('{key:\"value\"}')}, then read and write values\nwith typed getters and setters.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var tag = mappet.createCompound('{name:\"Steve\",coins:10}');\n\n    tag.setInt(\"coins\", tag.getInt(\"coins\") + 5);\n    tag.setString(\"rank\", \"adventurer\");\n\n    var stats = tag.getOrCreateCompound(\"stats\");\n\n    stats.setInt(\"kills\", 3);\n\n    c.send(\"Coins: \" + tag.getInt(\"coins\") + \", keys: \" + tag.keys().size());\n    c.send(\"JSON: \" + tag.dumpJSON());\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.nbt.INBT"
       ],
@@ -29028,7 +29028,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.nbt.INBTList",
-      "doc": "Interface that represents an NBT list tag",
+      "doc": "Interface that represents an NBT list tag\n\n<p>Create new lists with {@code mappet.createList(...)} or obtain them from\ncompounds and other lists. Elements can be accessed through typed getters\nand setters or wrapped as {@link INBTCompound}/{@link INBTList} tags.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var list = mappet.createList();\n\n    list.addInt(10);\n    list.addString(\"hello\");\n    list.addCompound(mappet.createCompound('{name:\"Alex\",level:5}'));\n\n    c.send(\"Size: \" + list.size() + \", first: \" + list.getValue(0) + \", second: \" + list.getString(1));\n    c.send(\"Player: \" + list.getCompound(2).getString(\"name\"));\n\n    list.remove(0);\n    c.send(\"After removal: \" + list.stringify());\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.nbt.INBT"
       ],
@@ -29759,7 +29759,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.scoreboard.IScriptScoreboard",
-      "doc": "Script wrapper around the server scoreboard.",
+      "doc": "Script wrapper around the server scoreboard.\n\n<p>Obtained from {@code c.getServer().getScoreboard()} or\n{@code c.getWorld().getScoreboard()}. It allows creating objectives and teams,\nmanaging scores and controlling what is shown in the sidebar and tab\nlist.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var scoreboard = c.getServer().getScoreboard();\n    var player = c.getPlayer().getName();\n\n    if (scoreboard.createObjective(\"kills\", \"playerKillCount\", \"Kills\"))\n    {\n        c.send(\"Objective created\");\n    }\n\n    scoreboard.setObjectiveDisplayName(\"kills\", \"Total Kills\");\n    scoreboard.setScore(\"kills\", player, 5);\n    scoreboard.addScore(\"kills\", player, 1);\n    scoreboard.displaySidebar(\"kills\");\n\n    scoreboard.createTeam(\"red\");\n    scoreboard.addToTeam(\"red\", player);\n    scoreboard.setTeamPrefix(\"red\", \"[RED] \");\n    scoreboard.setTeamColor(\"red\", \"red\");\n    scoreboard.setTeamFriendlyFire(\"red\", false);\n\n    c.send(\"Your kills: \" + scoreboard.getScore(\"kills\", player));\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -30130,7 +30130,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.IScriptTrigger",
-      "doc": "Script wrapper around a Mappet trigger.",
+      "doc": "Script wrapper around a Mappet trigger.\n\n<p>A trigger is an ordered list of trigger blocks that can be edited,\ncopied, serialized to NBT and executed against a script event or entities.\nObtain a new one with {@code mappet.getTriggerFactory().createTrigger()} or\naccess existing global triggers through {@code c.getServer().getGlobalTrigger(...)}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getTriggerFactory();\n    var trigger = factory.createTrigger();\n    var first = factory.createCommandTriggerBlock();\n    var second = factory.createCommandTriggerBlock();\n\n    first.setString(\"/say Trigger fired!\");\n    second.setString(\"/say Copy only!\");\n    trigger.add(first);\n    trigger.add(second);\n\n    var copy = trigger.copy();\n\n    copy.remove(1);\n    copy.trigger(c.getPlayer());\n\n    c.send(\"Original blocks: \" + trigger.size() + \", copy blocks: \" + copy.size());\n    c.send(\"Serialized trigger: \" + trigger.toNBT().stringify());\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -30626,7 +30626,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptClientScriptTriggerBlock",
-      "doc": "Script wrapper around a client-only script trigger block.",
+      "doc": "Script wrapper around a client-only script trigger block.\n\n<p>Behaves like {@link IScriptScriptTriggerBlock}, but its JavaScript runs on\nthe client. Obtain one through\n{@code mappet.getTriggerFactory().createClientScriptTriggerBlock()} and add\nit to a trigger with {@code trigger.add(block)}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getTriggerFactory();\n    var trigger = factory.createTrigger();\n    var block = factory.createClientScriptTriggerBlock();\n\n    block.setString(\"example.js\");\n    block.setFunction(\"onClientTrigger\");\n    block.setInline(false);\n    trigger.add(block);\n\n    c.send(\"Client script trigger: \" + block.getString() + \" -> \" + block.getFunction()\n        + \" (inline: \" + block.isInline() + \")\");\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptScriptTriggerBlock"
       ],
@@ -30644,7 +30644,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptDataTriggerBlock",
-      "doc": "Script wrapper around a data trigger block that stores custom data in\naddition to its string value.\n\n<p>When such a trigger block executes, its custom data string is parsed and\nmerged into the event context, so scripts executed by the trigger can read\nthose values through {@code c.getValue(...)}.</p>",
+      "doc": "Script wrapper around a data trigger block that stores custom data in\naddition to its string value.\n\n<p>When such a trigger block executes, its custom data string is parsed and\nmerged into the event context, so scripts executed by the trigger can read\nthose values through {@code c.getValue(...)}. Obtain one through\n{@code mappet.getTriggerFactory().createScriptTriggerBlock()}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getTriggerFactory();\n    var trigger = factory.createTrigger();\n    var block = factory.createScriptTriggerBlock();\n\n    block.setString(\"example.js\");\n    block.setFunction(\"onTrigger\");\n    block.setData('{message:\"Hello from trigger!\", reward:50}');\n    trigger.add(block);\n\n    c.send(\"Trigger data: \" + block.getData());\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStringTriggerBlock"
       ],
@@ -30680,7 +30680,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptItemTriggerBlock",
-      "doc": "Script wrapper around an item trigger block.\n\n<p>Item trigger blocks give an item stack to a player or take it from a player\ndepending on the target mode and item mode. They can be created using\n{@code mappet.getTriggerFactory().createItemTriggerBlock()}.</p>",
+      "doc": "Script wrapper around an item trigger block.\n\n<p>Item trigger blocks give an item stack to a player or take it from a player\ndepending on the target mode and item mode. They can be created using\n{@code mappet.getTriggerFactory().createItemTriggerBlock()}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getTriggerFactory();\n    var block = factory.createItemTriggerBlock();\n\n    block.setTarget(\"selector\");\n    block.setSelector(\"@a[distance=..10]\");\n    block.setMode(\"take\");\n    block.setItemStack(mappet.createItem(\"minecraft:diamond\", 1));\n    block.setIgnoreNBT(true);\n\n    var trigger = factory.createTrigger();\n\n    trigger.add(block);\n    trigger.trigger(c.getPlayer());\n\n    c.send(\"Item trigger: \" + block.getMode() + \" \"\n        + block.getItemStack().getDisplayName() + \" x\" + block.getItemStack().getCount());\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptTriggerBlock"
       ],
@@ -30820,7 +30820,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptMorphTriggerBlock",
-      "doc": "Script wrapper around a morph trigger block that morphs or demorphs a target\nentity when the trigger fires. Obtain one through\n{@code mappet.getTriggerFactory().createMorphTriggerBlock()}.",
+      "doc": "Script wrapper around a morph trigger block that morphs or demorphs a target\nentity when the trigger fires. Obtain one through\n{@code mappet.getTriggerFactory().createMorphTriggerBlock()}.\n\n<p>The block can target a subject, object, player, NPC, selector or the whole\nserver, and stores the morph applied when its parent trigger runs.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getTriggerFactory();\n    var block = factory.createMorphTriggerBlock();\n    var morph = mappet.createMorph('{Name:\"blockbuster.alex\"}');\n\n    block.setTarget(\"selector\");\n    block.setSelector(\"@p[distance=..8]\");\n    block.setMorph(morph);\n\n    var trigger = factory.createTrigger();\n\n    trigger.add(block);\n    trigger.trigger(c.getPlayer());\n\n    c.send(\"Morph trigger: target=\" + block.getTarget()\n        + \", selector=\" + block.getSelector()\n        + \", morph set: \" + (block.getMorph() !== null));\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptTriggerBlock"
       ],
@@ -30908,7 +30908,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptScriptTriggerBlock",
-      "doc": "Script wrapper around a script trigger block that runs a function from a\nscript file or inline JavaScript code when the trigger fires.",
+      "doc": "Script wrapper around a script trigger block that runs a function from a\nscript file or inline JavaScript code when the trigger fires.\n\n<p>Create one with\n{@code mappet.getTriggerFactory().createScriptTriggerBlock()}, configure\neither a script file and function or inline code, add the block to an\n{@code IScriptTrigger} and execute that trigger.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getTriggerFactory();\n    var trigger = factory.createTrigger();\n    var block = factory.createScriptTriggerBlock();\n\n    block.setInline(true);\n    block.setInlineCode(\"c.send('Script trigger fired!');\");\n    trigger.add(block);\n\n    c.send(\"Inline mode: \" + block.isInline() + \", blocks: \" + trigger.size());\n    trigger.trigger(c);\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptDataTriggerBlock"
       ],
@@ -30996,7 +30996,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptSoundTriggerBlock",
-      "doc": "Script wrapper around a sound trigger block that plays a sound event when\nthe trigger fires. The sound event ID is stored as the block's string value\n(see {@link #getString()}/{@link #setString(String)}). Obtain one through\n{@code mappet.getTriggerFactory().createSoundTriggerBlock()}.",
+      "doc": "Script wrapper around a sound trigger block that plays a sound event when\nthe trigger fires. The sound event ID is stored as the block's string value\n(see {@link #getString()}/{@link #setString(String)}). Obtain one through\n{@code mappet.getTriggerFactory().createSoundTriggerBlock()}.\n\n<p>The target mode controls who hears the sound and is configured with\n{@link #setTarget(String)}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getTriggerFactory();\n    var trigger = factory.createTrigger();\n    var block = factory.createSoundTriggerBlock();\n\n    block.setString(\"minecraft:entity.player.levelup\");\n    block.setTarget(\"subject\");\n    trigger.add(block);\n\n    c.send(\"Sound trigger: \" + block.getString() + \" with target mode \" + block.getTarget());\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStringTriggerBlock"
       ],
@@ -31032,7 +31032,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStateTriggerBlock",
-      "doc": "Script wrapper around a state trigger block that changes a state when the\ntrigger fires. Such blocks can be created with\n{@code mappet.getTriggerFactory().createStateTriggerBlock()}.",
+      "doc": "Script wrapper around a state trigger block that changes a state when the\ntrigger fires. Such blocks can be created with\n{@code mappet.getTriggerFactory().createStateTriggerBlock()}.\n\n<pre>{@code\nfunction main(c)\n{\n    var factory = mappet.getTriggerFactory();\n    var trigger = factory.createTrigger();\n    var block = factory.createStateTriggerBlock();\n\n    block.setTarget(\"selector\");\n    block.setSelector(\"@p[distance=..10]\");\n    block.setString(\"coins\");\n    block.setMode(\"add\");\n    block.setValue(25);\n    trigger.add(block);\n\n    c.send(\"Target: \" + block.getTarget() + \", selector: \" + block.getSelector());\n    c.send(\"State: \" + block.getString() + \" \" + block.getMode() + \" \" + block.getValue());\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStringTriggerBlock"
       ],
@@ -31256,7 +31256,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.util.IScriptFile",
-      "doc": "File system helper exposed to scripts.\n\n<p>Paths are resolved relative to the current file and are not allowed to\nescape the base directory.</p>",
+      "doc": "File system helper exposed to scripts.\n\n<p>Paths are resolved relative to the current file and are not allowed to\nescape the base directory.</p>\n\n<p>Obtain the base directory with {@code mappet.getWorldDir()} and navigate\nusing {@link #resolve(String)} or {@link #resolveSafe(String)}. Directories\ncan be created, listed and traversed, while files can be read, written,\nappended, copied, moved and deleted.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var dir = mappet.getWorldDir().resolve(\"mappet/notes\");\n    var file = dir.resolve(\"notes.txt\");\n\n    dir.createDirectory();\n    file.write(\"First line\\n\");\n    file.append(\"Second line\\n\");\n\n    if (file.exists())\n    {\n        c.send(\"File: \" + file.getFullName() + \" (\" + file.readLines().size() + \" lines)\");\n        c.send(file.read());\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -31620,7 +31620,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.util.IScriptMath",
-      "doc": "Common math helpers exposed to scripts.",
+      "doc": "Common math helpers exposed to scripts. Obtain it through\n{@code mappet.getMath()}.\n\n<pre>{@code\nfunction main(c)\n{\n    var math = mappet.getMath();\n    var value = math.clamp(math.round(3.14159, 2), 0, 10);\n    var mapped = math.map(value, 0, 3.14, 0, 100);\n\n    c.send(\"Clamped: \" + value + \", mapped: \" + math.round(mapped, 1));\n    c.send(\"GCD(48, 18): \" + math.gcd(48, 18) + \", roll: \" + math.randomInt(1, 7));\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -32034,7 +32034,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatGroup",
-      "doc": "A Simple Voice Chat group handle.\n\n<p>Returned by {@code IScriptVoiceChat.createGroup()}, {@code getGroup()},\n{@code getGroups()} and {@code player.getVoiceChat().getGroup()}.</p>",
+      "doc": "A Simple Voice Chat group handle.\n\n<p>Returned by {@code IScriptVoiceChat.createGroup()}, {@code getGroup()},\n{@code getGroups()} and {@code player.getVoiceChat().getGroup()}.</p>\n\n<p>Use it to inspect the group's type and flags, manage member players and\nremove empty persistent groups.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var vc = c.getServer().getVoiceChat();\n    var player = c.getPlayer();\n\n    if (vc === null || !vc.isAvailable() || player === null)\n    {\n        return;\n    }\n\n    var group = vc.createGroup(\"Squad\", { type: \"open\", hidden: true, persistent: true });\n\n    if (group !== null)\n    {\n        group.join(player);\n        c.send(\"Group: \" + group.getName() + \" (\" + group.getType() + \"), members: \" + group.getPlayers().size());\n        group.leave(player);\n        group.remove();\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -32540,7 +32540,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIComponent",
-      "doc": "Base UI component.\n\n<p>Every UI component in UI API is based off this base component, and therefore\nthey have all of the methods available for changing ID, margins, frame (x, y,\nwidth, and height), tooltip, visibility, enabled, keybinds and update delay.</p>",
+      "doc": "Base UI component.\n\n<p>Every UI component in UI API is based off this base component, and therefore\nthey have all of the methods available for changing ID, margins, frame (x, y,\nwidth, and height), tooltip, visibility, enabled, keybinds and update delay.</p>\n\n<p>Components are created through an {@code IMappetUIBuilder} obtained with\n{@code mappet.createUI(...)} and then attached to a screen with\n{@code openUI(ui)}. Most setters return the component for chaining.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var button = ui.button(\"Show details\").id(\"details\").tooltip(\"Click to show details\");\n\n    button.rxy(0.5, 0.5).wh(120, 20).anchor(0.5);\n    button.margin(4).visible(true).enabled(true).callback(function (event, component, uiContext, id)\n    {\n        event.send(\"Clicked: \" + id);\n    });\n    c.getSubject().openUI(ui);\n}\n}</pre>",
       "interfaces": [
         "mchorse.mappet.compat.INBTSerializable<NbtCompound>"
       ],
@@ -33661,7 +33661,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIComponentRegistry",
-      "doc": "Helpers for creating and naming UI components, including built-in\ncomponents added by the client API even when the common factory was\nregistered before they existed.",
+      "doc": "Helpers for creating and naming UI components, including built-in\ncomponents added by the client API even when the common factory was\nregistered before they existed.\n\n<p>Used internally by the UI builder and UI serialization. In scripts the\nregistry can be reached through {@code Java.type} to create a component by\nits type ID or to look up the type name of an existing component.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var Registry = Java.type(\"mchorse.mappet.api.ui.components.UIComponentRegistry\");\n    var component = Registry.create(\"image\");\n\n    if (component !== null)\n    {\n        component.id(\"icon\").rxy(0.5, 0.5).wh(32, 32).anchor(0.5);\n\n        var image = component.texture(\"minecraft:textures/item/diamond.png\").color(0x80ffffff);\n        var tag = mappet.createCompound();\n\n        image.serializeNBT(tag.getNbtCompound());\n        c.send(\"Component type: \" + Registry.getType(image));\n        c.send(\"Serialized: \" + tag.stringify());\n    }\n}\n}</pre>",
       "interfaces": [],
       "methods": [],
       "fields": []
@@ -34522,7 +34522,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIImageComponent",
-      "doc": "Image UI component.\n\n<p>Draws a texture resource location inside the component's frame. The\ntexture is scaled to fit the component size.</p>",
+      "doc": "Image UI component.\n\n<p>Draws a texture resource location inside the component's frame. The\ntexture is scaled to fit the component size.</p>\n\n<p>Created with {@code ui.image(texture)} or\n{@code ui.image(texture, width, height)} on a builder obtained from\n{@code mappet.createUI(...)}. Texture path, tint color and source texture\nsize can be changed later with the component's setters.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var image = ui.image(\"minecraft:textures/gui/container/inventory.png\", 176, 166);\n\n    image.texture(\"minecraft:textures/item/diamond.png\")\n        .textureSize(16, 16)\n        .color(0xffffffff)\n        .id(\"icon\");\n    image.rxy(0.5, 0.5).wh(48, 48).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -34668,7 +34668,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIKeybindComponent",
-      "doc": "Key capture UI component.\n\n<p>Click the component and press a key to assign it. When an ID is assigned,\nthe resulting key code is written to UI context data as an integer.</p>",
+      "doc": "Key capture UI component.\n\n<p>Click the component and press a key to assign it. When an ID is assigned,\nthe resulting key code is written to UI context data as an integer.</p>\n\n<p>Create it through {@code ui.keybind(initialKey)} on a UI builder, position\nit with layout methods, open the UI and read the captured key code from the\nhandler's UI context data.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var keybind = ui.keybind(30).allowModifiers(true).id(\"key\");\n\n    keybind.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var data = c.getSubject().getUIContext().getData();\n\n    c.send(\"Bound key code: \" + data.getInt(\"key\"));\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -34802,7 +34802,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UILabelBaseComponent",
-      "doc": "Base class for UI components that display a label, such as labels, toggles,\nbuttons, text boxes and text areas.\n\n<p>Provides shared label text, optional text color and text shadow settings,\nand background toggling for input and button components.</p>",
+      "doc": "Base class for UI components that display a label, such as labels, toggles,\nbuttons, text boxes and text areas.\n\n<p>Provides shared label text, optional text color and text shadow settings,\nand background toggling for input and button components.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var title = ui.label(\"Settings\");\n    var toggle = ui.toggle(\"God mode\");\n\n    title.color(0xffffcc00).label(\"Player settings\");\n    title.rxy(0.5, 0.25).wh(160, 20).anchor(0.5);\n\n    toggle.id(\"god\");\n    toggle.color(0xffffff);\n    toggle.rxy(0.5, 0.4).wh(120, 20).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var data = c.getSubject().getUIContext().getData();\n\n    c.send(\"God mode: \" + data.getBoolean(\"god\"));\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -35497,7 +35497,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIParentComponent",
-      "doc": "Base class for UI components that can contain child components.\n\n<p>Parent components (such as {@link UILayoutComponent}) keep their children\nin {@link #children}, serialize them into a {@code \"Components\"} NBT list,\nand recreate them from that list during deserialization. Scripts can access\nthe live list through {@link #getChildComponents()}.</p>",
+      "doc": "Base class for UI components that can contain child components.\n\n<p>Parent components (such as {@link UILayoutComponent}) keep their children\nin {@link #children}, serialize them into a {@code \"Components\"} NBT list,\nand recreate them from that list during deserialization. Scripts can access\nthe live list through {@link #getChildComponents()}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var column = ui.column(4, 10);\n\n    column.label(\"Profile\");\n    column.textbox(\"Steve\").id(\"name\");\n    column.button(\"Save\").id(\"save\");\n\n    var children = column.getCurrent().getChildComponents();\n\n    c.send(\"Column contains \" + children.size() + \" child component(s)\");\n    c.getSubject().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var context = c.getSubject().getUIContext();\n\n    if (context.getLast() === \"save\")\n    {\n        c.send(\"Saved name: \" + context.getData().getString(\"name\"));\n    }\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -35563,7 +35563,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIProgressBarComponent",
-      "doc": "Progress bar UI component.\n\n<p>Displays a value between {@link #min} and {@link #max} (both default to\n{@code 0..1}). When an ID is assigned, the current value is written to the\nUI context data as a number.</p>",
+      "doc": "Progress bar UI component.\n\n<p>Displays a value between {@link #min} and {@link #max} (both default to\n{@code 0..1}). When an ID is assigned, the current value is written to the\nUI context data as a number.</p>\n\n<p>Create it through {@code ui.progressBar(...)} on a UI builder, configure\nits range, colors and label, open the UI and read the current value from the\nhandler's UI context data.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var bar = ui.progressBar(30, 0, 100).id(\"health\").min(0).max(100)\n        .value(75).colors(0xffe74c3c, 0x88000000).label(\"Health\");\n\n    bar.rxy(0.5, 0.5).wh(200, 20).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var data = c.getSubject().getUIContext().getData();\n\n    c.send(\"Progress value: \" + data.getDouble(\"health\"));\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
@@ -35791,7 +35791,7 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UISliderComponent",
-      "doc": "Horizontal slider UI component.\n\n<p>When an ID is assigned, the slider value is written to the UI context\ndata as a number and updates are sent according to {@link #updateDelay}.</p>",
+      "doc": "Horizontal slider UI component.\n\n<p>When an ID is assigned, the slider value is written to the UI context\ndata as a number and updates are sent according to {@link #updateDelay}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var slider = ui.slider(0, 100, 50);\n\n    slider.id(\"volume\");\n    slider.label(\"Volume\");\n    slider.step(5);\n    slider.colors(0xff3fa34d, 0x88000000);\n    slider.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var context = c.getSubject().getUIContext();\n\n    if (context.getLast() === \"volume\")\n    {\n        c.send(\"Volume: \" + context.getData().getDouble(\"volume\"));\n    }\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [

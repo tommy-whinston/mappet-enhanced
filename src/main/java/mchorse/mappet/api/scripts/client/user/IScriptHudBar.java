@@ -2,6 +2,23 @@ package mchorse.mappet.api.scripts.client.user;
 
 /**
  * Progress bar element of a client HUD overlay.
+ *
+ * <p>Created with {@code hud.bar(...)} on a HUD overlay returned by
+ * {@code c.getClient().createHud(...)}. It renders a filled progress bar with
+ * optional label that can be updated at any time.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var hud = c.getClient().createHud("status");
+ *     var bar = hud.bar(10, 10, 140, 12, 0.5, 0xff3fa34d, 0x88000000);
+ *
+ *     bar.setLabel("Health");
+ *     bar.setProgress(0.75);
+ *     bar.setColors(0xffff5252, 0xaa000000);
+ *     bar.setPosition(20, 30);
+ * }
+ * }</pre>
  */
 public interface IScriptHudBar extends IScriptHudElement
 {

@@ -8,6 +8,28 @@ import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
  * <p>Item trigger blocks give an item stack to a player or take it from a player
  * depending on the target mode and item mode. They can be created using
  * {@code mappet.getTriggerFactory().createItemTriggerBlock()}.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var factory = mappet.getTriggerFactory();
+ *     var block = factory.createItemTriggerBlock();
+ *
+ *     block.setTarget("selector");
+ *     block.setSelector("@a[distance=..10]");
+ *     block.setMode("take");
+ *     block.setItemStack(mappet.createItem("minecraft:diamond", 1));
+ *     block.setIgnoreNBT(true);
+ *
+ *     var trigger = factory.createTrigger();
+ *
+ *     trigger.add(block);
+ *     trigger.trigger(c.getPlayer());
+ *
+ *     c.send("Item trigger: " + block.getMode() + " "
+ *         + block.getItemStack().getDisplayName() + " x" + block.getItemStack().getCount());
+ * }
+ * }</pre>
  */
 public interface IScriptItemTriggerBlock extends IScriptTriggerBlock
 {

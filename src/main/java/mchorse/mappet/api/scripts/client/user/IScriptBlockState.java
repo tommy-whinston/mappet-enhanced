@@ -6,6 +6,31 @@ import java.util.Map;
 
 /**
  * Client-safe view of a block state.
+ *
+ * <p>Obtained from {@link IScriptWorld#getBlock(int, int, int)} or created with
+ * {@link IScriptWorld#createBlockState(String)}. Property changes return copies
+ * that can be applied locally with
+ * {@link IScriptWorld#setBlock(IScriptBlockState, int, int, int)}.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var world = c.getWorld();
+ *     var state = world.getBlock(100, 64, 100);
+ *
+ *     c.send("Block at (100, 64, 100): " + state.getBlockId() + ", facing: " + state.getFacing());
+ *
+ *     // Create a configured stairs state and place it locally
+ *     var stairs = world.createBlockState("minecraft:oak_stairs");
+ *     var oriented = stairs.setFacing("east").withState("half", "top");
+ *
+ *     world.setBlock(oriented, 100, 64, 100);
+ *
+ *     var placed = world.getBlock(100, 64, 100);
+ *
+ *     c.send("Placed " + placed.getBlockId() + " facing " + placed.getFacing() + ", half: " + placed.getState("half"));
+ * }
+ * }</pre>
  */
 public interface IScriptBlockState
 {

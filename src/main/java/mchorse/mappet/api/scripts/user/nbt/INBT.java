@@ -2,6 +2,27 @@ package mchorse.mappet.api.scripts.user.nbt;
 
 /**
  * Common interface for NBT data types.
+ *
+ * <p>Base type for NBT tags such as compounds, lists and primitive values
+ * created with the {@code mappet.create...} helpers (for example
+ * {@code mappet.createCompound(...)}). It provides type inspection, conversion
+ * to JavaScript/JSON, copying and merging.</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var tag = mappet.createCompound("{name:\"Steve\",level:5}");
+ *     var extra = mappet.createCompound("{coins:100}");
+ *     var copy = tag.copy();
+ *
+ *     tag.combine(extra);
+ *
+ *     c.send("NBT type: " + tag.getType() + ", entries: " + tag.size());
+ *     c.send("JSON: " + tag.toJson());
+ *     c.send("Copy unchanged: " + copy.isSame(mappet.createCompound("{name:\"Steve\",level:5}")));
+ *     c.send("Combined coins: " + tag.toJS().coins);
+ * }
+ * }</pre>
  */
 public interface INBT
 {
