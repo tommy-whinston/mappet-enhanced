@@ -315,6 +315,14 @@ public class ServerSettings implements INBTSerializable<NbtCompound>
         this.voicechatGroupLeave = this.register("voicechat_group_leave", new Trigger());
         this.voicechatGroupRemove = this.register("voicechat_group_remove", new Trigger());
 
+        this.register("region_enter", new Trigger());
+        this.register("region_exit", new Trigger());
+        this.register("faction_changed", new Trigger());
+        this.register("quest_started", new Trigger());
+        this.register("quest_completed", new Trigger());
+        this.register("quest_failed", new Trigger());
+        this.register("quest_objective", new Trigger());
+
         Mappet.EVENT_BUS.post(new RegisterServerTriggerEvent(this));
     }
 

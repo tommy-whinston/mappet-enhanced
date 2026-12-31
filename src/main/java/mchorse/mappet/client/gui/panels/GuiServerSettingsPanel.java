@@ -649,7 +649,18 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             case "state_changed":
             case "world_load":
             case "world_unload":
+            case "region_enter":
+            case "region_exit":
                 return "world";
+
+            case "faction_changed":
+                return "entities";
+
+            case "quest_started":
+            case "quest_completed":
+            case "quest_failed":
+            case "quest_objective":
+                return "player";
 
             case "voicechat_connect":
             case "voicechat_disconnect":
