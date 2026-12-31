@@ -13,21 +13,31 @@ import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.scripts.code.entities.ScriptEntity;
+import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.utils.DataContext;
 import net.minecraft.command.CommandSource;
 import net.minecraft.command.argument.EntityArgumentType;
+import net.minecraft.command.argument.PosArgument;
+import net.minecraft.command.argument.Vec3ArgumentType;
 import net.minecraft.entity.Entity;
+import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vec3d;
 
 import java.lang.reflect.Field;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -41,6 +51,7 @@ public final class CustomCommandNodes
     private static final Map<String, LiteralCommandNode<ServerCommandSource>> NODES =
         new LinkedHashMap<String, LiteralCommandNode<ServerCommandSource>>();
     private static final Map<UUID, String> VISIBILITY = new LinkedHashMap<UUID, String>();
+    private static final Map<String, Map<UUID, Long>> COOLDOWNS = new HashMap<String, Map<UUID, Long>>();
 
     private static final Set<String> RESERVED_KEYS = new HashSet<String>(Arrays.asList(
         "subject", "subject_name", "object", "object_name", "player", "player_name",
@@ -54,6 +65,7 @@ public final class CustomCommandNodes
     {
         NODES.clear();
         VISIBILITY.clear();
+        COOLDOWNS.clear();
     }
 
     public static void sync(MinecraftServer server)
@@ -142,7 +154,10 @@ public final class CustomCommandNodes
 
         for (CustomCommand command : Mappet.settings.commands.commands)
         {
-            builder.append(canUse(command, source) ? '1' : '0');
+            boolean visible = canUse(command, source)
+                && source.hasPermissionLevel(Math.max(0, Math.min(4, command.permissionLevel)));
+
+            builder.append(visible ? '1' : '0');
         }
 
         return builder.toString();
@@ -172,7 +187,10 @@ public final class CustomCommandNodes
         String label, CustomCommand command, List<CustomCommandArgument> arguments, List<String> keys)
     {
         LiteralArgumentBuilder<ServerCommandSource> literal = CommandManager.literal(label);
-        literal.requires(source -> canUse(command, source));
+        int permissionLevel = Math.max(0, Math.min(4, command.permissionLevel));
+
+        literal.requires(source -> canUse(command, source) && source.hasPermissionLevel(permissionLevel));
+
         int lastRequired = -1;
 
         for (int i = 0; i < arguments.size(); i++)
@@ -196,6 +214,23 @@ public final class CustomCommandNodes
             if (!choices.isEmpty() && (type.equals("word") || type.equals("string") || type.equals("choices")))
             {
                 node.suggests((context, builder) -> CommandSource.suggestMatching(choices, builder));
+            }
+            else if (type.equals("item"))
+            {
+                node.suggests((context, builder) -> CommandSource.suggestIdentifiers(Registries.ITEM.getIds().stream(), builder));
+            }
+            else if (type.equals("block"))
+            {
+                node.suggests((context, builder) -> CommandSource.suggestIdentifiers(Registries.BLOCK.getIds().stream(), builder));
+            }
+            else
+            {
+                CustomCommandArgumentTypes.TypeDefinition definition = CustomCommandArgumentTypes.get(type);
+
+                if (definition != null && definition.suggestions() != null)
+                {
+                    node.suggests(definition.suggestions());
+                }
             }
 
             if (child != null)
@@ -226,6 +261,13 @@ public final class CustomCommandNodes
 
     private static com.mojang.brigadier.arguments.ArgumentType<?> argumentType(String type)
     {
+        CustomCommandArgumentTypes.TypeDefinition definition = CustomCommandArgumentTypes.get(type);
+
+        if (definition != null)
+        {
+            return definition.argumentType();
+        }
+
         return switch (type)
         {
             case "string" -> StringArgumentType.string();
@@ -234,6 +276,9 @@ public final class CustomCommandNodes
             case "number" -> DoubleArgumentType.doubleArg();
             case "boolean" -> BoolArgumentType.bool();
             case "player" -> EntityArgumentType.player();
+            case "entity" -> EntityArgumentType.entity();
+            case "position" -> Vec3ArgumentType.vec3();
+            case "item", "block" -> StringArgumentType.word();
             default -> StringArgumentType.word();
         };
     }
@@ -241,6 +286,12 @@ public final class CustomCommandNodes
     private static int execute(CustomCommand command, List<String> keys, CommandContext<ServerCommandSource> context)
     {
         ServerCommandSource source = context.getSource();
+
+        if (!source.hasPermissionLevel(Math.max(0, Math.min(4, command.permissionLevel))))
+        {
+            return 0;
+        }
+
         Entity entity = source.getEntity();
         DataContext data = entity != null ? new DataContext(entity) : new DataContext(source.getServer());
         String input = context.getInput();
@@ -288,11 +339,29 @@ public final class CustomCommandNodes
 
             if (parsed != null)
             {
-                setParsedValue(data, key, type, parsed, i);
+                if ((type.equals("item") || type.equals("block")) && !isValidRegistryId(type, String.valueOf(parsed)))
+                {
+                    String value = String.valueOf(parsed);
+
+                    source.sendError(Text.translatable("mappet.commands.invalid_choice", value));
+
+                    return 0;
+                }
+
+                setParsedValue(data, key, type, parsed, i, source);
             }
             else
             {
-                setDefaultValue(data, key, type, argument.defaultValue, i);
+                if ((type.equals("item") || type.equals("block")) && argument.defaultValue != null
+                    && !argument.defaultValue.trim().isEmpty()
+                    && !isValidRegistryId(type, argument.defaultValue.trim()))
+                {
+                    source.sendError(Text.translatable("mappet.commands.invalid_choice", argument.defaultValue.trim()));
+
+                    return 0;
+                }
+
+                setDefaultValue(data, key, type, argument.defaultValue, i, source);
             }
         }
 
@@ -301,18 +370,129 @@ public final class CustomCommandNodes
             return 0;
         }
 
+        String cooldownKey = cooldownKey(command);
+        UUID playerId = null;
+        long now = 0;
+        Map<UUID, Long> commandCooldowns = null;
+
+        if (command.cooldown > 0)
+        {
+            ServerPlayerEntity player = source.getPlayer();
+
+            if (player != null)
+            {
+                playerId = player.getUuid();
+                now = source.getServer().getTicks();
+                commandCooldowns = COOLDOWNS.computeIfAbsent(cooldownKey, key -> new HashMap<UUID, Long>());
+                Long until = commandCooldowns.get(playerId);
+
+                if (until != null && until > now)
+                {
+                    player.sendMessage(Text.translatable("mappet.commands.cooldown", until - now), false);
+
+                    return 0;
+                }
+            }
+        }
+
         command.trigger.trigger(data);
+
+        if (command.cooldown > 0 && playerId != null && commandCooldowns != null)
+        {
+            commandCooldowns.put(playerId, now + command.cooldown);
+        }
 
         return 1;
     }
 
-    private static void setParsedValue(DataContext data, String key, String type, Object parsed, int index)
+    private static String cooldownKey(CustomCommand command)
+    {
+        List<String> labels = command.getLabels();
+        String label = labels.isEmpty() ? command.name : labels.get(0);
+
+        return label == null ? "" : label.toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean isValidRegistryId(String type, String value)
+    {
+        Identifier id = Identifier.tryParse(value);
+
+        if (id == null)
+        {
+            return false;
+        }
+
+        return type.equals("item") ? Registries.ITEM.containsId(id) : Registries.BLOCK.containsId(id);
+    }
+
+    private static void setParsedValue(DataContext data, String key, String type, Object parsed, int index, ServerCommandSource source)
     {
         if ("player".equals(type))
         {
             String value = parsed instanceof Entity entity ? entity.getName().getString() : String.valueOf(parsed);
 
             setString(data, key, value, index);
+
+            if (parsed instanceof Entity entity)
+            {
+                IScriptEntity scriptEntity = ScriptEntity.create(entity);
+
+                if (scriptEntity != null)
+                {
+                    data.put(key + "_player", scriptEntity);
+                    data.put("arg" + (index + 1) + "_player", scriptEntity);
+                }
+            }
+        }
+        else if ("entity".equals(type))
+        {
+            if (parsed instanceof Entity entity)
+            {
+                IScriptEntity scriptEntity = ScriptEntity.create(entity);
+
+                if (scriptEntity != null)
+                {
+                    data.put("arg" + (index + 1), scriptEntity);
+
+                    if (!isReservedKey(key))
+                    {
+                        data.put(key, scriptEntity);
+                    }
+                }
+            }
+            else
+            {
+                setString(data, key, String.valueOf(parsed), index);
+            }
+        }
+        else if ("position".equals(type))
+        {
+            Vec3d vec = null;
+
+            if (parsed instanceof PosArgument posArgument)
+            {
+                vec = posArgument.toAbsolutePos(source);
+            }
+            else if (parsed instanceof Vec3d vec3d)
+            {
+                vec = vec3d;
+            }
+
+            if (vec != null)
+            {
+                ScriptVector vector = new ScriptVector(vec.x, vec.y, vec.z);
+
+                data.put("arg" + (index + 1), vector);
+
+                if (!isReservedKey(key))
+                {
+                    data.put(key, vector);
+                }
+            }
+            else
+            {
+                setString(data, key, String.valueOf(parsed), index);
+            }
         }
         else if ("integer".equals(type) || "number".equals(type))
         {
@@ -328,15 +508,83 @@ public final class CustomCommandNodes
         }
         else
         {
-            setString(data, key, String.valueOf(parsed), index);
+            CustomCommandArgumentTypes.TypeDefinition definition = CustomCommandArgumentTypes.get(type);
+
+            if (definition != null && definition.writer() != null)
+            {
+                data.put("arg" + (index + 1), parsed);
+                definition.writer().write(data, isReservedKey(key) ? "arg" + (index + 1) : key, parsed);
+            }
+            else
+            {
+                setString(data, key, String.valueOf(parsed), index);
+            }
         }
     }
 
-    private static void setDefaultValue(DataContext data, String key, String type, String raw, int index)
+    private static void setDefaultValue(DataContext data, String key, String type, String raw, int index, ServerCommandSource source)
     {
         String value = raw == null ? "" : raw.trim();
 
-        if ("integer".equals(type) || "number".equals(type))
+        if ("player".equals(type))
+        {
+            setString(data, key, value, index);
+
+            ServerPlayerEntity player = source.getServer().getPlayerManager().getPlayer(value);
+
+            if (player != null)
+            {
+                IScriptEntity scriptEntity = ScriptEntity.create(player);
+
+                if (scriptEntity != null)
+                {
+                    data.put(key + "_player", scriptEntity);
+                    data.put("arg" + (index + 1) + "_player", scriptEntity);
+                }
+            }
+        }
+        else if ("entity".equals(type))
+        {
+            ServerPlayerEntity player = value.isEmpty() ? null : source.getServer().getPlayerManager().getPlayer(value);
+
+            if (player != null)
+            {
+                IScriptEntity scriptEntity = ScriptEntity.create(player);
+
+                if (scriptEntity != null)
+                {
+                    data.put("arg" + (index + 1), scriptEntity);
+
+                    if (!isReservedKey(key))
+                    {
+                        data.put(key, scriptEntity);
+                    }
+
+                    return;
+                }
+            }
+
+            setString(data, key, value, index);
+        }
+        else if ("position".equals(type))
+        {
+            ScriptVector vector = parseVector(value);
+
+            if (vector != null)
+            {
+                data.put("arg" + (index + 1), vector);
+
+                if (!isReservedKey(key))
+                {
+                    data.put(key, vector);
+                }
+            }
+            else
+            {
+                setString(data, key, value, index);
+            }
+        }
+        else if ("integer".equals(type) || "number".equals(type))
         {
             setNumber(data, key, parseDouble(value, 0D), index);
         }
@@ -346,7 +594,41 @@ public final class CustomCommandNodes
         }
         else
         {
-            setString(data, key, value, index);
+            CustomCommandArgumentTypes.TypeDefinition definition = CustomCommandArgumentTypes.get(type);
+
+            if (definition != null && definition.writer() != null)
+            {
+                data.put("arg" + (index + 1), value);
+                definition.writer().write(data, isReservedKey(key) ? "arg" + (index + 1) : key, value);
+            }
+            else
+            {
+                setString(data, key, value, index);
+            }
+        }
+    }
+
+    private static ScriptVector parseVector(String raw)
+    {
+        if (raw == null)
+        {
+            return null;
+        }
+
+        String[] parts = raw.trim().split("\\s+");
+
+        if (parts.length != 3)
+        {
+            return null;
+        }
+
+        try
+        {
+            return new ScriptVector(Double.parseDouble(parts[0]), Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
+        }
+        catch (NumberFormatException e)
+        {
+            return null;
         }
     }
 
@@ -399,7 +681,7 @@ public final class CustomCommandNodes
             return bool;
         }
 
-        String text = String.valueOf(value).trim().toLowerCase(java.util.Locale.ROOT);
+        String text = String.valueOf(value).trim().toLowerCase(Locale.ROOT);
 
         if (text.equals("true") || text.equals("1") || text.equals("yes") || text.equals("on"))
         {

@@ -61,6 +61,24 @@ public class ScriptVoiceChatPlayer implements IScriptVoiceChatPlayer
     }
 
     @Override
+    public boolean isTalking()
+    {
+        return VoicechatCompat.isServerTalking(this.uuid);
+    }
+
+    @Override
+    public boolean isWhispering()
+    {
+        return VoicechatCompat.isServerWhispering(this.uuid);
+    }
+
+    @Override
+    public boolean isDisconnected()
+    {
+        return VoicechatCompat.isServerDisconnected(this.uuid);
+    }
+
+    @Override
     public boolean isMuted()
     {
         return VoicechatCompat.isServerMuted(this.uuid);

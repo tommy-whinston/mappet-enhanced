@@ -14,8 +14,14 @@ import mchorse.mappet.client.gui.scripts.themes.Themes;
 import mchorse.mappet.client.renders.entity.RenderNpc;
 import mchorse.mappet.client.RenderingHandler;
 import mchorse.mappet.client.ClientEventBridge;
+import mchorse.mappet.client.ClientTriggerRegistrar;
 import mchorse.mappet.client.KeyboardHandler;
 import mchorse.mappet.client.MappetUpdateChecker;
+import mchorse.mappet.client.hud.ClientHudManager;
+import mchorse.mappet.client.overlay.ClientWorldOverlay;
+import mchorse.mappet.client.scripts.ClientScriptInput;
+import mchorse.mappet.client.scripts.ClientTaskScheduler;
+import mchorse.mappet.api.ui.components.UIComponentRegistry;
 import mchorse.mappet.network.ClientScriptSync;
 import mchorse.mappet.network.HUDSceneSync;
 import mchorse.mappet.network.common.huds.PacketHUDLibrary;
@@ -30,6 +36,9 @@ import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientLoginNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -156,6 +165,11 @@ public class MappetClient implements ClientModInitializer
         RenderingHandler.register();
         KeyboardHandler.register();
         ClientEventBridge.register();
+        UIComponentRegistry.registerDefaults();
+        Mappet.EVENT_BUS.register(new ClientTriggerRegistrar());
+        HudRenderCallback.EVENT.register((context, tickDelta) -> ClientHudManager.render(context, tickDelta));
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> ClientWorldOverlay.INSTANCE.renderText(context));
+        WorldRenderEvents.LAST.register(context -> ClientWorldOverlay.INSTANCE.renderWorld(context));
         MappetUpdateChecker.check();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> ClientScriptManager.get().pushStates());
 
@@ -223,34 +237,46 @@ public class MappetClient implements ClientModInitializer
             ClientScriptPreloader.tick();
             ClientScriptManager.get().tickStates();
             ClientScriptManager.get().tickCompile();
+            ClientTaskScheduler.tick();
+            ClientWorldOverlay.INSTANCE.tick();
             ClientTriggerManager.get().tick(client);
             ClientTriggerManager.get().run("client_tick", null);
         });
-        ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) ->
+        ClientReceiveMessageEvents.ALLOW_CHAT.register((message, signedMessage, sender, params, receptionTimestamp) ->
         {
             if (ClientTriggerManager.get().isChatSuppressed())
             {
-                return;
+                return true;
             }
 
             NbtCompound data = new NbtCompound();
 
             data.putString("message", message.getString());
             data.putString("sender", sender == null ? "" : sender.getName());
-            ClientTriggerManager.get().run("client_chat", data);
+
+            return !ClientTriggerManager.get().runResult("client_chat", data).isCanceled();
         });
-        ClientReceiveMessageEvents.GAME.register((message, overlay) ->
+        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) ->
         {
             if (ClientTriggerManager.get().isChatSuppressed())
             {
-                return;
+                return true;
             }
 
             NbtCompound data = new NbtCompound();
 
             data.putString("message", message.getString());
             data.putBoolean("overlay", overlay);
-            ClientTriggerManager.get().run("client_chat", data);
+
+            return !ClientTriggerManager.get().runResult("client_chat", data).isCanceled();
+        });
+        ClientSendMessageEvents.ALLOW_CHAT.register((message) ->
+        {
+            NbtCompound data = new NbtCompound();
+
+            data.putString("message", message);
+
+            return !ClientTriggerManager.get().runResult("client_chat_send", data).isCanceled();
         });
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {

@@ -98,4 +98,30 @@ public class ClientUIContext extends UIContext
             screen.handleUIChanges(changes);
         }
     }
+
+    @Override
+    public void close()
+    {
+        if (this.closed)
+        {
+            return;
+        }
+
+        this.closed = true;
+        this.last = "";
+        this.handleScript(this.player);
+
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.currentScreen instanceof GuiUserInterface screen && screen.isLocal() && screen.getContext() == this)
+        {
+            client.execute(() ->
+            {
+                if (client.currentScreen == screen)
+                {
+                    client.setScreen(null);
+                }
+            });
+        }
+    }
 }

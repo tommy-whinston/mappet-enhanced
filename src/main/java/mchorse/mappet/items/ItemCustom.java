@@ -459,6 +459,11 @@ public class ItemCustom extends MusicDiscItem implements Equipment
             {
                 return TypedActionResult.fail(stack);
             }
+
+            if (data.useCooldown > 0)
+            {
+                user.getItemCooldownManager().set(this, Math.max(0, Math.min(72000, data.useCooldown)));
+            }
         }
 
         EquipmentSlot armorSlot = armorSlotOf(data);

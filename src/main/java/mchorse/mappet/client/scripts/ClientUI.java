@@ -15,22 +15,27 @@ public final class ClientUI
 
     public static void open(ClientPlayerEntity player, IMappetUIBuilder builder, String defaultScript, String defaultFunction)
     {
+        open(player, builder, defaultScript, defaultFunction, true);
+    }
+
+    public static boolean open(ClientPlayerEntity player, IMappetUIBuilder builder, String defaultScript, String defaultFunction, boolean defaultData)
+    {
         if (!(builder instanceof MappetUIBuilder) || player == null)
         {
-            return;
+            return false;
         }
 
         MinecraftClient client = MinecraftClient.getInstance();
 
         if (client.world == null)
         {
-            return;
+            return false;
         }
 
         MappetUIBuilder mappetBuilder = (MappetUIBuilder) builder;
         UI ui = mappetBuilder.getUI();
-        String script = mappetBuilder.getScript().isEmpty() ? defaultScript : mappetBuilder.getScript();
-        String function = mappetBuilder.getFunction().isEmpty() ? defaultFunction : mappetBuilder.getFunction();
+        String script = mappetBuilder.getScript() == null || mappetBuilder.getScript().isEmpty() ? defaultScript : mappetBuilder.getScript();
+        String function = mappetBuilder.getFunction() == null || mappetBuilder.getFunction().isEmpty() ? defaultFunction : mappetBuilder.getFunction();
 
         if (function == null || function.isEmpty())
         {
@@ -39,7 +44,11 @@ public final class ClientUI
 
         ClientUIContext context = new ClientUIContext(ui, player, script == null ? "" : script, function);
 
-        context.populateDefaultData();
+        if (defaultData)
+        {
+            context.populateDefaultData();
+        }
+
         context.clearChanges();
 
         /* Client scripts can run from the network thread (for example when
@@ -52,6 +61,8 @@ public final class ClientUI
                 client.setScreen(new GuiUserInterface(client, ui, context, true));
             }
         });
+
+        return true;
     }
 
     public static void close()

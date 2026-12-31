@@ -14,9 +14,12 @@ import mchorse.metamorph.api.MorphAPI;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import mchorse.metamorph.capabilities.morphing.IMorphing;
 import mchorse.metamorph.capabilities.morphing.Morphing;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.text.Text;
+
+import java.util.List;
 
 public class ClientScriptPlayer extends ClientScriptEntity implements IScriptPlayer
 {
@@ -285,5 +288,159 @@ public class ClientScriptPlayer extends ClientScriptEntity implements IScriptPla
         /* On a client world MorphAPI only changes the local capability and
          * doesn't send any packets to the server. */
         return morph == null ? MorphAPI.demorph(this.player) : MorphAPI.morph(this.player, morph, true);
+    }
+
+    @Override
+    public IScriptItemStack getCursorItem()
+    {
+        return new ClientScriptItemStack(this.player.currentScreenHandler == null ? null : this.player.currentScreenHandler.getCursorStack());
+    }
+
+    @Override
+    public float getCooldown(IScriptItemStack stack)
+    {
+        if (stack == null || stack.isEmpty())
+        {
+            return 0;
+        }
+
+        return this.player.getItemCooldownManager().getCooldownProgress(stack.getMinecraftItemStack().getItem(), 0);
+    }
+
+    @Override
+    public float getCooldown(int inventorySlot)
+    {
+        if (inventorySlot < 0 || inventorySlot >= this.player.getInventory().size())
+        {
+            return 0;
+        }
+
+        return this.getCooldown(new ClientScriptItemStack(this.player.getInventory().getStack(inventorySlot)));
+    }
+
+    @Override
+    public float getAttackCooldown()
+    {
+        return this.player.getAttackCooldownProgress(MinecraftClient.getInstance().getTickDelta());
+    }
+
+    @Override
+    public boolean isFallFlying()
+    {
+        return this.player.isFallFlying();
+    }
+
+    @Override
+    public boolean isSwimming()
+    {
+        return this.player.isSwimming();
+    }
+
+    @Override
+    public float getXpProgress()
+    {
+        return this.player.experienceProgress;
+    }
+
+    @Override
+    public int getTotalXp()
+    {
+        return this.player.totalExperience;
+    }
+
+    @Override
+    public void sendTitle(String title, String subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.inGameHud == null)
+        {
+            return;
+        }
+
+        mc.inGameHud.setTitleTicks(Math.max(0, fadeInTicks), Math.max(0, stayTicks), Math.max(0, fadeOutTicks));
+        mc.inGameHud.setTitle(MappetText.literal(title == null ? "" : title));
+        mc.inGameHud.setSubtitle(MappetText.literal(subtitle == null ? "" : subtitle));
+    }
+
+    @Override
+    public void sendActionBar(String message)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.inGameHud != null)
+        {
+            mc.inGameHud.setOverlayMessage(MappetText.literal(message == null ? "" : message), false);
+        }
+    }
+
+    @Override
+    public void clearTitle()
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.inGameHud != null)
+        {
+            mc.inGameHud.clearTitle();
+        }
+    }
+
+    @Override
+    public void showToast(String icon, String title, String description)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.getToastManager() != null)
+        {
+            mc.getToastManager().add(new MappetToast(icon, title, description));
+        }
+    }
+
+    @Override
+    public int getPerspectiveValue()
+    {
+        return ClientControl.getPerspective();
+    }
+
+    @Override
+    public String getClipboardValue()
+    {
+        return ClientControl.getClipboard();
+    }
+
+    @Override
+    public Object getSettingValue(String key)
+    {
+        return ClientControl.getSetting(key);
+    }
+
+    @Override
+    public boolean setSettingValue(String key, Object value)
+    {
+        return ClientControl.setSettingValue(key, value);
+    }
+
+    @Override
+    public List<String> getSettingKeys()
+    {
+        return ClientControl.getSettingKeys();
+    }
+
+    @Override
+    public boolean saveSettings()
+    {
+        return ClientControl.saveSettings();
+    }
+
+    @Override
+    public ScriptVector getResolutionVector()
+    {
+        return ClientControl.getScaledResolution();
+    }
+
+    @Override
+    public ScriptVector getMousePositionNow()
+    {
+        return ClientControl.getMousePositionNow();
     }
 }

@@ -9,9 +9,13 @@ import mchorse.mappet.api.ui.components.UIClickComponent;
 import mchorse.mappet.api.ui.components.UIComponent;
 import mchorse.mappet.api.ui.components.UIGraphicsComponent;
 import mchorse.mappet.api.ui.components.UIIconButtonComponent;
+import mchorse.mappet.api.ui.components.UIImageComponent;
+import mchorse.mappet.api.ui.components.UIKeybindComponent;
 import mchorse.mappet.api.ui.components.UILabelComponent;
 import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
+import mchorse.mappet.api.ui.components.UIProgressBarComponent;
+import mchorse.mappet.api.ui.components.UISliderComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
 import mchorse.mappet.api.ui.components.UIStringListComponent;
 import mchorse.mappet.api.ui.components.UITextComponent;
@@ -26,22 +30,34 @@ import java.util.List;
 
 public class MappetUIBuilder implements IMappetUIBuilder
 {
-    private UI ui;
+    private final UI ui;
     private UIComponent current;
+    private final MappetUIBuilder parent;
     private String script;
     private String function;
 
     public MappetUIBuilder(UI ui, String script, String function)
     {
-        this.ui = ui;
-        this.current = ui.root;
-        this.script = script;
-        this.function = function;
+        this(ui, ui.root, null, script, function);
     }
 
     public MappetUIBuilder(UIComponent component)
     {
-        this.current = component;
+        this(null, component, null, null, null);
+    }
+
+    private MappetUIBuilder(UI ui, UIComponent current, MappetUIBuilder parent, String script, String function)
+    {
+        this.ui = ui;
+        this.current = current;
+        this.parent = parent;
+        this.script = script;
+        this.function = function;
+    }
+
+    private MappetUIBuilder child(UIComponent component)
+    {
+        return new MappetUIBuilder(this.ui, component, this, this.script, this.function);
     }
 
     @Override
@@ -72,6 +88,10 @@ public class MappetUIBuilder implements IMappetUIBuilder
         {
             this.ui.background = true;
         }
+        else if (this.parent != null)
+        {
+            this.parent.background();
+        }
 
         return this;
     }
@@ -82,6 +102,10 @@ public class MappetUIBuilder implements IMappetUIBuilder
         if (this.ui != null)
         {
             this.ui.closable = closable;
+        }
+        else if (this.parent != null)
+        {
+            this.parent.closable(closable);
         }
 
         return this;
@@ -94,14 +118,60 @@ public class MappetUIBuilder implements IMappetUIBuilder
         {
             this.ui.paused = paused;
         }
+        else if (this.parent != null)
+        {
+            this.parent.paused(paused);
+        }
 
         return this;
     }
 
     @Override
+    public IMappetUIBuilder handler(String script, String function)
+    {
+        this.script = script;
+        this.function = function;
+
+        if (this.parent != null)
+        {
+            this.parent.handler(script, function);
+        }
+
+        return this;
+    }
+
+    @Override
+    public IMappetUIBuilder end()
+    {
+        return this.parent == null ? this : this.parent;
+    }
+
+    @Override
+    public IMappetUIBuilder remove(UIComponent component)
+    {
+        this.current.getChildComponents().remove(component);
+
+        return this;
+    }
+
+    @Override
+    public IMappetUIBuilder clear()
+    {
+        this.current.getChildComponents().clear();
+
+        return this;
+    }
+
+    @Override
+    public List<UIComponent> getChildren()
+    {
+        return this.current.getChildComponents();
+    }
+
+    @Override
     public UIComponent create(String id)
     {
-        UIComponent component = CommonProxy.getUiComponents().create(id);
+        UIComponent component = mchorse.mappet.api.ui.components.UIComponentRegistry.create(id);
 
         if (component == null)
         {
@@ -243,6 +313,82 @@ public class MappetUIBuilder implements IMappetUIBuilder
     }
 
     @Override
+    public UIStackComponent item(mchorse.mappet.api.scripts.client.user.IScriptItemStack stack)
+    {
+        UIStackComponent component = new UIStackComponent();
+
+        this.current.getChildComponents().add(component);
+
+        if (stack != null && !stack.isEmpty())
+        {
+            component.stack(stack.getMinecraftItemStack());
+        }
+
+        return component;
+    }
+
+    @Override
+    public UIProgressBarComponent progressBar(double value)
+    {
+        return this.progressBar(value, 0, 1);
+    }
+
+    @Override
+    public UIProgressBarComponent progressBar(double value, double min, double max)
+    {
+        UIProgressBarComponent component = new UIProgressBarComponent();
+
+        this.current.getChildComponents().add(component);
+        component.value(value);
+
+        if (min != 0 || max != 1)
+        {
+            component.min(min).max(max);
+        }
+
+        return component;
+    }
+
+    @Override
+    public UISliderComponent slider(double min, double max, double value)
+    {
+        UISliderComponent component = new UISliderComponent();
+
+        this.current.getChildComponents().add(component);
+        component.min(min).max(max).value(value);
+
+        return component;
+    }
+
+    @Override
+    public UIKeybindComponent keybind(int keyCode)
+    {
+        UIKeybindComponent component = new UIKeybindComponent();
+
+        this.current.getChildComponents().add(component);
+        component.key(keyCode);
+
+        return component;
+    }
+
+    @Override
+    public UIImageComponent image(String texture)
+    {
+        return this.image(texture, 256, 256);
+    }
+
+    @Override
+    public UIImageComponent image(String texture, int textureWidth, int textureHeight)
+    {
+        UIImageComponent component = new UIImageComponent();
+
+        this.current.getChildComponents().add(component);
+        component.texture(texture).textureSize(textureWidth, textureHeight);
+
+        return component;
+    }
+
+    @Override
     public UIMorphComponent morph(AbstractMorph morph, boolean editing)
     {
         UIMorphComponent component = new UIMorphComponent();
@@ -271,7 +417,7 @@ public class MappetUIBuilder implements IMappetUIBuilder
     @Override
     public IMappetUIBuilder layout()
     {
-        return new MappetUIBuilder(this.layout(0, 0));
+        return this.child(this.layout(0, 0));
     }
 
     public UILayoutComponent layout(int margin, int padding)
@@ -292,7 +438,7 @@ public class MappetUIBuilder implements IMappetUIBuilder
 
         layout.layoutType = LayoutType.COLUMN;
 
-        return new MappetUIBuilder(layout);
+        return this.child(layout);
     }
 
     @Override
@@ -302,7 +448,7 @@ public class MappetUIBuilder implements IMappetUIBuilder
 
         layout.layoutType = LayoutType.ROW;
 
-        return new MappetUIBuilder(layout);
+        return this.child(layout);
     }
 
     @Override
@@ -312,6 +458,6 @@ public class MappetUIBuilder implements IMappetUIBuilder
 
         layout.layoutType = LayoutType.GRID;
 
-        return new MappetUIBuilder(layout);
+        return this.child(layout);
     }
 }

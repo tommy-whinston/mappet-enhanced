@@ -114,6 +114,21 @@ public abstract class UILabelBaseComponent extends UIComponent
         {
             ((ITextColoring) element).setColor(this.color, this.textShadow);
         }
+        else if (key.equals("HasBackground"))
+        {
+            if (element instanceof mchorse.mclib.client.gui.framework.elements.input.GuiTextElement textbox)
+            {
+                textbox.background(this.hasBackground);
+            }
+            else if (element instanceof mchorse.mappet.client.gui.utils.text.GuiMultiTextElement<?> textarea)
+            {
+                textarea.background(this.hasBackground);
+            }
+            else if (element instanceof mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement button)
+            {
+                button.background(this.hasBackground);
+            }
+        }
     }
 
     @Override

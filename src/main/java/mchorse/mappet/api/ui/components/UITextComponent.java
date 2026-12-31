@@ -53,6 +53,8 @@ public class UITextComponent extends UILabelBaseComponent
      */
     public UITextComponent textAnchor(float anchor)
     {
+        this.change("TextAnchor");
+
         this.textAnchor = anchor;
 
         return this;

@@ -22,6 +22,26 @@ public class Condition implements INBTSerializable<NbtCompound>
         this.defaultValue = defaultValue;
     }
 
+    public boolean getDefaultValue()
+    {
+        return this.defaultValue;
+    }
+
+    public void setDefaultValue(boolean defaultValue)
+    {
+        this.defaultValue = defaultValue;
+    }
+
+    /** Create a deep copy of this condition. */
+    public Condition copy()
+    {
+        Condition copy = new Condition(this.defaultValue);
+
+        copy.deserializeNBT(this.serializeNBT());
+
+        return copy;
+    }
+
     public boolean execute(DataContext context)
     {
         if (this.blocks.isEmpty())

@@ -31,6 +31,24 @@ public class ScriptItem implements IScriptItem
     @Override
     public boolean isSame(IScriptItem item)
     {
-        return this.item == ((ScriptItem) item).getMinecraftItem();
+        if (item == null || this.item == null)
+        {
+            return false;
+        }
+
+        return this.item == item.getMinecraftItem();
+    }
+
+    @Override
+    public String getCustomId()
+    {
+        if (this.item instanceof mchorse.mappet.items.ItemCustom custom && mchorse.mappet.Mappet.customItems != null)
+        {
+            mchorse.mappet.api.items.CustomItemData data = mchorse.mappet.Mappet.customItems.getByRegistryId(custom.getRegistryId());
+
+            return data == null ? null : data.getId();
+        }
+
+        return null;
     }
 }

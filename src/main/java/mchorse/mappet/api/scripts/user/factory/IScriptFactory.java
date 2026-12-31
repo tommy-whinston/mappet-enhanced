@@ -5,6 +5,21 @@ import mchorse.mappet.api.scripts.user.IScriptEvent;
 import mchorse.mappet.api.scripts.user.IScriptServer;
 import mchorse.mappet.api.scripts.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
+import mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity;
+import mchorse.mappet.api.scripts.user.content.IScriptCommandManager;
+import mchorse.mappet.api.scripts.user.content.IScriptCustomBlock;
+import mchorse.mappet.api.scripts.user.content.IScriptCustomCommand;
+import mchorse.mappet.api.scripts.user.content.IScriptCustomItem;
+import mchorse.mappet.api.scripts.user.content.IScriptDataSlots;
+import mchorse.mappet.api.scripts.user.content.IScriptFaction;
+import mchorse.mappet.api.scripts.user.content.IScriptFactions;
+import mchorse.mappet.api.scripts.user.content.IScriptNpcTemplate;
+import mchorse.mappet.api.scripts.user.content.IScriptPermissions;
+import mchorse.mappet.api.scripts.user.content.IScriptQuest;
+import mchorse.mappet.api.scripts.user.content.IScriptQuestManager;
+import mchorse.mappet.api.scripts.user.content.IScriptRecipe;
+import mchorse.mappet.api.scripts.user.content.IScriptRecipeManager;
+import mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity;
 import mchorse.mappet.api.scripts.user.data.ScriptBox;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
@@ -27,6 +42,8 @@ import javax.vecmath.Matrix4d;
 import javax.vecmath.Vector2d;
 import javax.vecmath.Vector3d;
 import javax.vecmath.Vector4d;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Scripting API factory that allows to initialize/create different stuff.
@@ -677,6 +694,9 @@ public interface IScriptFactory
      */
     public mchorse.mappet.api.scripts.user.conditions.IScriptConditionFactory getConditionFactory();
 
+    /** Compile a Mappet expression for evaluation from scripts. */
+    public mchorse.mappet.api.scripts.user.expressions.IScriptExpression createExpression(String expression);
+
     /** Wrap a Minecraft world into a script world. */
     public IScriptWorld getMappetWorld(net.minecraft.world.World world);
 
@@ -970,6 +990,30 @@ public interface IScriptFactory
      */
     public boolean isPointInBounds(Object point, Object bound1, Object bound2);
 
+    /** Check whether a point is inside the given box. */
+    public boolean isPointInBounds(ScriptVector point, ScriptBox box);
+
+    /** Create a normalized direction vector from pitch and yaw in degrees. */
+    public ScriptVector vectorFromRotation(double pitch, double yaw);
+
+    /** Get IDs of all saved schematics. */
+    public java.util.List<String> getSchematicIds();
+
+    /** Check whether a schematic with given name exists. */
+    public boolean schematicExists(String name);
+
+    /** Delete a schematic by name and return whether it was removed. */
+    public boolean deleteSchematic(String name);
+
+    /** Get the world's server scripts directory. */
+    public mchorse.mappet.api.scripts.user.util.IScriptFile getScriptsDir();
+
+    /** Get the Mappet configuration directory. */
+    public mchorse.mappet.api.scripts.user.util.IScriptFile getConfigDir();
+
+    /** Get the world's schematics directory. */
+    public mchorse.mappet.api.scripts.user.util.IScriptFile getSchematicsDir();
+
     /**
      * Converts an object to an INBTCompound representation.
      *
@@ -1000,4 +1044,137 @@ public interface IScriptFactory
      * @return formatted string
      */
     String format(String format, Object... args);
+
+    /* Custom content */
+
+    /** Definition ids of all custom blocks from {@code config/mappet/blocks}. */
+    List<String> getCustomBlockIds();
+
+    /** Definition ids of all custom items from {@code config/mappet/items}. */
+    List<String> getCustomItemIds();
+
+    /** Looks up a custom block by definition id (or registry slug), or null. */
+    IScriptCustomBlock getCustomBlock(String id);
+
+    /** Looks up a custom item by definition id (or registry slug), or null. */
+    IScriptCustomItem getCustomItem(String id);
+
+    /** Creates one stack of a custom item definition. */
+    IScriptItemStack createCustomItem(String id);
+
+    /** Creates a stack of a custom item definition with the given count. */
+    IScriptItemStack createCustomItem(String id, int count);
+
+    /** Creates the default block state of a custom block definition. */
+    IScriptBlockState createCustomBlockState(String id);
+
+    /** Creates a custom block state with properties applied. */
+    IScriptBlockState createCustomBlockState(String id, Map<String, Object> states);
+
+    /** Reloads custom blocks, items and recipes from disk and synchronizes clients. */
+    void reloadCustomContent();
+
+    void reloadCustomBlocks();
+
+    void reloadCustomItems();
+
+    /** Fires a trigger of a custom block at the given position. */
+    boolean triggerCustomBlock(IScriptWorld world, int x, int y, int z, String type, IScriptEvent event);
+
+    /* Custom item stack helpers */
+
+    /** Definition id of the custom item behind the stack, or null. */
+    String getCustomItemId(IScriptItemStack stack);
+
+    /** Current values of all state properties of a custom item stack. */
+    Map<String, String> getItemStates(IScriptItemStack stack);
+
+    /** Whether the custom item behind the stack declares the given state property. */
+    boolean hasItemState(IScriptItemStack stack, String property);
+
+    /** Removes an explicit state value so the property falls back to its default. */
+    void resetItemState(IScriptItemStack stack, String property);
+
+    /* Recipes */
+
+    List<String> getRecipeIds();
+
+    IScriptRecipe getRecipe(String id);
+
+    IScriptRecipe createRecipe(String id);
+
+    boolean removeRecipe(String id);
+
+    IScriptRecipeManager getRecipes();
+
+    /* Custom commands */
+
+    List<IScriptCustomCommand> getCustomCommands();
+
+    IScriptCustomCommand getCustomCommand(String label);
+
+    IScriptCustomCommand createCustomCommand(String name);
+
+    boolean removeCustomCommand(String name);
+
+    void applyCustomCommands();
+
+    IScriptCommandManager getCommands();
+
+    /* Permissions */
+
+    IScriptPermissions getPermissions();
+
+    /* Factions */
+
+    List<String> getFactionIds();
+
+    IScriptFaction getFaction(String id);
+
+    IScriptFactions getFactions();
+
+    /* Regions */
+
+    IScriptRegionTileEntity getRegion(IScriptWorld world, int x, int y, int z);
+
+    List<IScriptRegionTileEntity> getRegions(IScriptWorld world);
+
+    List<IScriptRegionTileEntity> getRegions(IScriptWorld world, String regionName);
+
+    IScriptRegionTileEntity getRegion(IScriptTileEntity tile);
+
+    /* NPC templates */
+
+    List<String> getNpcIds();
+
+    boolean hasNpc(String id);
+
+    IScriptNpcTemplate getNpc(String id);
+
+    IScriptNpcTemplate createNpc(String id);
+
+    /* Quests */
+
+    IScriptQuestManager getQuests();
+
+    IScriptQuest getQuest(IScriptEntity target, String questId);
+
+    /* Data save slots */
+
+    IScriptDataSlots getDataSlots();
+
+    boolean saveDataSlot(String id, IScriptPlayer player);
+
+    default boolean loadDataSlot(String id, IScriptPlayer player)
+    {
+        return this.loadDataSlot(id, player, true);
+    }
+
+    boolean loadDataSlot(String id, IScriptPlayer player, boolean global);
+
+    boolean hasDataSlot(String id);
+
+    List<String> getDataSlotIds();
+
+    boolean deleteDataSlot(String id);
 }

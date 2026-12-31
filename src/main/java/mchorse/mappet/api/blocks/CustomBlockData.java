@@ -80,7 +80,15 @@ public class CustomBlockData extends AbstractData
     public String particleTexture = "";
     public String dropItem = "";
     public int dropCount = 1;
+    /** Additional drops rolled independently of the legacy single drop fields. */
+    public final List<BlockDropData> drops = new ArrayList<BlockDropData>();
+    /** Experience orbs dropped when the block is broken. */
+    public int dropExperience = 0;
+    /** When true, breaking the block with a Silk Touch tool drops the block itself. */
+    public boolean silkTouchDropsSelf = false;
     public String creativePickItem = "";
+    /** Tags this block belongs to, e.g. {@code minecraft:mineable/pickaxe} or {@code c:ores}. */
+    public final List<String> blockTags = new ArrayList<String>();
     public boolean requiresTool = false;
     public String tool = "Not specified";
     public String toolTier = "NONE";
@@ -391,6 +399,30 @@ public class CustomBlockData extends AbstractData
         tag.putString("ParticleTexture", this.particleTexture == null ? "" : this.particleTexture);
         tag.putString("DropItem", this.dropItem == null ? "" : this.dropItem);
         tag.putInt("DropCount", this.dropCount);
+        NbtList dropsTag = new NbtList();
+
+        for (BlockDropData drop : this.drops)
+        {
+            if (drop != null)
+            {
+                dropsTag.add(drop.serializeNBT());
+            }
+        }
+
+        tag.put("Drops", dropsTag);
+        tag.putInt("DropExperience", Math.max(0, this.dropExperience));
+        tag.putBoolean("SilkTouchDropsSelf", this.silkTouchDropsSelf);
+        NbtList blockTagsTag = new NbtList();
+
+        for (String blockTag : this.blockTags)
+        {
+            if (blockTag != null && !blockTag.isEmpty())
+            {
+                blockTagsTag.add(NbtString.of(blockTag));
+            }
+        }
+
+        tag.put("BlockTags", blockTagsTag);
         tag.putString("CreativePickItem", this.creativePickItem == null ? "" : this.creativePickItem);
         tag.putBoolean("RequiresTool", this.requiresTool);
         tag.putString("Tool", this.tool == null ? "Not specified" : this.tool);
@@ -674,6 +706,30 @@ public class CustomBlockData extends AbstractData
         this.particleTexture = tag.getString("ParticleTexture");
         this.dropItem = tag.getString("DropItem");
         this.dropCount = tag.contains("DropCount") ? Math.max(0, Math.min(64, tag.getInt("DropCount"))) : 1;
+        this.drops.clear();
+        NbtList dropsTag = tag.getList("Drops", 10);
+
+        for (int i = 0; i < dropsTag.size(); i++)
+        {
+            this.drops.add(BlockDropData.deserialize(dropsTag.getCompound(i)));
+        }
+
+        this.dropExperience = tag.contains("DropExperience")
+            ? Math.max(0, Math.min(1000000, tag.getInt("DropExperience"))) : 0;
+        this.silkTouchDropsSelf = tag.getBoolean("SilkTouchDropsSelf");
+        this.blockTags.clear();
+        NbtList blockTagsTag = tag.getList("BlockTags", 8);
+
+        for (int i = 0; i < blockTagsTag.size(); i++)
+        {
+            String blockTag = blockTagsTag.getString(i);
+
+            if (blockTag != null && !blockTag.isEmpty() && !this.blockTags.contains(blockTag))
+            {
+                this.blockTags.add(blockTag);
+            }
+        }
+
         this.creativePickItem = tag.getString("CreativePickItem");
         this.requiresTool = tag.getBoolean("RequiresTool");
         this.tool = tag.contains("Tool") ? tag.getString("Tool") : "Not specified";

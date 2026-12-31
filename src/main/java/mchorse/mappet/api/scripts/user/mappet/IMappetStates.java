@@ -352,6 +352,12 @@ public interface IMappetStates
     /** Get names of all faction states. */
     public Set<String> getFactions();
 
+    /** Remove all faction states. */
+    public void clearAllFactionScores();
+
+    /** Get names of all faction states (alias for getFactions()). */
+    public Set<String> getFactionNames();
+
     /** Get number of states. */
     public int size();
 
@@ -504,4 +510,31 @@ public interface IMappetStates
      * <!-- /CLIENT -->
      */
     public Set<String> keys();
+
+    /**
+     * Subscribe a script function to changes of states matching given mask
+     * (for example {@code "quest.*"} or {@code "*"}).
+     *
+     * <p>When a matching state changes, given script function is called with a
+     * normal event whose {@code key}, {@code previous} and {@code current}
+     * values can be read with {@code c.getValue(...)}.</p>
+     *
+     * @return handle that can be passed to {@link #unwatch(int)}
+     */
+    public int watch(String mask, String script, String function);
+
+    /** Remove a state change subscription by handle returned from {@link #watch(String, String, String)}. */
+    public void unwatch(int handle);
+
+    /**
+     * Start collecting state change events. All changes made before
+     * {@link #endBatch()} are dispatched when the outermost batch ends.
+     */
+    public void beginBatch();
+
+    /** Finish the current batch and dispatch queued state change events. */
+    public void endBatch();
+
+    /** Run given callback inside a batch, flushing events afterwards even on error. */
+    public void runBatch(Runnable action);
 }

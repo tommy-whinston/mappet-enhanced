@@ -29,14 +29,19 @@ public class ScriptEmitterTileEntity extends ScriptTileEntity implements IScript
     @Override
     public void setChecker(IScriptChecker checker)
     {
-        PacketEditEmitter packet = new PacketEditEmitter(this.getMinecraftTileEntity());
+        TileEmitter tile = this.getMinecraftTileEntity();
+        PacketEditEmitter packet = new PacketEditEmitter(tile);
 
         if (checker instanceof ScriptChecker scriptChecker)
         {
             packet.checker = scriptChecker.getChecker().toNBT();
         }
+        else
+        {
+            packet.checker = tile.getChecker().toNBT();
+        }
 
-        this.getMinecraftTileEntity().setExpression(packet);
+        tile.setExpression(packet);
     }
 
     @Override

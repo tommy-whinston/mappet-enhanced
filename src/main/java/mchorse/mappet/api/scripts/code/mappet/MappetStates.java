@@ -10,6 +10,7 @@ import mchorse.mappet.api.scripts.code.ScriptNbtJS;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
+import mchorse.mappet.api.states.StateWatchManager;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.utils.ScriptUtils;
 
@@ -909,6 +910,18 @@ public class MappetStates implements IMappetStates
         return new LinkedHashSet<String>(this.states.getFactionNames());
     }
 
+    @Override
+    public void clearAllFactionScores()
+    {
+        this.states.clearAllFactionScores();
+    }
+
+    @Override
+    public Set<String> getFactionNames()
+    {
+        return new LinkedHashSet<String>(this.states.getFactionNames());
+    }
+
     /* Bulk operations */
 
     @Override
@@ -944,11 +957,20 @@ public class MappetStates implements IMappetStates
             return;
         }
 
-        this.states.clear();
+        this.states.beginBatch();
 
-        for (Map.Entry<?, ?> entry : ((Map<?, ?>) converted).entrySet())
+        try
         {
-            this.states.setValue(String.valueOf(entry.getKey()), entry.getValue());
+            this.states.clear();
+
+            for (Map.Entry<?, ?> entry : ((Map<?, ?>) converted).entrySet())
+            {
+                this.states.setValue(String.valueOf(entry.getKey()), entry.getValue());
+            }
+        }
+        finally
+        {
+            this.states.endBatch();
         }
     }
 
@@ -967,9 +989,18 @@ public class MappetStates implements IMappetStates
             return;
         }
 
-        for (Map.Entry<?, ?> entry : ((Map<?, ?>) converted).entrySet())
+        this.states.beginBatch();
+
+        try
         {
-            this.states.setValue(String.valueOf(entry.getKey()), entry.getValue());
+            for (Map.Entry<?, ?> entry : ((Map<?, ?>) converted).entrySet())
+            {
+                this.states.setValue(String.valueOf(entry.getKey()), entry.getValue());
+            }
+        }
+        finally
+        {
+            this.states.endBatch();
         }
     }
 
@@ -1034,14 +1065,23 @@ public class MappetStates implements IMappetStates
 
         loaded.deserializeNBT(tag.getNbtCompound());
 
-        if (clear)
-        {
-            this.states.clear();
-        }
+        this.states.beginBatch();
 
-        for (Map.Entry<String, Object> entry : loaded.values.entrySet())
+        try
         {
-            this.states.setValue(entry.getKey(), entry.getValue());
+            if (clear)
+            {
+                this.states.clear();
+            }
+
+            for (Map.Entry<String, Object> entry : loaded.values.entrySet())
+            {
+                this.states.setValue(entry.getKey(), entry.getValue());
+            }
+        }
+        finally
+        {
+            this.states.endBatch();
         }
     }
 
@@ -1172,14 +1212,23 @@ public class MappetStates implements IMappetStates
                 values.put(key, fromJsonElement(object.get(key)));
             }
 
-            if (clear)
-            {
-                this.states.clear();
-            }
+            this.states.beginBatch();
 
-            for (Map.Entry<String, Object> entry : values.entrySet())
+            try
             {
-                this.states.setValue(entry.getKey(), entry.getValue());
+                if (clear)
+                {
+                    this.states.clear();
+                }
+
+                for (Map.Entry<String, Object> entry : values.entrySet())
+                {
+                    this.states.setValue(entry.getKey(), entry.getValue());
+                }
+            }
+            finally
+            {
+                this.states.endBatch();
             }
         }
         catch (Exception ignored)
@@ -1215,5 +1264,35 @@ public class MappetStates implements IMappetStates
     public Set<String> keys()
     {
         return new LinkedHashSet<String>(this.states.values.keySet());
+    }
+
+    @Override
+    public int watch(String mask, String script, String function)
+    {
+        return StateWatchManager.watch(this.states, mask, script, function);
+    }
+
+    @Override
+    public void unwatch(int handle)
+    {
+        StateWatchManager.unwatch(handle);
+    }
+
+    @Override
+    public void beginBatch()
+    {
+        this.states.beginBatch();
+    }
+
+    @Override
+    public void endBatch()
+    {
+        this.states.endBatch();
+    }
+
+    @Override
+    public void runBatch(Runnable action)
+    {
+        this.states.runBatch(action);
     }
 }

@@ -84,6 +84,14 @@ public class UIStackComponent extends UIComponent
     }
 
     /**
+     * Client-script overload accepting a client-side item stack wrapper.
+     */
+    public UIStackComponent stack(mchorse.mappet.api.scripts.client.user.IScriptItemStack stack)
+    {
+        return this.stack(stack == null ? null : stack.getMinecraftItemStack());
+    }
+
+    /**
      * Set item stack component's item. See the example in {@link #stack(IScriptItemStack)}.
      */
     public UIStackComponent stack(ItemStack stack)

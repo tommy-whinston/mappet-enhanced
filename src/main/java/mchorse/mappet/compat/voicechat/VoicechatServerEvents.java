@@ -51,6 +51,24 @@ public final class VoicechatServerEvents
     private VoicechatServerEvents()
     {}
 
+    /** Whether the given player is currently transmitting voice data. */
+    public static boolean isTalkingRaw(UUID uuid)
+    {
+        return uuid != null && talkingPlayers.contains(uuid);
+    }
+
+    /** Whether the given player is currently transmitting whisper voice data. */
+    public static boolean isWhisperingRaw(UUID uuid)
+    {
+        return uuid != null && Boolean.TRUE.equals(whisperingPlayers.get(uuid));
+    }
+
+    /** Whether the given player has an active voice chat connection. */
+    public static boolean isDisconnectedRaw(UUID uuid)
+    {
+        return uuid == null || !connectedPlayers.contains(uuid);
+    }
+
     public static void register(EventRegistration registration)
     {
         registration.registerEvent(VoicechatServerStartedEvent.class, VoicechatServerEvents::onServerStarted);

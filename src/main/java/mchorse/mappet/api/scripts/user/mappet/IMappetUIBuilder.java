@@ -7,9 +7,13 @@ import mchorse.mappet.api.ui.components.UIClickComponent;
 import mchorse.mappet.api.ui.components.UIComponent;
 import mchorse.mappet.api.ui.components.UIGraphicsComponent;
 import mchorse.mappet.api.ui.components.UIIconButtonComponent;
+import mchorse.mappet.api.ui.components.UIImageComponent;
+import mchorse.mappet.api.ui.components.UIKeybindComponent;
 import mchorse.mappet.api.ui.components.UILabelComponent;
 import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
+import mchorse.mappet.api.ui.components.UIProgressBarComponent;
+import mchorse.mappet.api.ui.components.UISliderComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
 import mchorse.mappet.api.ui.components.UIStringListComponent;
 import mchorse.mappet.api.ui.components.UITextComponent;
@@ -269,7 +273,7 @@ public interface IMappetUIBuilder
      */
     public default UIStackComponent item()
     {
-        return this.item(null);
+        return this.item((IScriptItemStack) null);
     }
 
     /**
@@ -279,6 +283,48 @@ public interface IMappetUIBuilder
      * <p>Check {@link UIStackComponent} for description and examples.</p>
      */
     public UIStackComponent item(IScriptItemStack stack);
+
+    /**
+     * Client-script overload accepting a client-side item stack wrapper.
+     */
+    public UIStackComponent item(mchorse.mappet.api.scripts.client.user.IScriptItemStack stack);
+
+    public default UIProgressBarComponent progressBar()
+    {
+        return this.progressBar(0);
+    }
+
+    public UIProgressBarComponent progressBar(double value);
+
+    public UIProgressBarComponent progressBar(double value, double min, double max);
+
+    public UISliderComponent slider(double min, double max, double value);
+
+    public default UIKeybindComponent keybind()
+    {
+        return this.keybind(0);
+    }
+
+    public UIKeybindComponent keybind(int keyCode);
+
+    public UIImageComponent image(String texture);
+
+    public UIImageComponent image(String texture, int textureWidth, int textureHeight);
+
+    /** Changes the handler script/function of this UI builder. */
+    public IMappetUIBuilder handler(String script, String function);
+
+    /** Returns to the parent layout builder, or this builder at the root. */
+    public IMappetUIBuilder end();
+
+    /** Removes a child component from the current container. */
+    public IMappetUIBuilder remove(UIComponent component);
+
+    /** Removes all child components from the current container. */
+    public IMappetUIBuilder clear();
+
+    /** Child components of the current container. */
+    public List<UIComponent> getChildren();
 
     /**
      * Create and insert a morph UI component into UI being built by this builder.

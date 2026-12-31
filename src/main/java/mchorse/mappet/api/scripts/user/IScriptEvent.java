@@ -75,6 +75,27 @@ public interface IScriptEvent
     public Object getValue(String key);
 
     /**
+     * Check whether a value with given key is present in event data,
+     * even when its value is <code>null</code>.
+     */
+    public boolean hasValue(String key);
+
+    /**
+     * Get a value for given key, or provided default value when the key is missing.
+     */
+    public Object getValue(String key, Object defaultValue);
+
+    /**
+     * Remove a value with given key from event data.
+     */
+    public void removeValue(String key);
+
+    /**
+     * Get a copy of all event values including standard context values.
+     */
+    public Map<String, Object> copyValues();
+
+    /**
      * Set a value for given key in extra data.
      */
     public void setValue(String key, Object value);

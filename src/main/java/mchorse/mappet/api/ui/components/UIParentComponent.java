@@ -32,7 +32,7 @@ public abstract class UIParentComponent extends UIComponent
         {
             NbtCompound componentTag = component.serializeNBT();
 
-            componentTag.putString("Type", CommonProxy.getUiComponents().getType(component));
+            componentTag.putString("Type", UIComponentRegistry.getType(component));
             list.add(componentTag);
         }
 
@@ -50,7 +50,7 @@ public abstract class UIParentComponent extends UIComponent
         for (int i = 0, c = list.size(); i < c; i++)
         {
             NbtCompound componentTag = list.getCompound(i);
-            UIComponent component = CommonProxy.getUiComponents().create(componentTag.getString("Type"));
+            UIComponent component = UIComponentRegistry.create(componentTag.getString("Type"));
 
             if (component != null)
             {

@@ -3,6 +3,8 @@ package mchorse.mappet;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import mchorse.mappet.api.huds.HUDScene;
+import mchorse.mappet.api.integration.GlobalTriggers;
+import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.scripts.code.entities.ScriptEntity;
 import mchorse.mappet.api.scripts.code.entities.ScriptEntityItem;
 import mchorse.mappet.api.scripts.code.entities.ScriptPlayer;
@@ -239,7 +241,7 @@ public class EventHandler
             return;
         }
 
-        this.trigger(event, trigger, new DataContext(server));
+        this.trigger(event, trigger, DataContext.fromEvent(event, server));
     }
 
     public static String getEventClassName(Class<? extends Event> clazz)
@@ -619,6 +621,8 @@ public class EventHandler
             }
         }
 
+        mchorse.mappet.api.scripts.code.bossbar.BossBarManager.onPlayerJoin(player.server, player);
+
         if (!Mappet.settings.playerLogIn.isEmpty())
         {
             DataContext context = new DataContext(event.player);
@@ -896,6 +900,8 @@ public class EventHandler
                     mchorse.mappet.compat.EntityGoals.goals(entityLiving).add(10, new EntityAIRepeatingCommand(entityLiving, command, frequency));
                 }
             }
+
+            mchorse.mappet.api.scripts.code.entities.ai.PatrolDataStorage.restorePatrol(entityLiving);
         }
     }
 
@@ -938,6 +944,8 @@ public class EventHandler
         {
             return;
         }
+
+        GlobalTriggers.ensureRegistered();
 
         // Lock only entities registered by lock/unlock and load/unload events.
         Iterator<Entity> lockedIterator = this.lockedEntities.iterator();
@@ -1176,7 +1184,44 @@ public class EventHandler
             handleStateChangedEvent(event, trigger);
         }
 
+        handleFactionChangedEvent(event);
         mchorse.mappet.api.misc.commands.CustomCommandNodes.refresh(Mappet.server);
+    }
+
+    private void handleFactionChangedEvent(StateChangedEvent event)
+    {
+        if (event.key == null || !event.key.startsWith(States.FACTIONS_PREFIX)
+            || !GlobalTriggers.hasTrigger(GlobalTriggers.FACTION_CHANGED))
+        {
+            return;
+        }
+
+        String faction = event.key.substring(States.FACTIONS_PREFIX.length());
+
+        if (event.isGlobal())
+        {
+            GlobalTriggers.fireFactionChanged(faction, event.previous, event.current, new DataContext(Mappet.server));
+
+            return;
+        }
+
+        for (PlayerEntity player : Mappet.server.getPlayerManager().getPlayerList())
+        {
+            ICharacter character = Character.get(player);
+
+            if (character != null && character.getStates() == event.states)
+            {
+                GlobalTriggers.fireFactionChanged(faction, event.previous, event.current, new DataContext(player));
+            }
+        }
+
+        for (EntityNpc npc : this.getAllNpcs())
+        {
+            if (npc != null && npc.getStates() == event.states)
+            {
+                GlobalTriggers.fireFactionChanged(faction, event.previous, event.current, new DataContext(npc));
+            }
+        }
     }
 
     private void handleStateChangedEvent(StateChangedEvent event, Trigger trigger)

@@ -84,6 +84,8 @@ public class UIButtonComponent extends UILabelBaseComponent
      */
     public UIButtonComponent noBackground()
     {
+        this.change("HasBackground");
+
         this.hasBackground = false;
 
         return this;

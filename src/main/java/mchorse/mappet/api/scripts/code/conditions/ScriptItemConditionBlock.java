@@ -1,7 +1,9 @@
 package mchorse.mappet.api.scripts.code.conditions;
 
 import mchorse.mappet.api.conditions.blocks.ItemConditionBlock;
+import mchorse.mappet.api.scripts.code.items.ScriptItemStack;
 import mchorse.mappet.api.scripts.user.conditions.IScriptItemConditionBlock;
+import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
 import net.minecraft.item.ItemStack;
 
 public class ScriptItemConditionBlock extends ScriptTargetConditionBlock<ItemConditionBlock> implements IScriptItemConditionBlock
@@ -12,15 +14,15 @@ public class ScriptItemConditionBlock extends ScriptTargetConditionBlock<ItemCon
     }
 
     @Override
-    public ItemStack getItemStack()
+    public IScriptItemStack getItemStack()
     {
-        return this.conditionBlock.stack;
+        return ScriptItemStack.create(this.conditionBlock.stack);
     }
 
     @Override
-    public void setItemStack(ItemStack stack)
+    public void setItemStack(IScriptItemStack stack)
     {
-        this.conditionBlock.stack = stack == null ? ItemStack.EMPTY : stack;
+        this.conditionBlock.stack = stack == null ? ItemStack.EMPTY : stack.getMinecraftItemStack();
     }
 
     @Override

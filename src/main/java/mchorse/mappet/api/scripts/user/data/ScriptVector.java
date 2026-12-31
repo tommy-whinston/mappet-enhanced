@@ -83,6 +83,58 @@ public class ScriptVector
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
+    /**
+     * Changes this vector's coordinates in place and returns this vector.
+     */
+    public ScriptVector set(double x, double y, double z)
+    {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+
+        return this;
+    }
+
+    /**
+     * Returns a new vector with each coordinate rounded down to an integer
+     * (using {@link Math#floor(double)}).
+     */
+    public ScriptVector floor()
+    {
+        return new ScriptVector(Math.floor(this.x), Math.floor(this.y), Math.floor(this.z));
+    }
+
+    /**
+     * Returns this vector converted to integer block coordinates (rounded down).
+     */
+    public ScriptVector blockPos()
+    {
+        return this.floor();
+    }
+
+    /**
+     * Returns the squared distance between this vector and another vector.
+     */
+    public double distanceSquaredTo(ScriptVector other)
+    {
+        double dx = this.x - other.x;
+        double dy = this.y - other.y;
+        double dz = this.z - other.z;
+
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    /**
+     * Returns the horizontal (X/Z) distance between this vector and another.
+     */
+    public double horizontalDistanceTo(ScriptVector other)
+    {
+        double dx = this.x - other.x;
+        double dz = this.z - other.z;
+
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
     public ScriptVector add(ScriptVector other)
     {
         return new ScriptVector(this.x + other.x, this.y + other.y, this.z + other.z);
@@ -204,6 +256,23 @@ public class ScriptVector
         return other != null && this.x == other.x && this.y == other.y && this.z == other.z;
     }
 
+    @Override
+    public boolean equals(Object object)
+    {
+        return object instanceof ScriptVector other && this.equals(other);
+    }
+
+    @Override
+    public int hashCode()
+    {
+        int result = Double.hashCode(this.x);
+
+        result = 31 * result + Double.hashCode(this.y);
+        result = 31 * result + Double.hashCode(this.z);
+
+        return result;
+    }
+
     /** Checks whether this vector equals the given coordinates. */
     public boolean equals(double x, double y, double z)
     {
@@ -228,6 +297,12 @@ public class ScriptVector
 
     /** Creates a normalized vector from pitch and yaw in degrees. */
     public ScriptVector getVectorForRotation(double pitch, double yaw)
+    {
+        return fromRotation(pitch, yaw);
+    }
+
+    /** Static helper to create a normalized direction vector from pitch and yaw in degrees. */
+    public static ScriptVector fromRotation(double pitch, double yaw)
     {
         return new ScriptVector(Vec3d.fromPolar((float) pitch, (float) yaw));
     }

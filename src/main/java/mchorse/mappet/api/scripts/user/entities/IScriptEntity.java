@@ -15,6 +15,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.effect.StatusEffect;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Entity interface.
@@ -338,6 +339,27 @@ public interface IScriptEntity
     public void setBurning(int seconds);
 
     /**
+     * Get the remaining fire ticks on this entity.
+     */
+    public int getFireTicks();
+
+    /**
+     * Set the remaining fire ticks on this entity directly. Unlike
+     * {@link #setBurning(int)}, this value is measured in ticks, not seconds.
+     */
+    public void setFireTicks(int ticks);
+
+    /**
+     * Check whether this entity is currently invulnerable.
+     */
+    public boolean isInvulnerable();
+
+    /**
+     * Set whether this entity ignores regular damage.
+     */
+    public void setInvulnerable(boolean invulnerable);
+
+    /**
      * Is this entity is sneaking.
      *
      * <pre>{@code
@@ -454,6 +476,18 @@ public interface IScriptEntity
      * }</pre>
      */
     public void giveItem(IScriptItemStack stack, boolean playSound, boolean dropIfInventoryFull);
+
+    /**
+     * Give an item stack to this entity and return the part that could not be
+     * inserted. The returned stack is empty if everything was given (or dropped
+     * when {@code dropIfInventoryFull} is {@code true}).
+     *
+     * <pre>{@code
+     *    var remainder = c.getSubject().giveItemRemainder(mappet.createItem("minecraft:diamond", 64), true, false);
+     *    c.send("Leftover: " + remainder.getCount());
+     * }</pre>
+     */
+    public IScriptItemStack giveItemRemainder(IScriptItemStack stack, boolean playSound, boolean dropIfInventoryFull);
 
     /**
      * Return the entity's helmet's item stack.
@@ -779,14 +813,18 @@ public interface IScriptEntity
     /**
      * Inflict some damage on this entity (use {@link #kill()} to kill the entity though).
      *
+     * @return whether the damage was applied.
+     *
      * <pre>{@code
-     * c.getSubject().damage(1); //dealt you 1 damage
+     * var applied = c.getSubject().damage(1);
      * }</pre>
      */
-    public void damage(float health);
+    public boolean damage(float health);
 
     /**
      * Damage this entity as given entity was the source of attack.
+     *
+     * @return whether the damage was applied.
      *
      * <pre>{@code
      * function main(c)
@@ -801,7 +839,7 @@ public interface IScriptEntity
      * }
      * }</pre>
      */
-    public void damageAs(IScriptEntity entity, float health);
+    public boolean damageAs(IScriptEntity entity, float health);
 
     /**
      * Damage this entity as given player was the source of the attack with its equipment.
@@ -940,7 +978,9 @@ public interface IScriptEntity
     public boolean isSpectated(IScriptPlayer player);
 
     /**
-     * Rotate this entity over time to the target rotation.
+     * Rotate this entity over time to the target rotation. Starting a new
+     * rotation cancels any active rotation animation. Unknown interpolation
+     * names fall back to linear interpolation.
      *
      * @param interpolation interpolation name (linear, quad, etc.)
      * @param durationTicks duration in ticks
@@ -949,6 +989,17 @@ public interface IScriptEntity
      * @param yawHead target head yaw
      */
     public void rotateTo(String interpolation, int durationTicks, float pitch, float yaw, float yawHead);
+
+    /**
+     * Cancel the active scripted rotation animation, leaving the entity at its
+     * current rotation.
+     */
+    public void cancelRotateTo();
+
+    /**
+     * Alias for {@link #cancelRotateTo()}.
+     */
+    public void stopRotating();
 
     /** Make this entity jump. */
     public void jump();
@@ -986,8 +1037,38 @@ public interface IScriptEntity
     /** Check whether this entity can clip through blocks. */
     public boolean getNoClip();
 
-    /** Damage this entity using the given damage type. */
-    public void damage(float health, String damageType);
+    /**
+     * Damage this entity using the given vanilla 1.20.1 damage type, for example
+     * {@code "in_fire"}, {@code "freeze"}, {@code "sonic_boom"} or {@code "generic_kill"}.
+     *
+     * @return whether the damage was applied.
+     */
+    public boolean damage(float health, String damageType);
+
+    /**
+     * Damage this entity with the given damage type and attribute it to an attacker.
+     *
+     * @return whether the damage was applied.
+     */
+    public boolean damage(float amount, String damageType, IScriptEntity attacker);
+
+    /**
+     * Damage this entity with the given damage type, direct source (for example
+     * an arrow) and attacker (for example the player who shot it).
+     *
+     * @return whether the damage was applied.
+     */
+    public boolean damage(float amount, String damageType, IScriptEntity source, IScriptEntity attacker);
+
+    /**
+     * Get the last entity that attacked this entity, or null.
+     */
+    public IScriptEntity getAttacker();
+
+    /**
+     * Set the entity that last attacked this entity.
+     */
+    public void setAttacker(IScriptEntity entity);
 
     /** Set whether this entity is sprinting. */
     public void setSprinting(boolean sprinting);
@@ -1110,40 +1191,124 @@ public interface IScriptEntity
     boolean clearLeashHolder(boolean dropLead);
 
     /**
-     * Set entity's modifier to a certain value.
+     * Set entity's modifier to a certain value. In Minecraft 1.20.1 attribute IDs
+     * look like {@code "generic.movement_speed"} or
+     * {@code "minecraft:generic.max_health"}.
      *
      * <pre>{@code
-     *     c.getSubject().setModifier("generic.movementSpeed", 0.5);
+     *     c.getSubject().setModifier("generic.movement_speed", 0.5);
      * }</pre>
      */
     public void setModifier(String modifierName, double value);
 
     /**
-     * Return an entity's modifier.
+     * Set the default scripted modifier of an attribute with an explicit operation:
+     * {@code "add"}, {@code "multiply_base"} or {@code "multiply_total"}.
+     */
+    public void setModifier(String attributeId, double value, String operation);
+
+    /**
+     * Set a named scripted modifier on an attribute. Multiple named modifiers can
+     * coexist on the same attribute because each name gets its own deterministic UUID.
+     */
+    public void setModifier(String attributeId, String modifierId, double value, String operation);
+
+    /**
+     * Set a modifier with an explicit UUID, display name, value and operation.
+     */
+    public void setModifier(String attributeId, UUID uuid, String name, double value, String operation);
+
+    /**
+     * Set a modifier with a UUID string or modifier ID, display name, value and
+     * operation. If the given ID isn't a valid UUID, a deterministic UUID is
+     * derived from it.
+     */
+    public void setModifier(String attributeId, String modifierId, String name, double value, String operation);
+
+    /**
+     * Return the value of the default scripted modifier of an attribute.
      *
      * <pre>{@code
-     *     c.send(c.getSubject().getModifier("generic.movementSpeed"));
+     *     c.send(c.getSubject().getModifier("generic.movement_speed"));
      * }</pre>
      */
     public double getModifier(String modifierName);
 
     /**
-     * Remove entity's modifier.
+     * Remove the default scripted modifier from an attribute.
      *
      * <pre>{@code
-     *     c.getSubject().removeModifier("generic.movementSpeed");
+     *     c.getSubject().removeModifier("generic.movement_speed");
      * }</pre>
      */
     public void removeModifier(String modifierName);
 
     /**
-     * Remove all the modifiers of the entity.
+     * Remove all the modifiers from all attributes of the entity.
      *
      * <pre>{@code
      *     c.getSubject().removeAllModifiers();
      * }</pre>
      */
     public void removeAllModifiers();
+
+    /**
+     * Set an attribute's base value.
+     *
+     * @return whether the attribute exists on this entity.
+     */
+    public boolean setAttributeBase(String attributeId, double value);
+
+    /**
+     * Get an attribute's base value, or 0 if the attribute is not present.
+     */
+    public double getAttributeBase(String attributeId);
+
+    /**
+     * Get an attribute's final value (base plus all modifiers), or 0 if the
+     * attribute is not present.
+     */
+    public double getAttributeValue(String attributeId);
+
+    /**
+     * Alias for {@link #setAttributeBase(String, double)}.
+     */
+    public boolean setBaseValue(String attributeId, double value);
+
+    /**
+     * Alias for {@link #getAttributeBase(String)}.
+     */
+    public double getBaseValue(String attributeId);
+
+    /**
+     * Add or replace a named modifier on an attribute. Operation names are
+     * {@code "add"}, {@code "multiply_base"} and {@code "multiply_total"}.
+     *
+     * @return whether the modifier was applied.
+     */
+    public boolean addAttributeModifier(String attributeId, String modifierId, double value, String operation);
+
+    /**
+     * Check whether a named modifier exists on an attribute.
+     */
+    public boolean hasAttributeModifier(String attributeId, String modifierId);
+
+    /**
+     * Remove a named modifier from an attribute.
+     *
+     * @return whether the modifier was present and removed.
+     */
+    public boolean removeAttributeModifier(String attributeId, String modifierId);
+
+    /**
+     * Remove all modifiers from the given attribute.
+     */
+    public void clearAttributeModifiers(String attributeId);
+
+    /**
+     * Get all modifiers currently present on an attribute.
+     */
+    public List<IScriptAttributeModifier> getAttributeModifiers(String attributeId);
 
     /* StatusEffect effects */
 
@@ -1166,8 +1331,16 @@ public interface IScriptEntity
      * @param duration Duration of the effect in ticks (<code>20</code> ticks = <code>1</code> second).
      * @param amplifier How strong is potion effect.
      * @param particles Whether potion effect's particles should be emitted.
+     * @return whether the effect was added.
      */
-    public void applyPotion(StatusEffect potion, int duration, int amplifier, boolean particles);
+    public boolean applyPotion(StatusEffect potion, int duration, int amplifier, boolean particles);
+
+    /**
+     * Apply a potion effect with control over ambient, particles and icon flags.
+     *
+     * @return whether the effect was added.
+     */
+    public boolean applyPotion(StatusEffect potion, int duration, int amplifier, boolean ambient, boolean particles, boolean showIcon);
 
     /**
      * Check whether given potion effect is present on this entity.
@@ -1187,6 +1360,37 @@ public interface IScriptEntity
      * }</pre>
      */
     public boolean hasPotion(StatusEffect potion);
+
+    /**
+     * Check whether a potion effect with the given registry ID is present, for
+     * example {@code "minecraft:speed"}.
+     */
+    public boolean hasPotion(String potionId);
+
+    /**
+     * Get remaining duration of a potion effect in ticks, or 0 if absent.
+     */
+    public int getPotionDuration(StatusEffect potion);
+
+    /**
+     * Get remaining duration of a potion effect by registry ID in ticks, or 0 if absent.
+     */
+    public int getPotionDuration(String potionId);
+
+    /**
+     * Get amplifier of a potion effect, or 0 if absent.
+     */
+    public int getPotionAmplifier(StatusEffect potion);
+
+    /**
+     * Get amplifier of a potion effect by registry ID, or 0 if absent.
+     */
+    public int getPotionAmplifier(String potionId);
+
+    /**
+     * Get all active potion effects on this entity as read-only snapshots.
+     */
+    public List<IScriptPotionEffect> getActivePotions();
 
     /**
      * Remove given potion effect from this entity.
@@ -1209,6 +1413,13 @@ public interface IScriptEntity
      * <code>false</code> if had no given effect present.
      */
     public boolean removePotion(StatusEffect potion);
+
+    /**
+     * Remove a potion effect by registry ID, for example {@code "minecraft:speed"}.
+     *
+     * @return whether the effect was present and removed.
+     */
+    public boolean removePotion(String potionId);
 
     /**
      * Remove all potion effects from this entity.
@@ -1380,7 +1591,7 @@ public interface IScriptEntity
      *    }
      * }</pre>
      */
-    public void executeCommand(String command);
+    public int executeCommand(String command);
 
     /**
      * Execute for the entity a script with a given script name
@@ -1546,8 +1757,21 @@ public interface IScriptEntity
      * @param x The target x-coordinate for the entity.
      * @param y The target y-coordinate for the entity.
      * @param z The target z-coordinate for the entity.
+     * @param disableAI Whether to temporarily disable AI while moving. The
+     *                  previous AI state is restored when the movement finishes.
      */
     public void moveTo(String interpolation, int durationTicks, double x, double y, double z, boolean disableAI);
+
+    /**
+     * Cancel the active scripted movement animation. The entity stays at its
+     * current position and AI disabled by the animation is restored.
+     */
+    public void cancelMoveTo();
+
+    /**
+     * Alias for {@link #cancelMoveTo()}.
+     */
+    public void stopMoving();
 
     /* Entity AI */
 
@@ -1561,6 +1785,17 @@ public interface IScriptEntity
      * @param entity The entity to observe
      */
     public void observe(IScriptEntity entity);
+
+    /**
+     * Get the entity this entity is currently observing, or null if it isn't
+     * observing anyone.
+     */
+    public IScriptEntity getObservedEntity();
+
+    /**
+     * Stop observing the current entity and clear the custom look-at goal.
+     */
+    public void clearObservedEntity();
 
     /**
      * Adds a patrol point to the entity
@@ -1588,6 +1823,17 @@ public interface IScriptEntity
      * }</pre>
      */
     public void clearEntityPatrols();
+
+    /**
+     * Get all patrol points of this entity. Each point is returned as the
+     * block position vector where the entity should walk.
+     */
+    public List<ScriptVector> getEntityPatrolPoints();
+
+    /**
+     * Remove a patrol point at the given index.
+     */
+    public void removeEntityPatrolPoint(int index);
 
     /**
      * Sets the entity's AI to look with specific rotations
@@ -1632,4 +1878,44 @@ public interface IScriptEntity
      * }</pre>
      */
     public void clearAllRepeatingCommands();
+
+    /**
+     * Get all repeating commands currently attached to this entity.
+     */
+    public List<String> getRepeatingCommands();
+
+    /**
+     * Check whether this entity has the given repeating command.
+     */
+    public boolean hasRepeatingCommand(String command);
+
+    /** Get the registry key of the dimension this entity is in, e.g. "minecraft:overworld". */
+    public String getDimensionKey();
+
+    /** Teleport this entity to another dimension by its registry key. */
+    public boolean setDimension(String dimensionKey);
+
+    /** Teleport this entity to a position in the given world and dimension. */
+    public void teleport(IScriptWorld world, double x, double y, double z, float yaw, float pitch);
+
+    /** Get entities in this entity's world matching a command selector. */
+    public List<IScriptEntity> getEntities(String selector);
+
+    /** Get entities matching a command selector with coordinates relative to the given position. */
+    public List<IScriptEntity> getEntities(String selector, double x, double y, double z);
+
+    /** Schedule a script function to run after the given delay ticks. */
+    public void scheduleScript(String script, String function, int delayTicks);
+
+    /** Schedule a script function with arguments to run after the given delay ticks. */
+    public void scheduleScript(String script, String function, int delayTicks, Object... args);
+
+    /** Ray trace from this entity's eyes with explicit entity and fluid toggles. */
+    public IScriptRayTrace rayTrace(double maxDistance, boolean hitEntities, boolean hitFluids);
+
+    /** Play a sound at this entity's position. */
+    public void playSound(String event, float volume, float pitch);
+
+    /** Play a sound with category at this entity's position. */
+    public void playSound(String event, String category, float volume, float pitch);
 }

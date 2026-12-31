@@ -1,7 +1,13 @@
 package mchorse.mappet.client.scripts;
 
+import mchorse.mappet.api.scripts.client.user.IClientCamera;
+import mchorse.mappet.api.scripts.client.user.IClientHotkey;
 import mchorse.mappet.api.scripts.client.user.IScriptClient;
+import mchorse.mappet.api.scripts.client.user.IScriptHud;
+import mchorse.mappet.api.scripts.client.user.IScriptSound;
+import mchorse.mappet.api.scripts.client.user.IScriptTask;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
+import mchorse.mappet.api.scripts.client.user.IScriptWorldOverlay;
 import mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChat;
 import mchorse.mappet.api.scripts.code.mappet.MappetStates;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIContext;
@@ -9,13 +15,14 @@ import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
 import mchorse.mappet.api.scripts.user.client.IMinecraftArmRender;
-import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
 import mchorse.mappet.api.scripts.user.client.IMinecraftHUD;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.huds.HUDScene;
 import mchorse.mappet.client.RenderingHandler;
+import mchorse.mappet.client.hud.ClientHudManager;
 import mchorse.mappet.client.huds.ClientHUDLibrary;
+import mchorse.mappet.client.overlay.ClientWorldOverlay;
 import mchorse.mappet.client.scripts.voicechat.ClientScriptVoiceChat;
 import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.metamorph.api.MorphManager;
@@ -24,6 +31,10 @@ import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.network.ServerInfo;
+import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
+
+import java.util.List;
+import java.util.Set;
 
 public class ClientScriptClient implements IScriptClient
 {
@@ -98,15 +109,153 @@ public class ClientScriptClient implements IScriptClient
     }
 
     @Override
+    public IMappetStates getLocalStates()
+    {
+        return new MappetStates(ClientScriptManager.get().getLocalStates());
+    }
+
+    @Override
+    public IMappetStates getGlobalStates()
+    {
+        return new MappetStates(ClientScriptManager.get().getGlobalStates());
+    }
+
+    @Override
+    public void flushStates()
+    {
+        ClientScriptManager.get().flushStates();
+    }
+
+    @Override
+    public boolean isStatesLoaded()
+    {
+        return ClientScriptManager.get().isStatesLoaded();
+    }
+
+    @Override
     public IScriptClientVoiceChat getVoiceChat()
     {
         return VoicechatCompat.isModLoaded() ? new ClientScriptVoiceChat() : null;
     }
 
     @Override
-    public IMinecraftCamera getCamera()
+    public IClientCamera getCamera()
     {
         return new ClientCamera();
+    }
+
+    @Override
+    public IScriptHud createHud()
+    {
+        return ClientHudManager.create(null);
+    }
+
+    @Override
+    public IScriptHud createHud(String id)
+    {
+        return ClientHudManager.create(id);
+    }
+
+    @Override
+    public IScriptHud getHud(String id)
+    {
+        return ClientHudManager.get(id);
+    }
+
+    @Override
+    public boolean removeHud(String id)
+    {
+        return ClientHudManager.remove(id);
+    }
+
+    @Override
+    public void clearHuds()
+    {
+        ClientHudManager.clear();
+    }
+
+    @Override
+    public IScriptWorldOverlay getWorldOverlay()
+    {
+        return ClientWorldOverlay.INSTANCE;
+    }
+
+    @Override
+    public IScriptSound playSound(String soundId, float volume, float pitch)
+    {
+        return this.playSound(soundId, volume, pitch, false);
+    }
+
+    @Override
+    public IScriptSound playSound(String soundId, float volume, float pitch, boolean loop)
+    {
+        return ClientScriptSound.play(soundId, volume, pitch, loop);
+    }
+
+    @Override
+    public IScriptSound playSoundAt(String soundId, double x, double y, double z, float volume, float pitch, float range)
+    {
+        return this.playSoundAt(soundId, x, y, z, volume, pitch, range, false);
+    }
+
+    @Override
+    public IScriptSound playSoundAt(String soundId, double x, double y, double z, float volume, float pitch, float range, boolean loop)
+    {
+        return ClientScriptSound.playAt(soundId, x, y, z, volume, pitch, range, loop);
+    }
+
+    @Override
+    public IScriptTask schedule(int delayTicks, ScriptObjectMirror callback)
+    {
+        return ClientTaskScheduler.scheduleCallback(delayTicks, this.event, callback);
+    }
+
+    @Override
+    public IScriptTask schedule(int delayTicks, String script, String function)
+    {
+        return ClientTaskScheduler.scheduleScript(delayTicks, script, function);
+    }
+
+    @Override
+    public IScriptTask scheduleRepeating(int delayTicks, int intervalTicks, int repetitions, ScriptObjectMirror callback)
+    {
+        return ClientTaskScheduler.scheduleRepeating(delayTicks, intervalTicks, repetitions, this.event, callback);
+    }
+
+    @Override
+    public boolean isKeyDown(int keyCode)
+    {
+        return ClientScriptInput.isKeyDown(keyCode);
+    }
+
+    @Override
+    public boolean isMouseButtonDown(int button)
+    {
+        return ClientScriptInput.isMouseButtonDown(button);
+    }
+
+    @Override
+    public IClientHotkey registerHotkey(int keyCode, String script, String function, boolean toggle, boolean activeInGui)
+    {
+        return ClientScriptInput.register(keyCode, script, function, toggle, activeInGui);
+    }
+
+    @Override
+    public IClientHotkey registerHotkey(String id, int keyCode, String script, String function, boolean toggle, boolean activeInGui)
+    {
+        return ClientScriptInput.register(id, keyCode, script, function, toggle, activeInGui);
+    }
+
+    @Override
+    public void unregisterHotkey(IClientHotkey hotkey)
+    {
+        ClientScriptInput.unregister(hotkey);
+    }
+
+    @Override
+    public List<IClientHotkey> getHotkeys()
+    {
+        return ClientScriptInput.getHotkeys();
     }
 
     @Override
@@ -140,23 +289,7 @@ public class ClientScriptClient implements IScriptClient
     @Override
     public boolean setupHUD(String id)
     {
-        if (id == null || id.isEmpty())
-        {
-            return false;
-        }
-
-        HUDScene scene = ClientHUDLibrary.copy(id);
-
-        if (scene == null)
-        {
-            RenderingHandler.stage.scenes.remove(id);
-
-            return false;
-        }
-
-        RenderingHandler.stage.scenes.put(id, scene);
-
-        return true;
+        return ClientHudScenes.setup(id);
     }
 
     @Override
@@ -201,16 +334,19 @@ public class ClientScriptClient implements IScriptClient
     @Override
     public boolean closeHUD(String id)
     {
-        if (id == null || id.isEmpty())
-        {
-            boolean hadScenes = !RenderingHandler.stage.scenes.isEmpty();
+        return ClientHudScenes.close(id);
+    }
 
-            RenderingHandler.stage.scenes.clear();
+    @Override
+    public Set<String> getHUDIds()
+    {
+        return ClientHudScenes.getDisplayedIds();
+    }
 
-            return hadScenes;
-        }
-
-        return RenderingHandler.stage.scenes.remove(id) != null;
+    @Override
+    public boolean isHUDShown(String id)
+    {
+        return ClientHudScenes.isShown(id);
     }
 
     @Override
@@ -230,6 +366,12 @@ public class ClientScriptClient implements IScriptClient
     public void openUI(IMappetUIBuilder builder)
     {
         ClientUI.open(this.event.getMinecraft().player, builder, this.event.getScript(), this.event.getFunction());
+    }
+
+    @Override
+    public boolean openUI(IMappetUIBuilder builder, boolean defaultData)
+    {
+        return ClientUI.open(this.event.getMinecraft().player, builder, this.event.getScript(), this.event.getFunction(), defaultData);
     }
 
     @Override

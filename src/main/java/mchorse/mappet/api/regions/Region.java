@@ -2,6 +2,7 @@ package mchorse.mappet.api.regions;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.conditions.Checker;
+import mchorse.mappet.api.integration.GlobalTriggers;
 import mchorse.mappet.api.regions.shapes.AbstractShape;
 import mchorse.mappet.api.regions.shapes.BoxShape;
 import mchorse.mappet.api.states.States;
@@ -23,6 +24,8 @@ import java.util.List;
 
 public class Region implements INBTSerializable<NbtCompound>
 {
+    /** Optional display name used by the script API and global region triggers. */
+    public String name = "";
     public boolean passable = true;
     public boolean checkEntities = false;
     public Checker enabled = new Checker(true);
@@ -114,6 +117,18 @@ public class Region implements INBTSerializable<NbtCompound>
         return box;
     }
 
+    private DataContext createTriggerContext(Entity entity, BlockPos pos)
+    {
+        DataContext context = new DataContext(entity)
+            .set("x", pos.getX())
+            .set("y", pos.getY())
+            .set("z", pos.getZ());
+
+        context.put("region", this.name == null ? "" : this.name);
+
+        return context;
+    }
+
     public void triggerEnter(Entity entity, BlockPos pos)
     {
         if (this.writeState && !this.state.isEmpty())
@@ -130,11 +145,24 @@ public class Region implements INBTSerializable<NbtCompound>
             }
         }
 
+        boolean local = !this.onEnter.isEmpty();
+        boolean global = GlobalTriggers.hasTrigger(GlobalTriggers.REGION_ENTER);
+
         /* Building a DataContext is not free, so don't build one for a
          * trigger that has nothing to run */
-        if (!this.onEnter.isEmpty())
+        if (local || global)
         {
-            this.onEnter.trigger(new DataContext(entity).set("x", pos.getX()).set("y", pos.getY()).set("z", pos.getZ()));
+            DataContext context = this.createTriggerContext(entity, pos);
+
+            if (local)
+            {
+                this.onEnter.trigger(context);
+            }
+
+            if (global)
+            {
+                GlobalTriggers.fire(GlobalTriggers.REGION_ENTER, context);
+            }
         }
     }
 
@@ -150,9 +178,22 @@ public class Region implements INBTSerializable<NbtCompound>
             }
         }
 
-        if (!this.onExit.isEmpty())
+        boolean local = !this.onExit.isEmpty();
+        boolean global = GlobalTriggers.hasTrigger(GlobalTriggers.REGION_EXIT);
+
+        if (local || global)
         {
-            this.onExit.trigger(new DataContext(entity).set("x", pos.getX()).set("y", pos.getY()).set("z", pos.getZ()));
+            DataContext context = this.createTriggerContext(entity, pos);
+
+            if (local)
+            {
+                this.onExit.trigger(context);
+            }
+
+            if (global)
+            {
+                GlobalTriggers.fire(GlobalTriggers.REGION_EXIT, context);
+            }
         }
     }
 
@@ -176,6 +217,7 @@ public class Region implements INBTSerializable<NbtCompound>
     {
         NbtCompound tag = new NbtCompound();
 
+        tag.putString("Name", this.name == null ? "" : this.name);
         tag.putBoolean("Passable", this.passable);
         tag.put("Enabled", this.enabled.serializeNBT());
         tag.putInt("Delay", this.delay);
@@ -209,6 +251,8 @@ public class Region implements INBTSerializable<NbtCompound>
     @Override
     public void deserializeNBT(NbtCompound tag)
     {
+        this.name = tag.contains("Name") ? tag.getString("Name") : "";
+
         if (tag.contains("Passable"))
         {
             this.passable = tag.getBoolean("Passable");

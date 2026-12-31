@@ -1,13 +1,15 @@
 package mchorse.mappet.api.scripts.user.conditions;
 
 import mchorse.mappet.api.scripts.user.conditions.utils.IScriptTargetConditionBlock;
-import net.minecraft.item.ItemStack;
+import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
 
 public interface IScriptItemConditionBlock extends IScriptTargetConditionBlock
 {
-    ItemStack getItemStack();
+    /** Get item stack compared by this condition. */
+    IScriptItemStack getItemStack();
 
-    void setItemStack(ItemStack stack);
+    /** Set item stack compared by this condition. */
+    void setItemStack(IScriptItemStack stack);
 
     String getCheckType();
 

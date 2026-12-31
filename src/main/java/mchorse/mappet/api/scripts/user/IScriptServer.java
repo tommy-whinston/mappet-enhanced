@@ -1,8 +1,10 @@
 package mchorse.mappet.api.scripts.user;
 
+import mchorse.mappet.api.scripts.user.bossbar.IScriptBossBar;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
+import mchorse.mappet.api.scripts.user.scoreboard.IScriptScoreboard;
 import mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChat;
 import net.minecraft.server.MinecraftServer;
 
@@ -38,6 +40,94 @@ public interface IScriptServer
      * }</pre>
      */
     public IScriptWorld getWorld(int dimension);
+
+    /**
+     * Get a world by its dimension key (e.g. {@code "minecraft:overworld"},
+     * {@code "minecraft:the_nether"}, {@code "minecraft:the_end"} or a custom
+     * dimension key like {@code "mymod:custom"}). Returns null if not loaded.
+     */
+    public IScriptWorld getWorld(String dimensionKey);
+
+    /** Get all currently loaded worlds. */
+    public List<IScriptWorld> getWorlds();
+
+    /**
+     * Execute a command as the server console (permission level 4).
+     *
+     * @return number of successful command executions
+     */
+    public int executeCommand(String command);
+
+    /**
+     * Execute a command in the given world at the given position with
+     * permission level 4.
+     *
+     * @return number of successful command executions
+     */
+    public int executeCommand(IScriptWorld world, double x, double y, double z, String command);
+
+    /**
+     * Check whether a player (online or known to the user cache) is an operator.
+     */
+    public boolean isOp(String username);
+
+    /** Alias for {@link #isOp(String)}. */
+    public default boolean isPlayerOp(String username)
+    {
+        return this.isOp(username);
+    }
+
+    /** Grant or revoke operator status to a player by username. */
+    public boolean setOp(String username, boolean op);
+
+    /** Get an online player by their UUID string, or null if not online/invalid. */
+    public IScriptPlayer getPlayerByUuid(String uuid);
+
+    /** Get the number of online players. */
+    public int getPlayerCount();
+
+    /** Get the maximum number of players allowed on the server. */
+    public int getMaxPlayers();
+
+    /** Save all worlds and player data. */
+    public boolean saveAll();
+
+    /**
+     * Set server difficulty: {@code "peaceful"}, {@code "easy"},
+     * {@code "normal"} or {@code "hard"}.
+     */
+    public void setDifficulty(String difficulty);
+
+    /** Lock or unlock the server difficulty. */
+    public void setDifficultyLocked(boolean locked);
+
+    /** Whether the world is in hardcore mode. */
+    public boolean isHardcore();
+
+    /** Whether difficulty is locked. */
+    public boolean isDifficultyLocked();
+
+    /**
+     * Schedule a script with the default function to run after the given delay.
+     */
+    public void scheduleScript(String script, String function, int delayTicks);
+
+    /** Schedule a script with arguments to run after the given delay. */
+    public void scheduleScript(String script, String function, int delayTicks, Object... args);
+
+    /**
+     * Get or create a scripted boss bar with the given id.
+     */
+    public IScriptBossBar getBossBar(String id);
+
+    /** Remove a scripted boss bar by id. */
+    public boolean removeBossBar(String id);
+
+    /** Get ids of all scripted boss bars. */
+    public List<String> getBossBarIds();
+
+    /** Get the server scoreboard wrapper. */
+    public IScriptScoreboard getScoreboard();
 
     /**
      * Get all entities matching giving target selector.
@@ -252,4 +342,31 @@ public interface IScriptServer
      * }</pre>
      */
     IScriptVoiceChat getVoiceChat();
+
+    /* Custom content API */
+
+    public java.util.List<mchorse.mappet.api.scripts.user.content.IScriptCustomCommand> getCustomCommands();
+    public mchorse.mappet.api.scripts.user.content.IScriptCustomCommand getCustomCommand(String label);
+    public mchorse.mappet.api.scripts.user.content.IScriptCustomCommand createCustomCommand(String name);
+    public boolean removeCustomCommand(String name);
+    public void applyCustomCommands();
+    public mchorse.mappet.api.scripts.user.content.IScriptCommandManager getCommands();
+
+    /** Reload custom blocks, items and recipes from disk. */
+    public void reloadCustomContent();
+    public void reloadCustomBlocks();
+    public void reloadCustomItems();
+
+    public java.util.List<String> getRecipeIds();
+    public mchorse.mappet.api.scripts.user.content.IScriptRecipe getRecipe(String id);
+    public mchorse.mappet.api.scripts.user.content.IScriptRecipe createRecipe(String id);
+    public boolean removeRecipe(String id);
+    public mchorse.mappet.api.scripts.user.content.IScriptRecipeManager getRecipes();
+
+    public boolean saveDataSlot(String id, mchorse.mappet.api.scripts.user.entities.IScriptPlayer player);
+    public boolean loadDataSlot(String id, mchorse.mappet.api.scripts.user.entities.IScriptPlayer player, boolean global);
+    public boolean hasDataSlot(String id);
+    public java.util.List<String> getDataSlotIds();
+    public boolean deleteDataSlot(String id);
+    public mchorse.mappet.api.scripts.user.content.IScriptDataSlots getDataSlots();
 }

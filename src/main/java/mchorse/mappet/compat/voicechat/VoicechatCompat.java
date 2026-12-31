@@ -138,6 +138,21 @@ public final class VoicechatCompat
         return uuid != null && isModLoaded() && VoicechatServerBridge.isInGroup(uuid);
     }
 
+    public static boolean isServerTalking(UUID uuid)
+    {
+        return uuid != null && isModLoaded() && VoicechatServerEvents.isTalkingRaw(uuid);
+    }
+
+    public static boolean isServerWhispering(UUID uuid)
+    {
+        return uuid != null && isModLoaded() && VoicechatServerEvents.isWhisperingRaw(uuid);
+    }
+
+    public static boolean isServerDisconnected(UUID uuid)
+    {
+        return uuid == null || !isModLoaded() || VoicechatServerEvents.isDisconnectedRaw(uuid);
+    }
+
     public static VoicechatGroupData getServerPlayerGroup(UUID uuid)
     {
         return uuid == null || !isModLoaded() ? null : VoicechatServerBridge.getPlayerGroup(uuid);

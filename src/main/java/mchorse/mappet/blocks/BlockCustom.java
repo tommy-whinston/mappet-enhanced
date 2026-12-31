@@ -1,6 +1,7 @@
 package mchorse.mappet.blocks;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.blocks.BlockDropData;
 import mchorse.mappet.api.blocks.BoundingBoxData;
 import mchorse.mappet.api.blocks.CustomBlockData;
 import mchorse.mappet.api.blocks.CustomBlockForm;
@@ -33,7 +34,9 @@ import net.minecraft.block.enums.WallMountLocation;
 import net.minecraft.block.enums.WallShape;
 import net.minecraft.block.piston.PistonBehavior;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.ExperienceOrbEntity;
 import net.minecraft.entity.FallingBlockEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.pathing.NavigationType;
@@ -4506,44 +4509,110 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         }
 
         boolean dropped = false;
+        boolean silkTouch = player != null && EnchantmentHelper.hasSilkTouch(player.getMainHandStack());
 
-        if (data.dropItem != null && !data.dropItem.isEmpty())
+        if (silkTouch && data.silkTouchDropsSelf)
         {
-            Identifier itemId = Identifier.tryParse(data.dropItem);
+            int count = Math.max(1, Math.min(64, multiplier));
 
-            if (itemId != null)
+            Block.dropStack(world, pos, new ItemStack(CustomContentHelper.itemFor(this.registryId), count));
+            dropped = true;
+        }
+
+        if (!dropped && !data.drops.isEmpty())
+        {
+            for (BlockDropData drop : data.drops)
             {
+                if (drop == null || drop.itemId == null || drop.itemId.trim().isEmpty())
+                {
+                    continue;
+                }
+
+                if (drop.condition != null && !drop.condition.blocks.isEmpty()
+                    && !drop.condition.execute(CustomContentHelper.createContext(world, pos, player, state, data)))
+                {
+                    continue;
+                }
+
+                double chance = Math.max(0D, Math.min(1D, drop.chance));
+
+                if (chance < 1D && world.getRandom().nextDouble() >= chance)
+                {
+                    continue;
+                }
+
+                Identifier itemId = Identifier.tryParse(drop.itemId.trim());
+
+                if (itemId == null)
+                {
+                    continue;
+                }
+
                 Item item = Registries.ITEM.get(itemId);
 
-                if (item != null && item != Items.AIR)
+                if (item == null || item == Items.AIR)
                 {
-                    int count = Math.max(0, Math.min(64, data.dropCount));
+                    continue;
+                }
 
-                    if (count > 0)
+                int min = Math.max(0, Math.min(64, Math.min(drop.minCount, drop.maxCount)));
+                int max = Math.max(0, Math.min(64, Math.max(drop.minCount, drop.maxCount)));
+                int count = min + (max > min ? world.getRandom().nextInt(max - min + 1) : 0);
+
+                if (count > 0)
+                {
+                    Block.dropStack(world, pos, new ItemStack(item, count));
+                }
+
+                dropped = true;
+            }
+        }
+
+        if (!dropped && data.drops.isEmpty())
+        {
+            if (data.dropItem != null && !data.dropItem.isEmpty())
+            {
+                Identifier itemId = Identifier.tryParse(data.dropItem);
+
+                if (itemId != null)
+                {
+                    Item item = Registries.ITEM.get(itemId);
+
+                    if (item != null && item != Items.AIR)
                     {
-                        Block.dropStack(world, pos, new ItemStack(item, count));
+                        int count = Math.max(0, Math.min(64, data.dropCount));
+
+                        if (count > 0)
+                        {
+                            Block.dropStack(world, pos, new ItemStack(item, count));
+                        }
+
+                        dropped = true;
+                    }
+                }
+            }
+
+            if (!dropped && data.dropsSelf)
+            {
+                /* MCreator: dropAmount != 1 uses the count directly; the default
+                   dropAmount == 1 doubles only for a double slab. */
+                int count = Math.max(0, Math.min(64, data.dropCount));
+
+                if (count > 0)
+                {
+                    if (count == 1)
+                    {
+                        count = Math.max(1, multiplier);
                     }
 
-                    dropped = true;
+                    Block.dropStack(world, pos, new ItemStack(CustomContentHelper.itemFor(this.registryId), count));
                 }
             }
         }
 
-        if (!dropped && data.dropsSelf)
+        if (data.dropExperience > 0 && world instanceof ServerWorld serverWorld)
         {
-            /* MCreator: dropAmount != 1 uses the count directly; the default
-               dropAmount == 1 doubles only for a double slab. */
-            int count = Math.max(0, Math.min(64, data.dropCount));
-
-            if (count > 0)
-            {
-                if (count == 1)
-                {
-                    count = Math.max(1, multiplier);
-                }
-
-                Block.dropStack(world, pos, new ItemStack(CustomContentHelper.itemFor(this.registryId), count));
-            }
+            ExperienceOrbEntity.spawn(serverWorld, Vec3d.ofCenter(pos), data.dropExperience);
         }
     }
 

@@ -1,6 +1,5 @@
 package mchorse.mappet.api.scripts.user;
 
-import mchorse.mappet.api.scripts.code.mappet.MappetSchematic;
 import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
 import mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
@@ -12,7 +11,9 @@ import mchorse.mappet.api.scripts.user.items.IScriptInventory;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
 import mchorse.mappet.api.scripts.user.mappet.IMappetSchematic;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
+import mchorse.mappet.api.scripts.user.scoreboard.IScriptScoreboard;
 import mchorse.metamorph.api.morphs.AbstractMorph;
+import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleType;
 import net.minecraft.world.World;
 
@@ -88,6 +89,44 @@ public interface IScriptWorld
      * }</pre>
      */
     public void setBlock(IScriptBlockState state, int x, int y, int z);
+
+    /**
+     * Set a block at XYZ with explicit Minecraft update flags
+     * (1 = notify neighbors, 2 = notify listeners, 16 = no neighbor drops,
+     * 32 = no neighbor drops, etc.).
+     *
+     * @return whether the block was changed
+     */
+    public boolean setBlock(IScriptBlockState state, int x, int y, int z, int flags);
+
+    /**
+     * Set a block at XYZ, optionally notifying neighboring blocks (physics,
+     * redstone, sand falling, etc.). Uses flags 3 when true and 2 when false.
+     *
+     * @return whether the block was changed
+     */
+    public boolean setBlock(IScriptBlockState state, int x, int y, int z, boolean notifyNeighbors);
+
+    /**
+     * Set a block at XYZ and notify neighbors (flags = 3).
+     *
+     * @return whether the block was changed
+     */
+    public boolean setBlockAndUpdate(IScriptBlockState state, int x, int y, int z);
+
+    /**
+     * Break a block at XYZ, optionally dropping its items and attributing the
+     * break to the given entity.
+     *
+     * @return whether the block was broken
+     */
+    public boolean breakBlock(int x, int y, int z, boolean dropItems, IScriptEntity breaker);
+
+    /** Break a block at XYZ without dropping items. */
+    public default boolean breakBlock(int x, int y, int z)
+    {
+        return this.breakBlock(x, y, z, false, null);
+    }
 
     /**
      * Set a block at XYZ by registry ID, optionally with properties in brackets.
@@ -167,7 +206,20 @@ public interface IScriptWorld
      * );
      * }</pre>
      */
-    public void replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, Vector3d pos1, Vector3d pos2);
+    public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, Vector3d pos1, Vector3d pos2);
+
+    /**
+     * Replace blocks in the area between two corner vectors, returning the
+     * number of replaced blocks. The operation is limited to 32768 blocks and
+     * skips unloaded chunks.
+     */
+    public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, ScriptVector pos1, ScriptVector pos2);
+
+    /**
+     * Replace blocks within a spherical radius around the center vector,
+     * returning the number of replaced blocks.
+     */
+    public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, ScriptVector center, int radius);
 
     /**
      * Replace all blocks in the given area with the given block state and tile entity data.
@@ -182,7 +234,20 @@ public interface IScriptWorld
      * );
      * }</pre>
      */
-    public void replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, INBTCompound tileData, Vector3d pos1, Vector3d pos2);
+    public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, INBTCompound tileData, Vector3d pos1, Vector3d pos2);
+
+    /**
+     * Replace blocks in the area between two corner vectors and write the
+     * given tile entity data into each replaced block, returning the number of
+     * replaced blocks.
+     */
+    public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, INBTCompound tileData, ScriptVector pos1, ScriptVector pos2);
+
+    /**
+     * Replace blocks within a spherical radius around the center vector and
+     * write the given tile entity data into each replaced block.
+     */
+    public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, INBTCompound tileData, ScriptVector center, int radius);
 
     /**
      * Get tile entity at given XYZ.
@@ -201,6 +266,9 @@ public interface IScriptWorld
      * }</pre>
      */
     public IScriptTileEntity getBlockEntity(int x, int y, int z);
+
+    /** Get block entity at the given position (rounded down to block coordinates). */
+    public IScriptTileEntity getBlockEntity(ScriptVector pos);
 
     /** Legacy 1.12 API name retained so existing scripts keep working. */
     @Deprecated
@@ -238,6 +306,42 @@ public interface IScriptWorld
      * Get the combined light level at the given position.
      */
     public int getLight(ScriptVector pos, boolean checkNeighbors);
+
+    /** Get the block light level at the given coordinates (0 when the chunk isn't loaded). */
+    public int getBlockLight(int x, int y, int z);
+
+    /** Get the sky light level at the given coordinates (0 when the chunk isn't loaded). */
+    public int getSkyLight(int x, int y, int z);
+
+    /** Get the top solid/motion-blocking Y coordinate at the given X and Z. */
+    public int getTopY(int x, int z);
+
+    /** Whether the block position's chunk is loaded. */
+    public boolean isBlockLoaded(int x, int y, int z);
+
+    /** Get the world's spawn point. */
+    public ScriptVector getSpawnPoint();
+
+    /** Set the world's spawn point with the given angle. */
+    public void setSpawnPoint(double x, double y, double z, float angle);
+
+    /** Whether it is daytime in this world. */
+    public boolean isDay();
+
+    /** Whether it is nighttime in this world. */
+    public boolean isNight();
+
+    /** Get all players currently in this world. */
+    public List<IScriptPlayer> getPlayers();
+
+    /**
+     * Get the closest player to the given point within the maximum distance,
+     * or null when no player is close enough.
+     */
+    public IScriptPlayer getClosestPlayer(double x, double y, double z, double maxDistance);
+
+    /** Get the dimension key like {@code "minecraft:overworld"} or {@code "mod:custom"}. */
+    public String getDimensionKey();
 
     /**
      * Check whether the chunk with the given block coordinates is loaded.
@@ -314,6 +418,18 @@ public interface IScriptWorld
      *    }
      * }</pre>
      */
+    /** Trigger a custom block trigger by its type at given position. */
+    public boolean triggerCustomBlock(int x, int y, int z, String type, mchorse.mappet.api.scripts.user.IScriptEvent event);
+
+    /** Get typed region block entity at given position, or null. */
+    public mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity getRegion(int x, int y, int z);
+
+    /** Get all typed region block entities in this world. */
+    public java.util.List<mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity> getRegions();
+
+    /** Get all typed region block entities in this world with given name. */
+    public java.util.List<mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity> getRegions(String name);
+
     public boolean isRaining();
 
     /**
@@ -325,6 +441,28 @@ public interface IScriptWorld
      * }</pre>
      */
     public void setRaining(boolean raining);
+
+    /** Get whether it's currently thundering in the world. */
+    public boolean isThundering();
+
+    /** Set thundering state (without changing the current raining state). */
+    public void setThundering(boolean thundering);
+
+    /**
+     * Configure weather with explicit durations.
+     *
+     * @param clearTicks ticks until weather becomes clear
+     * @param rainTicks ticks the weather event lasts
+     * @param raining whether it should rain
+     * @param thundering whether it should thunder
+     */
+    public void setWeather(int clearTicks, int rainTicks, boolean raining, boolean thundering);
+
+    /** Get current rain gradient (0..1). */
+    public float getRainGradient(float delta);
+
+    /** Get current thunder gradient (0..1). */
+    public float getThunderGradient(float delta);
 
     /**
      * Get current time of day (the one that is set by <code>/time set</code> command).
@@ -437,6 +575,30 @@ public interface IScriptWorld
      * a specific item (F3 + H shows the numeric ID of an item)
      */
     public void spawnParticles(IScriptPlayer player, ParticleType type, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed, int... args);
+
+    /** Spawn an already constructed particle effect. */
+    public void spawnParticles(ParticleEffect effect, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
+
+    /** Spawn an already constructed particle effect only for a specific player. */
+    public void spawnParticles(IScriptPlayer player, ParticleEffect effect, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
+
+    /** Spawn dust particles with the given RGB color and scale. */
+    public void spawnDustParticles(int red, int green, int blue, float scale, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
+
+    /** Spawn dust particles only for a specific player. */
+    public void spawnDustParticles(IScriptPlayer player, int red, int green, int blue, float scale, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
+
+    /** Spawn block particles for the given block state. */
+    public void spawnBlockParticles(IScriptBlockState state, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
+
+    /** Spawn block particles only for a specific player. */
+    public void spawnBlockParticles(IScriptPlayer player, IScriptBlockState state, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
+
+    /** Spawn item particles for the given item stack. */
+    public void spawnItemParticles(IScriptItemStack stack, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
+
+    /** Spawn item particles only for a specific player. */
+    public void spawnItemParticles(IScriptPlayer player, IScriptItemStack stack, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
 
     /**
      * Spawn an entity at given position.
@@ -599,6 +761,25 @@ public interface IScriptWorld
     public void playSound(String event, double x, double y, double z, float volume, float pitch);
 
     /**
+     * Play a sound event in the world with a sound category.
+     *
+     * @param event sound event ID, e.g. {@code "minecraft:entity.pig.ambient"}
+     * @param category sound category name, e.g. {@code "master"}, {@code "blocks"},
+     *                 {@code "music"}, {@code "ambient"} (invalid names fall back to master)
+     */
+    public void playSound(String event, String category, double x, double y, double z, float volume, float pitch);
+
+    /**
+     * Play a sound event at the given entity's position with a category.
+     */
+    public void playSound(IScriptEntity source, String event, String category, float volume, float pitch);
+
+    /**
+     * Stop a sound event only for the given player.
+     */
+    public void stopSound(IScriptPlayer player, String event, String category);
+
+    /**
      * Stop all playing sound events for every player.
      *
      * <pre>{@code
@@ -727,6 +908,14 @@ public interface IScriptWorld
     public void explode(IScriptEntity exploder, double x, double y, double z, float distance, boolean blazeGround, boolean destroyTerrain);
 
     /**
+     * Make an explosion with an explicit destruction mode.
+     *
+     * @param mode {@code "none"} (no blocks), {@code "tnt"} (partial drops),
+     *             {@code "block"} (all blocks drop) or {@code "mob"} (no drops)
+     */
+    public void explode(IScriptEntity exploder, double x, double y, double z, float power, boolean createFire, String mode);
+
+    /**
      * Ray trace in this world, between two given points (including any entity intersection).
      * Check {@link IScriptRayTrace} for an example.
      *
@@ -751,6 +940,16 @@ public interface IScriptWorld
      * @param z2 Z coordinate of the second point.
      */
     public IScriptRayTrace rayTraceBlock(double x1, double y1, double z1, double x2, double y2, double z2);
+
+    /**
+     * Ray trace between two points with optional entity and fluid intersection.
+     */
+    public IScriptRayTrace rayTrace(double x1, double y1, double z1, double x2, double y2, double z2, boolean hitEntities, boolean hitFluids);
+
+    /**
+     * Ray trace from origin along a direction vector for the given maximum distance.
+     */
+    public IScriptRayTrace rayTrace(ScriptVector origin, ScriptVector direction, double maxDistance, boolean hitEntities, boolean hitFluids);
 
 
     /**
@@ -795,8 +994,19 @@ public interface IScriptWorld
      * @param x2 The second x coordinate.
      * @param y2 The second y coordinate.
      * @param z2 The second z coordinate.
+     * @return the number of changed blocks (0 when the area exceeds the 32768 block limit)
      */
-    public void fill(IScriptBlockState state, int x1, int y1, int z1, int x2, int y2, int z2);
+    public int fill(IScriptBlockState state, int x1, int y1, int z1, int x2, int y2, int z2);
+
+    /**
+     * Fill a 3D area with a block, optionally notifying neighbors.
+     */
+    public int fill(IScriptBlockState state, int x1, int y1, int z1, int x2, int y2, int z2, boolean notifyNeighbors);
+
+    /**
+     * Fill an area between two corner vectors with a block.
+     */
+    public int fill(IScriptBlockState state, ScriptVector pos1, ScriptVector pos2);
 
     /**
      * Summon a falling block with a specific block id and meta.
@@ -835,7 +1045,7 @@ public interface IScriptWorld
      * @param y Y coordinate
      * @param z Z coordinate
      */
-    public void setBlockEntity(int x, int y, int z, IScriptBlockState blockState, INBTCompound tileData);
+    public boolean setBlockEntity(int x, int y, int z, IScriptBlockState blockState, INBTCompound tileData);
 
     /** Legacy 1.12 API name retained so existing scripts keep working. */
     @Deprecated
@@ -858,7 +1068,7 @@ public interface IScriptWorld
      * @param y2 Y coordinate
      * @param z2 Z coordinate
      */
-    public void fillTileEntities(int x1, int y1, int z1, int x2, int y2, int z2, IScriptBlockState blockState, INBTCompound tileData);
+    public int fillTileEntities(int x1, int y1, int z1, int x2, int y2, int z2, IScriptBlockState blockState, INBTCompound tileData);
 
     /**
      * Clones am area to another area.
@@ -876,8 +1086,9 @@ public interface IScriptWorld
      * @param xNew The new x coordinate.
      * @param yNew The new y coordinate.
      * @param zNew The new z coordinate.
+     * @return the number of changed blocks
      */
-    public void clone(int x1, int y1, int z1, int x2, int y2, int z2, int xNew, int yNew, int zNew);
+    public int clone(int x1, int y1, int z1, int x2, int y2, int z2, int xNew, int yNew, int zNew);
 
     /**
      * Clones the block to another coordinates.
@@ -889,7 +1100,7 @@ public interface IScriptWorld
      * }
      * }</pre>
      */
-    public void clone(int x, int y, int z, int xNew, int yNew, int zNew);
+    public boolean clone(int x, int y, int z, int xNew, int yNew, int zNew);
 
 
     /**
@@ -920,7 +1131,45 @@ public interface IScriptWorld
      *
      * @return {@link IMappetSchematic}
      */
-    public MappetSchematic createSchematic();
+    public IMappetSchematic createSchematic();
+
+    /**
+     * Execute a command as the server console at the world's spawn position.
+     *
+     * @return number of successful command executions
+     */
+    public int executeCommand(String command);
+
+    /**
+     * Execute a command in this world at the given coordinates (permission level 4).
+     *
+     * @return number of successful command executions
+     */
+    public int executeCommand(double x, double y, double z, String command);
+
+    /**
+     * Get entities matching a target selector with this world bound as context.
+     */
+    public List<IScriptEntity> getEntities(String targetSelector);
+
+    /**
+     * Get entities matching a target selector with this world and position as context.
+     */
+    public List<IScriptEntity> getEntities(String targetSelector, double x, double y, double z);
+
+    /**
+     * Schedule a script function to be executed after the given delay in ticks
+     * with a server/world data context.
+     */
+    public void scheduleScript(String script, String function, int delayTicks);
+
+    /**
+     * Schedule a script function with arguments after the given delay in ticks.
+     */
+    public void scheduleScript(String script, String function, int delayTicks, Object... args);
+
+    /** Get the server scoreboard wrapper. */
+    public IScriptScoreboard getScoreboard();
 
     /**
      * Display a world morph to all players around 64 blocks away from given point.

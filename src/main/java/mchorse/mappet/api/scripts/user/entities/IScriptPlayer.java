@@ -118,7 +118,7 @@ public interface IScriptPlayer extends IScriptEntity
      *    }
      * }</pre>
      */
-    public void executeCommand(String command);
+    public int executeCommand(String command);
 
     /**
      * Sets the player's spawn point.
@@ -130,6 +130,17 @@ public interface IScriptPlayer extends IScriptEntity
     public void setSpawnPoint(double x, double y, double z);
 
     /**
+     * Sets the player's spawn point in the current dimension with a yaw angle.
+     */
+    public void setSpawnPoint(double x, double y, double z, float angle);
+
+    /**
+     * Sets the player's spawn point with a yaw angle and dimension registry key,
+     * for example {@code "minecraft:overworld"} or {@code "minecraft:the_nether"}.
+     */
+    public void setSpawnPoint(double x, double y, double z, float angle, String dimensionKey);
+
+    /**
      * Gets the player's spawn point.
      *
      * <pre>{@code
@@ -138,6 +149,53 @@ public interface IScriptPlayer extends IScriptEntity
      * }</pre>
      */
     public ScriptVector getSpawnPoint();
+
+    /**
+     * Get the registry key of the dimension where the player's spawn point is
+     * located, for example {@code "minecraft:overworld"}.
+     */
+    public String getSpawnPointDimension();
+
+    /**
+     * Get the yaw angle of the player's spawn point.
+     */
+    public float getSpawnPointAngle();
+
+    /**
+     * Get the player's remaining air in ticks.
+     */
+    public int getAir();
+
+    /**
+     * Set the player's remaining air in ticks.
+     */
+    public void setAir(int ticks);
+
+    /**
+     * Get the player's maximum air.
+     */
+    public int getMaxAir();
+
+    /**
+     * Get the player's exhaustion value.
+     */
+    public float getExhaustion();
+
+    /**
+     * Set the player's exhaustion value.
+     */
+    public void setExhaustion(float value);
+
+    /**
+     * Enable or disable flying for this player without changing whether flight
+     * is allowed.
+     */
+    public void setFlying(boolean flying);
+
+    /**
+     * Whether this player is allowed to fly (may-fly ability).
+     */
+    public boolean isFlyingAllowed();
 
     /**
      * Returns if the player is flying.
@@ -510,6 +568,60 @@ public interface IScriptPlayer extends IScriptEntity
      */
     public void sendActionBar(String title);
 
+    /**
+     * Send title and subtitle with the given timings in ticks.
+     */
+    public void sendTitle(String title, String subtitle, int fadeIn, int idle, int fadeOut);
+
+    /**
+     * Send title and subtitle from raw JSON text components.
+     */
+    public void sendTitleRaw(String titleJson, String subtitleJson, int fadeIn, int idle, int fadeOut);
+
+    /**
+     * Clear the currently displayed title without resetting the title timings.
+     */
+    public void clearTitle();
+
+    /**
+     * Clear the currently displayed title and reset its timings.
+     */
+    public void resetTitle();
+
+    /**
+     * Send a chat message using a raw JSON text component, for example
+     * {@code {"text":"Hello","color":"gold"}}.
+     */
+    public void sendRaw(String json);
+
+    /**
+     * Send an action bar message from a raw JSON text component.
+     */
+    public void sendActionBarRaw(String json);
+
+    /**
+     * Send a tab list header and footer.
+     */
+    public void sendTabHeaderFooter(String header, String footer);
+
+    /**
+     * Alias for {@link #sendTabHeaderFooter(String, String)}.
+     */
+    public default void sendTabHeader(String header, String footer)
+    {
+        this.sendTabHeaderFooter(header, footer);
+    }
+
+    /**
+     * Send a tab list header and footer from raw JSON text components.
+     */
+    public void sendTabHeaderFooterRaw(String headerJson, String footerJson);
+
+    /**
+     * Clear the tab list header and footer.
+     */
+    public void clearTabHeaderFooter();
+
     /* XP methods */
 
     /**
@@ -813,6 +925,82 @@ public interface IScriptPlayer extends IScriptEntity
     /** Send a resource pack to this player. */
     public void loadResourcePack(String url, String hash);
 
+    /**
+     * Send a resource pack to this player with required flag and prompt text.
+     *
+     * @param url resource pack URL
+     * @param hash SHA-1 hash of the pack (empty string if unknown)
+     * @param required whether the pack is required
+     * @param prompt prompt shown to the player
+     */
+    public void loadResourcePack(String url, String hash, boolean required, String prompt);
+
+    /**
+     * Open a container screen backed by the given inventory. The inventory
+     * size must be a multiple of 9 between 9 and 54 slots.
+     *
+     * @return whether the screen was opened.
+     */
+    public boolean openInventory(IScriptInventory inventory, String title);
+
+    /**
+     * Open the container screen of the block entity at the given position
+     * (chest, barrel, furnace, etc.).
+     *
+     * @return whether the screen was opened.
+     */
+    public boolean openBlockInventory(int x, int y, int z);
+
+    /**
+     * Close the currently opened container screen.
+     */
+    public void closeInventory();
+
+    /**
+     * Grant a single criterion of an advancement.
+     *
+     * @return whether the criterion progress changed.
+     */
+    public boolean grantAdvancement(String advancementId, String criterion);
+
+    /**
+     * Grant all criteria of an advancement.
+     *
+     * @return whether the advancement is completed after the call.
+     */
+    public boolean grantAdvancement(String advancementId);
+
+    /**
+     * Revoke a single criterion of an advancement.
+     *
+     * @return whether the criterion progress changed.
+     */
+    public boolean revokeAdvancement(String advancementId, String criterion);
+
+    /**
+     * Revoke all criteria of an advancement.
+     *
+     * @return whether any criterion was revoked.
+     */
+    public boolean revokeAdvancement(String advancementId);
+
+    /**
+     * Check whether this player has completed the given advancement.
+     */
+    public boolean hasAdvancement(String advancementId);
+
+    /**
+     * Check whether this player has obtained a specific advancement criterion.
+     */
+    public boolean hasAdvancementCriterion(String advancementId, String criterion);
+
+    /**
+     * Unlock a recipe in this player's recipe book.
+     *
+     * @return number of recipes unlocked (0 if the recipe wasn't found).
+     */
+    public int unlockRecipe(String recipeId);
+
     /** Get the server this player is connected to. */
     public IScriptServer getServer();
 
@@ -929,6 +1117,78 @@ public interface IScriptPlayer extends IScriptEntity
      * }</pre>
      */
     public Set<String> getFactions();
+
+    /** Get entities in the player's world matching a command selector. */
+    public java.util.List<IScriptEntity> getEntities(String selector);
+
+    /** Schedule a script function to run after the given delay ticks. */
+    public void scheduleScript(String script, String function, int delayTicks);
+
+    /** Schedule a script function with arguments to run after the given delay ticks. */
+    public void scheduleScript(String script, String function, int delayTicks, Object... args);
+
+    /** Check whether this player is a server operator. */
+    public boolean isOp();
+
+    /** Get this player's permission level (0-4). */
+    public int getPermissionLevel();
+
+    /** Check whether this player has at least the given permission level. */
+    public boolean hasPermissionLevel(int level);
+
+    /** Get this player's score in the given faction. */
+    public int getFactionScore(String id);
+
+    /** Check whether this player belongs to the given faction. */
+    public boolean hasFaction(String id);
+
+    /** Set this player's score in the given faction. */
+    public void setFactionScore(String id, int score);
+
+    /** Add to this player's score in the given faction. */
+    public void addFactionScore(String id, int amount);
+
+    /** Join this player to a faction. */
+    public boolean joinFaction(String id);
+
+    /** Remove this player from a faction. */
+    public boolean leaveFaction(String id);
+
+    /** Get this player's attitude name toward a faction. */
+    public String getFactionAttitude(String id);
+
+    /** Start a quest for this player. */
+    public boolean startQuest(String questId);
+
+    /** Get quest state for this player. */
+    public String getQuestState(String questId);
+
+    /** Set quest state for this player. */
+    public boolean setQuestState(String questId, String state);
+
+    /** Complete a quest for this player. */
+    public boolean completeQuest(String questId);
+
+    /** Fail a quest for this player. */
+    public boolean failQuest(String questId);
+
+    /** Get IDs of active quests for this player. */
+    public java.util.List<String> getActiveQuests();
+
+    /** Get current progress of a quest objective for this player. */
+    public double getObjective(String questId, String objectiveId);
+
+    /** Set progress of a quest objective for this player. */
+    public double setObjective(String questId, String objectiveId, double value);
+
+    /** Add progress to a quest objective for this player. */
+    public double addObjective(String questId, String objectiveId, double amount);
+
+    /** Mark a quest objective completed for this player. */
+    public boolean completeObjective(String questId, String objectiveId);
+
+    /** Check whether a quest objective is completed for this player. */
+    public boolean isObjectiveComplete(String questId, String objectiveId);
 
     /* HUD scenes API */
 

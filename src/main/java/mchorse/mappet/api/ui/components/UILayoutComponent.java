@@ -102,6 +102,8 @@ public class UILayoutComponent extends UIParentComponent
      */
     public UILayoutComponent scroll()
     {
+        this.change("Scroll");
+
         this.scroll = true;
 
         return this;
@@ -161,6 +163,8 @@ public class UILayoutComponent extends UIParentComponent
      */
     public UILayoutComponent horizontal()
     {
+        this.change("Horizontal");
+
         this.horizontal = true;
 
         return this;
@@ -173,6 +177,8 @@ public class UILayoutComponent extends UIParentComponent
      */
     public UILayoutComponent width(int width)
     {
+        this.change("Width");
+
         this.width = width;
 
         return this;
@@ -185,6 +191,8 @@ public class UILayoutComponent extends UIParentComponent
      */
     public UILayoutComponent items(int items)
     {
+        this.change("Items");
+
         this.items = items;
 
         return this;
@@ -302,6 +310,11 @@ public class UILayoutComponent extends UIParentComponent
         if (key.equals("ScrollSize") && element instanceof GuiScrollElement)
         {
             ((GuiScrollElement) element).scroll.scrollSize = this.scrollSize;
+        }
+        else if ((key.equals("Scroll") || key.equals("Horizontal") || key.equals("Width") || key.equals("Items")
+            || key.equals("Margin") || key.equals("Padding")) && this.layoutType != null)
+        {
+            this.applyLayout(element, this.layoutType);
         }
     }
 

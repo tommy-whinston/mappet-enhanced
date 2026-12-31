@@ -1,5 +1,6 @@
 package mchorse.mappet.api.scripts.user;
 
+import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import net.minecraft.util.hit.HitResult;
@@ -34,8 +35,8 @@ import net.minecraft.util.hit.HitResult;
 public interface IScriptRayTrace
 {
     /**
-     * Get MinecraftClient ray trace result. <b>BEWARE:</b> you need to know the MCP
-     * mappings in order to directly call methods on this instance!
+     * Get Minecraft ray trace result. <b>BEWARE:</b> you need to know the
+     * Yarn mappings in order to directly call methods on this instance!
      */
     public HitResult getMinecraftRayTraceResult();
 
@@ -60,9 +61,26 @@ public interface IScriptRayTrace
     public IScriptEntity getEntity();
 
     /**
-     * Get block position it hit.
+     * Get block position it hit, or null when it didn't hit a block.
      */
     public ScriptVector getBlock();
+
+    /**
+     * Get the face of the hit block: {@code "north"}, {@code "south"},
+     * {@code "east"}, {@code "west"}, {@code "up"} or {@code "down"}.
+     * Returns null when no block was hit.
+     */
+    public String getBlockFace();
+
+    /**
+     * Get the block state at the hit block position, or null when no block was hit.
+     */
+    public IScriptBlockState getBlockState();
+
+    /**
+     * Get distance from the start of the ray to the hit point (0 when not available).
+     */
+    public double getDistance();
 
     /**
      * Get precise position where it hit.

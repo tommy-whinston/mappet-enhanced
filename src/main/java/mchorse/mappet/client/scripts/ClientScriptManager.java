@@ -1,10 +1,13 @@
 package mchorse.mappet.client.scripts;
 
+import mchorse.mappet.CommonProxy;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.ui.UIContext;
+import mchorse.mappet.client.hud.ClientHudManager;
+import mchorse.mappet.client.overlay.ClientWorldOverlay;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import mchorse.mappet.network.Dispatcher;
@@ -21,6 +24,7 @@ import net.minecraft.text.Text;
 
 import javax.script.ScriptException;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -66,6 +70,14 @@ public final class ClientScriptManager
     private NbtCompound lastSyncedStates;
     private int inlineCounter;
 
+    private States localStates;
+    private States globalStates;
+    private String localStatesKey;
+    private boolean localStatesLoaded;
+    private boolean globalStatesLoaded;
+    private NbtCompound lastLocalStatesSnapshot;
+    private NbtCompound lastGlobalStatesSnapshot;
+
     private ClientScriptManager() {}
 
     public static ClientScriptManager get()
@@ -89,6 +101,155 @@ public final class ClientScriptManager
         return this.statesLoaded;
     }
 
+    private static File localStatesFolder()
+    {
+        File base = CommonProxy.configFolder == null ? new File("config", "mappet") : CommonProxy.configFolder;
+        File folder = new File(base, "client_states");
+
+        folder.mkdirs();
+
+        return folder;
+    }
+
+    private static String sanitizeKey(String key)
+    {
+        if (key == null || key.isEmpty())
+        {
+            key = "unknown";
+        }
+
+        StringBuilder builder = new StringBuilder();
+
+        for (int i = 0; i < key.length(); i++)
+        {
+            char c = key.charAt(i);
+
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_')
+            {
+                builder.append(c);
+            }
+            else
+            {
+                builder.append('_');
+            }
+        }
+
+        String result = builder.toString();
+
+        if (result.length() > 96)
+        {
+            result = result.substring(0, 96);
+        }
+
+        return result.isEmpty() ? "unknown" : result;
+    }
+
+    public String getLocalStatesKey()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client == null)
+        {
+            return "unknown";
+        }
+
+        if (!client.isInSingleplayer() && client.getCurrentServerEntry() != null)
+        {
+            return sanitizeKey(client.getCurrentServerEntry().address);
+        }
+
+        if (client.getServer() != null)
+        {
+            return "world_" + sanitizeKey(client.getServer().getSaveProperties().getLevelName());
+        }
+
+        if (!client.isInSingleplayer() && client.getNetworkHandler() != null)
+        {
+            try
+            {
+                return sanitizeKey(client.getNetworkHandler().getConnection().getAddress().toString());
+            }
+            catch (Exception e)
+            {
+                return "unknown";
+            }
+        }
+
+        if (client.world != null)
+        {
+            return "world_" + sanitizeKey(client.world.getRegistryKey().getValue().toString());
+        }
+
+        return "unknown";
+    }
+
+    /** Local persistent states for the current server/world. */
+    public States getLocalStates()
+    {
+        String key = this.getLocalStatesKey();
+
+        if (this.localStates == null || !this.localStatesLoaded || !key.equals(this.localStatesKey))
+        {
+            this.saveLocalStates();
+            this.localStatesKey = key;
+
+            File file = new File(localStatesFolder(), key + ".json");
+            States states = new States(file).clientSide();
+
+            states.load();
+            this.localStates = states;
+            this.localStatesLoaded = true;
+            this.lastLocalStatesSnapshot = states.serializeNBT();
+        }
+
+        return this.localStates;
+    }
+
+    /** Global persistent states shared between all servers and worlds. */
+    public States getGlobalStates()
+    {
+        if (this.globalStates == null || !this.globalStatesLoaded)
+        {
+            File file = new File(localStatesFolder(), "_global.json");
+            States states = new States(file).clientSide();
+
+            states.load();
+            this.globalStates = states;
+            this.globalStatesLoaded = true;
+            this.lastGlobalStatesSnapshot = states.serializeNBT();
+        }
+
+        return this.globalStates;
+    }
+
+    public void saveLocalStates()
+    {
+        if (this.localStates != null && this.localStatesLoaded)
+        {
+            NbtCompound snapshot = this.localStates.serializeNBT();
+
+            if (this.lastLocalStatesSnapshot == null || !snapshot.equals(this.lastLocalStatesSnapshot))
+            {
+                this.localStates.save();
+                this.lastLocalStatesSnapshot = snapshot;
+            }
+        }
+    }
+
+    public void saveGlobalStates()
+    {
+        if (this.globalStates != null && this.globalStatesLoaded)
+        {
+            NbtCompound snapshot = this.globalStates.serializeNBT();
+
+            if (this.lastGlobalStatesSnapshot == null || !snapshot.equals(this.lastGlobalStatesSnapshot))
+            {
+                this.globalStates.save();
+                this.lastGlobalStatesSnapshot = snapshot;
+            }
+        }
+    }
+
     /** Version of the scripts currently available to triggers, or -1. */
     public long getLoadedVersion()
     {
@@ -107,6 +268,9 @@ public final class ClientScriptManager
     /** Sends a dirty state snapshot to the server at most once per 5 seconds. */
     public void tickStates()
     {
+        this.saveLocalStates();
+        this.saveGlobalStates();
+
         if (!this.statesDirty || !this.statesLoaded || this.states == null)
         {
             return;
@@ -173,6 +337,9 @@ public final class ClientScriptManager
 
     public void flushStates()
     {
+        this.saveStates();
+        this.saveLocalStates();
+        this.saveGlobalStates();
         this.pushStates();
     }
 
@@ -366,6 +533,7 @@ public final class ClientScriptManager
             }
         }
 
+        ClientTaskScheduler.reset();
         this.scripts.clear();
         this.scripts.putAll(next);
         this.pendingCompile.clear();
@@ -420,6 +588,7 @@ public final class ClientScriptManager
             }
         }
 
+        ClientTaskScheduler.reset();
         this.scripts.clear();
         this.scripts.putAll(next);
         this.pendingCompile.removeIf(id -> !next.containsKey(id));
@@ -491,6 +660,7 @@ public final class ClientScriptManager
             return;
         }
 
+        ClientTaskScheduler.reset();
         this.compiler = compiler;
         this.scripts.clear();
 
@@ -740,6 +910,8 @@ public final class ClientScriptManager
         finally
         {
             this.saveStates();
+            this.saveLocalStates();
+            this.saveGlobalStates();
         }
 
         return null;
@@ -872,6 +1044,8 @@ public final class ClientScriptManager
         finally
         {
             this.saveStates();
+            this.saveLocalStates();
+            this.saveGlobalStates();
         }
 
         return null;
@@ -915,8 +1089,24 @@ public final class ClientScriptManager
 
     private void clear()
     {
+        this.saveLocalStates();
+        this.saveGlobalStates();
+
         ClientScriptFactory.clearObjects();
         ClientRenderState.reset();
+        ClientTaskScheduler.reset();
+        ClientHudManager.reset();
+        ClientWorldOverlay.INSTANCE.reset();
+        ClientHudScenes.reset();
+        ClientScriptInput.reset();
+
+        this.localStates = null;
+        this.globalStates = null;
+        this.localStatesKey = null;
+        this.localStatesLoaded = false;
+        this.globalStatesLoaded = false;
+        this.lastLocalStatesSnapshot = null;
+        this.lastGlobalStatesSnapshot = null;
         this.states = null;
         this.statesLoaded = false;
         this.statesDirty = false;

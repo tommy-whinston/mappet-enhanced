@@ -10,6 +10,7 @@ import mchorse.mappet.api.scripts.code.ScriptRayTrace;
 import mchorse.mappet.api.scripts.code.ScriptWorld;
 import mchorse.mappet.api.scripts.code.entities.ai.EntitiesAIPatrol;
 import mchorse.mappet.api.scripts.code.entities.ai.EntityAILookAtTarget;
+import mchorse.mappet.api.scripts.code.entities.ai.PatrolDataStorage;
 import mchorse.mappet.api.scripts.code.entities.ai.repeatingCommand.EntityAIRepeatingCommand;
 import mchorse.mappet.api.scripts.code.entities.ai.repeatingCommand.RepeatingCommandDataStorage;
 import mchorse.mappet.api.scripts.code.entities.ai.rotations.EntityAIRotations;
@@ -21,13 +22,16 @@ import mchorse.mappet.api.scripts.user.IScriptRayTrace;
 import mchorse.mappet.api.scripts.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.data.ScriptBox;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.mappet.api.scripts.user.entities.IScriptAttributeModifier;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
+import mchorse.mappet.api.scripts.user.entities.IScriptPotionEffect;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.api.utils.IExecutable;
 import mchorse.mappet.client.morphs.WorldMorph;
 import mchorse.mappet.entities.EntityNpc;
 import mchorse.mappet.network.Dispatcher;
@@ -36,7 +40,6 @@ import mchorse.mappet.network.common.scripts.PacketPlayAnimation;
 import mchorse.mappet.network.common.scripts.PacketWorldMorph;
 import mchorse.mappet.utils.EntityUtils;
 import mchorse.mappet.utils.MappetText;
-import mchorse.mappet.utils.RunnableExecutionFork;
 import mchorse.mclib.utils.Interpolation;
 import mchorse.mclib.utils.RayTracing;
 import mchorse.metamorph.api.models.IMorphProvider;
@@ -65,6 +68,7 @@ import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.damage.DamageType;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.sound.SoundCategory;
@@ -73,20 +77,31 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.Registries;
 import net.minecraft.world.LightType;
 
 import javax.script.ScriptException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 public class ScriptEntity <T extends Entity> implements IScriptEntity
 {
     protected T entity;
 
     protected IMappetStates states;
+
+    private static final Map<Entity, EntityMoveAnimation> MOVE_ANIMATIONS = new WeakHashMap<>();
+    private static final Map<Entity, EntityRotateAnimation> ROTATE_ANIMATIONS = new WeakHashMap<>();
 
     public static IScriptEntity create(Entity entity)
     {
@@ -367,6 +382,30 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     }
 
     @Override
+    public int getFireTicks()
+    {
+        return this.entity.getFireTicks();
+    }
+
+    @Override
+    public void setFireTicks(int ticks)
+    {
+        this.entity.setFireTicks(ticks);
+    }
+
+    @Override
+    public boolean isInvulnerable()
+    {
+        return this.entity.isInvulnerable();
+    }
+
+    @Override
+    public void setInvulnerable(boolean invulnerable)
+    {
+        this.entity.setInvulnerable(invulnerable);
+    }
+
+    @Override
     public boolean isSneaking()
     {
         return this.entity.isSneaking();
@@ -396,6 +435,30 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     public IScriptRayTrace rayTraceBlock(double maxDistance)
     {
         return new ScriptRayTrace(RayTracing.rayTrace(this.entity, maxDistance, 0));
+    }
+
+    @Override
+    public IScriptRayTrace rayTrace(double maxDistance, boolean hitEntities, boolean hitFluids)
+    {
+        net.minecraft.util.math.Vec3d eye = this.entity.getEyePos();
+        net.minecraft.util.math.Vec3d direction = this.entity.getRotationVec(1.0F);
+
+        return new ScriptWorld(this.entity.getWorld()).rayTrace(
+            new ScriptVector(eye.x, eye.y, eye.z),
+            new ScriptVector(direction.x, direction.y, direction.z),
+            maxDistance, hitEntities, hitFluids);
+    }
+
+    @Override
+    public void playSound(String event, float volume, float pitch)
+    {
+        this.playSound(event, "master", volume, pitch);
+    }
+
+    @Override
+    public void playSound(String event, String category, float volume, float pitch)
+    {
+        new ScriptWorld(this.entity.getWorld()).playSound(this, event, category, volume, pitch);
     }
 
     /* Items */
@@ -456,58 +519,75 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     @Override
     public void giveItem(IScriptItemStack stack, boolean playSound, boolean dropIfInventoryFull)
     {
+        this.giveItemRemainder(stack, playSound, dropIfInventoryFull);
+    }
+
+    @Override
+    public IScriptItemStack giveItemRemainder(IScriptItemStack stack, boolean playSound, boolean dropIfInventoryFull)
+    {
         if (stack == null || stack.isEmpty())
         {
-            return;
+            return ScriptItemStack.EMPTY;
         }
 
         if (this.isPlayer())
         {
             PlayerEntity player = (PlayerEntity) this.entity;
             ItemStack itemStack = stack.getMinecraftItemStack().copy();
-            boolean flag = player.getInventory().insertStack(itemStack);
+            int originalCount = itemStack.getCount();
+            boolean inserted = player.getInventory().insertStack(itemStack);
+            int leftCount = itemStack.getCount();
+            boolean insertedAnything = inserted || leftCount < originalCount;
 
-            if (flag)
+            if (insertedAnything && playSound)
             {
-                if (playSound)
-                {
-                    player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 0.2F, ((player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.7F + 1.0F) * 2.0F);
-                }
+                player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 0.2F, ((player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.7F + 1.0F) * 2.0F);
+            }
 
+            if (dropIfInventoryFull && !itemStack.isEmpty() && !player.getWorld().isClient)
+            {
+                ItemEntity entityItem = new ItemEntity(player.getWorld(), player.getX(), player.getY(), player.getZ(), itemStack);
+                entityItem.setPickupDelay(0);
+                player.getWorld().spawnEntity(entityItem);
+                itemStack = ItemStack.EMPTY;
+            }
+
+            if (player.currentScreenHandler != null)
+            {
                 player.currentScreenHandler.sendContentUpdates();
             }
-            else if (dropIfInventoryFull)
-            {
-                if (!player.getWorld().isClient)
-                {
-                    ItemEntity entityItem = new ItemEntity(player.getWorld(), player.getX(), player.getY(), player.getZ(), itemStack);
 
-                    entityItem.setPickupDelay(0);
-
-                    player.getWorld().spawnEntity(entityItem);
-                }
-            }
+            return itemStack.isEmpty() ? ScriptItemStack.EMPTY : ScriptItemStack.create(itemStack);
         }
         else if (this.isLivingBase())
         {
-            if (this.entity instanceof LivingEntity)
-            {
-                LivingEntity living = (LivingEntity) this.entity;
+            LivingEntity living = (LivingEntity) this.entity;
+            ItemStack itemStack = stack.getMinecraftItemStack().copy();
 
-                if (living.getMainHandStack().isEmpty())
-                {
-                    living.setStackInHand(Hand.MAIN_HAND, stack.getMinecraftItemStack().copy());
-                }
-                else if (living.getOffHandStack().isEmpty())
-                {
-                    living.setStackInHand(Hand.OFF_HAND, stack.getMinecraftItemStack().copy());
-                }
-                else
-                {
-                    living.dropStack(stack.getMinecraftItemStack().copy(), getEyeHeight());
-                }
+            if (living.getMainHandStack().isEmpty())
+            {
+                living.setStackInHand(Hand.MAIN_HAND, itemStack);
+                return ScriptItemStack.EMPTY;
             }
+            else if (living.getOffHandStack().isEmpty())
+            {
+                living.setStackInHand(Hand.OFF_HAND, itemStack);
+                return ScriptItemStack.EMPTY;
+            }
+            else if (dropIfInventoryFull)
+            {
+                if (!this.entity.getWorld().isClient)
+                {
+                    living.dropStack(itemStack, this.getEyeHeight());
+                }
+
+                return ScriptItemStack.EMPTY;
+            }
+
+            return ScriptItemStack.create(itemStack);
         }
+
+        return ScriptItemStack.create(stack.getMinecraftItemStack().copy());
     }
 
     @Override
@@ -799,23 +879,51 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     }
 
     @Override
-    public void damage(float health)
+    public boolean damage(float health)
     {
         if (this.isLivingBase())
         {
-            this.entity.damage(this.entity.getWorld().getDamageSources().outOfWorld(), health);
+            return this.entity.damage(this.createDamageSource("out_of_world", null, null), health);
         }
+
+        return false;
     }
 
     @Override
-    public void damageAs(IScriptEntity entity, float damage)
+    public boolean damageAs(IScriptEntity entity, float damage)
     {
-        Entity target = this.entity;
-        Entity attacker = entity.getMinecraftEntity();
-        if (attacker instanceof LivingEntity)
+        if (!this.isLivingBase())
         {
-            LivingEntity attackerLiving = (LivingEntity) attacker;
-            target.damage(target.getWorld().getDamageSources().mobAttack(attackerLiving), damage);
+            return false;
+        }
+
+        Entity attacker = entity == null ? null : entity.getMinecraftEntity();
+        String damageType = attacker instanceof PlayerEntity ? "player_attack" : "mob_attack";
+
+        return this.entity.damage(this.createDamageSource(damageType, attacker, attacker), damage);
+    }
+
+    @Override
+    public IScriptEntity getAttacker()
+    {
+        if (this.entity instanceof LivingEntity living)
+        {
+            LivingEntity attacker = living.getAttacker();
+
+            return attacker == null ? null : ScriptEntity.create(attacker);
+        }
+
+        return null;
+    }
+
+    @Override
+    public void setAttacker(IScriptEntity entity)
+    {
+        if (this.entity instanceof LivingEntity living)
+        {
+            Entity attacker = entity == null ? null : entity.getMinecraftEntity();
+
+            living.setAttacker(attacker instanceof LivingEntity ? (LivingEntity) attacker : null);
         }
     }
 
@@ -967,10 +1075,7 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     @Override
     public void rotateTo(String interpolation, int durationTicks, float pitch, float yaw, float yawHead)
     {
-        Interpolation interp = parseInterpolation(interpolation);
-        float startPitch = this.entity.getPitch();
-        float startYaw = this.entity.getYaw();
-        float startYawHead = this.entity.getHeadYaw();
+        this.cancelRotateTo();
 
         if (durationTicks <= 0)
         {
@@ -979,15 +1084,38 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
             return;
         }
 
-        for (int i = 0; i <= durationTicks; i++)
-        {
-            float progress = (float) i / (float) durationTicks;
-            float nextPitch = (float) interp.interpolate(startPitch, pitch, progress);
-            float nextYaw = (float) interp.interpolate(startYaw, yaw, progress);
-            float nextYawHead = (float) interp.interpolate(startYawHead, yawHead, progress);
+        Interpolation interp = parseInterpolation(interpolation);
+        EntityRotateAnimation animation = new EntityRotateAnimation(this, this.entity, interp, durationTicks,
+            this.entity.getPitch(), this.entity.getYaw(), this.entity.getHeadYaw(), pitch, yaw, yawHead);
 
-            CommonProxy.eventHandler.addExecutable(new RunnableExecutionFork(i, () -> this.setRotations(nextPitch, nextYaw, nextYawHead)));
+        synchronized (ROTATE_ANIMATIONS)
+        {
+            ROTATE_ANIMATIONS.put(this.entity, animation);
         }
+
+        CommonProxy.eventHandler.addExecutable(animation);
+    }
+
+    @Override
+    public void cancelRotateTo()
+    {
+        EntityRotateAnimation animation;
+
+        synchronized (ROTATE_ANIMATIONS)
+        {
+            animation = ROTATE_ANIMATIONS.remove(this.entity);
+        }
+
+        if (animation != null)
+        {
+            animation.cancel();
+        }
+    }
+
+    @Override
+    public void stopRotating()
+    {
+        this.cancelRotateTo();
     }
 
     @Override
@@ -1069,32 +1197,76 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     }
 
     @Override
-    public void damage(float health, String damageType)
+    public boolean damage(float health, String damageType)
     {
-        DamageSource source = this.entity.getWorld().getDamageSources().generic();
-
-        switch (damageType.toUpperCase())
+        if (!this.isLivingBase())
         {
-            case "IN_FIRE": source = this.entity.getWorld().getDamageSources().inFire(); break;
-            case "LIGHTNING_BOLT": source = this.entity.getWorld().getDamageSources().lightningBolt(); break;
-            case "ON_FIRE": source = this.entity.getWorld().getDamageSources().onFire(); break;
-            case "LAVA": source = this.entity.getWorld().getDamageSources().lava(); break;
-            case "HOT_FLOOR": source = this.entity.getWorld().getDamageSources().hotFloor(); break;
-            case "IN_WALL": source = this.entity.getWorld().getDamageSources().inWall(); break;
-            case "CRAMMING": source = this.entity.getWorld().getDamageSources().cramming(); break;
-            case "DROWN": source = this.entity.getWorld().getDamageSources().drown(); break;
-            case "STARVE": source = this.entity.getWorld().getDamageSources().starve(); break;
-            case "CACTUS": source = this.entity.getWorld().getDamageSources().cactus(); break;
-            case "FALL": source = this.entity.getWorld().getDamageSources().fall(); break;
-            case "FLY_INTO_WALL": source = this.entity.getWorld().getDamageSources().flyIntoWall(); break;
-            case "OUT_OF_WORLD": source = this.entity.getWorld().getDamageSources().outOfWorld(); break;
-            case "MAGIC": source = this.entity.getWorld().getDamageSources().magic(); break;
-            case "WITHER": source = this.entity.getWorld().getDamageSources().wither(); break;
-            case "DRAGON_BREATH": source = this.entity.getWorld().getDamageSources().dragonBreath(); break;
-            default: break;
+            return false;
         }
 
-        this.entity.damage(source, health);
+        return this.entity.damage(this.createDamageSource(damageType, null, null), health);
+    }
+
+    @Override
+    public boolean damage(float amount, String damageType, IScriptEntity attacker)
+    {
+        if (!this.isLivingBase())
+        {
+            return false;
+        }
+
+        Entity attackerEntity = attacker == null ? null : attacker.getMinecraftEntity();
+
+        return this.entity.damage(this.createDamageSource(damageType, attackerEntity, attackerEntity), amount);
+    }
+
+    @Override
+    public boolean damage(float amount, String damageType, IScriptEntity source, IScriptEntity attacker)
+    {
+        if (!this.isLivingBase())
+        {
+            return false;
+        }
+
+        Entity sourceEntity = source == null ? null : source.getMinecraftEntity();
+        Entity attackerEntity = attacker == null ? null : attacker.getMinecraftEntity();
+
+        return this.entity.damage(this.createDamageSource(damageType, sourceEntity, attackerEntity), amount);
+    }
+
+    private DamageSource createDamageSource(String damageType, Entity source, Entity attacker)
+    {
+        Identifier id = Identifier.tryParse(damageType == null ? "generic" : damageType.trim().toLowerCase(Locale.ROOT));
+        DamageSource fallback = this.entity.getWorld().getDamageSources().generic();
+
+        if (id == null)
+        {
+            return fallback;
+        }
+
+        Registry<DamageType> registry = this.entity.getWorld().getRegistryManager().get(RegistryKeys.DAMAGE_TYPE);
+        RegistryEntry.Reference<DamageType> entry = registry.getEntry(RegistryKey.of(RegistryKeys.DAMAGE_TYPE, id)).orElse(null);
+
+        if (entry == null)
+        {
+            entry = registry.getEntry(RegistryKey.of(RegistryKeys.DAMAGE_TYPE, Identifier.tryParse("generic"))).orElse(null);
+        }
+
+        if (entry == null)
+        {
+            return fallback;
+        }
+
+        if (source != null && attacker != null)
+        {
+            return new DamageSource(entry, source, attacker);
+        }
+        else if (source != null)
+        {
+            return new DamageSource(entry, source);
+        }
+
+        return new DamageSource(entry);
     }
 
     @Override
@@ -1241,108 +1413,546 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
 
     /* Modifiers */
 
-    private static EntityAttributeInstance getAttribute(LivingEntity entity, String name)
-    {
-        Identifier id = Identifier.tryParse(name);
-        EntityAttribute type = id == null ? null : Registries.ATTRIBUTE.get(id);
+    private static final String DEFAULT_MODIFIER_ID = "script";
 
-        return type == null ? null : entity.getAttributeInstance(type);
+    private static String toSnakeCase(String path)
+    {
+        if (path == null || path.isEmpty())
+        {
+            return path;
+        }
+
+        StringBuilder builder = new StringBuilder(path.length() + 4);
+
+        for (int i = 0; i < path.length(); i++)
+        {
+            char character = path.charAt(i);
+
+            if (Character.isUpperCase(character))
+            {
+                if (builder.length() > 0 && builder.charAt(builder.length() - 1) != '_')
+                {
+                    builder.append('_');
+                }
+
+                builder.append(Character.toLowerCase(character));
+            }
+            else
+            {
+                builder.append(character);
+            }
+        }
+
+        return builder.toString();
+    }
+
+    private static EntityAttribute resolveAttribute(String attributeId)
+    {
+        if (attributeId == null || attributeId.isEmpty())
+        {
+            return null;
+        }
+
+        Identifier id = Identifier.tryParse(attributeId.trim());
+
+        if (id == null)
+        {
+            return null;
+        }
+
+        EntityAttribute attribute = Registries.ATTRIBUTE.get(id);
+
+        if (attribute == null)
+        {
+            String snake = toSnakeCase(id.getPath());
+
+            if (!snake.equals(id.getPath()))
+            {
+                Identifier legacy = Identifier.tryParse(id.getNamespace() + ":" + snake);
+
+                if (legacy != null)
+                {
+                    attribute = Registries.ATTRIBUTE.get(legacy);
+                }
+            }
+        }
+
+        return attribute;
+    }
+
+    private static EntityAttributeModifier.Operation parseOperation(String operation)
+    {
+        if (operation == null || operation.trim().isEmpty())
+        {
+            return EntityAttributeModifier.Operation.ADDITION;
+        }
+
+        switch (operation.trim().toLowerCase(Locale.ROOT))
+        {
+            case "add":
+            case "addition":
+                return EntityAttributeModifier.Operation.ADDITION;
+            case "multiply_base":
+            case "multiplybase":
+                return EntityAttributeModifier.Operation.MULTIPLY_BASE;
+            case "multiply_total":
+            case "multiplytotal":
+                return EntityAttributeModifier.Operation.MULTIPLY_TOTAL;
+            default:
+                try
+                {
+                    return EntityAttributeModifier.Operation.valueOf(operation.trim().toUpperCase(Locale.ROOT));
+                }
+                catch (IllegalArgumentException ignored)
+                {
+                    return null;
+                }
+        }
+    }
+
+    private static UUID modifierUuid(EntityAttribute attribute, String modifierId)
+    {
+        Identifier attributeKey = Registries.ATTRIBUTE.getId(attribute);
+        String key = "mappet:attribute_modifier:" + (attributeKey == null ? attribute.getTranslationKey() : attributeKey.toString()) + ":" + (modifierId == null ? "" : modifierId);
+
+        return UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private EntityAttributeInstance getScriptAttributeInstance(String attributeId)
+    {
+        if (!(this.entity instanceof LivingEntity living))
+        {
+            return null;
+        }
+
+        EntityAttribute attribute = resolveAttribute(attributeId);
+
+        return attribute == null ? null : living.getAttributeInstance(attribute);
     }
 
     @Override
     public void setModifier(String modifierName, double value)
     {
-        if (this.entity instanceof LivingEntity)
+        this.setModifier(modifierName, DEFAULT_MODIFIER_ID, value, "add");
+    }
+
+    @Override
+    public void setModifier(String attributeId, double value, String operation)
+    {
+        this.setModifier(attributeId, DEFAULT_MODIFIER_ID, value, operation);
+    }
+
+    @Override
+    public void setModifier(String attributeId, String modifierId, double value, String operation)
+    {
+        if (!(this.entity instanceof LivingEntity living))
         {
-            LivingEntity entityLivingBase = (LivingEntity) this.entity;
-            UUID uuid = entityLivingBase.getUuid();
-            EntityAttributeInstance attribute = getAttribute(entityLivingBase, modifierName);
-
-            if (attribute == null)
-            {
-                return;
-            }
-
-            EntityAttributeModifier modifier = new EntityAttributeModifier(uuid, "script." + modifierName, value, EntityAttributeModifier.Operation.ADDITION);
-
-            if (attribute.hasModifier(modifier))
-            {
-                attribute.removeModifier(modifier);
-            }
-
-            attribute.addTemporaryModifier(modifier);
+            return;
         }
+
+        EntityAttribute attribute = resolveAttribute(attributeId);
+        EntityAttributeModifier.Operation parsed = parseOperation(operation);
+
+        if (attribute == null || parsed == null)
+        {
+            return;
+        }
+
+        EntityAttributeInstance instance = living.getAttributeInstance(attribute);
+
+        if (instance == null)
+        {
+            return;
+        }
+
+        String id = modifierId == null || modifierId.isEmpty() ? DEFAULT_MODIFIER_ID : modifierId;
+        UUID uuid = modifierUuid(attribute, id);
+
+        instance.removeModifier(uuid);
+        instance.addPersistentModifier(new EntityAttributeModifier(uuid, "script." + id, value, parsed));
+    }
+
+    @Override
+    public void setModifier(String attributeId, UUID uuid, String name, double value, String operation)
+    {
+        if (!(this.entity instanceof LivingEntity living))
+        {
+            return;
+        }
+
+        EntityAttribute attribute = resolveAttribute(attributeId);
+        EntityAttributeModifier.Operation parsed = parseOperation(operation);
+
+        if (attribute == null || parsed == null)
+        {
+            return;
+        }
+
+        EntityAttributeInstance instance = living.getAttributeInstance(attribute);
+
+        if (instance == null)
+        {
+            return;
+        }
+
+        UUID id = uuid == null ? modifierUuid(attribute, DEFAULT_MODIFIER_ID) : uuid;
+        String modifierName = name == null || name.isEmpty() ? "script." + id : name;
+
+        instance.removeModifier(id);
+        instance.addPersistentModifier(new EntityAttributeModifier(id, modifierName, value, parsed));
+    }
+
+    @Override
+    public void setModifier(String attributeId, String modifierId, String name, double value, String operation)
+    {
+        if (!(this.entity instanceof LivingEntity living))
+        {
+            return;
+        }
+
+        EntityAttribute attribute = resolveAttribute(attributeId);
+        EntityAttributeModifier.Operation parsed = parseOperation(operation);
+
+        if (attribute == null || parsed == null)
+        {
+            return;
+        }
+
+        EntityAttributeInstance instance = living.getAttributeInstance(attribute);
+
+        if (instance == null)
+        {
+            return;
+        }
+
+        UUID uuid;
+
+        try
+        {
+            uuid = modifierId == null || modifierId.isEmpty() ? modifierUuid(attribute, DEFAULT_MODIFIER_ID) : UUID.fromString(modifierId);
+        }
+        catch (IllegalArgumentException ignored)
+        {
+            uuid = modifierUuid(attribute, modifierId == null ? DEFAULT_MODIFIER_ID : modifierId);
+        }
+
+        String modifierName = name == null || name.isEmpty() ? "script." + uuid : name;
+
+        instance.removeModifier(uuid);
+        instance.addPersistentModifier(new EntityAttributeModifier(uuid, modifierName, value, parsed));
     }
 
     @Override
     public double getModifier(String modifierName)
     {
-        if (this.entity instanceof LivingEntity)
+        if (!(this.entity instanceof LivingEntity living))
         {
-            LivingEntity entityLivingBase = (LivingEntity) this.entity;
-            EntityAttributeInstance attribute = getAttribute(entityLivingBase, modifierName);
+            return 0;
+        }
 
-            if (attribute != null)
+        EntityAttribute attribute = resolveAttribute(modifierName);
+
+        if (attribute == null)
+        {
+            return 0;
+        }
+
+        EntityAttributeInstance instance = living.getAttributeInstance(attribute);
+
+        if (instance == null)
+        {
+            return 0;
+        }
+
+        EntityAttributeModifier modifier = instance.getModifier(modifierUuid(attribute, DEFAULT_MODIFIER_ID));
+
+        if (modifier == null)
+        {
+            modifier = instance.getModifier(living.getUuid());
+        }
+
+        return modifier == null ? 0 : modifier.getValue();
+    }
+
+    @Override
+    public void removeModifier(String modifierName)
+    {
+        if (!(this.entity instanceof LivingEntity living))
+        {
+            return;
+        }
+
+        EntityAttribute attribute = resolveAttribute(modifierName);
+
+        if (attribute == null)
+        {
+            return;
+        }
+
+        EntityAttributeInstance instance = living.getAttributeInstance(attribute);
+
+        if (instance == null)
+        {
+            return;
+        }
+
+        instance.removeModifier(modifierUuid(attribute, DEFAULT_MODIFIER_ID));
+        instance.removeModifier(living.getUuid());
+    }
+
+    @Override
+    public void removeAllModifiers()
+    {
+        if (this.entity instanceof LivingEntity living)
+        {
+            for (EntityAttribute type : Registries.ATTRIBUTE)
             {
-                EntityAttributeModifier modifier = attribute.getModifier(entityLivingBase.getUuid());
+                EntityAttributeInstance attribute = living.getAttributeInstance(type);
 
-                return modifier == null ? 0 : modifier.getValue();
+                if (attribute != null)
+                {
+                    attribute.clearModifiers();
+                }
             }
+        }
+    }
+
+    @Override
+    public boolean setAttributeBase(String attributeId, double value)
+    {
+        EntityAttributeInstance instance = this.getScriptAttributeInstance(attributeId);
+
+        if (instance == null)
+        {
+            return false;
+        }
+
+        instance.setBaseValue(value);
+
+        return true;
+    }
+
+    @Override
+    public double getAttributeBase(String attributeId)
+    {
+        EntityAttributeInstance instance = this.getScriptAttributeInstance(attributeId);
+
+        return instance == null ? 0 : instance.getBaseValue();
+    }
+
+    @Override
+    public double getAttributeValue(String attributeId)
+    {
+        EntityAttributeInstance instance = this.getScriptAttributeInstance(attributeId);
+
+        return instance == null ? 0 : instance.getValue();
+    }
+
+    @Override
+    public boolean setBaseValue(String attributeId, double value)
+    {
+        return this.setAttributeBase(attributeId, value);
+    }
+
+    @Override
+    public double getBaseValue(String attributeId)
+    {
+        return this.getAttributeBase(attributeId);
+    }
+
+    @Override
+    public boolean addAttributeModifier(String attributeId, String modifierId, double value, String operation)
+    {
+        if (!(this.entity instanceof LivingEntity living))
+        {
+            return false;
+        }
+
+        EntityAttribute attribute = resolveAttribute(attributeId);
+        EntityAttributeModifier.Operation parsed = parseOperation(operation);
+
+        if (attribute == null || parsed == null)
+        {
+            return false;
+        }
+
+        EntityAttributeInstance instance = living.getAttributeInstance(attribute);
+
+        if (instance == null)
+        {
+            return false;
+        }
+
+        String id = modifierId == null || modifierId.isEmpty() ? DEFAULT_MODIFIER_ID : modifierId;
+        UUID uuid = modifierUuid(attribute, id);
+
+        instance.removeModifier(uuid);
+        instance.addPersistentModifier(new EntityAttributeModifier(uuid, "script." + id, value, parsed));
+
+        return true;
+    }
+
+    @Override
+    public boolean hasAttributeModifier(String attributeId, String modifierId)
+    {
+        if (!(this.entity instanceof LivingEntity living))
+        {
+            return false;
+        }
+
+        EntityAttribute attribute = resolveAttribute(attributeId);
+
+        if (attribute == null)
+        {
+            return false;
+        }
+
+        EntityAttributeInstance instance = living.getAttributeInstance(attribute);
+        String id = modifierId == null || modifierId.isEmpty() ? DEFAULT_MODIFIER_ID : modifierId;
+
+        return instance != null && instance.getModifier(modifierUuid(attribute, id)) != null;
+    }
+
+    @Override
+    public boolean removeAttributeModifier(String attributeId, String modifierId)
+    {
+        if (!(this.entity instanceof LivingEntity living))
+        {
+            return false;
+        }
+
+        EntityAttribute attribute = resolveAttribute(attributeId);
+
+        if (attribute == null)
+        {
+            return false;
+        }
+
+        EntityAttributeInstance instance = living.getAttributeInstance(attribute);
+        String id = modifierId == null || modifierId.isEmpty() ? DEFAULT_MODIFIER_ID : modifierId;
+
+        return instance != null && instance.tryRemoveModifier(modifierUuid(attribute, id));
+    }
+
+    @Override
+    public void clearAttributeModifiers(String attributeId)
+    {
+        EntityAttributeInstance instance = this.getScriptAttributeInstance(attributeId);
+
+        if (instance != null)
+        {
+            instance.clearModifiers();
+        }
+    }
+
+    @Override
+    public List<IScriptAttributeModifier> getAttributeModifiers(String attributeId)
+    {
+        List<IScriptAttributeModifier> modifiers = new ArrayList<>();
+        EntityAttributeInstance instance = this.getScriptAttributeInstance(attributeId);
+
+        if (instance != null)
+        {
+            for (EntityAttributeModifier modifier : instance.getModifiers())
+            {
+                if (modifier != null)
+                {
+                    modifiers.add(new ScriptAttributeModifier(modifier));
+                }
+            }
+        }
+
+        return modifiers;
+    }
+
+    /* StatusEffect effects */
+
+    private static StatusEffect resolvePotion(String potionId)
+    {
+        if (potionId == null || potionId.isEmpty())
+        {
+            return null;
+        }
+
+        Identifier id = Identifier.tryParse(potionId);
+
+        return id == null ? null : Registries.STATUS_EFFECT.get(id);
+    }
+
+    @Override
+    public boolean applyPotion(StatusEffect potion, int duration, int amplifier, boolean particles)
+    {
+        return this.applyPotion(potion, duration, amplifier, false, particles, true);
+    }
+
+    @Override
+    public boolean applyPotion(StatusEffect potion, int duration, int amplifier, boolean ambient, boolean particles, boolean showIcon)
+    {
+        if (!this.isLivingBase() || potion == null)
+        {
+            return false;
+        }
+
+        StatusEffectInstance effect = new StatusEffectInstance(potion, duration, amplifier, ambient, particles, showIcon);
+
+        return ((LivingEntity) this.entity).addStatusEffect(effect);
+    }
+
+    @Override
+    public int getPotionDuration(StatusEffect potion)
+    {
+        if (this.isLivingBase() && potion != null)
+        {
+            StatusEffectInstance effect = ((LivingEntity) this.entity).getStatusEffect(potion);
+
+            return effect == null ? 0 : effect.getDuration();
         }
 
         return 0;
     }
 
     @Override
-    public void removeModifier(String modifierName)
+    public int getPotionAmplifier(StatusEffect potion)
     {
-        if (this.entity instanceof LivingEntity)
+        if (this.isLivingBase() && potion != null)
         {
-            LivingEntity entityLivingBase = (LivingEntity) this.entity;
-            EntityAttributeInstance attribute = getAttribute(entityLivingBase, modifierName);
+            StatusEffectInstance effect = ((LivingEntity) this.entity).getStatusEffect(potion);
 
-            if (attribute != null)
-            {
-                EntityAttributeModifier modifier = attribute.getModifier(entityLivingBase.getUuid());
-
-                if (modifier != null)
-                {
-                    attribute.removeModifier(modifier);
-                }
-            }
+            return effect == null ? 0 : effect.getAmplifier();
         }
+
+        return 0;
     }
 
     @Override
-    public void removeAllModifiers()
+    public int getPotionDuration(String potionId)
     {
-        if (this.entity instanceof LivingEntity)
-        {
-            LivingEntity entityLivingBase = (LivingEntity) this.entity;
-
-            for (EntityAttribute type : Registries.ATTRIBUTE)
-            {
-                EntityAttributeInstance attribute = entityLivingBase.getAttributeInstance(type);
-
-                if (attribute != null)
-                {
-                    attribute.removeModifier(entityLivingBase.getUuid());
-                }
-            }
-        }
+        return this.getPotionDuration(resolvePotion(potionId));
     }
 
-    /* StatusEffect effects */
+    @Override
+    public int getPotionAmplifier(String potionId)
+    {
+        return this.getPotionAmplifier(resolvePotion(potionId));
+    }
 
     @Override
-    public void applyPotion(StatusEffect potion, int duration, int amplifier, boolean particles)
+    public List<IScriptPotionEffect> getActivePotions()
     {
+        List<IScriptPotionEffect> effects = new ArrayList<>();
+
         if (this.isLivingBase())
         {
-            StatusEffectInstance effect = new StatusEffectInstance(potion, duration, amplifier, false, particles);
-
-            ((LivingEntity) this.entity).addStatusEffect(effect);
+            for (StatusEffectInstance effect : ((LivingEntity) this.entity).getActiveStatusEffects().values())
+            {
+                if (effect != null)
+                {
+                    effects.add(new ScriptPotionEffect(effect));
+                }
+            }
         }
+
+        return effects;
     }
 
     @Override
@@ -1357,19 +1967,30 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     }
 
     @Override
+    public boolean hasPotion(String potionId)
+    {
+        StatusEffect potion = resolvePotion(potionId);
+
+        return potion != null && this.hasPotion(potion);
+    }
+
+    @Override
     public boolean removePotion(StatusEffect potion)
     {
-        if (this.isLivingBase())
+        if (this.isLivingBase() && potion != null)
         {
-            LivingEntity entity = (LivingEntity) this.entity;
-            int size = entity.getActiveStatusEffects().size();
-
-            entity.removeStatusEffect(potion);
-
-            return size != entity.getActiveStatusEffects().size();
+            return ((LivingEntity) this.entity).removeStatusEffect(potion);
         }
 
         return false;
+    }
+
+    @Override
+    public boolean removePotion(String potionId)
+    {
+        StatusEffect potion = resolvePotion(potionId);
+
+        return potion != null && this.removePotion(potion);
     }
 
     @Override
@@ -1516,9 +2137,151 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     }
 
     @Override
-    public void executeCommand(String command)
+    public int executeCommand(String command)
     {
-        this.entity.getWorld().getServer().getCommandManager().executeWithPrefix(this.entity.getCommandSource(), command);
+        if (command == null)
+        {
+            return 0;
+        }
+
+        String normalized = command.startsWith("/") ? command.substring(1) : command;
+
+        return this.entity.getWorld().getServer().getCommandManager().executeWithPrefix(this.entity.getCommandSource(), normalized);
+    }
+
+    @Override
+    public String getDimensionKey()
+    {
+        return this.entity.getWorld().getRegistryKey().getValue().toString();
+    }
+
+    @Override
+    public boolean setDimension(String dimensionKey)
+    {
+        if (dimensionKey == null || dimensionKey.isEmpty() || this.entity.getServer() == null)
+        {
+            return false;
+        }
+
+        Identifier id = Identifier.tryParse(dimensionKey);
+
+        if (id == null)
+        {
+            return false;
+        }
+
+        RegistryKey<World> key = RegistryKey.of(RegistryKeys.WORLD, id);
+        ServerWorld world = this.entity.getServer().getWorld(key);
+
+        if (world == null)
+        {
+            return false;
+        }
+
+        if (this.entity instanceof ServerPlayerEntity player)
+        {
+            player.teleport(world, player.getX(), player.getY(), player.getZ(), player.getYaw(), player.getPitch());
+        }
+        else
+        {
+            Entity moved = this.entity.moveToWorld(world);
+
+            if (moved == null)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    @Override
+    public void teleport(IScriptWorld world, double x, double y, double z, float yaw, float pitch)
+    {
+        if (world == null || !(world.getMinecraftWorld() instanceof ServerWorld serverWorld))
+        {
+            return;
+        }
+
+        if (this.entity instanceof ServerPlayerEntity player)
+        {
+            player.teleport(serverWorld, x, y, z, yaw, pitch);
+
+            return;
+        }
+
+        if (this.entity.getWorld() != serverWorld)
+        {
+            Entity moved = this.entity.moveToWorld(serverWorld);
+
+            if (moved == null)
+            {
+                return;
+            }
+
+            moved.refreshPositionAndAngles(x, y, z, yaw, pitch);
+            moved.setHeadYaw(yaw);
+        }
+        else
+        {
+            this.entity.refreshPositionAndAngles(x, y, z, yaw, pitch);
+            this.entity.setHeadYaw(yaw);
+        }
+    }
+
+    @Override
+    public List<IScriptEntity> getEntities(String selector)
+    {
+        return this.selectEntities(selector, this.entity.getCommandSource());
+    }
+
+    @Override
+    public List<IScriptEntity> getEntities(String selector, double x, double y, double z)
+    {
+        return this.selectEntities(selector, this.entity.getCommandSource().withPosition(new net.minecraft.util.math.Vec3d(x, y, z)));
+    }
+
+    protected List<IScriptEntity> selectEntities(String selector, net.minecraft.server.command.ServerCommandSource source)
+    {
+        List<IScriptEntity> entities = new ArrayList<IScriptEntity>();
+
+        if (selector == null)
+        {
+            return entities;
+        }
+
+        try
+        {
+            net.minecraft.command.EntitySelector parsed = new net.minecraft.command.EntitySelectorReader(
+                new com.mojang.brigadier.StringReader(selector), true).read();
+
+            for (Entity entity : parsed.getEntities(source))
+            {
+                entities.add(ScriptEntity.create(entity));
+            }
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.warn("Failed to parse entity selector '{}': {}", selector, e.getMessage());
+        }
+
+        return entities;
+    }
+
+    @Override
+    public void scheduleScript(String script, String function, int delayTicks)
+    {
+        this.scheduleScript(script, function, delayTicks, new Object[0]);
+    }
+
+    @Override
+    public void scheduleScript(String script, String function, int delayTicks, Object... args)
+    {
+        if (CommonProxy.eventHandler != null)
+        {
+            CommonProxy.eventHandler.addExecutable(new mchorse.mappet.api.scripts.code.scheduling.ScheduledScriptFork(
+                new DataContext(this.entity), script, function, delayTicks, args));
+        }
     }
 
     @Override
@@ -1620,6 +2383,8 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     @Override
     public void moveTo(String interpolation, int durationTicks, double x, double y, double z, boolean disableAI)
     {
+        this.cancelMoveTo();
+
         if (durationTicks <= 0)
         {
             this.setPosition(x, y, z);
@@ -1628,30 +2393,37 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
         }
 
         Interpolation interp = parseInterpolation(interpolation);
-        double startX = this.entity.getX();
-        double startY = this.entity.getY();
-        double startZ = this.entity.getZ();
-        boolean wasAIEnabled = this.isAIEnabled();
+        EntityMoveAnimation animation = new EntityMoveAnimation(this, this.entity, interp, durationTicks,
+            this.entity.getX(), this.entity.getY(), this.entity.getZ(), x, y, z, disableAI);
 
-        if (disableAI)
+        synchronized (MOVE_ANIMATIONS)
         {
-            this.setAIEnabled(false);
+            MOVE_ANIMATIONS.put(this.entity, animation);
         }
 
-        for (int i = 0; i <= durationTicks; i++)
-        {
-            double progress = (double) i / (double) durationTicks;
-            double interpX = interp.interpolate(startX, x, progress);
-            double interpY = interp.interpolate(startY, y, progress);
-            double interpZ = interp.interpolate(startZ, z, progress);
+        CommonProxy.eventHandler.addExecutable(animation);
+    }
 
-            CommonProxy.eventHandler.addExecutable(new RunnableExecutionFork(i, () -> this.setPosition(interpX, interpY, interpZ)));
+    @Override
+    public void cancelMoveTo()
+    {
+        EntityMoveAnimation animation;
+
+        synchronized (MOVE_ANIMATIONS)
+        {
+            animation = MOVE_ANIMATIONS.remove(this.entity);
         }
 
-        if (disableAI)
+        if (animation != null)
         {
-            CommonProxy.eventHandler.addExecutable(new RunnableExecutionFork(durationTicks, () -> this.setAIEnabled(wasAIEnabled)));
+            animation.cancel();
         }
+    }
+
+    @Override
+    public void stopMoving()
+    {
+        this.cancelMoveTo();
     }
 
     private static Interpolation parseInterpolation(String name)
@@ -1689,6 +2461,15 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
         }
     }
 
+    @Override
+    public void clearObservedEntity()
+    {
+        if (this.entity instanceof MobEntity)
+        {
+            this.removeLookAtGoals((MobEntity) this.entity);
+        }
+    }
+
     private void removeLookAtGoals(MobEntity entityLiving)
     {
         List<Goal> toRemove = new ArrayList<Goal>();
@@ -1707,6 +2488,7 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
         }
     }
 
+    @Override
     public IScriptEntity getObservedEntity()
     {
         if (this.entity instanceof MobEntity)
@@ -1781,53 +2563,176 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     @Override
     public void addEntityPatrol(double x, double y, double z, double speed, boolean shouldCirculate, String executeCommandOnArrival)
     {
-        if (this.entity instanceof MobEntity)
+        if (!(this.entity instanceof MobEntity))
         {
-            MobEntity entityLiving = (MobEntity) this.entity;
-            PrioritizedGoal taskToRemove = findEntitiesAIPatrolTask(entityLiving);
-            EntitiesAIPatrol patrolTask;
+            return;
+        }
 
-            if (taskToRemove != null)
-            {
-                patrolTask = (EntitiesAIPatrol) taskToRemove.getGoal();
-                mchorse.mappet.compat.EntityGoals.goals(entityLiving).remove(patrolTask);
+        MobEntity mob = (MobEntity) this.entity;
+        PatrolDataStorage storage = PatrolDataStorage.getPatrolDataStorageOrNull(this.entity.getWorld());
+        EntitiesAIPatrol current = PatrolDataStorage.findPatrolGoal(mob);
+        List<PatrolDataStorage.PatrolPoint> points = new ArrayList<>();
 
-                patrolTask.addPatrolPoint(BlockPos.ofFloored(x, y, z), shouldCirculate, executeCommandOnArrival);
-            }
-            else
-            {
-                patrolTask = new EntitiesAIPatrol((MobEntity) entity, speed, new BlockPos[] {BlockPos.ofFloored(x, y, z)}, new boolean[] {shouldCirculate}, new String[] {executeCommandOnArrival});
-            }
+        if (current != null)
+        {
+            points.addAll(patrolPointsFromTask(current));
+        }
+        else if (storage != null)
+        {
+            points.addAll(storage.getPatrolPoints(mob.getUuid()));
+        }
 
-            mchorse.mappet.compat.EntityGoals.goals(entityLiving).add(1, patrolTask);
+        points.add(new PatrolDataStorage.PatrolPoint(BlockPos.ofFloored(x, y, z), speed, shouldCirculate, executeCommandOnArrival));
+
+        PatrolDataStorage.removePatrolGoals(mob);
+        mchorse.mappet.compat.EntityGoals.goals(mob).add(1, PatrolDataStorage.createPatrol(mob, points));
+
+        if (storage != null)
+        {
+            storage.setPatrolPoints(mob.getUuid(), points);
         }
     }
 
     @Override
     public void clearEntityPatrols()
     {
-        if (this.entity instanceof MobEntity)
+        if (!(this.entity instanceof MobEntity))
         {
-            MobEntity entityLiving = (MobEntity) this.entity;
-            PrioritizedGoal taskToRemove = findEntitiesAIPatrolTask(entityLiving);
+            return;
+        }
 
-            if (taskToRemove != null)
+        MobEntity mob = (MobEntity) this.entity;
+
+        PatrolDataStorage.removePatrolGoals(mob);
+
+        PatrolDataStorage storage = PatrolDataStorage.getPatrolDataStorageOrNull(this.entity.getWorld());
+
+        if (storage != null)
+        {
+            storage.clear(mob.getUuid());
+        }
+    }
+
+    @Override
+    public List<ScriptVector> getEntityPatrolPoints()
+    {
+        List<ScriptVector> result = new ArrayList<>();
+
+        if (!(this.entity instanceof MobEntity))
+        {
+            return result;
+        }
+
+        MobEntity mob = (MobEntity) this.entity;
+        EntitiesAIPatrol task = PatrolDataStorage.findPatrolGoal(mob);
+
+        if (task != null)
+        {
+            for (BlockPos pos : task.getPatrolPoints())
             {
-                mchorse.mappet.compat.EntityGoals.goals(entityLiving).remove(taskToRemove.getGoal());
+                result.add(new ScriptVector(pos.getX(), pos.getY(), pos.getZ()));
+            }
+
+            return result;
+        }
+
+        PatrolDataStorage storage = PatrolDataStorage.getPatrolDataStorageOrNull(this.entity.getWorld());
+
+        if (storage != null)
+        {
+            for (PatrolDataStorage.PatrolPoint point : storage.getPatrolPoints(mob.getUuid()))
+            {
+                result.add(new ScriptVector(point.pos.getX(), point.pos.getY(), point.pos.getZ()));
+            }
+        }
+
+        return result;
+    }
+
+    @Override
+    public void removeEntityPatrolPoint(int index)
+    {
+        if (!(this.entity instanceof MobEntity))
+        {
+            return;
+        }
+
+        MobEntity mob = (MobEntity) this.entity;
+        PatrolDataStorage storage = PatrolDataStorage.getPatrolDataStorageOrNull(this.entity.getWorld());
+        EntitiesAIPatrol task = PatrolDataStorage.findPatrolGoal(mob);
+
+        if (task != null)
+        {
+            if (index < 0 || index >= task.getPatrolPoints().length)
+            {
+                return;
+            }
+
+            List<PatrolDataStorage.PatrolPoint> points = patrolPointsFromTask(task);
+            points.remove(index);
+
+            PatrolDataStorage.removePatrolGoals(mob);
+
+            if (!points.isEmpty())
+            {
+                mchorse.mappet.compat.EntityGoals.goals(mob).add(1, PatrolDataStorage.createPatrol(mob, points));
+            }
+
+            if (storage != null)
+            {
+                if (points.isEmpty())
+                {
+                    storage.clear(mob.getUuid());
+                }
+                else
+                {
+                    storage.setPatrolPoints(mob.getUuid(), points);
+                }
+            }
+        }
+        else if (storage != null)
+        {
+            List<PatrolDataStorage.PatrolPoint> points = storage.getPatrolPoints(mob.getUuid());
+
+            if (index >= 0 && index < points.size())
+            {
+                points.remove(index);
+
+                if (points.isEmpty())
+                {
+                    storage.clear(mob.getUuid());
+                }
+                else
+                {
+                    storage.setPatrolPoints(mob.getUuid(), points);
+                }
             }
         }
     }
 
-    private PrioritizedGoal findEntitiesAIPatrolTask(MobEntity entityLiving)
+    private static List<PatrolDataStorage.PatrolPoint> patrolPointsFromTask(EntitiesAIPatrol task)
     {
-        for (PrioritizedGoal task : mchorse.mappet.compat.EntityGoals.goals(entityLiving).getGoals())
+        List<PatrolDataStorage.PatrolPoint> points = new ArrayList<>();
+        BlockPos[] positions = task.getPatrolPoints();
+        boolean[] circulate = task.getShouldCirculate();
+        String[] commands = task.getExecuteCommandOnArrival();
+        double[] speeds = task.getSpeeds();
+
+        if (positions == null)
         {
-            if (task.getGoal() instanceof EntitiesAIPatrol)
-            {
-                return task;
-            }
+            return points;
         }
-        return null;
+
+        for (int i = 0; i < positions.length; i++)
+        {
+            double speed = speeds != null && i < speeds.length ? speeds[i] : 1.0D;
+            boolean shouldCirculate = circulate != null && i < circulate.length && circulate[i];
+            String command = commands != null && i < commands.length ? commands[i] : "";
+
+            points.add(new PatrolDataStorage.PatrolPoint(positions[i], speed, shouldCirculate, command));
+        }
+
+        return points;
     }
 
     @Override
@@ -1880,18 +2785,24 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     @Override
     public void executeRepeatingCommand(String command, int frequency)
     {
-        if (this.entity instanceof MobEntity)
+        if (command == null || !(this.entity instanceof MobEntity))
         {
-            MobEntity entityLiving = (MobEntity) this.entity;
+            return;
+        }
 
-            removeSpecificRepeatingCommandTaskIfExists(entityLiving, command);
+        MobEntity entityLiving = (MobEntity) this.entity;
 
+        removeSpecificRepeatingCommandTaskIfExists(entityLiving, command);
+
+        if (this.entity.getWorld() instanceof ServerWorld)
+        {
             RepeatingCommandDataStorage storage = RepeatingCommandDataStorage.getRepeatingCommandDataStorage(entity.getWorld());
 
             storage.removeSpecificRepeatingCommandData(entityLiving.getUuid(), command);
             storage.addRepeatingCommandData(entityLiving.getUuid(), command, frequency);
-            mchorse.mappet.compat.EntityGoals.goals(entityLiving).add(10, new EntityAIRepeatingCommand(entityLiving, command, frequency));
         }
+
+        mchorse.mappet.compat.EntityGoals.goals(entityLiving).add(10, new EntityAIRepeatingCommand(entityLiving, command, frequency));
     }
 
     @Override
@@ -1945,6 +2856,262 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
         for (PrioritizedGoal taskToRemove : tasksToRemove)
         {
             mchorse.mappet.compat.EntityGoals.goals(entityLiving).remove(taskToRemove.getGoal());
+        }
+    }
+
+    @Override
+    public List<String> getRepeatingCommands()
+    {
+        List<String> commands = new ArrayList<>();
+
+        if (!(this.entity instanceof MobEntity))
+        {
+            return commands;
+        }
+
+        MobEntity entityLiving = (MobEntity) this.entity;
+
+        for (PrioritizedGoal task : mchorse.mappet.compat.EntityGoals.goals(entityLiving).getGoals())
+        {
+            if (task.getGoal() instanceof EntityAIRepeatingCommand)
+            {
+                String command = ((EntityAIRepeatingCommand) task.getGoal()).getCommand();
+
+                if (command != null && !commands.contains(command))
+                {
+                    commands.add(command);
+                }
+            }
+        }
+
+        if (commands.isEmpty() && this.entity.getWorld() instanceof ServerWorld)
+        {
+            RepeatingCommandDataStorage storage = RepeatingCommandDataStorage.getRepeatingCommandDataStorage(this.entity.getWorld());
+            List<RepeatingCommandDataStorage.RepeatingCommandData> stored = storage.getRepeatingCommandData(entityLiving.getUuid());
+
+            if (stored != null)
+            {
+                for (RepeatingCommandDataStorage.RepeatingCommandData data : stored)
+                {
+                    if (data.command != null && !commands.contains(data.command))
+                    {
+                        commands.add(data.command);
+                    }
+                }
+            }
+        }
+
+        return commands;
+    }
+
+    @Override
+    public boolean hasRepeatingCommand(String command)
+    {
+        if (command == null)
+        {
+            return false;
+        }
+
+        return this.getRepeatingCommands().contains(command);
+    }
+
+    /* Scripted move/rotate animations (one executable per animation) */
+
+    private static class EntityMoveAnimation implements IExecutable
+    {
+        private final ScriptEntity<?> owner;
+        private final Entity entity;
+        private final Interpolation interpolation;
+        private final int duration;
+        private final double startX;
+        private final double startY;
+        private final double startZ;
+        private final double targetX;
+        private final double targetY;
+        private final double targetZ;
+        private final boolean restoreAI;
+        private int step;
+        private boolean cancelled;
+        private boolean finished;
+
+        EntityMoveAnimation(ScriptEntity<?> owner, Entity entity, Interpolation interpolation, int duration,
+                            double startX, double startY, double startZ, double targetX, double targetY, double targetZ, boolean disableAI)
+        {
+            this.owner = owner;
+            this.entity = entity;
+            this.interpolation = interpolation;
+            this.duration = duration;
+            this.startX = startX;
+            this.startY = startY;
+            this.startZ = startZ;
+            this.targetX = targetX;
+            this.targetY = targetY;
+            this.targetZ = targetZ;
+            this.restoreAI = disableAI && entity instanceof MobEntity && !((MobEntity) entity).isAiDisabled();
+
+            if (this.restoreAI)
+            {
+                ((MobEntity) entity).setAiDisabled(true);
+            }
+        }
+
+        @Override
+        public String getId()
+        {
+            return "mappet:entity_move_" + this.entity.getId();
+        }
+
+        @Override
+        public boolean update()
+        {
+            if (this.cancelled)
+            {
+                return true;
+            }
+
+            if (this.entity.isRemoved())
+            {
+                this.finish();
+                return true;
+            }
+
+            double progress = this.duration <= 0 ? 1.0D : (double) this.step / (double) this.duration;
+            double x = this.interpolation.interpolate(this.startX, this.targetX, progress);
+            double y = this.interpolation.interpolate(this.startY, this.targetY, progress);
+            double z = this.interpolation.interpolate(this.startZ, this.targetZ, progress);
+
+            this.owner.setPosition(x, y, z);
+            this.step++;
+
+            if (this.step > this.duration)
+            {
+                this.finish();
+                return true;
+            }
+
+            return false;
+        }
+
+        void cancel()
+        {
+            if (this.cancelled)
+            {
+                return;
+            }
+
+            this.cancelled = true;
+            this.restoreAI();
+        }
+
+        private void finish()
+        {
+            if (this.finished)
+            {
+                return;
+            }
+
+            this.finished = true;
+            this.restoreAI();
+
+            synchronized (MOVE_ANIMATIONS)
+            {
+                if (MOVE_ANIMATIONS.get(this.entity) == this)
+                {
+                    MOVE_ANIMATIONS.remove(this.entity);
+                }
+            }
+        }
+
+        private void restoreAI()
+        {
+            if (this.restoreAI && this.entity instanceof MobEntity)
+            {
+                ((MobEntity) this.entity).setAiDisabled(false);
+            }
+        }
+    }
+
+    private static class EntityRotateAnimation implements IExecutable
+    {
+        private final ScriptEntity<?> owner;
+        private final Entity entity;
+        private final Interpolation interpolation;
+        private final int duration;
+        private final float startPitch;
+        private final float startYaw;
+        private final float startYawHead;
+        private final float targetPitch;
+        private final float targetYaw;
+        private final float targetYawHead;
+        private int step;
+        private boolean cancelled;
+
+        EntityRotateAnimation(ScriptEntity<?> owner, Entity entity, Interpolation interpolation, int duration,
+                              float startPitch, float startYaw, float startYawHead, float targetPitch, float targetYaw, float targetYawHead)
+        {
+            this.owner = owner;
+            this.entity = entity;
+            this.interpolation = interpolation;
+            this.duration = duration;
+            this.startPitch = startPitch;
+            this.startYaw = startYaw;
+            this.startYawHead = startYawHead;
+            this.targetPitch = targetPitch;
+            this.targetYaw = targetYaw;
+            this.targetYawHead = targetYawHead;
+        }
+
+        @Override
+        public String getId()
+        {
+            return "mappet:entity_rotate_" + this.entity.getId();
+        }
+
+        @Override
+        public boolean update()
+        {
+            if (this.cancelled)
+            {
+                return true;
+            }
+
+            if (this.entity.isRemoved())
+            {
+                this.finish();
+                return true;
+            }
+
+            double progress = this.duration <= 0 ? 1.0D : (double) this.step / (double) this.duration;
+            float pitch = (float) this.interpolation.interpolate(this.startPitch, this.targetPitch, progress);
+            float yaw = (float) this.interpolation.interpolate(this.startYaw, this.targetYaw, progress);
+            float yawHead = (float) this.interpolation.interpolate(this.startYawHead, this.targetYawHead, progress);
+
+            this.owner.setRotations(pitch, yaw, yawHead);
+            this.step++;
+
+            if (this.step > this.duration)
+            {
+                this.finish();
+                return true;
+            }
+
+            return false;
+        }
+
+        void cancel()
+        {
+            this.cancelled = true;
+        }
+
+        private void finish()
+        {
+            synchronized (ROTATE_ANIMATIONS)
+            {
+                if (ROTATE_ANIMATIONS.get(this.entity) == this)
+                {
+                    ROTATE_ANIMATIONS.remove(this.entity);
+                }
+            }
         }
     }
 }

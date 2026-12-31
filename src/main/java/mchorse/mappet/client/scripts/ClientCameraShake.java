@@ -1,11 +1,11 @@
 package mchorse.mappet.client.scripts;
 
-import mchorse.mappet.api.scripts.user.client.IMinecraftCameraShake;
+import mchorse.mappet.api.scripts.client.user.IClientCameraShake;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.data.ScriptVectorAngle;
 import net.minecraft.nbt.NbtCompound;
 
-public class ClientCameraShake implements IMinecraftCameraShake
+public class ClientCameraShake implements IClientCameraShake
 {
     private NbtCompound state()
     {
@@ -16,6 +16,11 @@ public class ClientCameraShake implements IMinecraftCameraShake
     public void setActive(boolean active)
     {
         this.state().putBoolean("active", active);
+
+        if (!active)
+        {
+            this.state().putBoolean("timed", false);
+        }
     }
 
     @Override
@@ -89,12 +94,45 @@ public class ClientCameraShake implements IMinecraftCameraShake
     }
 
     @Override
+    public void play(int durationTicks, double amplitude, double frequency, double decay)
+    {
+        NbtCompound state = this.state();
+        double clampedDecay = Math.max(0, Math.min(1, decay));
+
+        state.putBoolean("active", true);
+        state.putBoolean("timed", true);
+        state.putInt("duration", Math.max(1, durationTicks));
+        state.putInt("elapsed", 0);
+        state.putDouble("amplitude", amplitude);
+        state.putDouble("frequency", frequency);
+        state.putDouble("decay", clampedDecay);
+    }
+
+    @Override
+    public void setOffset(double x, double y, double z)
+    {
+        NbtCompound state = this.state();
+        state.putDouble("offsetX", x);
+        state.putDouble("offsetY", y);
+        state.putDouble("offsetZ", z);
+    }
+
+    @Override
     public void reset()
     {
+        NbtCompound state = this.state();
+
         this.setRotate(0, 0, 0, 0);
         this.setRotation(0);
         this.setZoom(0);
         this.setSpeed(0);
+        this.setOffset(0, 0, 0);
+        state.putInt("duration", 0);
+        state.putInt("elapsed", 0);
+        state.putDouble("amplitude", 0);
+        state.putDouble("frequency", 0);
+        state.putDouble("decay", 1);
+        state.putBoolean("timed", false);
         this.setActive(false);
     }
 }

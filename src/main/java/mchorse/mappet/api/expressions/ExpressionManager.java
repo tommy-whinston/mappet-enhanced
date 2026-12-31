@@ -1,7 +1,13 @@
 package mchorse.mappet.api.expressions;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.expressions.functions.RandomFunction;
 import mchorse.mappet.api.expressions.functions.State;
+import mchorse.mappet.api.expressions.functions.StateGet;
+import mchorse.mappet.api.expressions.functions.StateHas;
+import mchorse.mappet.api.expressions.functions.StateLen;
+import mchorse.mappet.api.expressions.functions.StateNum;
+import mchorse.mappet.api.expressions.functions.StateStr;
 import mchorse.mappet.api.expressions.functions.entity.EntityFunction;
 import mchorse.mappet.api.expressions.functions.entity.PlayerIsAlive;
 import mchorse.mappet.api.expressions.functions.factions.FactionFriendly;
@@ -10,6 +16,7 @@ import mchorse.mappet.api.expressions.functions.factions.FactionHostile;
 import mchorse.mappet.api.expressions.functions.factions.FactionNeutral;
 import mchorse.mappet.api.expressions.functions.factions.FactionScore;
 import mchorse.mappet.api.expressions.functions.inventory.InventoryArmor;
+import mchorse.mappet.api.expressions.functions.inventory.InventoryCount;
 import mchorse.mappet.api.expressions.functions.inventory.InventoryHas;
 import mchorse.mappet.api.expressions.functions.inventory.InventoryHolds;
 import mchorse.mappet.api.expressions.functions.world.WorldIsDay;
@@ -50,13 +57,21 @@ public class ExpressionManager
         this.builder.functions.put("faction_score", FactionScore.class);
 
         this.builder.functions.put("state", State.class);
+        this.builder.functions.put("state_has", StateHas.class);
+        this.builder.functions.put("state_len", StateLen.class);
+        this.builder.functions.put("state_num", StateNum.class);
+        this.builder.functions.put("state_str", StateStr.class);
+        this.builder.functions.put("state_get", StateGet.class);
+        this.builder.functions.put("random", RandomFunction.class);
 
         this.builder.functions.put("inv_has", InventoryHas.class);
         this.builder.functions.put("inv_holds", InventoryHolds.class);
         this.builder.functions.put("inv_armor", InventoryArmor.class);
+        this.builder.functions.put("inv_count", InventoryCount.class);
 
         this.builder.functions.put("entity", EntityFunction.class);
         this.builder.functions.put("player_is_alive", PlayerIsAlive.class);
+        this.builder.functions.put("player_permission", mchorse.mappet.api.expressions.functions.entity.PlayerPermission.class);
 
         this.builder.functions.put("world_time", WorldTime.class);
         this.builder.functions.put("world_total_time", WorldTotalTime.class);

@@ -34,4 +34,16 @@ public class ScriptTargetConditionBlock<T extends TargetConditionBlock> extends 
     {
         this.conditionBlock.target.mode = TargetMode.valueOf(target.toUpperCase());
     }
+
+    @Override
+    public String getSelector()
+    {
+        return this.conditionBlock.target.selector;
+    }
+
+    @Override
+    public void setSelector(String selector)
+    {
+        this.conditionBlock.target.selector = selector == null ? "" : selector;
+    }
 }

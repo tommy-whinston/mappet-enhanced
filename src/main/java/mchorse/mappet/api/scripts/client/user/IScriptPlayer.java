@@ -5,6 +5,7 @@ import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.client.network.ClientPlayerEntity;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -145,4 +146,60 @@ public interface IScriptPlayer extends IScriptEntity
      * }</pre>
      */
     IScriptClientVoiceChat getVoiceChat();
+
+    /** Item held on the cursor in the currently open container, or null/empty. */
+    IScriptItemStack getCursorItem();
+
+    /** Remaining cooldown progress (0..1) of the given item stack. */
+    float getCooldown(IScriptItemStack stack);
+
+    /** Remaining cooldown progress (0..1) of the item in the inventory slot. */
+    float getCooldown(int inventorySlot);
+
+    /** Attack cooldown progress (0..1). */
+    float getAttackCooldown();
+
+    boolean isFallFlying();
+
+    boolean isSwimming();
+
+    /** Experience progress (0..1) within the current level. */
+    float getXpProgress();
+
+    /** Total accumulated experience. */
+    int getTotalXp();
+
+    /* Local notifications */
+
+    void sendTitle(String title, String subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks);
+
+    void sendActionBar(String message);
+
+    void clearTitle();
+
+    /**
+     * Shows a local toast notification. {@code icon} accepts a McLib icon ID
+     * or {@code item:<itemId>}.
+     */
+    void showToast(String icon, String title, String description);
+
+    /* Direct client getters */
+
+    int getPerspectiveValue();
+
+    String getClipboardValue();
+
+    Object getSettingValue(String key);
+
+    boolean setSettingValue(String key, Object value);
+
+    List<String> getSettingKeys();
+
+    boolean saveSettings();
+
+    /** Scaled GUI resolution ({@code x}, {@code y}). */
+    ScriptVector getResolutionVector();
+
+    /** Current mouse position in scaled GUI pixels; {@code z} is 1 when inside the window. */
+    ScriptVector getMousePositionNow();
 }

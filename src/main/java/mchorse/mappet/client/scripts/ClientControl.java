@@ -1,4 +1,5 @@
 package mchorse.mappet.client.scripts;
+import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.GameOptions;
@@ -9,6 +10,8 @@ import net.minecraft.util.Util;
 import org.lwjgl.glfw.GLFW;
 
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -78,11 +81,48 @@ public final class ClientControl
         return new ScriptVector(client.mouse.getX(), client.mouse.getY(), 0);
     }
 
+    public static ScriptVector getMousePositionNow()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        return new ScriptVector(client.mouse.getX(), client.mouse.getY(), isMouseInsideWindow() ? 1 : 0);
+    }
+
     public static ScriptVector getResolution()
     {
         MinecraftClient client = MinecraftClient.getInstance();
 
         return new ScriptVector(client.getWindow().getFramebufferWidth(), client.getWindow().getFramebufferHeight(), 0);
+    }
+
+    public static ScriptVector getScaledResolution()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        return new ScriptVector(client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight(), 0);
+    }
+
+    public static List<String> getSettingKeys()
+    {
+        ensureSettings();
+
+        return new ArrayList<String>(SETTINGS.keySet());
+    }
+
+    public static boolean saveSettings()
+    {
+        try
+        {
+            MinecraftClient.getInstance().options.write();
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.warn("Failed to save client settings", e);
+
+            return false;
+        }
     }
 
     public static Object getSetting(String key)
@@ -109,11 +149,19 @@ public final class ClientControl
 
     public static void setSetting(String key, Object value)
     {
+        setSettingValue(key, value);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static boolean setSettingValue(String key, Object value)
+    {
         SimpleOption option = setting(key);
 
         if (option == null)
         {
-            return;
+            Mappet.LOGGER.warn("Unknown client setting: {}", key);
+
+            return false;
         }
 
         Object current = option.getValue();
@@ -142,19 +190,35 @@ public final class ClientControl
                 parsed = String.valueOf(value);
             }
         }
-        catch (Exception ignored)
+        catch (Exception e)
+        {
+            Mappet.LOGGER.warn("Failed to parse client setting '{}' value '{}': {}", key, value, e.getMessage());
+
+            return false;
+        }
+
+        try
+        {
+            option.setValue(parsed);
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.warn("Failed to apply client setting '{}': {}", key, e.getMessage());
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private static void ensureSettings()
+    {
+        if (!SETTINGS.isEmpty())
         {
             return;
         }
 
-        option.setValue(parsed);
-    }
-
-    private static SimpleOption<?> setting(String key)
-    {
-        if (SETTINGS.isEmpty())
-        {
-            GameOptions options = MinecraftClient.getInstance().options;
+        GameOptions options = MinecraftClient.getInstance().options;
 
             SETTINGS.put("options.fov", options.getFov());
             SETTINGS.put("options.gamma", options.getGamma());
@@ -219,7 +283,11 @@ public final class ClientControl
             SETTINGS.put("options.operatorItemsTab", options.getOperatorItemsTab());
             SETTINGS.put("options.autoSuggestions", options.getAutoSuggestions());
             SETTINGS.put("options.chunkBuilderMode", options.getChunkBuilderMode());
-        }
+    }
+
+    private static SimpleOption<?> setting(String key)
+    {
+        ensureSettings();
 
         return SETTINGS.get(key);
     }

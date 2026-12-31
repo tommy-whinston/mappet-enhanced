@@ -2,7 +2,6 @@ package mchorse.mappet.api.scripts.client.user;
 
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.client.IMinecraftArmRender;
-import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
 import mchorse.mappet.api.scripts.user.client.IMinecraftHUD;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIContext;
@@ -10,6 +9,10 @@ import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.scripts.client.user.voicechat.IScriptClientVoiceChat;
 import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.client.MinecraftClient;
+import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
+
+import java.util.List;
+import java.util.Set;
 
 /**
  * Client-side view of the local game client.
@@ -33,10 +36,28 @@ public interface IScriptClient
     int getPlayerCount();
 
     /**
-     * Client states, stored locally in {@code config/mappet/states/} for the
-     * current server or singleplayer world.
+     * Client states synchronized with the server copy stored in the player's
+     * NBT. Changes are synced periodically and on explicit {@link #flushStates()}.
      */
     IMappetStates getStates();
+
+    /**
+     * Local client states persisted in {@code config/mappet/client_states/}
+     * separately for the current server or singleplayer world.
+     */
+    IMappetStates getLocalStates();
+
+    /**
+     * Local client states persisted in {@code config/mappet/client_states/}
+     * and shared between all servers and worlds.
+     */
+    IMappetStates getGlobalStates();
+
+    /** Immediately sends the current synchronized client states to the server. */
+    void flushStates();
+
+    /** Whether the server-side client state snapshot has been received. */
+    boolean isStatesLoaded();
 
     /**
      * Executes the {@code main} function of another client script locally.
@@ -79,7 +100,72 @@ public interface IScriptClient
     void executeScript(String scriptName, String function, Object... args);
 
     /** Gets the local camera controls for rotation, shaking, and entity tracking. */
-    IMinecraftCamera getCamera();
+    IClientCamera getCamera();
+
+    /* Non-blocking HUD overlays */
+
+    /** Creates and shows a new HUD overlay with an auto-generated ID. */
+    IScriptHud createHud();
+
+    /** Creates (or replaces) and shows a HUD overlay with the given ID. */
+    IScriptHud createHud(String id);
+
+    /** Returns a HUD overlay by ID, or {@code null}. */
+    IScriptHud getHud(String id);
+
+    /** Removes a HUD overlay by ID. */
+    boolean removeHud(String id);
+
+    /** Removes all script-created HUD overlays. */
+    void clearHuds();
+
+    /* World-space overlay */
+
+    /** Local world render overlay for shapes, markers and labels. */
+    IScriptWorldOverlay getWorldOverlay();
+
+    /* Local sounds */
+
+    /** Plays a non-positional local sound. */
+    IScriptSound playSound(String soundId, float volume, float pitch);
+
+    /** Plays a non-positional local sound, optionally looping. */
+    IScriptSound playSound(String soundId, float volume, float pitch, boolean loop);
+
+    /** Plays a local sound at the given world position. */
+    IScriptSound playSoundAt(String soundId, double x, double y, double z, float volume, float pitch, float range);
+
+    /** Plays a local sound at the given world position, optionally looping. */
+    IScriptSound playSoundAt(String soundId, double x, double y, double z, float volume, float pitch, float range, boolean loop);
+
+    /* Scheduling */
+
+    /** Schedules a JavaScript callback after the given delay in ticks. */
+    IScriptTask schedule(int delayTicks, ScriptObjectMirror callback);
+
+    /** Schedules a client script function after the given delay in ticks. */
+    IScriptTask schedule(int delayTicks, String script, String function);
+
+    /**
+     * Schedules a repeating JavaScript callback.
+     *
+     * @param repetitions number of executions; negative values repeat forever.
+     */
+    IScriptTask scheduleRepeating(int delayTicks, int intervalTicks, int repetitions, ScriptObjectMirror callback);
+
+    /* Input */
+
+    boolean isKeyDown(int keyCode);
+
+    boolean isMouseButtonDown(int button);
+
+    IClientHotkey registerHotkey(int keyCode, String script, String function, boolean toggle, boolean activeInGui);
+
+    IClientHotkey registerHotkey(String id, int keyCode, String script, String function, boolean toggle, boolean activeInGui);
+
+    void unregisterHotkey(IClientHotkey hotkey);
+
+    List<IClientHotkey> getHotkeys();
 
     /**
      * Gets controls for a vanilla HUD element by its name (case-insensitive).
@@ -155,6 +241,17 @@ public interface IScriptClient
         this.closeHUD(null);
     }
 
+    /** IDs of all currently displayed HUD scenes (server and client). */
+    Set<String> getHUDIds();
+
+    boolean isHUDShown(String id);
+
+    /** Closes only HUD scenes displayed by client scripts. */
+    default void closeClientHUDs()
+    {
+        this.closeHUD(null);
+    }
+
     /** Gets the active local UI context, or {@code null} if none is available. */
     IMappetUIContext getUIContext();
 
@@ -163,6 +260,14 @@ public interface IScriptClient
      * builder, or from the current client script when the builder has no handler.
      */
     void openUI(IMappetUIBuilder builder);
+
+    /**
+     * Opens a Mappet UI locally, optionally skipping default component data
+     * population.
+     *
+     * @return whether the UI was opened.
+     */
+    boolean openUI(IMappetUIBuilder builder, boolean defaultData);
 
     /** Closes the locally open Mappet UI, if there is one. */
     void closeUI();

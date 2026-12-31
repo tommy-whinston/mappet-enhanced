@@ -7,6 +7,7 @@ import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.client.gui.GuiJournalScreen;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.scripts.scriptedItem.GuiScriptedItemScreen;
+import mchorse.mappet.client.scripts.ClientScriptInput;
 import mchorse.mappet.client.scripts.ClientTriggerManager;
 import mchorse.mappet.mixins.ScreenAccessor;
 import mchorse.mappet.network.Dispatcher;
@@ -137,22 +138,6 @@ public final class KeyboardHandler
 
         jumpWasDown = jumpDown;
 
-        boolean attackDown = mc.currentScreen == null && mc.options.attackKey.isPressed();
-        boolean useDown = mc.currentScreen == null && mc.options.useKey.isPressed();
-
-        if (attackDown && !attackWasDown)
-        {
-            ClientTriggerManager.get().run("client_lmb", null);
-        }
-
-        if (useDown && !useWasDown)
-        {
-            ClientTriggerManager.get().run("client_rmb", null);
-        }
-
-        attackWasDown = attackDown;
-        useWasDown = useDown;
-
         while (dashboard.wasPressed())
         {
             if (OpHelper.isPlayerOp())
@@ -215,20 +200,27 @@ public final class KeyboardHandler
             }
         }
 
-        for (TriggerHotkey hotkey : clientHotkeys)
+        if (mc.currentScreen == null)
         {
-            int glfwKey = KeyCodes.lwjgl2ToGlfw(hotkey.keycode);
-            boolean down = glfwKey >= 0 && GLFW.glfwGetKey(window, glfwKey) == GLFW.GLFW_PRESS;
+            for (TriggerHotkey hotkey : clientHotkeys)
+            {
+                int glfwKey = KeyCodes.lwjgl2ToGlfw(hotkey.keycode);
+                boolean down = glfwKey >= 0 && GLFW.glfwGetKey(window, glfwKey) == GLFW.GLFW_PRESS;
 
-            if (down && clientPressed.add(hotkey.keycode))
-            {
-                ClientTriggerManager.get().runHotkey(hotkey, true);
-            }
-            else if (!down && clientPressed.remove(hotkey.keycode) && hotkey.toggle)
-            {
-                ClientTriggerManager.get().runHotkey(hotkey, false);
+                if (down && clientPressed.add(hotkey.keycode))
+                {
+                    ClientTriggerManager.get().runHotkey(hotkey, true);
+                }
+                else if (!down && clientPressed.remove(hotkey.keycode) && hotkey.toggle)
+                {
+                    ClientTriggerManager.get().runHotkey(hotkey, false);
+                }
             }
         }
+
+        ClientScriptInput.updateHotkeys(mc);
+        ClientScriptInput.pollInputEvents(mc);
+        ClientScriptInput.installScrollCallback(mc);
 
         updateHeldKeys();
     }

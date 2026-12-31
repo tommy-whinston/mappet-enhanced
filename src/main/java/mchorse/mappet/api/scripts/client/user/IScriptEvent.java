@@ -1,5 +1,7 @@
 package mchorse.mappet.api.scripts.client.user;
 
+import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
+
 import java.util.Map;
 
 /**
@@ -70,4 +72,22 @@ public interface IScriptEvent
 
     /** Set one event value. */
     void setValue(String key, Object value);
+
+    /** Schedules the currently executed function again after the given delay. */
+    default void scheduleScript(int delayTicks)
+    {
+        this.scheduleScript(this.getFunction(), delayTicks);
+    }
+
+    /** Schedules a function of the same script after the given delay. */
+    default void scheduleScript(String function, int delayTicks)
+    {
+        this.scheduleScript(this.getScript(), function, delayTicks);
+    }
+
+    /** Schedules a function of the given script after the given delay. */
+    void scheduleScript(String script, String function, int delayTicks);
+
+    /** Schedules a JavaScript callback after the given delay. */
+    void scheduleScript(int delayTicks, ScriptObjectMirror callback);
 }

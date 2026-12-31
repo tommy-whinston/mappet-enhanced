@@ -1,11 +1,16 @@
 package mchorse.mappet.api.integration;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.conditions.blocks.AbstractConditionBlock;
+import mchorse.mappet.api.scripts.user.conditions.utils.IScriptConditionBlock;
+import mchorse.mappet.api.scripts.user.triggers.blocks.IScriptTriggerBlock;
+import mchorse.mappet.api.triggers.blocks.AbstractTriggerBlock;
 
 import javax.script.ScriptEngine;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
@@ -42,7 +47,23 @@ public final class ScriptExtensions
     private static final List<ObjectEntry> OBJECTS = new CopyOnWriteArrayList<ObjectEntry>();
     private static final List<DocumentationEntry> DOCUMENTATION = new CopyOnWriteArrayList<DocumentationEntry>();
     private static final List<TypeMethodEntry> TYPE_METHODS = new CopyOnWriteArrayList<TypeMethodEntry>();
+    private static final List<TriggerWrapperEntry> TRIGGER_WRAPPERS = new CopyOnWriteArrayList<TriggerWrapperEntry>();
+    private static final List<ConditionWrapperEntry> CONDITION_WRAPPERS = new CopyOnWriteArrayList<ConditionWrapperEntry>();
     private static volatile int typeMethodsVersion;
+
+    /**
+     * Wrapper factory for a trigger block type added by another mod.
+     */
+    public record TriggerWrapperEntry(Class<? extends AbstractTriggerBlock> type,
+        Function<AbstractTriggerBlock, IScriptTriggerBlock> wrapper)
+    {}
+
+    /**
+     * Wrapper factory for a condition block type added by another mod.
+     */
+    public record ConditionWrapperEntry(Class<? extends AbstractConditionBlock> type,
+        Function<AbstractConditionBlock, IScriptConditionBlock> wrapper)
+    {}
 
     private ScriptExtensions()
     {}
@@ -277,6 +298,134 @@ public final class ScriptExtensions
         }
 
         return result;
+    }
+
+    /**
+     * Registers a script wrapper for a custom trigger block class. The script
+     * trigger factory should call {@link #findTriggerBlockWrapper(AbstractTriggerBlock)}
+     * before falling back to the generic trigger block wrapper.
+     */
+    public static synchronized void registerTriggerBlockWrapper(Class<? extends AbstractTriggerBlock> type,
+        Function<AbstractTriggerBlock, IScriptTriggerBlock> wrapper)
+    {
+        if (type == null || wrapper == null)
+        {
+            return;
+        }
+
+        TRIGGER_WRAPPERS.removeIf(entry -> entry.type() == type);
+        TRIGGER_WRAPPERS.add(new TriggerWrapperEntry(type, wrapper));
+    }
+
+    /**
+     * Registers a script wrapper for a custom condition block class. The
+     * condition factory should call {@link #findConditionBlockWrapper(AbstractConditionBlock)}
+     * before creating a generic wrapper.
+     */
+    public static synchronized void registerConditionBlockWrapper(Class<? extends AbstractConditionBlock> type,
+        Function<AbstractConditionBlock, IScriptConditionBlock> wrapper)
+    {
+        if (type == null || wrapper == null)
+        {
+            return;
+        }
+
+        CONDITION_WRAPPERS.removeIf(entry -> entry.type() == type);
+        CONDITION_WRAPPERS.add(new ConditionWrapperEntry(type, wrapper));
+    }
+
+    /** Finds a registered wrapper for the exact or closest registered trigger block type. */
+    public static IScriptTriggerBlock findTriggerBlockWrapper(AbstractTriggerBlock block)
+    {
+        if (block == null)
+        {
+            return null;
+        }
+
+        for (TriggerWrapperEntry entry : TRIGGER_WRAPPERS)
+        {
+            if (entry.type() == block.getClass())
+            {
+                return wrapTrigger(entry, block);
+            }
+        }
+
+        for (TriggerWrapperEntry entry : TRIGGER_WRAPPERS)
+        {
+            if (entry.type().isInstance(block))
+            {
+                return wrapTrigger(entry, block);
+            }
+        }
+
+        return null;
+    }
+
+    private static IScriptTriggerBlock wrapTrigger(TriggerWrapperEntry entry, AbstractTriggerBlock block)
+    {
+        try
+        {
+            return entry.wrapper().apply(block);
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.warn("Trigger block wrapper for {} failed: {}", entry.type().getName(), e.toString());
+
+            return null;
+        }
+    }
+
+    /** Finds a registered wrapper for the exact or closest registered condition block type. */
+    public static IScriptConditionBlock findConditionBlockWrapper(AbstractConditionBlock block)
+    {
+        if (block == null)
+        {
+            return null;
+        }
+
+        for (ConditionWrapperEntry entry : CONDITION_WRAPPERS)
+        {
+            if (entry.type() == block.getClass())
+            {
+                return wrapCondition(entry, block);
+            }
+        }
+
+        for (ConditionWrapperEntry entry : CONDITION_WRAPPERS)
+        {
+            if (entry.type().isInstance(block))
+            {
+                return wrapCondition(entry, block);
+            }
+        }
+
+        return null;
+    }
+
+    private static IScriptConditionBlock wrapCondition(ConditionWrapperEntry entry, AbstractConditionBlock block)
+    {
+        try
+        {
+            return entry.wrapper().apply(block);
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.warn("Condition block wrapper for {} failed: {}", entry.type().getName(), e.toString());
+
+            return null;
+        }
+    }
+
+    /** All registered trigger block wrapper entries (read-only snapshot). */
+    public static List<TriggerWrapperEntry> getTriggerBlockWrappers()
+    {
+        return new ArrayList<TriggerWrapperEntry>(TRIGGER_WRAPPERS);
+    }
+
+    /** All registered condition block wrapper entries (read-only snapshot). */
+    public static List<ConditionWrapperEntry> getConditionBlockWrappers()
+    {
+        return new ArrayList<ConditionWrapperEntry>(CONDITION_WRAPPERS);
     }
 
     private static boolean isVisible(DocumentationSide side, boolean client)

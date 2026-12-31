@@ -51,6 +51,28 @@ public class ScriptVoiceChat implements IScriptVoiceChat
     }
 
     @Override
+    public List<IScriptVoiceChatPlayer> getTalkingPlayers()
+    {
+        List<IScriptVoiceChatPlayer> players = new ArrayList<IScriptVoiceChatPlayer>();
+        MinecraftServer server = Mappet.server;
+
+        if (!this.isAvailable() || server == null)
+        {
+            return players;
+        }
+
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList())
+        {
+            if (VoicechatCompat.isServerTalking(player.getUuid()))
+            {
+                players.add(new ScriptVoiceChatPlayer(player.getUuid()));
+            }
+        }
+
+        return players;
+    }
+
+    @Override
     public List<IScriptVoiceChatGroup> getGroups()
     {
         List<IScriptVoiceChatGroup> groups = new ArrayList<IScriptVoiceChatGroup>();
@@ -76,6 +98,25 @@ public class ScriptVoiceChat implements IScriptVoiceChat
         VoicechatGroupData data = VoicechatCompat.getServerGroup(groupId);
 
         return data == null ? null : new ScriptVoiceChatGroup(data);
+    }
+
+    @Override
+    public IScriptVoiceChatGroup getGroupByName(String name)
+    {
+        if (name == null || name.isEmpty() || !this.isAvailable())
+        {
+            return null;
+        }
+
+        for (VoicechatGroupData data : VoicechatCompat.getServerGroups())
+        {
+            if (data.name() != null && data.name().equalsIgnoreCase(name))
+            {
+                return new ScriptVoiceChatGroup(data);
+            }
+        }
+
+        return null;
     }
 
     @Override

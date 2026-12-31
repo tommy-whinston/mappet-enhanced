@@ -6,6 +6,7 @@ import mchorse.mappet.api.scripts.client.user.IScriptEvent;
 import mchorse.mappet.api.scripts.client.user.IScriptPlayer;
 import mchorse.mappet.api.scripts.client.user.IScriptServer;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
+import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 import mchorse.mappet.api.scripts.code.ScriptNbtJS;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.client.user.IScriptEntity;
@@ -315,5 +316,33 @@ public class ClientScriptEvent implements IScriptEvent, IJSDataEvent
         {
             this.jsValues.put(key, value);
         }
+    }
+
+    @Override
+    public void scheduleScript(String script, String function, int delayTicks)
+    {
+        ClientTaskScheduler.scheduleScript(delayTicks, script == null || script.isEmpty() ? this.script : script,
+            function == null || function.isEmpty() ? "main" : function);
+    }
+
+    @Override
+    public void scheduleScript(int delayTicks, ScriptObjectMirror callback)
+    {
+        ClientTaskScheduler.scheduleCallback(delayTicks, this, callback);
+    }
+
+    /** Creates a copy carrying the same script/function and event values. */
+    public ClientScriptEvent scheduledCopy()
+    {
+        ClientScriptEvent copy = new ClientScriptEvent(this.client, this.script, this.function, this.uiContext, null);
+
+        copy.values.putAll(this.values);
+
+        if (this.jsValues != null)
+        {
+            copy.jsValues = new HashMap<String, Object>(this.jsValues);
+        }
+
+        return copy;
     }
 }

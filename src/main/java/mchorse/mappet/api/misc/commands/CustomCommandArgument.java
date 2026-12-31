@@ -4,8 +4,10 @@ import mchorse.mappet.compat.INBTSerializable;
 import net.minecraft.nbt.NbtCompound;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * One argument of a custom command. The type selects both the Brigadier
@@ -14,7 +16,8 @@ import java.util.Locale;
 public class CustomCommandArgument implements INBTSerializable<NbtCompound>
 {
     public static final String[] TYPES = {
-        "word", "string", "greedy", "integer", "number", "boolean", "player", "choices"
+        "word", "string", "greedy", "integer", "number", "boolean", "player", "choices",
+        "entity", "item", "block", "position"
     };
 
     public String name = "arg";
@@ -30,19 +33,35 @@ public class CustomCommandArgument implements INBTSerializable<NbtCompound>
             return "word";
         }
 
-        return switch (type.trim().toLowerCase(Locale.ROOT))
+        String normalized = type.trim().toLowerCase(Locale.ROOT);
+
+        return switch (normalized)
         {
-            case "string", "greedy", "integer", "number", "boolean", "player", "choices" ->
-                type.trim().toLowerCase(Locale.ROOT);
+            case "word", "string", "greedy", "integer", "number", "boolean", "player", "choices",
+                "entity", "item", "block", "position" -> normalized;
             case "int" -> "integer";
             case "float", "double" -> "number";
             case "bool" -> "boolean";
             case "choice", "enum" -> "choices";
-            case "entity" -> "player";
-            case "text", "message", "rest" -> type.equalsIgnoreCase("message") || type.equalsIgnoreCase("rest")
+            case "text", "message", "rest" -> normalized.equals("message") || normalized.equals("rest")
                 ? "greedy" : "word";
-            default -> "word";
+            default -> CustomCommandArgumentTypes.isRegistered(normalized) ? normalized : "word";
         };
+    }
+
+    /** All built-in and registered custom argument types. */
+    public static List<String> getTypes()
+    {
+        Set<String> types = new LinkedHashSet<String>();
+
+        for (String type : TYPES)
+        {
+            types.add(type);
+        }
+
+        types.addAll(CustomCommandArgumentTypes.getIds());
+
+        return new ArrayList<String>(types);
     }
 
     public List<String> getChoicesList()

@@ -66,6 +66,7 @@ public final class ClientTriggerManager
     private int lastVehicleId = Integer.MIN_VALUE;
     private boolean lastSleeping;
     private String lastGui;
+    private String lastScreenId;
     private boolean lastWasContainer;
     private boolean lastUsingItem;
     private ItemStack lastUseItem = ItemStack.EMPTY;
@@ -203,6 +204,7 @@ public final class ClientTriggerManager
             this.lastVehicleId = client.player.getVehicle() == null ? -1 : client.player.getVehicle().getId();
             this.lastSleeping = client.player.isSleeping();
             this.lastGui = client.currentScreen == null ? "" : client.currentScreen.getClass().getName();
+            this.lastScreenId = ClientScreenIds.of(client.currentScreen);
             this.lastWasContainer = client.currentScreen instanceof HandledScreen;
             this.lastUsingItem = client.player.isUsingItem();
             this.lastUseItem = client.player.getActiveItem().copy();
@@ -421,15 +423,18 @@ public final class ClientTriggerManager
         this.lastSleeping = sleeping;
 
         String gui = client.currentScreen == null ? "" : client.currentScreen.getClass().getName();
+        String screenId = ClientScreenIds.of(client.currentScreen);
         boolean container = client.currentScreen instanceof HandledScreen;
 
-        if (!gui.equals(this.lastGui))
+        if (!gui.equals(this.lastGui) || !screenId.equals(this.lastScreenId))
         {
-            if (!this.lastGui.isEmpty())
+            if (!this.lastGui.isEmpty() || (this.lastScreenId != null && !this.lastScreenId.isEmpty()))
             {
                 NbtCompound data = new NbtCompound();
 
-                data.putString("gui", this.lastGui);
+                data.putString("gui", this.lastGui == null ? "" : this.lastGui);
+                data.putString("screen", this.lastScreenId == null ? "" : this.lastScreenId);
+                data.putString("screen_class", this.lastGui == null ? "" : this.lastGui);
                 this.run("client_gui_close", data);
 
                 if (this.lastWasContainer)
@@ -437,14 +442,16 @@ public final class ClientTriggerManager
                     this.run("client_container_close", data.copy());
                 }
 
-                Dispatcher.sendToServer(new PacketPlayerGUI(false, this.lastGui));
+                Dispatcher.sendToServer(new PacketPlayerGUI(false, this.lastGui == null ? "" : this.lastGui));
             }
 
-            if (!gui.isEmpty())
+            if (!gui.isEmpty() || !screenId.isEmpty())
             {
                 NbtCompound data = new NbtCompound();
 
                 data.putString("gui", gui);
+                data.putString("screen", screenId);
+                data.putString("screen_class", gui);
                 this.run("client_gui_open", data);
 
                 if (container)
@@ -457,6 +464,7 @@ public final class ClientTriggerManager
         }
 
         this.lastGui = gui;
+        this.lastScreenId = screenId;
         this.lastWasContainer = container;
     }
 
@@ -592,6 +600,7 @@ public final class ClientTriggerManager
 
         data.putInt("key", hotkey.keycode);
         data.putInt("down", down ? 1 : 0);
+        data.putString("key_name", ClientScriptInput.getKeyName(hotkey.keycode));
 
         this.execute("hotkey", hotkey.trigger, data);
     }
@@ -676,28 +685,7 @@ public final class ClientTriggerManager
 
     private void runState(StateTriggerBlock block)
     {
-        States states = ClientScriptManager.get().getStates();
-
-        if (block.mode == StateTriggerBlock.StateMode.ADD && block.value instanceof Number)
-        {
-            states.add(block.string, ((Number) block.value).doubleValue());
-        }
-        else if (block.mode == StateTriggerBlock.StateMode.SET)
-        {
-            if (block.value instanceof Number)
-            {
-                states.setNumber(block.string, ((Number) block.value).doubleValue());
-            }
-            else if (block.value instanceof String)
-            {
-                states.setString(block.string, (String) block.value);
-            }
-        }
-        else
-        {
-            states.resetMasked(block.string);
-        }
-
+        block.apply(ClientScriptManager.get().getStates());
         ClientScriptManager.get().saveStates();
     }
 
@@ -802,6 +790,7 @@ public final class ClientTriggerManager
         this.lastVehicleId = Integer.MIN_VALUE;
         this.lastSleeping = false;
         this.lastGui = null;
+        this.lastScreenId = null;
         this.lastWasContainer = false;
         this.lastUsingItem = false;
         this.lastUseItem = ItemStack.EMPTY;

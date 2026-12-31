@@ -2,6 +2,7 @@ package mchorse.mappet.api.scripts.client.user;
 
 import mchorse.mappet.api.scripts.user.data.ScriptBox;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.entity.Entity;
 
 import java.util.List;
@@ -199,4 +200,31 @@ public interface IScriptEntity
     void setSilent(boolean silent);
 
     void setBurning(int seconds);
+
+    /* Client-side introspection */
+
+    /** Local morph of a player entity, or null. */
+    AbstractMorph getMorph();
+
+    /** Local-only morph change for a player entity. */
+    boolean setMorph(AbstractMorph morph);
+
+    /** Player skin texture identifier, or null for non-player entities. */
+    String getSkin();
+
+    boolean isUsingItem();
+
+    /** Item currently being used, or null. */
+    IScriptItemStack getUseItem();
+
+    /** Ticks the current item has been in use. */
+    int getUseTicks();
+
+    /** Absorption health amount. */
+    float getAbsorption();
+
+    int getMaxAir();
+
+    /** Active status effects of a living entity. */
+    List<IScriptStatusEffect> getEffects();
 }

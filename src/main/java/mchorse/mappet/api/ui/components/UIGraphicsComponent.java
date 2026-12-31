@@ -303,9 +303,16 @@ public class UIGraphicsComponent extends UIComponent
     private <T extends Graphic> T addGraphic(T graphic)
     {
         this.change("Graphics");
+        graphic.setOwner(this);
         this.graphics.add(graphic);
 
         return graphic;
+    }
+
+    /** Marks this graphics component as changed for live UI updates. */
+    public void markGraphicsChanged()
+    {
+        this.change("Graphics");
     }
 
     @Override

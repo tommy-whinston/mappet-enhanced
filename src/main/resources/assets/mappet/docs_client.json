@@ -1,6 +1,479 @@
 {
   "classes": [
     {
+      "name": "mchorse.mappet.api.scripts.client.user.IClientCamera",
+      "doc": "Extended client-only camera controls: FOV, world position, offsets,\nentity binding and animated rotation.",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.client.IMinecraftCamera"
+      ],
+      "methods": [
+        {
+          "name": "getShake",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IClientCameraShake",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": [
+            "java.lang.Override"
+          ]
+        },
+        {
+          "name": "setFov",
+          "doc": "Sets absolute FOV in degrees.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "fov",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setFovModifier",
+          "doc": "Sets a multiplier applied to the vanilla FOV.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "multiplier",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "resetFov",
+          "doc": "Restores vanilla FOV behaviour.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setPosition",
+          "doc": "Sets an absolute world-space camera position.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setPosition",
+          "doc": "Sets an absolute world-space camera position.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "pos",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setOffset",
+          "doc": "Sets a camera position offset from the eyes of the bound entity/player.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getOffset",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "clearPosition",
+          "doc": "Restores vanilla camera position.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "lookAt",
+          "doc": "Points the camera at the given world coordinates.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setRenderWithEntity",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "entity",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setRenderWithEntity",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "entity",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+              "doc": ""
+            },
+            {
+              "name": "offsetX",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "offsetY",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "offsetZ",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getRenderWithEntity",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "clearRenderWithEntity",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "rotateTo",
+          "doc": "Rotates the camera over the given duration using an interpolation name.\nWhen {@code shortestPath} is enabled, yaw takes the shortest arc.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "interpolation",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "durationTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "pitch",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "yaw",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "roll",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "shortestPath",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "stopAnimation",
+          "doc": "Stops the active camera rotation animation.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isAnimating",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IClientCameraShake",
+      "doc": "Extended client camera shake controls.",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.user.client.IMinecraftCameraShake"
+      ],
+      "methods": [
+        {
+          "name": "play",
+          "doc": "Starts a one-shot shake with linear decay over the whole duration.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "durationTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "amplitude",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "frequency",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "play",
+          "doc": "Starts a one-shot shake.\n\n@param durationTicks total duration in ticks.\n@param amplitude rotation amplitude in degrees.\n@param frequency oscillation frequency.\n@param decay fraction of the duration ({@code 0..1}) used for fading out.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "durationTicks",
+              "type": "int",
+              "doc": "total duration in ticks."
+            },
+            {
+              "name": "amplitude",
+              "type": "double",
+              "doc": "rotation amplitude in degrees."
+            },
+            {
+              "name": "frequency",
+              "type": "double",
+              "doc": "oscillation frequency."
+            },
+            {
+              "name": "decay",
+              "type": "double",
+              "doc": "fraction of the duration ({@code 0..1}) used for fading out."
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setOffset",
+          "doc": "Positional shake amplitudes in blocks for each axis.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IClientHotkey",
+      "doc": "Dynamic client hotkey registered from a script.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getId",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getKeyCode",
+          "doc": "Legacy LWJGL2 key code of this hotkey.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isPressed",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isEnabled",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setEnabled",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "unregister",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
       "name": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
       "doc": "Client-safe view of a block state.",
       "interfaces": [],
@@ -339,9 +812,49 @@
         },
         {
           "name": "getStates",
-          "doc": "Client states, stored locally in {@code config/mappet/states/} for the\ncurrent server or singleplayer world.",
+          "doc": "Client states synchronized with the server copy stored in the player's\nNBT. Changes are synced periodically and on explicit {@link #flushStates()}.",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getLocalStates",
+          "doc": "Local client states persisted in {@code config/mappet/client_states/}\nseparately for the current server or singleplayer world.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getGlobalStates",
+          "doc": "Local client states persisted in {@code config/mappet/client_states/}\nand shared between all servers and worlds.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetStates",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "flushStates",
+          "doc": "Immediately sends the current synchronized client states to the server.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isStatesLoaded",
+          "doc": "Whether the server-side client state snapshot has been received.",
+          "returns": {
+            "type": "boolean",
             "doc": ""
           },
           "arguments": [],
@@ -414,7 +927,452 @@
           "name": "getCamera",
           "doc": "Gets the local camera controls for rotation, shaking, and entity tracking.",
           "returns": {
-            "type": "mchorse.mappet.api.scripts.user.client.IMinecraftCamera",
+            "type": "mchorse.mappet.api.scripts.client.user.IClientCamera",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createHud",
+          "doc": "Creates and shows a new HUD overlay with an auto-generated ID.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptHud",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createHud",
+          "doc": "Creates (or replaces) and shows a HUD overlay with the given ID.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptHud",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getHud",
+          "doc": "Returns a HUD overlay by ID, or {@code null}.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptHud",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "removeHud",
+          "doc": "Removes a HUD overlay by ID.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clearHuds",
+          "doc": "Removes all script-created HUD overlays.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getWorldOverlay",
+          "doc": "Local world render overlay for shapes, markers and labels.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorldOverlay",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "playSound",
+          "doc": "Plays a non-positional local sound.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptSound",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "soundId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "volume",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "pitch",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "playSound",
+          "doc": "Plays a non-positional local sound, optionally looping.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptSound",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "soundId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "volume",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "pitch",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "loop",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "playSoundAt",
+          "doc": "Plays a local sound at the given world position.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptSound",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "soundId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "volume",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "pitch",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "range",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "playSoundAt",
+          "doc": "Plays a local sound at the given world position, optionally looping.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptSound",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "soundId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "volume",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "pitch",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "range",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "loop",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "schedule",
+          "doc": "Schedules a JavaScript callback after the given delay in ticks.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptTask",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "delayTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "callback",
+              "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "schedule",
+          "doc": "Schedules a client script function after the given delay in ticks.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptTask",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "delayTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "script",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "function",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "scheduleRepeating",
+          "doc": "Schedules a repeating JavaScript callback.\n\n@param repetitions number of executions; negative values repeat forever.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptTask",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "delayTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "intervalTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "repetitions",
+              "type": "int",
+              "doc": "number of executions; negative values repeat forever."
+            },
+            {
+              "name": "callback",
+              "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isKeyDown",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "keyCode",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isMouseButtonDown",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "button",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "registerHotkey",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IClientHotkey",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "keyCode",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "script",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "function",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "toggle",
+              "type": "boolean",
+              "doc": ""
+            },
+            {
+              "name": "activeInGui",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "registerHotkey",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IClientHotkey",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "keyCode",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "script",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "function",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "toggle",
+              "type": "boolean",
+              "doc": ""
+            },
+            {
+              "name": "activeInGui",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "unregisterHotkey",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "hotkey",
+              "type": "mchorse.mappet.api.scripts.client.user.IClientHotkey",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getHotkeys",
+          "doc": "",
+          "returns": {
+            "type": "java.util.List<IClientHotkey>",
             "doc": ""
           },
           "arguments": [],
@@ -557,6 +1515,42 @@
           "annotations": []
         },
         {
+          "name": "getHUDIds",
+          "doc": "IDs of all currently displayed HUD scenes (server and client).",
+          "returns": {
+            "type": "java.util.Set<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isHUDShown",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "closeClientHUDs",
+          "doc": "Closes only HUD scenes displayed by client scripts.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "getUIContext",
           "doc": "Gets the active local UI context, or {@code null} if none is available.",
           "returns": {
@@ -577,6 +1571,27 @@
             {
               "name": "builder",
               "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "openUI",
+          "doc": "Opens a Mappet UI locally, optionally skipping default component data\npopulation.\n\n@return whether the UI was opened.",
+          "returns": {
+            "type": "boolean",
+            "doc": "whether the UI was opened."
+          },
+          "arguments": [
+            {
+              "name": "builder",
+              "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
+              "doc": ""
+            },
+            {
+              "name": "defaultData",
+              "type": "boolean",
               "doc": ""
             }
           ],
@@ -1546,6 +2561,102 @@
             }
           ],
           "annotations": []
+        },
+        {
+          "name": "getMorph",
+          "doc": "Local morph of a player entity, or null.",
+          "returns": {
+            "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setMorph",
+          "doc": "Local-only morph change for a player entity.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "morph",
+              "type": "mchorse.metamorph.api.morphs.AbstractMorph",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getSkin",
+          "doc": "Player skin texture identifier, or null for non-player entities.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isUsingItem",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getUseItem",
+          "doc": "Item currently being used, or null.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getUseTicks",
+          "doc": "Ticks the current item has been in use.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getAbsorption",
+          "doc": "Absorption health amount.",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMaxAir",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getEffects",
+          "doc": "Active status effects of a living entity.",
+          "returns": {
+            "type": "java.util.List<IScriptStatusEffect>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
         }
       ],
       "fields": []
@@ -1755,6 +2866,90 @@
             {
               "name": "value",
               "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "scheduleScript",
+          "doc": "Schedules the currently executed function again after the given delay.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "delayTicks",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "scheduleScript",
+          "doc": "Schedules a function of the same script after the given delay.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "function",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "delayTicks",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "scheduleScript",
+          "doc": "Schedules a function of the given script after the given delay.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "script",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "function",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "delayTicks",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "scheduleScript",
+          "doc": "Schedules a JavaScript callback after the given delay.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "delayTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "callback",
+              "type": "org.openjdk.nashorn.api.scripting.ScriptObjectMirror",
               "doc": ""
             }
           ],
@@ -2728,6 +3923,689 @@
             }
           ],
           "annotations": []
+        },
+        {
+          "name": "getKeyCode",
+          "doc": "Resolves a human-readable key name ({@code \"W\"}, {@code \"SPACE\"},\n{@code \"F6\"}, {@code \"MOUSE_1\"}) to a key code.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getKeyName",
+          "doc": "Returns a human-readable name for the given key code.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "keyCode",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptHud",
+      "doc": "Non-blocking client HUD overlay. It is rendered on top of the vanilla HUD\nwithout opening a screen and without capturing any user input.\n\n<p>Coordinates and sizes are in scaled GUI pixels, with {@code (0, 0)} in\nthe top-left corner of the game window.</p>",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getId",
+          "doc": "Unique ID of this overlay.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setVisible",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "visible",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isVisible",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setPosition",
+          "doc": "Sets overlay origin in scaled GUI pixels.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setScale",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "scale",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setAnchor",
+          "doc": "Sets pivot anchor of the overlay in {@code 0..1} range.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "anchorX",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "anchorY",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clear",
+          "doc": "Removes all elements from this overlay.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "remove",
+          "doc": "Removes this overlay from the client.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "text",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptHudText",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "text",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "scale",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "bar",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptHudBar",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "width",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "height",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "progress",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "fillColor",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "backgroundColor",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "image",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptHudImage",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "texture",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "width",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "height",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "icon",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptHudIcon",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "icon",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "item",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptHudItem",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "size",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptHudBar",
+      "doc": "Progress bar element of a client HUD overlay.",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.client.user.IScriptHudElement"
+      ],
+      "methods": [
+        {
+          "name": "setProgress",
+          "doc": "Sets progress within {@code 0..1}.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "progress",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setColors",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "fillColor",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "backgroundColor",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setLabel",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "label",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptHudElement",
+      "doc": "Base interface for elements of a non-blocking client HUD overlay.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "setPosition",
+          "doc": "Local-only position change in scaled GUI pixels.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setVisible",
+          "doc": "Toggle visibility of this element.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "visible",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setScale",
+          "doc": "Scale factor of this element.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "scale",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "remove",
+          "doc": "Removes this element from its HUD overlay.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptHudIcon",
+      "doc": "McLib icon element of a client HUD overlay.",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.client.user.IScriptHudElement"
+      ],
+      "methods": [
+        {
+          "name": "setIcon",
+          "doc": "Icon ID from McLib's icon registry.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "icon",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setColor",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptHudImage",
+      "doc": "Textured image element of a client HUD overlay.",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.client.user.IScriptHudElement"
+      ],
+      "methods": [
+        {
+          "name": "setTexture",
+          "doc": "Texture identifier, e.g. {@code minecraft:textures/...}.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "texture",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setColor",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setSize",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "width",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "height",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptHudItem",
+      "doc": "Item stack element of a client HUD overlay.",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.client.user.IScriptHudElement"
+      ],
+      "methods": [
+        {
+          "name": "setItem",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptHudText",
+      "doc": "Text element of a client HUD overlay.",
+      "interfaces": [
+        "mchorse.mappet.api.scripts.client.user.IScriptHudElement"
+      ],
+      "methods": [
+        {
+          "name": "setText",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "text",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setColor",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setShadow",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "shadow",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setAlign",
+          "doc": "Sets both horizontal and vertical text alignment anchor ({@code 0..1}).",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "anchorX",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "anchorY",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
         }
       ],
       "fields": []
@@ -3454,6 +5332,283 @@
           },
           "arguments": [],
           "annotations": []
+        },
+        {
+          "name": "getCursorItem",
+          "doc": "Item held on the cursor in the currently open container, or null/empty.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getCooldown",
+          "doc": "Remaining cooldown progress (0..1) of the given item stack.",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getCooldown",
+          "doc": "Remaining cooldown progress (0..1) of the item in the inventory slot.",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "inventorySlot",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getAttackCooldown",
+          "doc": "Attack cooldown progress (0..1).",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isFallFlying",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isSwimming",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getXpProgress",
+          "doc": "Experience progress (0..1) within the current level.",
+          "returns": {
+            "type": "float",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getTotalXp",
+          "doc": "Total accumulated experience.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "sendTitle",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "title",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "subtitle",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "fadeInTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "stayTicks",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "fadeOutTicks",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "sendActionBar",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "message",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clearTitle",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "showToast",
+          "doc": "Shows a local toast notification. {@code icon} accepts a McLib icon ID\nor {@code item:<itemId>}.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "icon",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "title",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "description",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getPerspectiveValue",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getClipboardValue",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getSettingValue",
+          "doc": "",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setSettingValue",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getSettingKeys",
+          "doc": "",
+          "returns": {
+            "type": "java.util.List<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "saveSettings",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getResolutionVector",
+          "doc": "Scaled GUI resolution ({@code x}, {@code y}).",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMousePositionNow",
+          "doc": "Current mouse position in scaled GUI pixels; {@code z} is 1 when inside the window.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
         }
       ],
       "fields": []
@@ -3633,6 +5788,140 @@
           "doc": "",
           "returns": {
             "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptSound",
+      "doc": "Handle to a locally playing client sound.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "stop",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isPlaying",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptStatusEffect",
+      "doc": "Read-only client-side status effect instance.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "getId",
+          "doc": "Status effect registry ID, e.g. {@code minecraft:speed}.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getAmplifier",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getDuration",
+          "doc": "Remaining duration in ticks, or {@code -1} for infinite effects.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isAmbient",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "showParticles",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "showIcon",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptTask",
+      "doc": "Handle to a delayed or repeating client task.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "cancel",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isCancelled",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getTicksLeft",
+          "doc": "Ticks remaining until the next (or only) execution.",
+          "returns": {
+            "type": "int",
             "doc": ""
           },
           "arguments": [],
@@ -4190,6 +6479,619 @@
               "doc": ""
             }
           ],
+          "annotations": []
+        },
+        {
+          "name": "spawnParticle",
+          "doc": "Spawns a single local particle by registry ID.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "particleId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "velocityX",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "velocityY",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "velocityZ",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "spawnParticles",
+          "doc": "Spawns multiple local particles by registry ID.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "particleId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "count",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "dx",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "dy",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "dz",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "speed",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "spawnBlockParticles",
+          "doc": "Spawns local block break particles.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "state",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
+              "doc": ""
+            },
+            {
+              "name": "count",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "dx",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "dy",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "dz",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "speed",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "spawnItemParticles",
+          "doc": "Spawns local item particles.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+              "doc": ""
+            },
+            {
+              "name": "count",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "dx",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "dy",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "dz",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "speed",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "spawnDustParticles",
+          "doc": "Spawns local colored dust particles.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "size",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "count",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "dx",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "dy",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "dz",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "speed",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptWorldOverlay",
+      "doc": "Local world-space overlay rendered without creating server entities.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "line",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorldShape",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "from",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            },
+            {
+              "name": "to",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            },
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "width",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "box",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorldShape",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "box",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptBox",
+              "doc": ""
+            },
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "width",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "filledBox",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorldShape",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "box",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptBox",
+              "doc": ""
+            },
+            {
+              "name": "fillColor",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "outlineColor",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "width",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "beam",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorldShape",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "from",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            },
+            {
+              "name": "to",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            },
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "width",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "polyline",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorldShape",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "points",
+              "type": "java.util.List<ScriptVector>",
+              "doc": ""
+            },
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "width",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "sprite",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorldShape",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "pos",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            },
+            {
+              "name": "texture",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "width",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "height",
+              "type": "float",
+              "doc": ""
+            },
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "text",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorldShape",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "pos",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            },
+            {
+              "name": "text",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "scale",
+              "type": "float",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clear",
+          "doc": "Removes all world shapes created through this overlay.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.scripts.client.user.IScriptWorldShape",
+      "doc": "A local shape drawn in the world by {@link IScriptWorldOverlay}.",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "setDuration",
+          "doc": "Auto-removes this shape after the given number of ticks. Values\n{@code <= 0} keep the shape until {@link #remove()} or world unload.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorldShape",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "ticks",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setThroughWalls",
+          "doc": "When {@code true}, the shape is rendered without depth testing.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorldShape",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "throughWalls",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setColor",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorldShape",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "attachTo",
+          "doc": "Binds this shape to a local entity so it follows the entity as it moves.\nPass {@code null} to detach.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorldShape",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "entity",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setMaxDistance",
+          "doc": "Maximum render distance from the camera in blocks; {@code <= 0} means unlimited.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptWorldShape",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "distance",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "remove",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isRemoved",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
           "annotations": []
         }
       ],
@@ -5422,6 +8324,52 @@
           "annotations": []
         },
         {
+          "name": "getCenter",
+          "doc": "Returns the center point of this box.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getSize",
+          "doc": "Returns the size of this box along each axis.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "expand",
+          "doc": "Returns a new box expanded by the given amount on both sides of each axis.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptBox",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "dx",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "dy",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "dz",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "offset",
           "doc": "Offsets the box by given coordinates\n\n<pre>{@code\nfunction main(c)\n{\n    var box = mappet.box(-10, 4, -10, 10, 6, 10);\n    box.offset(10, 0, 10);\n    c.send(box.toString()); // ScriptBox(0.0, 4.0, 0.0, 20.0, 6.0, 20.0)\n}\n}</pre>",
           "returns": {
@@ -5506,22 +8454,85 @@
           "annotations": []
         },
         {
-          "name": "getBlocksPositions",
-          "doc": "Returns a list of positions for blocks in the box that match a given block state in a given world.\n\n<pre>{@code\nfunction main(c)\n{\n    var world = c.getWorld();\n    var state = mappet.createBlockState(\"minecraft:stone\");\n    var box = mappet.box(-10, 4, -10, 10, 6, 10);\n    var blockPositions = box.getBlocksPositions(world, state);\n\n    var blockPositionsString = \"[\";\n    blockPositions.forEach(function(position) {\n        blockPositionsString += position.toArrayString() + \", \";\n    });\n    blockPositionsString = blockPositionsString.substring(0, blockPositionsString.length - 2);\n    blockPositionsString += \"]\";\n    print(blockPositions);\n}\n}</pre>\n\n@param scriptWorld The world in which to look for blocks.\n@param state The block state to match.\n@return A list of positions for blocks that match the given block state.",
+          "name": "contains",
+          "doc": "Checks whether the entity's bounding box intersects this box.",
           "returns": {
-            "type": "java.util.List<ScriptVector>",
-            "doc": "A list of positions for blocks that match the given block state."
+            "type": "boolean",
+            "doc": ""
           },
           "arguments": [
             {
-              "name": "scriptWorld",
-              "type": "mchorse.mappet.api.scripts.code.ScriptWorld",
-              "doc": "The world in which to look for blocks."
+              "name": "entity",
+              "type": "mchorse.mappet.api.scripts.user.entities.IScriptEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getBlocksPositions",
+          "doc": "Returns positions of blocks in this box that match the given block state.",
+          "returns": {
+            "type": "java.util.List<ScriptVector>",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "world",
+              "type": "mchorse.mappet.api.scripts.user.IScriptWorld",
+              "doc": ""
             },
             {
               "name": "state",
-              "type": "mchorse.mappet.api.scripts.code.blocks.ScriptBlockState",
-              "doc": "The block state to match."
+              "type": "mchorse.mappet.api.scripts.user.blocks.IScriptBlockState",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getBlocksPositions",
+          "doc": "Returns positions of blocks in this box that match the given block state\nand the given state properties.",
+          "returns": {
+            "type": "java.util.List<ScriptVector>",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "world",
+              "type": "mchorse.mappet.api.scripts.user.IScriptWorld",
+              "doc": ""
+            },
+            {
+              "name": "state",
+              "type": "mchorse.mappet.api.scripts.user.blocks.IScriptBlockState",
+              "doc": ""
+            },
+            {
+              "name": "properties",
+              "type": "java.lang.String...",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getBlocksPositions",
+          "doc": "Returns positions of blocks in this box that satisfy the predicate.",
+          "returns": {
+            "type": "java.util.List<ScriptVector>",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "world",
+              "type": "mchorse.mappet.api.scripts.user.IScriptWorld",
+              "doc": ""
+            },
+            {
+              "name": "predicate",
+              "type": "java.util.function.Predicate<IScriptBlockState>",
+              "doc": ""
             }
           ],
           "annotations": []
@@ -5599,6 +8610,84 @@
               "name": "other",
               "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
               "doc": "vector to measure the distance to"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "set",
+          "doc": "Changes this vector's coordinates in place and returns this vector.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "y",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "z",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "floor",
+          "doc": "Returns a new vector with each coordinate rounded down to an integer\n(using {@link Math#floor(double)}).",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "blockPos",
+          "doc": "Returns this vector converted to integer block coordinates (rounded down).",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "distanceSquaredTo",
+          "doc": "Returns the squared distance between this vector and another vector.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "horizontalDistanceTo",
+          "doc": "Returns the horizontal (X/Z) distance between this vector and another.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.data.ScriptVector",
+              "doc": ""
             }
           ],
           "annotations": []
@@ -5837,6 +8926,36 @@
         },
         {
           "name": "equals",
+          "doc": "",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "object",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override"
+          ]
+        },
+        {
+          "name": "hashCode",
+          "doc": "",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": [
+            "java.lang.Override"
+          ]
+        },
+        {
+          "name": "equals",
           "doc": "Checks whether this vector equals the given coordinates.",
           "returns": {
             "type": "boolean",
@@ -6056,6 +9175,449 @@
           "annotations": []
         },
         {
+          "name": "insert",
+          "doc": "Insert as much of the given stack as possible into this inventory.\n\n@return the remainder that did not fit, or an empty stack.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": "the remainder that did not fit, or an empty stack."
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addStack",
+          "doc": "Alias for {@link #insert(IScriptItemStack)}.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "count",
+          "doc": "Count total number of items matching the given stack (item type and NBT).",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "count",
+          "doc": "Count total number of items with the given registry ID, for example\n{@code \"minecraft:diamond\"}.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "itemId",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getStackCount",
+          "doc": "Alias for {@link #count(IScriptItemStack)}.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getStackCount",
+          "doc": "Get the number of items in a specific slot, or 0 if the slot is invalid\nor empty.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "has",
+          "doc": "Check whether the inventory contains at least the given amount of items\nmatching the stack.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+              "doc": ""
+            },
+            {
+              "name": "amount",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "contains",
+          "doc": "Alias for {@link #has(IScriptItemStack, int)}.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+              "doc": ""
+            },
+            {
+              "name": "amount",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "contains",
+          "doc": "Check whether the inventory contains at least the given amount of items\nwith the given registry ID.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "itemId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "amount",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "hasItem",
+          "doc": "Check whether the inventory contains at least one item matching the stack.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "hasItem",
+          "doc": "Check whether the inventory contains at least one item with the given\nregistry ID.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "itemId",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "find",
+          "doc": "Find the first slot containing an item matching the stack.\n\n@return slot index or -1 if not found.",
+          "returns": {
+            "type": "int",
+            "doc": "slot index or -1 if not found."
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "remove",
+          "doc": "Remove up to the given amount of items from a specific slot.\n\n@return the removed stack, or an empty stack.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": "the removed stack, or an empty stack."
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "amount",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "removeFromSlot",
+          "doc": "Alias for {@link #remove(int, int)}.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "amount",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "remove",
+          "doc": "Find and remove up to the given amount of items matching the stack.\n\n@return the removed stack, or an empty stack.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": "the removed stack, or an empty stack."
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+              "doc": ""
+            },
+            {
+              "name": "amount",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "removeItem",
+          "doc": "Alias for {@link #remove(IScriptItemStack, int)}.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+              "doc": ""
+            },
+            {
+              "name": "amount",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "removeItem",
+          "doc": "Find and remove up to the given amount of items with the given registry ID.\n\n@return the number of items actually removed.",
+          "returns": {
+            "type": "int",
+            "doc": "the number of items actually removed."
+          },
+          "arguments": [
+            {
+              "name": "itemId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "amount",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "swapSlots",
+          "doc": "Swap the contents of two slots.\n\n@return whether the slots were valid and swapped.",
+          "returns": {
+            "type": "boolean",
+            "doc": "whether the slots were valid and swapped."
+          },
+          "arguments": [
+            {
+              "name": "indexA",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "indexB",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "swap",
+          "doc": "Alias for {@link #swapSlots(int, int)}.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "indexA",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "indexB",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getStacks",
+          "doc": "Get copies of all slots in this inventory (empty slots are included as\nempty stacks).",
+          "returns": {
+            "type": "java.util.List<IScriptItemStack>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setStacks",
+          "doc": "Replace the contents of this inventory with the given stacks. Unused\nslots are cleared.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stacks",
+              "type": "java.util.List<IScriptItemStack>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "transferTo",
+          "doc": "Move as many items as possible from this inventory into the target.\n\n@return the number of items moved.",
+          "returns": {
+            "type": "int",
+            "doc": "the number of items moved."
+          },
+          "arguments": [
+            {
+              "name": "target",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptInventory",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setSlot",
+          "doc": "Replace the stack at the given slot.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clearSlot",
+          "doc": "Clear the stack at the given slot.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getSize",
+          "doc": "Get the inventory size (same as {@link #size()}).",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "getName",
           "doc": "Get basic inventory's name. This works only for inventories that support\nnaming, like chests.",
           "returns": {
@@ -6130,6 +9692,139 @@
             {
               "name": "item",
               "type": "mchorse.mappet.api.scripts.user.items.IScriptItem",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getCustomId",
+          "doc": "Get the custom item definition ID, or null for vanilla items.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isBlockItem",
+          "doc": "Check whether this item is a block item.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMaxCount",
+          "doc": "Get the maximum stack size of this item.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getMaxDamage",
+          "doc": "Get the maximum durability of this item.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isDamageable",
+          "doc": "Whether this item can take durability damage.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createStack",
+          "doc": "Create a new item stack of this item with the given count.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "createStack",
+          "doc": "Create a new item stack of this item with the given count.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "count",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createStack",
+          "doc": "Create a new item stack of this item with the given count and damage.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "count",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "damage",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getTranslationKey",
+          "doc": "Get the translation key of this item, for example\n{@code \"item.minecraft.diamond\"}.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getTags",
+          "doc": "Get all item tags this item belongs to as registry IDs, for example\n{@code \"minecraft:planks\"}.",
+          "returns": {
+            "type": "java.util.List<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isInTag",
+          "doc": "Check whether this item belongs to the given item tag, for example\n{@code \"minecraft:planks\"}.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tagId",
+              "type": "java.lang.String",
               "doc": ""
             }
           ],
@@ -6257,7 +9952,17 @@
         },
         {
           "name": "getData",
-          "doc": "Get item stack's NBT compound tag.",
+          "doc": "Get item stack's NBT compound tag, creating it on the stack if it doesn't\nexist yet. Changes made to the returned compound are saved on the stack.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getOrCreateData",
+          "doc": "Get the stack's NBT compound, creating it if necessary (alias of\n{@link #getData()}).",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
             "doc": ""
@@ -6279,6 +9984,62 @@
               "doc": ""
             }
           ],
+          "annotations": []
+        },
+        {
+          "name": "clearData",
+          "doc": "Remove all NBT data from the item stack.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getDamage",
+          "doc": "Get the damage value of a damageable item stack.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setDamage",
+          "doc": "Set the damage value of the item stack.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "damage",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getMaxDamage",
+          "doc": "Get maximum damage of this item stack.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isDamageable",
+          "doc": "Whether this item stack can take durability damage.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
           "annotations": []
         },
         {
@@ -6407,8 +10168,175 @@
           "annotations": []
         },
         {
+          "name": "setLoreList",
+          "doc": "Replace all lore lines of the item stack with the given list.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "lore",
+              "type": "java.util.List<String>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "hasLore",
+          "doc": "Check whether the item stack has at least one lore line.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "clearAllEnchantments",
           "doc": "Clear all enchantments from the item stack.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getEnchantmentLevel",
+          "doc": "Get the level of the given enchantment on this stack, or 0 if absent.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "enchantmentId",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "hasEnchantment",
+          "doc": "Check whether this stack has the given enchantment.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "enchantmentId",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getEnchantments",
+          "doc": "Get a map of enchantment IDs to their levels on this stack.",
+          "returns": {
+            "type": "java.util.Map<String,Integer>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getEnchantmentIds",
+          "doc": "Get all enchantment IDs present on this stack as a list.",
+          "returns": {
+            "type": "java.util.List<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "addEnchantment",
+          "doc": "Add or replace an enchantment on this stack. Level 0 or less removes it.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "enchantmentId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "level",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setEnchantments",
+          "doc": "Replace all enchantments on this stack with the given map of IDs to levels.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "enchantments",
+              "type": "java.util.Map<String,Integer>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "removeEnchantment",
+          "doc": "Remove an enchantment from this stack.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "enchantmentId",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getCustomModelData",
+          "doc": "Get the custom model data of this stack, or -1 if it isn't set.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setCustomModelData",
+          "doc": "Set the custom model data of this stack. Negative values clear it.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "data",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clearCustomModelData",
+          "doc": "Remove custom model data from this stack.",
           "returns": {
             "type": "void",
             "doc": ""
@@ -6605,6 +10533,22 @@
           "annotations": []
         },
         {
+          "name": "equals",
+          "doc": "Check if this item stack is equal to another item stack implementation.\nNull-safe.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "getItemState",
           "doc": "Get a custom item state property value from this stack (for items with\nstate properties configured in the item editor), or null when the item\nhas no such property.\n\n<pre>{@code\n   var stack = c.getValue(\"item_stack\");\n\n   if (stack.getItemState(\"energy\") === \"0\")\n   {\n       stack.setItemState(\"energy\", \"1\");\n   }\n}</pre>",
           "returns": {
@@ -6640,13 +10584,65 @@
             }
           ],
           "annotations": []
+        },
+        {
+          "name": "getCustomItemId",
+          "doc": "Get the custom item definition ID for this stack, or null.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getItemStates",
+          "doc": "Get all custom item state properties as a map.",
+          "returns": {
+            "type": "java.util.Map<String,String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "hasItemState",
+          "doc": "Check whether this custom item stack has the given state property.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "property",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "resetItemState",
+          "doc": "Reset the given state property to its default value.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "property",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
         }
       ],
       "fields": []
     },
     {
       "name": "mchorse.mappet.api.scripts.user.logs.IMappetLogger",
-      "doc": "This interface represents Mappet logger.\n\n<p>Use {@link IScriptFactory#getLogger()} to get Mappet logger instance.</p>\n\n<pre>{@code\n   var logger = mappet.getLogger();\n\n   logger.info(\"Hello world!\");\n}</pre>",
+      "doc": "This interface represents Mappet logger.\n\n<p>Use {@link IScriptFactory#getLogger()} to get Mappet logger instance.</p>\n\n<pre>{@code\n   var logger = mappet.getLogger();\n\n   logger.info(\"Hello world!\");\n   logger.info(\"Player {} has {} coins\", player.getName(), 42);\n}</pre>",
       "interfaces": [],
       "methods": [
         {
@@ -6660,6 +10656,27 @@
             {
               "name": "message",
               "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "error",
+          "doc": "Logging a formatted message with <b>ERROR</b> level.\nSupports both {@code {}} and {@code %s} style placeholders.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "format",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "args",
+              "type": "java.lang.Object...",
               "doc": ""
             }
           ],
@@ -6682,6 +10699,27 @@
           "annotations": []
         },
         {
+          "name": "warning",
+          "doc": "Logging a formatted message with <b>WARNING</b> level.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "format",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "args",
+              "type": "java.lang.Object...",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "info",
           "doc": "Logging a message with <b>INFO</b> level.",
           "returns": {
@@ -6692,6 +10730,27 @@
             {
               "name": "message",
               "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "info",
+          "doc": "Logging a formatted message with <b>INFO</b> level.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "format",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "args",
+              "type": "java.lang.Object...",
               "doc": ""
             }
           ],
@@ -6711,6 +10770,120 @@
               "doc": ""
             }
           ],
+          "annotations": []
+        },
+        {
+          "name": "debug",
+          "doc": "Logging a formatted message with <b>DEBUG</b> level.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "format",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "args",
+              "type": "java.lang.Object...",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "log",
+          "doc": "Log a message with an explicit level name ({@code \"debug\"},\n{@code \"info\"}, {@code \"warning\"} or {@code \"error\"}).",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "level",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "message",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "log",
+          "doc": "Log a formatted message with an explicit level name.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "level",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "format",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "args",
+              "type": "java.lang.Object...",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setLevel",
+          "doc": "Set minimal logging level ({@code \"debug\"}, {@code \"info\"},\n{@code \"warning\"} or {@code \"error\"}).",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "level",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getLevel",
+          "doc": "Get current minimal logging level name.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getFile",
+          "doc": "Get the underlying log file, or null when logging isn't available.",
+          "returns": {
+            "type": "java.io.File",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getLogFile",
+          "doc": "Get the underlying log file wrapped as a script file.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.util.IScriptFile",
+            "doc": ""
+          },
+          "arguments": [],
           "annotations": []
         }
       ],
@@ -7702,6 +11875,26 @@
           "annotations": []
         },
         {
+          "name": "clearAllFactionScores",
+          "doc": "Remove all faction states.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getFactionNames",
+          "doc": "Get names of all faction states (alias for getFactions()).",
+          "returns": {
+            "type": "java.util.Set<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "size",
           "doc": "Get number of states.",
           "returns": {
@@ -7965,6 +12158,84 @@
             "doc": ""
           },
           "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "watch",
+          "doc": "Subscribe a script function to changes of states matching given mask\n(for example {@code \"quest.*\"} or {@code \"*\"}).\n\n<p>When a matching state changes, given script function is called with a\nnormal event whose {@code key}, {@code previous} and {@code current}\nvalues can be read with {@code c.getValue(...)}.</p>\n\n@return handle that can be passed to {@link #unwatch(int)}",
+          "returns": {
+            "type": "int",
+            "doc": "handle that can be passed to {@link #unwatch(int)}"
+          },
+          "arguments": [
+            {
+              "name": "mask",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "script",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "function",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "unwatch",
+          "doc": "Remove a state change subscription by handle returned from {@link #watch(String, String, String)}.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "handle",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "beginBatch",
+          "doc": "Start collecting state change events. All changes made before\n{@link #endBatch()} are dispatched when the outermost batch ends.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "endBatch",
+          "doc": "Finish the current batch and dispatch queued state change events.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "runBatch",
+          "doc": "Run given callback inside a batch, flushing events afterwards even on error.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "action",
+              "type": "mchorse.mappet.api.scripts.user.mappet.Runnable",
+              "doc": ""
+            }
+          ],
           "annotations": []
         }
       ],
@@ -8327,6 +12598,235 @@
           "annotations": []
         },
         {
+          "name": "item",
+          "doc": "Client-script overload accepting a client-side item stack wrapper.",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIStackComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "progressBar",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIProgressBarComponent",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "progressBar",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIProgressBarComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "progressBar",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIProgressBarComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "min",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "max",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "slider",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISliderComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "min",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "max",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "keybind",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIKeybindComponent",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "keybind",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIKeybindComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "keyCode",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "image",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIImageComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "texture",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "image",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIImageComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "texture",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "textureWidth",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "textureHeight",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "handler",
+          "doc": "Changes the handler script/function of this UI builder.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "script",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "function",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "end",
+          "doc": "Returns to the parent layout builder, or this builder at the root.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "remove",
+          "doc": "Removes a child component from the current container.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "component",
+              "type": "mchorse.mappet.api.ui.components.UIComponent",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clear",
+          "doc": "Removes all child components from the current container.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getChildren",
+          "doc": "Child components of the current container.",
+          "returns": {
+            "type": "java.util.List<UIComponent>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "morph",
           "doc": "Create and insert a morph UI component into UI being built by this builder.\n\n<p>Check {@link UIMorphComponent} for description and examples.</p>",
           "returns": {
@@ -8507,6 +13007,114 @@
           "doc": "Get the NBT compound of the UI data.\n\n<p>This data is formed by the UI components that have ID. The data will\nbe populated only when the UI elements will actually change their values.\nUntil then this data will be empty.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var name = ui.textbox().id(\"name\");\n       var lastname = ui.textbox().id(\"lastname\");\n\n       // Place two text fields in the middle of the screen\n       name.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);\n       lastname.rx(0.5).ry(0.5, 25).wh(140, 20).anchor(0.5);\n\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n\n       // If the user will input first in the name text box, the data\n       // will be just {name:\"John\"}. If the user will input first\n       // the lastname, then the data will be {lastname:\"Appleseed\"}.\n       // Once both fields will be edited, you'll get:\n       // {name:\"John\",lastname:\"Appleseed\"}\n       c.send(uiContext.getData().stringify());\n   }\n}</pre>",
           "returns": {
             "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getDataJS",
+          "doc": "Returns the UI data converted into a real JavaScript object.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getValue",
+          "doc": "Returns the current value of the given UI data ID converted to a JS\nvalue, or the fallback when the ID is missing.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "fallback",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setValue",
+          "doc": "Sets a UI data value (accepts JS values, NBT values and primitives).",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "has",
+          "doc": "Whether UI data contains the given ID.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getIds",
+          "doc": "IDs present in current UI data.",
+          "returns": {
+            "type": "java.util.List<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "resetData",
+          "doc": "Clears all UI data.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isOpen",
+          "doc": "Whether the UI is still open (not closed).",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "close",
+          "doc": "Closes the UI.",
+          "returns": {
+            "type": "void",
             "doc": ""
           },
           "arguments": [],
@@ -10253,7 +14861,7 @@
     },
     {
       "name": "mchorse.mappet.api.scripts.user.util.IScriptFile",
-      "doc": "File system helper exposed to scripts.",
+      "doc": "File system helper exposed to scripts.\n\n<p>Paths are resolved relative to the current file and are not allowed to\nescape the base directory.</p>",
       "interfaces": [],
       "methods": [
         {
@@ -10310,6 +14918,78 @@
               "doc": ""
             }
           ],
+          "annotations": []
+        },
+        {
+          "name": "resolveSafe",
+          "doc": "Resolves a relative path while keeping the result inside this file's\ndirectory. Throws an {@link IllegalArgumentException} when the path\nescapes the base directory.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.util.IScriptFile",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "relativePath",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isInside",
+          "doc": "Returns true if this path is located inside the given root directory.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "root",
+              "type": "mchorse.mappet.api.scripts.user.util.IScriptFile",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "exists",
+          "doc": "Returns whether this path exists on the file system.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getSize",
+          "doc": "Returns the file size in bytes, or 0 when the file doesn't exist.",
+          "returns": {
+            "type": "long",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getLastModified",
+          "doc": "Returns the last modification timestamp in milliseconds, or 0 when missing.",
+          "returns": {
+            "type": "long",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getParent",
+          "doc": "Returns the parent directory, or null when this path has no parent.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.util.IScriptFile",
+            "doc": ""
+          },
+          "arguments": [],
           "annotations": []
         },
         {
@@ -10372,6 +15052,74 @@
             "doc": ""
           },
           "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "readOr",
+          "doc": "Reads the contents of the file, or returns the given default value\nwhen the file doesn't exist or cannot be read.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "defaultValue",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "readLines",
+          "doc": "Reads all lines of the file as UTF-8.",
+          "returns": {
+            "type": "java.util.List<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "writeLines",
+          "doc": "Writes the given lines as UTF-8, separated by line breaks.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "lines",
+              "type": "java.util.List<String>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "readBytes",
+          "doc": "Reads the raw bytes of the file.",
+          "returns": {
+            "type": "byte[]",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "writeBytes",
+          "doc": "Writes the raw bytes to the file, replacing its contents.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "data",
+              "type": "byte[]",
+              "doc": ""
+            }
+          ],
           "annotations": []
         },
         {
@@ -10454,6 +15202,22 @@
             "doc": ""
           },
           "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "list",
+          "doc": "Lists the contents of the directory filtered by a glob pattern\n(for example {@code \"*.json\"}).",
+          "returns": {
+            "type": "java.util.List<IScriptFile>",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "glob",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
           "annotations": []
         }
       ],
@@ -10565,6 +15329,157 @@
             {
               "name": "b",
               "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clamp",
+          "doc": "Clamps the value between the given minimum and maximum.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "min",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "max",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "lerp",
+          "doc": "Linearly interpolates between a and b by factor t.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "a",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "b",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "t",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "map",
+          "doc": "Maps a value from one input range into another output range.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "inMin",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "inMax",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "outMin",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "outMax",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "mod",
+          "doc": "Returns the mathematical modulo of a by b (result has the sign of b).",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "a",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "b",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "round",
+          "doc": "Rounds the value to the given number of decimal places.",
+          "returns": {
+            "type": "double",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "double",
+              "doc": ""
+            },
+            {
+              "name": "decimals",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "randomInt",
+          "doc": "Returns a random integer in the range [min, max).",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "min",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "max",
+              "type": "int",
               "doc": ""
             }
           ],
@@ -11869,6 +16784,13 @@
       ]
     },
     {
+      "name": "mchorse.mappet.api.ui.components.UIComponentRegistry",
+      "doc": "Helpers for creating and naming UI components, including built-in\ncomponents added by the client API even when the common factory was\nregistered before they existed.",
+      "interfaces": [],
+      "methods": [],
+      "fields": []
+    },
+    {
       "name": "mchorse.mappet.api.ui.components.UIGraphicsComponent",
       "doc": "Graphics UI component.\n\n<p>This component allows drawing solid colored rectangles, gradient rectangles,\nimages loaded through MinecraftClient's texture manager, text and McLib icons. Think\nof it as a very primitive canvas implementation.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#graphics()} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n\n       // Background rendering\n       var back = ui.graphics().rx(0.5, -150).ry(1, -250).wh(300, 250);\n       var icons = Java.type(\"mchorse.mclib.client.gui.utils.IconRegistry\").icons.keySet();\n\n       back.shadow(80, 80, 300 - 160, 250 - 160, 0x88ff1493, 0x00ff1493, 80);\n       back.shadow(80, 80, 300 - 160, 250 - 160, 0x880088ff, 0x000088ff, 40);\n\n       for each (var icon in icons)\n       {\n           var x = Math.random() * 280 + 10;\n           var y = Math.random() * 230 + 10;\n\n           back.icon(icon, x - 1, y - 1, 0xff000000 + Math.random() * 0xffffff);\n       }\n\n       // Draw my favorite \"me\"\n       var m = mappet.createMorph(\"{Skin:\\\"blockbuster:textures/entity/mchorse/skin.png\\\",CustomPose:{Size:[0.6f,1.8f,0.6f],Poses:{right_arm:{P:[-6.0f,-2.0f,0.0f],R:[-90.0f,-31.0f,0.0f]},left_leg:{P:[2.0f,-12.0f,0.0f]},right_armwear:{P:[0.0f,-4.0f,0.0f]},outer:{P:[0.0f,4.0f,0.0f]},left_legwear:{P:[0.0f,-6.0f,0.0f]},body:{P:[0.0f,8.0f,0.0f],R:[0.0f,-29.0f,0.0f]},bodywear:{P:[0.0f,-6.0f,0.0f]},head:{P:[0.0f,8.0f,0.0f],R:[7.0f,-51.0f,0.0f]},left_arm:{P:[6.0f,-2.0f,0.0f]},right_leg:{P:[-2.0f,-12.0f,0.0f]},right_legwear:{P:[0.0f,-6.0f,0.0f]},anchor:{P:[0.0f,16.0f,0.0f]},left_armwear:{P:[0.0f,-4.0f,0.0f]}}},BodyParts:[{Limb:\\\"head\\\",Morph:{Settings:{Hands:1b},Name:\\\"blockbuster.mchorse/head\\\"}}],Settings:{Hands:1b},Name:\\\"blockbuster.fred_3d\\\"}\");\n       var morph = ui.morph(m).id(\"icon\");\n\n       morph.rx(0.5, -150).ry(1, -250).wh(300, 250).position(-0.017, 1.367, 0).rotation(0, 0).distance(2.2).fov(40).enabled(false);\n\n       // Draw foreground\n       var graphics = ui.graphics().rx(0.5, -150).ry(1, -250).wh(300, 250);\n\n       // Draw small rectangles\n       for (var i = 0; i < 100; i++)\n       {\n           var x = Math.random() * 280 + 10;\n           var y = Math.random() * 230 + 10;\n\n           graphics.rect(x - 1, y - 1, 2, 2, 0x88000000 + Math.random() * 0xffffff);\n       }\n\n       graphics.gradient(0, 210, 300, 40, 0x00ff0000, 0xffff0000);\n       // This is Thanos' infinity gauntlet. just sayin in case it gets removed xd\n       graphics.image(\"https://i.pinimg.com/originals/6d/5a/99/6d5a99fa0f01dff1dd5de5e3b8244f8d.png\", 0, 75, 55, 100);\n       graphics.text(\"McThanos\", 120, 230, 0xffffff);\n\n       ui.label(\"Graphic Design is my passion\").color(0x00ff00).background(0x88000000).rxy(0.5, 0.25).wh(100, 20).anchor(0.5).labelAnchor(0.5);\n\n       c.getClient().openUI(ui);\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
@@ -12528,6 +17450,16 @@
           "annotations": []
         },
         {
+          "name": "markGraphicsChanged",
+          "doc": "Marks this graphics component as changed for live UI updates.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "create",
           "doc": "",
           "returns": {
@@ -12708,6 +17640,286 @@
         {
           "name": "icon",
           "type": "java.lang.String",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.ui.components.UIImageComponent",
+      "doc": "Image UI component.\n\n<p>Draws a texture resource location inside the component's frame. The\ntexture is scaled to fit the component size.</p>",
+      "superclass": "mchorse.mappet.api.ui.components.UIComponent",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "texture",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIImageComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "texture",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "color",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIImageComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "textureSize",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIImageComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "width",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "height",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "create",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mclib.client.gui.framework.elements.GuiElement",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "client",
+              "type": "java.lang.Object",
+              "doc": ""
+            },
+            {
+              "name": "context",
+              "type": "mchorse.mappet.api.ui.UIContext",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod",
+            "net.fabricmc.api.Environment"
+          ]
+        },
+        {
+          "name": "serializeNBT",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "deserializeNBT",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "texture",
+          "type": "java.lang.String",
+          "doc": ""
+        },
+        {
+          "name": "color",
+          "type": "int",
+          "doc": ""
+        },
+        {
+          "name": "textureWidth",
+          "type": "int",
+          "doc": ""
+        },
+        {
+          "name": "textureHeight",
+          "type": "int",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.ui.components.UIKeybindComponent",
+      "doc": "Key capture UI component.\n\n<p>Click the component and press a key to assign it. When an ID is assigned,\nthe resulting key code is written to UI context data as an integer.</p>",
+      "superclass": "mchorse.mappet.api.ui.components.UIComponent",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "key",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIKeybindComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "keyCode",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "allowModifiers",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIKeybindComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "allow",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "create",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mclib.client.gui.framework.elements.GuiElement",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "client",
+              "type": "java.lang.Object",
+              "doc": ""
+            },
+            {
+              "name": "context",
+              "type": "mchorse.mappet.api.ui.UIContext",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod",
+            "net.fabricmc.api.Environment"
+          ]
+        },
+        {
+          "name": "populateData",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "serializeNBT",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "deserializeNBT",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "keyCode",
+          "type": "int",
+          "doc": ""
+        },
+        {
+          "name": "allowModifiers",
+          "type": "boolean",
           "doc": ""
         }
       ]
@@ -13474,6 +18686,462 @@
       ]
     },
     {
+      "name": "mchorse.mappet.api.ui.components.UIProgressBarComponent",
+      "doc": "Progress bar UI component.\n\n<p>Displays a value between {@link #min} and {@link #max} (both default to\n{@code 0..1}). When an ID is assigned, the current value is written to the\nUI context data as a number.</p>",
+      "superclass": "mchorse.mappet.api.ui.components.UIComponent",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "value",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIProgressBarComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "min",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIProgressBarComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "min",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "max",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIProgressBarComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "max",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "colors",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIProgressBarComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "fillColor",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "backgroundColor",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "label",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIProgressBarComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "label",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "showLabel",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIProgressBarComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "show",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "create",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mclib.client.gui.framework.elements.GuiElement",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "client",
+              "type": "java.lang.Object",
+              "doc": ""
+            },
+            {
+              "name": "context",
+              "type": "mchorse.mappet.api.ui.UIContext",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod",
+            "net.fabricmc.api.Environment"
+          ]
+        },
+        {
+          "name": "populateData",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "serializeNBT",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "deserializeNBT",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "value",
+          "type": "double",
+          "doc": ""
+        },
+        {
+          "name": "min",
+          "type": "double",
+          "doc": ""
+        },
+        {
+          "name": "max",
+          "type": "double",
+          "doc": ""
+        },
+        {
+          "name": "fillColor",
+          "type": "int",
+          "doc": ""
+        },
+        {
+          "name": "backgroundColor",
+          "type": "int",
+          "doc": ""
+        },
+        {
+          "name": "label",
+          "type": "java.lang.String",
+          "doc": ""
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.ui.components.UISliderComponent",
+      "doc": "Horizontal slider UI component.\n\n<p>When an ID is assigned, the slider value is written to the UI context\ndata as a number and updates are sent according to {@link #updateDelay}.</p>",
+      "superclass": "mchorse.mappet.api.ui.components.UIComponent",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "min",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISliderComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "min",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "max",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISliderComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "max",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "value",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISliderComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "step",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISliderComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "step",
+              "type": "double",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "label",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISliderComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "label",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "colors",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISliderComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "fillColor",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "backgroundColor",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "create",
+          "doc": "",
+          "returns": {
+            "type": "mchorse.mclib.client.gui.framework.elements.GuiElement",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "client",
+              "type": "java.lang.Object",
+              "doc": ""
+            },
+            {
+              "name": "context",
+              "type": "mchorse.mappet.api.ui.UIContext",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod",
+            "net.fabricmc.api.Environment"
+          ]
+        },
+        {
+          "name": "populateData",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "serializeNBT",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "deserializeNBT",
+          "doc": "",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "min",
+          "type": "double",
+          "doc": ""
+        },
+        {
+          "name": "max",
+          "type": "double",
+          "doc": ""
+        },
+        {
+          "name": "value",
+          "type": "double",
+          "doc": ""
+        },
+        {
+          "name": "step",
+          "type": "double",
+          "doc": ""
+        },
+        {
+          "name": "label",
+          "type": "java.lang.String",
+          "doc": ""
+        },
+        {
+          "name": "fillColor",
+          "type": "int",
+          "doc": ""
+        },
+        {
+          "name": "backgroundColor",
+          "type": "int",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.ui.components.UIStackComponent",
       "doc": "Item stack (slot) UI component.\n\n<p>This component allows users to input an item stack. The value that gets written\nto UI context's data (if ID is present) is an NBT compound tag.</p>\n\n<p>This component can be created using {@link IMappetUIBuilder#item()} method.</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var stack = ui.item().id(\"stack\").tooltip(\"To dupe an item, please pick that item.\");\n\n       stack.rxy(0.5, 0.5).wh(24, 24).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"stack\")\n       {\n           var item = mappet.createItem(data.getCompound(\"stack\"));\n           var pos = c.getSubject().getPosition();\n\n           c.getWorld().dropItemStack(item, pos.x, pos.y + 2, pos.z);\n\n           // Item stack UI component also includes the slot from which\n           // item was picked from player's inventory. -1 means it was\n           // picked from elsewhere (from search or pasted into the\n           // field)\n           var slot = data.getInt(\"stack.slot\");\n\n           if (slot >= 0)\n           {\n               // When slot isn't -1, you can access it from player's inventory\n               var corresponding = c.getSubject().getInventory().getStack(slot);\n\n               c.send(\"Item \" + corresponding.getMinecraftItemStack() + \" was taken from slot \" + slot);\n           }\n       }\n   }\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
@@ -13490,6 +19158,22 @@
             {
               "name": "stack",
               "type": "mchorse.mappet.api.scripts.user.items.IScriptItemStack",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "stack",
+          "doc": "Client-script overload accepting a client-side item stack wrapper.",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIStackComponent",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "stack",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptItemStack",
               "doc": ""
             }
           ],

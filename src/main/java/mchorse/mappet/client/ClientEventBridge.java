@@ -1,5 +1,6 @@
 package mchorse.mappet.client;
 
+import mchorse.mappet.client.api.ClientTriggerResult;
 import mchorse.mappet.client.scripts.ClientTriggerManager;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -37,6 +38,18 @@ public final class ClientEventBridge
 
         registered = true;
 
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) ->
+        {
+            if (world.isClient)
+            {
+                ClientTriggerResult result = ClientTriggerManager.get().runResult("client_block_break_start", blockData(state, pos));
+
+                return !result.isCanceled();
+            }
+
+            return true;
+        });
+
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) ->
         {
             if (world.isClient)
@@ -69,10 +82,20 @@ public final class ClientEventBridge
                     place.putInt("y", target.getY());
                     place.putInt("z", target.getZ());
 
-                    ClientTriggerManager.get().run("client_block_place", place);
+                    ClientTriggerResult result = ClientTriggerManager.get().runResult("client_block_place", place);
+
+                    if (result.isCanceled())
+                    {
+                        return ActionResult.FAIL;
+                    }
                 }
 
-                ClientTriggerManager.get().run("client_block_interact", data);
+                ClientTriggerResult result = ClientTriggerManager.get().runResult("client_block_interact", data);
+
+                if (result.isCanceled())
+                {
+                    return ActionResult.FAIL;
+                }
             }
 
             return ActionResult.PASS;
@@ -88,7 +111,16 @@ public final class ClientEventBridge
                 data.putString("face", direction.getName());
                 data.putString("hand", hand.name().toLowerCase(Locale.ROOT));
 
-                if (ClientTriggerManager.get().run("client_attack_block", data))
+                ClientTriggerResult result = ClientTriggerManager.get().runResult("client_attack_block", data);
+
+                if (result.isCanceled())
+                {
+                    return ActionResult.FAIL;
+                }
+
+                result = ClientTriggerManager.get().runResult("client_block_break_start", data.copy());
+
+                if (result.isCanceled())
                 {
                     return ActionResult.FAIL;
                 }
@@ -101,7 +133,12 @@ public final class ClientEventBridge
         {
             if (world.isClient)
             {
-                ClientTriggerManager.get().run("client_entity_attack", entityData(entity));
+                ClientTriggerResult result = ClientTriggerManager.get().runResult("client_entity_attack", entityData(entity));
+
+                if (result.isCanceled())
+                {
+                    return ActionResult.FAIL;
+                }
             }
 
             return ActionResult.PASS;
@@ -111,7 +148,12 @@ public final class ClientEventBridge
         {
             if (world.isClient)
             {
-                ClientTriggerManager.get().run("client_entity_interact", entityData(entity));
+                ClientTriggerResult result = ClientTriggerManager.get().runResult("client_entity_interact", entityData(entity));
+
+                if (result.isCanceled())
+                {
+                    return ActionResult.FAIL;
+                }
             }
 
             return ActionResult.PASS;

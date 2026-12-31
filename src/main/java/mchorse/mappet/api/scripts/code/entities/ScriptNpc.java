@@ -2,11 +2,15 @@ package mchorse.mappet.api.scripts.code.entities;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.npcs.Npc;
+import mchorse.mappet.api.npcs.NpcDrop;
 import mchorse.mappet.api.npcs.NpcState;
+import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.code.triggers.ScriptTrigger;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.entities.IScriptNpc;
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
+import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
+import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.scripts.user.triggers.IScriptTrigger;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.entities.EntityNpc;
@@ -17,12 +21,21 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
 {
     public ScriptNpc(EntityNpc entity)
     {
         super(entity);
+    }
+
+    private void updateState(Consumer<NpcState> mutator)
+    {
+        NpcState state = this.entity.getState();
+
+        mutator.accept(state);
+        this.entity.setState(state, false);
     }
 
     @Override
@@ -40,9 +53,9 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public boolean setMorph(AbstractMorph morph)
     {
-        this.entity.getState().morph = MorphUtils.copy(morph);
-        this.entity.setMorph(this.entity.getState().morph);
-        this.entity.sendNpcStateChangePacket();
+        AbstractMorph copy = MorphUtils.copy(morph);
+
+        this.updateState(state -> state.morph = copy);
 
         return true;
     }
@@ -80,6 +93,12 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     }
 
     @Override
+    public boolean setState(String stateId)
+    {
+        return mchorse.mappet.api.scripts.code.content.ScriptNpcSupport.setState(this, stateId);
+    }
+
+    @Override
     public void setNpcState(String stateId)
     {
         String npcId = this.entity.getNpcId();
@@ -103,29 +122,108 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setMaxHp(float hp)
     {
+        this.setNpcMaxHealth(hp);
+    }
+
+    @Override
+    public float getNpcMaxHealth()
+    {
+        return this.entity.getState().maxHealth.get();
+    }
+
+    @Override
+    public void setNpcMaxHealth(float hp)
+    {
         if (hp > 0)
         {
-            NpcState state = this.entity.getState();
-
-            state.maxHealth.set(hp);
-            this.entity.setState(state, false);
+            this.updateState(state -> state.maxHealth.set(hp));
         }
+    }
+
+    @Override
+    public float getNpcHealth()
+    {
+        return this.entity.getState().health.get();
+    }
+
+    @Override
+    public void setNpcHealth(float health)
+    {
+        if (health < 0 || Float.isNaN(health))
+        {
+            return;
+        }
+
+        float max = this.entity.getState().maxHealth.get();
+        float clamped = max > 0 ? Math.min(health, max) : health;
+
+        this.updateState(state -> state.health.set(clamped));
+
+        float currentMax = this.entity.getMaxHealth();
+
+        this.entity.setHealth(currentMax > 0 ? Math.max(0F, Math.min(clamped, currentMax)) : clamped);
+    }
+
+    @Override
+    public boolean isUnique()
+    {
+        return this.entity.getState().unique.get();
+    }
+
+    @Override
+    public void setUnique(boolean unique)
+    {
+        this.updateState(state -> state.unique.set(unique));
+    }
+
+    @Override
+    public void setFaction(String faction)
+    {
+        String value = faction == null ? "" : faction;
+
+        this.updateState(state -> state.faction.set(value));
+    }
+
+    @Override
+    public int getRegenDelay()
+    {
+        return this.entity.getState().regenDelay.get();
+    }
+
+    @Override
+    public void setRegenDelay(int ticks)
+    {
+        int value = Math.max(0, ticks);
+
+        this.updateState(state -> state.regenDelay.set(value));
+    }
+
+    @Override
+    public int getRegenFrequency()
+    {
+        return this.entity.getState().regenFrequency.get();
+    }
+
+    @Override
+    public void setRegenFrequency(int ticks)
+    {
+        int value = Math.max(0, ticks);
+
+        this.updateState(state -> state.regenFrequency.set(value));
     }
 
     @Override
     public void canPickUpLoot(boolean canPickUpLoot)
     {
-        this.entity.setCanPickUpLoot(canPickUpLoot);
+        this.updateState(state -> state.canPickUpLoot.set(canPickUpLoot));
     }
 
     @Override
     public void follow(String target)
     {
-        NpcState state = this.entity.getState();
+        String value = target == null ? "" : target;
 
-        state.follow.set(target);
-
-        this.entity.setState(state, false);
+        this.updateState(state -> state.follow.set(value));
     }
 
     @Override
@@ -137,9 +235,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setCanBeSteered(boolean enabled)
     {
-        NpcState state = this.entity.getState();
-        state.canBeSteered.set(enabled);
-        this.entity.sendNpcStateChangePacket();
+        this.updateState(state -> state.canBeSteered.set(enabled));
     }
 
     @Override
@@ -149,42 +245,52 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     }
 
     @Override
-    public void setSteeringOffset(int index, float x, float y, float z) {
-        NpcState state = this.entity.getState();
-        if (index < 0) {
+    public void setSteeringOffset(int index, float x, float y, float z)
+    {
+        if (index < 0)
+        {
             throw new IndexOutOfBoundsException("Invalid index: " + index);
         }
-        while (state.steeringOffset.size() <= index) {
-            state.steeringOffset.add(BlockPos.ORIGIN);
-        }
-        state.steeringOffset.set(index, BlockPos.ofFloored(x, y, z));
-        this.entity.setState(state, false);
+
+        BlockPos offset = BlockPos.ofFloored(x, y, z);
+
+        this.updateState(state ->
+        {
+            while (state.steeringOffset.size() <= index)
+            {
+                state.steeringOffset.add(BlockPos.ORIGIN);
+            }
+
+            state.steeringOffset.set(index, offset);
+        });
     }
 
     @Override
-    public void addSteeringOffset(float x, float y, float z) {
-        NpcState state = this.entity.getState();
-        state.steeringOffset.add(BlockPos.ofFloored(x, y, z));
-        this.entity.sendNpcStateChangePacket();
+    public void addSteeringOffset(float x, float y, float z)
+    {
+        BlockPos offset = BlockPos.ofFloored(x, y, z);
+
+        this.updateState(state -> state.steeringOffset.add(offset));
     }
 
-
     @Override
-    public List<ScriptVector> getSteeringOffsets() {
+    public List<ScriptVector> getSteeringOffsets()
+    {
         NpcState state = this.entity.getState();
         List<ScriptVector> steeringOffsets = new ArrayList<>();
-        for (BlockPos pos : state.steeringOffset) {
+
+        for (BlockPos pos : state.steeringOffset)
+        {
             steeringOffsets.add(new ScriptVector(pos.getX(), pos.getY(), pos.getZ()));
         }
+
         return steeringOffsets;
     }
 
     @Override
     public void setNpcSpeed(float speed)
     {
-        NpcState state = this.entity.getState();
-        state.speed.set(speed);
-        this.entity.setState(state, false);
+        this.updateState(state -> state.speed.set(speed));
     }
 
     @Override
@@ -196,9 +302,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setJumpPower(float jumpHeight)
     {
-        NpcState state = this.entity.getState();
-        state.jumpPower.set(jumpHeight);
-        this.entity.sendNpcStateChangePacket();
+        this.updateState(state -> state.jumpPower.set(jumpHeight));
     }
 
     @Override
@@ -210,9 +314,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setInvincible(boolean invincible)
     {
-        NpcState state = this.entity.getState();
-        state.invincible.set(invincible);
-        this.entity.sendNpcStateChangePacket();
+        this.updateState(state -> state.invincible.set(invincible));
     }
 
     @Override
@@ -224,9 +326,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setCanSwim(boolean canSwim)
     {
-        NpcState state = this.entity.getState();
-        state.canSwim.set(canSwim);
-        this.entity.setState(state, false);
+        this.updateState(state -> state.canSwim.set(canSwim));
     }
 
     @Override
@@ -238,9 +338,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setImmovable(boolean immovable)
     {
-        NpcState state = this.entity.getState();
-        state.immovable.set(immovable);
-        this.entity.sendNpcStateChangePacket();
+        this.updateState(state -> state.immovable.set(immovable));
     }
 
     @Override
@@ -252,9 +350,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setShadowSize(float size)
     {
-        NpcState state = this.entity.getState();
-        state.shadowSize.set(size);
-        this.entity.sendNpcStateChangePacket();
+        this.updateState(state -> state.shadowSize.set(size));
     }
 
     @Override
@@ -266,9 +362,8 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public float setXpValue(int xp)
     {
-        NpcState state = this.entity.getState();
-        state.xp.set(xp);
-        this.entity.sendNpcStateChangePacket();
+        this.updateState(state -> state.xp.set(xp));
+
         return xp;
     }
 
@@ -288,17 +383,13 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setPathDistance(float sightRadius)
     {
-        NpcState state = this.entity.getState();
-        state.pathDistance.set(sightRadius);
-        this.entity.setState(state, false);
+        this.updateState(state -> state.pathDistance.set(sightRadius));
     }
 
     @Override
     public void setAttackRange(float sightDistance)
     {
-        NpcState state = this.entity.getState();
-        state.sightDistance.set(sightDistance);
-        this.entity.setState(state, false);
+        this.updateState(state -> state.sightDistance.set(sightDistance));
     }
 
     @Override
@@ -310,9 +401,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setKillable(boolean killable)
     {
-        NpcState state = this.entity.getState();
-        state.killable.set(killable);
-        this.entity.sendNpcStateChangePacket();
+        this.updateState(state -> state.killable.set(killable));
     }
 
     @Override
@@ -330,9 +419,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void canGetBurned(boolean canGetBurned)
     {
-        NpcState state = this.entity.getState();
-        state.canGetBurned.set(canGetBurned);
-        this.entity.sendNpcStateChangePacket();
+        this.updateState(state -> state.canGetBurned.set(canGetBurned));
     }
 
     @Override
@@ -344,9 +431,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void canFallDamage(boolean canFallDamage)
     {
-        NpcState state = this.entity.getState();
-        state.canFallDamage.set(canFallDamage);
-        this.entity.sendNpcStateChangePacket();
+        this.updateState(state -> state.canFallDamage.set(canFallDamage));
     }
 
     @Override
@@ -358,9 +443,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setDamage(float damage)
     {
-        NpcState state = this.entity.getState();
-        state.damage.set(damage);
-        this.entity.sendNpcStateChangePacket();
+        this.updateState(state -> state.damage.set(damage));
     }
 
     @Override
@@ -372,9 +455,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setDamageDelay(int damageDelay)
     {
-        NpcState state = this.entity.getState();
-        state.damageDelay.set(damageDelay);
-        this.entity.setState(state, false);
+        this.updateState(state -> state.damageDelay.set(damageDelay));
     }
 
     @Override
@@ -386,9 +467,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setWander(boolean wander)
     {
-        NpcState state = this.entity.getState();
-        state.wander.set(wander);
-        this.entity.setState(state, false);
+        this.updateState(state -> state.wander.set(wander));
     }
 
     @Override
@@ -400,9 +479,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setLookAround(boolean lookAround)
     {
-        NpcState state = this.entity.getState();
-        state.lookAround.set(lookAround);
-        this.entity.setState(state, false);
+        this.updateState(state -> state.lookAround.set(lookAround));
     }
 
     @Override
@@ -414,8 +491,324 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setLookAtPlayer(boolean lookAtPlayer)
     {
+        this.updateState(state -> state.lookAtPlayer.set(lookAtPlayer));
+    }
+
+    /* New NpcState fields */
+
+    @Override
+    public boolean canRanged()
+    {
+        return this.entity.getState().canRanged.get();
+    }
+
+    @Override
+    public void setCanRanged(boolean value)
+    {
+        this.updateState(state -> state.canRanged.set(value));
+    }
+
+    @Override
+    public boolean hasPost()
+    {
+        return this.entity.getState().hasPost.get();
+    }
+
+    @Override
+    public void setHasPost(boolean value)
+    {
+        this.updateState(state -> state.hasPost.set(value));
+    }
+
+    @Override
+    public ScriptVector getPostPosition()
+    {
+        BlockPos pos = this.entity.getState().postPosition;
+
+        return pos == null ? null : new ScriptVector(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    @Override
+    public void setPostPosition(double x, double y, double z)
+    {
+        BlockPos pos = BlockPos.ofFloored(x, y, z);
+
+        this.updateState(state -> state.postPosition = pos);
+    }
+
+    @Override
+    public float getPostRadius()
+    {
+        return this.entity.getState().postRadius.get();
+    }
+
+    @Override
+    public void setPostRadius(float radius)
+    {
+        this.updateState(state -> state.postRadius.set(radius));
+    }
+
+    @Override
+    public float getFallback()
+    {
+        return this.entity.getState().fallback.get();
+    }
+
+    @Override
+    public void setFallback(float distance)
+    {
+        this.updateState(state -> state.fallback.set(distance));
+    }
+
+    @Override
+    public boolean isPatrolCirculate()
+    {
+        return this.entity.getState().patrolCirculate.get();
+    }
+
+    @Override
+    public void setPatrolCirculate(boolean circulate)
+    {
+        this.updateState(state -> state.patrolCirculate.set(circulate));
+    }
+
+    @Override
+    public float getSightRadius()
+    {
+        return this.entity.getState().sightRadius.get();
+    }
+
+    @Override
+    public void setSightRadius(float angle)
+    {
+        this.updateState(state -> state.sightRadius.set(angle));
+    }
+
+    @Override
+    public float getFlee()
+    {
+        return this.entity.getState().flee.get();
+    }
+
+    @Override
+    public void setFlee(float health)
+    {
+        this.updateState(state -> state.flee.set(health));
+    }
+
+    @Override
+    public boolean doesAlwaysWander()
+    {
+        return this.entity.getState().alwaysWander.get();
+    }
+
+    @Override
+    public void setAlwaysWander(boolean value)
+    {
+        this.updateState(state -> state.alwaysWander.set(value));
+    }
+
+    @Override
+    public boolean canFly()
+    {
+        return this.entity.getState().canFly.get();
+    }
+
+    @Override
+    public void setCanFly(boolean value)
+    {
+        this.updateState(state -> state.canFly.set(value));
+    }
+
+    @Override
+    public void setFlightHeight(float min, float max)
+    {
+        this.updateState(state ->
+        {
+            state.flightMinHeight.set((double) min);
+            state.flightMaxHeight.set((double) max);
+        });
+    }
+
+    @Override
+    public float getFlightMinHeight()
+    {
+        return this.entity.getState().flightMinHeight.get().floatValue();
+    }
+
+    @Override
+    public float getFlightMaxHeight()
+    {
+        return this.entity.getState().flightMaxHeight.get().floatValue();
+    }
+
+    @Override
+    public boolean hasNoGravity()
+    {
+        return this.entity.getState().hasNoGravity.get();
+    }
+
+    @Override
+    public void setHasNoGravity(boolean value)
+    {
+        this.updateState(state -> state.hasNoGravity.set(value));
+    }
+
+    @Override
+    public void addDrop(IScriptItemStack stack, float chance)
+    {
+        if (stack == null || stack.isEmpty() || chance <= 0)
+        {
+            return;
+        }
+
+        NpcDrop drop = new NpcDrop();
+
+        drop.stack = stack.getMinecraftItemStack().copy();
+        drop.chance = Math.min(1F, chance);
+
+        this.updateState(state -> state.drops.add(drop));
+    }
+
+    @Override
+    public void clearDrops()
+    {
+        this.updateState(state -> state.drops.clear());
+    }
+
+    @Override
+    public boolean doesRespawn()
+    {
+        return this.entity.getState().respawn.get();
+    }
+
+    @Override
+    public void setRespawn(boolean value)
+    {
+        this.updateState(state -> state.respawn.set(value));
+    }
+
+    @Override
+    public int getRespawnDelay()
+    {
+        return this.entity.getState().respawnDelay.get();
+    }
+
+    @Override
+    public void setRespawnDelay(int ticks)
+    {
+        this.updateState(state -> state.respawnDelay.set(Math.max(0, ticks)));
+    }
+
+    @Override
+    public boolean doesRespawnOnCoordinates()
+    {
+        return this.entity.getState().respawnOnCoordinates.get();
+    }
+
+    @Override
+    public void setRespawnOnCoordinates(boolean value)
+    {
+        this.updateState(state -> state.respawnOnCoordinates.set(value));
+    }
+
+    @Override
+    public double getRespawnPosX()
+    {
+        return this.entity.getState().respawnPosX.get();
+    }
+
+    @Override
+    public void setRespawnPosX(double x)
+    {
+        this.updateState(state -> state.respawnPosX.set(x));
+    }
+
+    @Override
+    public double getRespawnPosY()
+    {
+        return this.entity.getState().respawnPosY.get();
+    }
+
+    @Override
+    public void setRespawnPosY(double y)
+    {
+        this.updateState(state -> state.respawnPosY.set(y));
+    }
+
+    @Override
+    public double getRespawnPosZ()
+    {
+        return this.entity.getState().respawnPosZ.get();
+    }
+
+    @Override
+    public void setRespawnPosZ(double z)
+    {
+        this.updateState(state -> state.respawnPosZ.set(z));
+    }
+
+    @Override
+    public ScriptVector getRespawnPosition()
+    {
         NpcState state = this.entity.getState();
-        state.lookAtPlayer.set(lookAtPlayer);
+
+        return new ScriptVector(state.respawnPosX.get(), state.respawnPosY.get(), state.respawnPosZ.get());
+    }
+
+    @Override
+    public void setRespawnPosition(double x, double y, double z)
+    {
+        this.updateState(state ->
+        {
+            state.respawnOnCoordinates.set(true);
+            state.respawnPosX.set(x);
+            state.respawnPosY.set(y);
+            state.respawnPosZ.set(z);
+        });
+    }
+
+    @Override
+    public void clearRespawnPosition()
+    {
+        this.updateState(state ->
+        {
+            state.respawnOnCoordinates.set(false);
+            state.respawnPosX.set(0.0D);
+            state.respawnPosY.set(0.0D);
+            state.respawnPosZ.set(0.0D);
+        });
+    }
+
+    @Override
+    public boolean doesRespawnSaveUuid()
+    {
+        return this.entity.getState().respawnSaveUUID.get();
+    }
+
+    @Override
+    public void setRespawnSaveUuid(boolean value)
+    {
+        this.updateState(state -> state.respawnSaveUUID.set(value));
+    }
+
+    @Override
+    public INBTCompound getStateData()
+    {
+        return new ScriptNBTCompound(this.entity.getState().serializeNBT());
+    }
+
+    @Override
+    public void setStateData(INBTCompound data)
+    {
+        if (data == null)
+        {
+            return;
+        }
+
+        NpcState state = new NpcState();
+
+        state.deserializeNBT(data.getNbtCompound());
         this.entity.setState(state, false);
     }
 
@@ -424,78 +817,90 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void addPatrolPoint(int x, int y, int z)
     {
-        NpcState state = this.entity.getState();
+        BlockPos pos = new BlockPos(x, y, z);
 
-        state.patrol.add(new net.minecraft.util.math.BlockPos(x, y, z));
-        state.patrolTriggers.add(new mchorse.mappet.api.triggers.Trigger());
-        this.entity.setState(state, false);
+        this.updateState(state ->
+        {
+            state.patrol.add(pos);
+            state.patrolTriggers.add(new Trigger());
+        });
     }
 
     @Override
     public void clearPatrolPoints()
     {
-        NpcState state = this.entity.getState();
-
-        state.patrol.clear();
-
-        this.entity.setState(state, false);
+        this.updateState(state ->
+        {
+            state.patrol.clear();
+            state.patrolTriggers.clear();
+        });
     }
 
     @Override
     public void removePatrolPoint(int index)
     {
-        NpcState state = this.entity.getState();
-
-        if (index < state.patrol.size())
+        this.updateState(state ->
         {
-            state.patrol.remove(index);
-            state.patrolTriggers.remove(index);
-        }
+            if (index >= 0 && index < state.patrol.size())
+            {
+                state.patrol.remove(index);
 
-        this.entity.setState(state, false);
+                if (index < state.patrolTriggers.size())
+                {
+                    state.patrolTriggers.remove(index);
+                }
+            }
+        });
     }
 
     @Override
     public void removePatrolPoint(int x, int y, int z)
     {
-        NpcState state = this.entity.getState();
-
-        for (int index = state.patrol.size() - 1; index >= 0; index--)
+        this.updateState(state ->
         {
-            net.minecraft.util.math.BlockPos point = state.patrol.get(index);
-            if (point.getX() == x && point.getY() == y && point.getZ() == z)
+            for (int index = state.patrol.size() - 1; index >= 0; index--)
             {
-                state.patrol.remove(index);
-                if (index < state.patrolTriggers.size()) state.patrolTriggers.remove(index);
-            }
-        }
+                BlockPos point = state.patrol.get(index);
 
-        this.entity.setState(state, false);
+                if (point.getX() == x && point.getY() == y && point.getZ() == z)
+                {
+                    state.patrol.remove(index);
+
+                    if (index < state.patrolTriggers.size())
+                    {
+                        state.patrolTriggers.remove(index);
+                    }
+                }
+            }
+        });
     }
 
     @Override
     public void setPatrolPoint(int index, int x, int y, int z, IScriptTrigger trigger)
     {
-        NpcState state = this.entity.getState();
-
         if (index < 0)
         {
             throw new IndexOutOfBoundsException("Invalid patrol point index: " + index);
         }
 
-        while (state.patrol.size() <= index)
-        {
-            state.patrol.add(net.minecraft.util.math.BlockPos.ORIGIN);
-        }
+        BlockPos pos = new BlockPos(x, y, z);
+        Trigger triggerValue = trigger == null ? new Trigger() : trigger.getTrigger();
 
-        while (state.patrolTriggers.size() <= index)
+        this.updateState(state ->
         {
-            state.patrolTriggers.add(new Trigger());
-        }
+            while (state.patrol.size() <= index)
+            {
+                state.patrol.add(BlockPos.ORIGIN);
+            }
 
-        state.patrol.set(index, new net.minecraft.util.math.BlockPos(x, y, z));
-        state.patrolTriggers.set(index, trigger == null ? new Trigger() : trigger.getTrigger());
-        this.entity.setState(state, false);
+            while (state.patrolTriggers.size() <= index)
+            {
+                state.patrolTriggers.add(new Trigger());
+            }
+
+            state.patrol.set(index, pos);
+            state.patrolTriggers.set(index, triggerValue);
+        });
     }
 
     @Override
@@ -508,7 +913,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
             throw new IndexOutOfBoundsException("Invalid patrol point index: " + index);
         }
 
-        net.minecraft.util.math.BlockPos pos = state.patrol.get(index);
+        BlockPos pos = state.patrol.get(index);
 
         return new ScriptVector(pos.getX(), pos.getY(), pos.getZ());
     }
@@ -535,9 +940,9 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setInitializationTrigger(IScriptTrigger trigger)
     {
-        NpcState state = this.entity.getState();
-        state.triggerInitialize = trigger == null ? new Trigger() : trigger.getTrigger();
-        this.entity.setState(state, false);
+        Trigger value = trigger == null ? new Trigger() : trigger.getTrigger();
+
+        this.updateState(state -> state.triggerInitialize = value);
     }
 
     @Override
@@ -549,9 +954,9 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setInteractionTrigger(IScriptTrigger trigger)
     {
-        NpcState state = this.entity.getState();
-        state.triggerInteract = trigger == null ? new Trigger() : trigger.getTrigger();
-        this.entity.setState(state, false);
+        Trigger value = trigger == null ? new Trigger() : trigger.getTrigger();
+
+        this.updateState(state -> state.triggerInteract = value);
     }
 
     @Override
@@ -563,9 +968,9 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setDamagedTrigger(IScriptTrigger trigger)
     {
-        NpcState state = this.entity.getState();
-        state.triggerDamaged = trigger == null ? new Trigger() : trigger.getTrigger();
-        this.entity.setState(state, false);
+        Trigger value = trigger == null ? new Trigger() : trigger.getTrigger();
+
+        this.updateState(state -> state.triggerDamaged = value);
     }
 
     @Override
@@ -577,9 +982,9 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setDeathTrigger(IScriptTrigger trigger)
     {
-        NpcState state = this.entity.getState();
-        state.triggerDied = trigger == null ? new Trigger() : trigger.getTrigger();
-        this.entity.setState(state, false);
+        Trigger value = trigger == null ? new Trigger() : trigger.getTrigger();
+
+        this.updateState(state -> state.triggerDied = value);
     }
 
     @Override
@@ -591,9 +996,9 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setTickTrigger(IScriptTrigger trigger)
     {
-        NpcState state = this.entity.getState();
-        state.triggerTick = trigger == null ? new Trigger() : trigger.getTrigger();
-        this.entity.setState(state, false);
+        Trigger value = trigger == null ? new Trigger() : trigger.getTrigger();
+
+        this.updateState(state -> state.triggerTick = value);
     }
 
     @Override
@@ -605,9 +1010,9 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setTargetTrigger(IScriptTrigger trigger)
     {
-        NpcState state = this.entity.getState();
-        state.triggerTarget = trigger == null ? new Trigger() : trigger.getTrigger();
-        this.entity.setState(state, false);
+        Trigger value = trigger == null ? new Trigger() : trigger.getTrigger();
+
+        this.updateState(state -> state.triggerTarget = value);
     }
 
     @Override
@@ -619,9 +1024,9 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setCollisionTrigger(IScriptTrigger trigger)
     {
-        NpcState state = this.entity.getState();
-        state.triggerEntityCollision = trigger == null ? new Trigger() : trigger.getTrigger();
-        this.entity.setState(state, false);
+        Trigger value = trigger == null ? new Trigger() : trigger.getTrigger();
+
+        this.updateState(state -> state.triggerEntityCollision = value);
     }
 
     @Override
@@ -633,8 +1038,8 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setRespawnTrigger(IScriptTrigger trigger)
     {
-        NpcState state = this.entity.getState();
-        state.triggerRespawn = trigger == null ? new Trigger() : trigger.getTrigger();
-        this.entity.setState(state, false);
+        Trigger value = trigger == null ? new Trigger() : trigger.getTrigger();
+
+        this.updateState(state -> state.triggerRespawn = value);
     }
 }

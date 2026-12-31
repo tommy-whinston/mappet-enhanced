@@ -56,6 +56,10 @@ public class CustomItemData extends AbstractData
     public String containerItem = "";
     public String animation = "none";
     public int useDuration = 0;
+    /** Cooldown applied after a successful use, in ticks (0 = no cooldown). */
+    public int useCooldown = 0;
+    /** Tags this item belongs to, e.g. {@code minecraft:swords} or {@code c:ingots}. */
+    public final List<String> itemTags = new ArrayList<String>();
 
     /* Tool */
     /** none, pickaxe, axe, shovel, hoe, sword or shears. */
@@ -320,6 +324,18 @@ public class CustomItemData extends AbstractData
         tag.putString("ContainerItem", this.containerItem == null ? "" : this.containerItem);
         tag.putString("Animation", normalizeAnimation(this.animation));
         tag.putInt("UseDuration", Math.max(0, Math.min(72000, this.useDuration)));
+        tag.putInt("UseCooldown", Math.max(0, Math.min(72000, this.useCooldown)));
+        NbtList itemTagsTag = new NbtList();
+
+        for (String itemTag : this.itemTags)
+        {
+            if (itemTag != null && !itemTag.isEmpty())
+            {
+                itemTagsTag.add(NbtString.of(itemTag));
+            }
+        }
+
+        tag.put("ItemTags", itemTagsTag);
 
         tag.putString("ToolType", normalizeToolType(this.toolType));
         tag.putString("ToolTier", normalizeToolTier(this.toolTier));
@@ -484,6 +500,23 @@ public class CustomItemData extends AbstractData
         this.containerItem = tag.getString("ContainerItem");
         this.animation = normalizeAnimation(tag.contains("Animation") ? tag.getString("Animation") : "none");
         this.useDuration = tag.contains("UseDuration") ? Math.max(0, Math.min(72000, tag.getInt("UseDuration"))) : 0;
+        this.useCooldown = tag.contains("UseCooldown") ? Math.max(0, Math.min(72000, tag.getInt("UseCooldown"))) : 0;
+        this.itemTags.clear();
+
+        if (tag.contains("ItemTags", NbtElement.LIST_TYPE))
+        {
+            NbtList itemTagsTag = tag.getList("ItemTags", NbtElement.STRING_TYPE);
+
+            for (int i = 0; i < itemTagsTag.size(); i++)
+            {
+                String itemTag = itemTagsTag.getString(i);
+
+                if (itemTag != null && !itemTag.isEmpty() && !this.itemTags.contains(itemTag))
+                {
+                    this.itemTags.add(itemTag);
+                }
+            }
+        }
 
         this.toolType = normalizeToolType(tag.contains("ToolType") ? tag.getString("ToolType") : "none");
         this.toolTier = normalizeToolTier(tag.contains("ToolTier") ? tag.getString("ToolTier") : "WOOD");

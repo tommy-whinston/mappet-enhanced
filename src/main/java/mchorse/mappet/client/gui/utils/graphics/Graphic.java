@@ -33,6 +33,21 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
     public int primary;
     public boolean hover;
 
+    private UIGraphicsComponent owner;
+
+    public void setOwner(UIGraphicsComponent owner)
+    {
+        this.owner = owner;
+    }
+
+    protected void markChanged()
+    {
+        if (this.owner != null)
+        {
+            this.owner.markGraphicsChanged();
+        }
+    }
+
     @DiscardMethod
     public static Graphic fromNBT(NbtCompound tag)
     {
@@ -111,6 +126,7 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
     {
         this.relativeX = 0F;
         this.pixels.x = value;
+        this.markChanged();
 
         return this;
     }
@@ -135,6 +151,7 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
     {
         this.relativeX = value;
         this.pixels.x = offset;
+        this.markChanged();
 
         return this;
     }
@@ -146,6 +163,7 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
     {
         this.relativeY = 0F;
         this.pixels.y = value;
+        this.markChanged();
 
         return this;
     }
@@ -170,6 +188,7 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
     {
         this.relativeY = value;
         this.pixels.y = offset;
+        this.markChanged();
 
         return this;
     }
@@ -181,6 +200,7 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
     {
         this.relativeW = 0F;
         this.pixels.w = value;
+        this.markChanged();
 
         return this;
     }
@@ -209,6 +229,7 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
     {
         this.relativeW = value;
         this.pixels.w = offset;
+        this.markChanged();
 
         return this;
     }
@@ -220,6 +241,7 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
     {
         this.relativeH = 0F;
         this.pixels.h = value;
+        this.markChanged();
 
         return this;
     }
@@ -248,6 +270,7 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
     {
         this.relativeH = value;
         this.pixels.h = offset;
+        this.markChanged();
 
         return this;
     }
@@ -308,6 +331,7 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
     public Graphic anchorX(float x)
     {
         this.anchorX = x;
+        this.markChanged();
 
         return this;
     }
@@ -320,6 +344,7 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
     public Graphic anchorY(float y)
     {
         this.anchorY = y;
+        this.markChanged();
 
         return this;
     }
@@ -330,6 +355,7 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
     public Graphic hoverOnly()
     {
         this.hover = true;
+        this.markChanged();
 
         return this;
     }

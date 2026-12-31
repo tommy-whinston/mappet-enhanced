@@ -47,6 +47,12 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
         this.function = function;
     }
 
+    /** Get the underlying data context of this event. */
+    public DataContext getDataContext()
+    {
+        return this.context;
+    }
+
     @Override
     public String getScript()
     {
@@ -283,6 +289,47 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
         }
 
         return this.context.getValue(key);
+    }
+
+    @Override
+    public boolean hasValue(String key)
+    {
+        if (this.jsValues != null && this.jsValues.containsKey(key))
+        {
+            return true;
+        }
+
+        return this.context.getValues().containsKey(key);
+    }
+
+    @Override
+    public Object getValue(String key, Object defaultValue)
+    {
+        if (this.jsValues != null && this.jsValues.containsKey(key))
+        {
+            return this.jsValues.get(key);
+        }
+
+        Map<String, Object> values = this.context.getValues();
+
+        return values.containsKey(key) ? values.get(key) : defaultValue;
+    }
+
+    @Override
+    public void removeValue(String key)
+    {
+        this.context.getValues().remove(key);
+
+        if (this.jsValues != null)
+        {
+            this.jsValues.remove(key);
+        }
+    }
+
+    @Override
+    public Map<String, Object> copyValues()
+    {
+        return new java.util.LinkedHashMap<String, Object>(this.getValues());
     }
 
     @Override

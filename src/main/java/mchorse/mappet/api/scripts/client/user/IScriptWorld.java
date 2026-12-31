@@ -87,4 +87,21 @@ public interface IScriptWorld
 
     /** Locally known entities within the given radius. */
     List<IScriptEntity> getEntitiesInRadius(double x, double y, double z, double radius);
+
+    /* Client-side particles */
+
+    /** Spawns a single local particle by registry ID. */
+    void spawnParticle(String particleId, double x, double y, double z, double velocityX, double velocityY, double velocityZ);
+
+    /** Spawns multiple local particles by registry ID. */
+    void spawnParticles(String particleId, int count, double x, double y, double z, double dx, double dy, double dz, double speed);
+
+    /** Spawns local block break particles. */
+    void spawnBlockParticles(IScriptBlockState state, int count, double x, double y, double z, double dx, double dy, double dz, double speed);
+
+    /** Spawns local item particles. */
+    void spawnItemParticles(IScriptItemStack stack, int count, double x, double y, double z, double dx, double dy, double dz, double speed);
+
+    /** Spawns local colored dust particles. */
+    void spawnDustParticles(int color, float size, int count, double x, double y, double z, double dx, double dy, double dz, double speed);
 }

@@ -75,6 +75,8 @@ public class UITextboxComponent extends UILabelBaseComponent
      */
     public UITextboxComponent noBackground()
     {
+        this.change("HasBackground");
+
         this.hasBackground = false;
 
         return this;

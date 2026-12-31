@@ -266,6 +266,11 @@ public abstract class CustomBlockLuminanceMixin
 
     private static Boolean mappet$customTagValue(CustomBlockData data, net.minecraft.registry.tag.TagKey<net.minecraft.block.Block> tag)
     {
+        if (mchorse.mappet.api.blocks.CustomContentTags.blockHasTag(data, tag))
+        {
+            return true;
+        }
+
         CustomBlockForm form = CustomBlockForm.byName(data.form);
 
         if (tag == net.minecraft.registry.tag.BlockTags.PICKAXE_MINEABLE)

@@ -1,6 +1,8 @@
 package mchorse.mappet.api.scripts.user.entities;
 
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
+import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
+import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.scripts.user.triggers.IScriptTrigger;
 import mchorse.mappet.entities.EntityNpc;
 import mchorse.metamorph.api.morphs.AbstractMorph;
@@ -65,6 +67,9 @@ public interface IScriptNpc extends IScriptEntity
      * @param stateId state ID
      */
     public void setNpcState(String stateId);
+
+    /** Switch this NPC to another template state without falling back to default. */
+    public boolean setState(String stateId);
 
     /**
      * Set a morph on this NPC that is visible only to the given viewer.
@@ -145,6 +150,292 @@ public interface IScriptNpc extends IScriptEntity
      * }</pre>
      */
     public String getFaction();
+
+    /**
+     * Set the NPC's faction name (empty string clears the faction).
+     */
+    public void setFaction(String faction);
+
+    /**
+     * Whether this NPC is marked as unique (doesn't despawn).
+     */
+    public boolean isUnique();
+
+    /**
+     * Set whether this NPC is unique.
+     */
+    public void setUnique(boolean unique);
+
+    /**
+     * Get the maximum health stored in the NPC state.
+     */
+    public float getNpcMaxHealth();
+
+    /**
+     * Set the maximum health stored in the NPC state and apply it to the entity.
+     */
+    public void setNpcMaxHealth(float hp);
+
+    /**
+     * Get the initial health stored in the NPC state.
+     */
+    public float getNpcHealth();
+
+    /**
+     * Set the initial health stored in the NPC state and update the entity's
+     * current health (clamped to its maximum health).
+     */
+    public void setNpcHealth(float health);
+
+    /**
+     * Get the regeneration delay in ticks.
+     */
+    public int getRegenDelay();
+
+    /**
+     * Set the regeneration delay in ticks.
+     */
+    public void setRegenDelay(int ticks);
+
+    /**
+     * Get how often the NPC regenerates one health point, in ticks.
+     */
+    public int getRegenFrequency();
+
+    /**
+     * Set how often the NPC regenerates one health point, in ticks.
+     */
+    public void setRegenFrequency(int ticks);
+
+    /**
+     * Whether the NPC can use ranged weapons.
+     */
+    public boolean canRanged();
+
+    /**
+     * Set whether the NPC can use ranged weapons.
+     */
+    public void setCanRanged(boolean value);
+
+    /**
+     * Whether the NPC stays at its post position.
+     */
+    public boolean hasPost();
+
+    /**
+     * Set whether the NPC stays at its post position.
+     */
+    public void setHasPost(boolean value);
+
+    /**
+     * Get the NPC's post position, or null if none is set.
+     */
+    public ScriptVector getPostPosition();
+
+    /**
+     * Set the NPC's post position.
+     */
+    public void setPostPosition(double x, double y, double z);
+
+    /**
+     * Get the radius around the post in which the NPC may wander.
+     */
+    public float getPostRadius();
+
+    /**
+     * Set the radius around the post in which the NPC may wander.
+     */
+    public void setPostRadius(float radius);
+
+    /**
+     * Get the distance after which the NPC falls back to its post or patrol.
+     */
+    public float getFallback();
+
+    /**
+     * Set the distance after which the NPC falls back to its post or patrol.
+     */
+    public void setFallback(float distance);
+
+    /**
+     * Whether patrol points should be looped instead of ping-ponged.
+     */
+    public boolean isPatrolCirculate();
+
+    /**
+     * Set whether patrol points should be looped.
+     */
+    public void setPatrolCirculate(boolean circulate);
+
+    /**
+     * Get the NPC's sight angle in degrees.
+     */
+    public float getSightRadius();
+
+    /**
+     * Set the NPC's sight angle in degrees.
+     */
+    public void setSightRadius(float angle);
+
+    /**
+     * Get the health threshold below which the NPC flees.
+     */
+    public float getFlee();
+
+    /**
+     * Set the health threshold below which the NPC flees.
+     */
+    public void setFlee(float health);
+
+    /**
+     * Whether the NPC always wanders.
+     */
+    public boolean doesAlwaysWander();
+
+    /**
+     * Set whether the NPC always wanders.
+     */
+    public void setAlwaysWander(boolean value);
+
+    /**
+     * Whether the NPC can fly.
+     */
+    public boolean canFly();
+
+    /**
+     * Set whether the NPC can fly.
+     */
+    public void setCanFly(boolean value);
+
+    /**
+     * Set the minimum and maximum flight heights.
+     */
+    public void setFlightHeight(float min, float max);
+
+    /**
+     * Get the minimum flight height.
+     */
+    public float getFlightMinHeight();
+
+    /**
+     * Get the maximum flight height.
+     */
+    public float getFlightMaxHeight();
+
+    /**
+     * Whether the NPC is affected by gravity.
+     */
+    public boolean hasNoGravity();
+
+    /**
+     * Set whether the NPC ignores gravity.
+     */
+    public void setHasNoGravity(boolean value);
+
+    /**
+     * Add an item drop with the given chance (0..1).
+     */
+    public void addDrop(IScriptItemStack stack, float chance);
+
+    /**
+     * Remove all configured item drops.
+     */
+    public void clearDrops();
+
+    /**
+     * Whether the NPC respawns after death.
+     */
+    public boolean doesRespawn();
+
+    /**
+     * Set whether the NPC respawns after death.
+     */
+    public void setRespawn(boolean value);
+
+    /**
+     * Get the respawn delay in ticks.
+     */
+    public int getRespawnDelay();
+
+    /**
+     * Set the respawn delay in ticks.
+     */
+    public void setRespawnDelay(int ticks);
+
+    /**
+     * Whether the NPC respawns at fixed coordinates.
+     */
+    public boolean doesRespawnOnCoordinates();
+
+    /**
+     * Set whether the NPC respawns at fixed coordinates.
+     */
+    public void setRespawnOnCoordinates(boolean value);
+
+    /**
+     * Get the configured respawn X coordinate.
+     */
+    public double getRespawnPosX();
+
+    /**
+     * Set the respawn X coordinate.
+     */
+    public void setRespawnPosX(double x);
+
+    /**
+     * Get the configured respawn Y coordinate.
+     */
+    public double getRespawnPosY();
+
+    /**
+     * Set the respawn Y coordinate.
+     */
+    public void setRespawnPosY(double y);
+
+    /**
+     * Get the configured respawn Z coordinate.
+     */
+    public double getRespawnPosZ();
+
+    /**
+     * Set the respawn Z coordinate.
+     */
+    public void setRespawnPosZ(double z);
+
+    /**
+     * Get the configured respawn position.
+     */
+    public ScriptVector getRespawnPosition();
+
+    /**
+     * Set the respawn position and enable respawning on coordinates.
+     */
+    public void setRespawnPosition(double x, double y, double z);
+
+    /**
+     * Clear the respawn position and disable respawning on coordinates.
+     */
+    public void clearRespawnPosition();
+
+    /**
+     * Whether the NPC keeps its UUID when respawning.
+     */
+    public boolean doesRespawnSaveUuid();
+
+    /**
+     * Set whether the NPC keeps its UUID when respawning.
+     */
+    public void setRespawnSaveUuid(boolean value);
+
+    /**
+     * Get the full serialized NPC state as NBT.
+     */
+    public INBTCompound getStateData();
+
+    /**
+     * Replace the NPC state from serialized NBT and apply it to the entity.
+     */
+    public void setStateData(INBTCompound data);
 
     /**
      * Sets whether the NPC can be steered.

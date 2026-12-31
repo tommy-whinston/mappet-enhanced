@@ -41,6 +41,10 @@ public class States implements INBTSerializable<NbtCompound>
     private File file;
     private boolean clientSide;
 
+    /* Batched state change notifications */
+    private int batchDepth;
+    private List<StateChangedEvent> pendingEvents;
+
     public States()
     {}
 
@@ -51,7 +55,89 @@ public class States implements INBTSerializable<NbtCompound>
 
     protected void post(String id, Object previous, Object current)
     {
+        if (this.batchDepth > 0)
+        {
+            if (this.pendingEvents == null)
+            {
+                this.pendingEvents = new ArrayList<StateChangedEvent>();
+            }
+
+            this.pendingEvents.add(new StateChangedEvent(this, id, copyValue(previous), copyValue(current)));
+
+            return;
+        }
+
         Mappet.EVENT_BUS.post(new StateChangedEvent(this, id, previous, current));
+    }
+
+    /**
+     * Start collecting state change events. All changes made until the matching
+     * {@link #endBatch()} call are posted in original order once the outermost
+     * batch ends.
+     */
+    public void beginBatch()
+    {
+        if (this.batchDepth == 0)
+        {
+            this.pendingEvents = new ArrayList<StateChangedEvent>();
+        }
+
+        this.batchDepth++;
+    }
+
+    /**
+     * Finish the current batch and flush queued state change events when no
+     * more nested batches are active.
+     */
+    public void endBatch()
+    {
+        if (this.batchDepth <= 0)
+        {
+            return;
+        }
+
+        this.batchDepth--;
+
+        if (this.batchDepth > 0)
+        {
+            return;
+        }
+
+        List<StateChangedEvent> pending = this.pendingEvents;
+
+        this.pendingEvents = null;
+
+        if (pending != null)
+        {
+            for (StateChangedEvent event : pending)
+            {
+                Mappet.EVENT_BUS.post(event);
+            }
+        }
+    }
+
+    /** Whether state change events are currently being batched. */
+    public boolean isBatching()
+    {
+        return this.batchDepth > 0;
+    }
+
+    /** Run given action inside a batch and flush changes even when it throws. */
+    public void runBatch(Runnable action)
+    {
+        this.beginBatch();
+
+        try
+        {
+            if (action != null)
+            {
+                action.run();
+            }
+        }
+        finally
+        {
+            this.endBatch();
+        }
     }
 
     public States clientSide()
@@ -570,7 +656,7 @@ public class States implements INBTSerializable<NbtCompound>
             }
             else if (value instanceof List || value instanceof Map || value instanceof Boolean)
             {
-                tag.put(entry.getKey(), encodeValue(value));
+                tag.put(entry.getKey(), valueToNbt(value));
             }
         }
 
@@ -595,7 +681,7 @@ public class States implements INBTSerializable<NbtCompound>
     }
 
     /** Convert a state value to its NBT representation. */
-    private static NbtElement encodeValue(Object value)
+    public static NbtElement valueToNbt(Object value)
     {
         if (value == null)
         {
@@ -625,7 +711,7 @@ public class States implements INBTSerializable<NbtCompound>
             for (Object item : (List<?>) value)
             {
                 NbtCompound wrapper = new NbtCompound();
-                wrapper.put("v", encodeValue(item));
+                wrapper.put("v", valueToNbt(item));
                 list.add(wrapper);
             }
 
@@ -642,7 +728,7 @@ public class States implements INBTSerializable<NbtCompound>
 
             for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet())
             {
-                values.put(String.valueOf(entry.getKey()), encodeValue(entry.getValue()));
+                values.put(String.valueOf(entry.getKey()), valueToNbt(entry.getValue()));
             }
 
             tag.put("v", values);

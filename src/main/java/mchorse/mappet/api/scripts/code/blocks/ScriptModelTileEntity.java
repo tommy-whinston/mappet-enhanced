@@ -43,9 +43,16 @@ public class ScriptModelTileEntity extends ScriptTileEntity implements IScriptMo
     public void setLight(int light)
     {
         TileEntityModel tile = this.getMinecraftTileEntity();
+        int clamped = Math.max(0, Math.min(15, light));
 
-        tile.getSettings().setLightValue(light);
-        tile.getWorld().setBlockState(tile.getPos(), tile.getWorld().getBlockState(tile.getPos()).with(BlockModel.LIGHT, light), 2);
+        tile.getSettings().setLightValue(clamped);
+
+        if (tile.getWorld() != null)
+        {
+            tile.getWorld().setBlockState(tile.getPos(), tile.getWorld().getBlockState(tile.getPos()).with(BlockModel.LIGHT, clamped), 3);
+        }
+
+        tile.markDirty();
     }
 
     @Override

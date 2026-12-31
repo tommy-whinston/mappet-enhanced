@@ -1,5 +1,7 @@
 package mchorse.mappet.api.scripts.user.mappet;
 
+import mchorse.mappet.api.scripts.user.data.ScriptVector;
+
 public interface IMappetSchematic
 {
     /**
@@ -27,6 +29,11 @@ public interface IMappetSchematic
      * }</pre>
      */
     IMappetSchematic place(int x, int y, int z, boolean replaceBlocks, boolean placeAir);
+
+    /**
+     * Places schematic's blocks into the world and optionally spawns stored entities.
+     */
+    IMappetSchematic place(int x, int y, int z, boolean replaceBlocks, boolean placeAir, boolean placeEntities);
 
     /**
      * Places schematic's blocks into the world.
@@ -79,4 +86,41 @@ public interface IMappetSchematic
      * }</pre>
      */
     IMappetSchematic loadFromFile(String name);
+
+    /** Whether the schematic was loaded successfully and has valid dimensions. */
+    boolean isValid();
+
+    /** Returns a new rotated copy of this schematic. */
+    IMappetSchematic rotate(int quarterTurns);
+
+    /**
+     * Returns a new mirrored copy of this schematic.
+     *
+     * @param axis {@code "left_right"}/{@code "x"} or {@code "front_back"}/{@code "z"}
+     */
+    IMappetSchematic mirror(String axis);
+
+    /** Width of the schematic (X axis). */
+    int getWidth();
+
+    /** Height of the schematic (Y axis). */
+    int getHeight();
+
+    /** Length of the schematic (Z axis). */
+    int getLength();
+
+    /** Size of the schematic as (width, height, length). */
+    ScriptVector getSize();
+
+    /** Total number of block positions in the schematic. */
+    int getBlockCount();
+
+    /** Whether the schematic has no non-air blocks. */
+    boolean isEmpty();
+
+    /** Clears all blocks, block entities and entities. */
+    IMappetSchematic clear();
+
+    /** Checks whether a schematic file with the given name exists. */
+    boolean exists(String name);
 }

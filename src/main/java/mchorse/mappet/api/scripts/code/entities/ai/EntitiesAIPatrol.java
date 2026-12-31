@@ -9,6 +9,8 @@ import net.minecraft.entity.ai.pathing.PathNodeType;
 import net.minecraft.util.math.BlockPos;
 import org.apache.commons.lang3.ArrayUtils;
 
+import java.util.Arrays;
+
 public class EntitiesAIPatrol extends Goal
 {
     private final MobEntity target;
@@ -29,15 +31,55 @@ public class EntitiesAIPatrol extends Goal
 
     private String[] executeCommandOnArrival;
 
+    private double[] speeds;
+
     public EntitiesAIPatrol(MobEntity target, double speed, BlockPos[] patrolPoints, boolean[] shouldCirculate, String[] executeCommandOnArrival)
     {
+        this(target, patrolPoints, shouldCirculate, executeCommandOnArrival, fillSpeeds(patrolPoints, speed));
+    }
+
+    public EntitiesAIPatrol(MobEntity target, BlockPos[] patrolPoints, boolean[] shouldCirculate, String[] executeCommandOnArrival, double[] speeds)
+    {
         this.target = target;
-        this.speed = speed;
-        this.patrolPoints = patrolPoints;
-        this.shouldCirculate = shouldCirculate;
-        this.executeCommandOnArrival = executeCommandOnArrival;
+        this.patrolPoints = patrolPoints == null ? new BlockPos[0] : patrolPoints;
+        this.shouldCirculate = shouldCirculate == null ? new boolean[this.patrolPoints.length] : shouldCirculate;
+        this.executeCommandOnArrival = executeCommandOnArrival == null ? new String[this.patrolPoints.length] : executeCommandOnArrival;
+        this.speeds = normalizeSpeeds(patrolPoints, speeds, 1.0D);
+        this.speed = this.speeds.length > 0 ? this.speeds[0] : 1.0D;
 
         this.setControls(java.util.EnumSet.of(Goal.Control.MOVE, Goal.Control.LOOK));
+    }
+
+    private static double[] fillSpeeds(BlockPos[] patrolPoints, double speed)
+    {
+        if (patrolPoints == null)
+        {
+            return new double[0];
+        }
+
+        double[] result = new double[patrolPoints.length];
+        Arrays.fill(result, speed);
+
+        return result;
+    }
+
+    private static double[] normalizeSpeeds(BlockPos[] patrolPoints, double[] speeds, double fallback)
+    {
+        int length = patrolPoints == null ? 0 : patrolPoints.length;
+
+        if (speeds == null)
+        {
+            double[] result = new double[length];
+            Arrays.fill(result, fallback);
+            return result;
+        }
+
+        if (speeds.length < length)
+        {
+            return Arrays.copyOf(speeds, length);
+        }
+
+        return speeds;
     }
 
     @Override
@@ -86,15 +128,21 @@ public class EntitiesAIPatrol extends Goal
 
         if (this.target.squaredDistanceTo(net.minecraft.util.math.Vec3d.ofCenter(pos)) < 2)
         {
-            int next = this.index + this.direction;
+            int arrived = this.index;
+            int length = patrolPoints.length;
+            int next = arrived + this.direction;
 
-            if (shouldCirculate[index])
+            if (length == 1)
             {
-                this.index = MathUtils.cycler(this.index + this.direction, 0, patrolPoints.length - 1);
+                this.index = 0;
+            }
+            else if (shouldCirculate[arrived])
+            {
+                this.index = MathUtils.cycler(arrived + this.direction, 0, length - 1);
             }
             else
             {
-                if (next < 0 || next >= patrolPoints.length)
+                if (next < 0 || next >= length)
                 {
                     this.direction *= -1;
                 }
@@ -103,11 +151,13 @@ public class EntitiesAIPatrol extends Goal
             }
 
             // Execute command on arrival if specified
-            if (executeCommandOnArrival[index] != null)
+            if (executeCommandOnArrival[arrived] != null && !executeCommandOnArrival[arrived].isEmpty())
             {
-                this.target.getServer().getCommandManager().executeWithPrefix(this.target.getCommandSource(), executeCommandOnArrival[index]);
+                this.target.getServer().getCommandManager().executeWithPrefix(this.target.getCommandSource(), executeCommandOnArrival[arrived]);
             }
             this.timer = 0;
+
+            pos = patrolPoints[this.index];
         }
 
         int x = pos.getX();
@@ -124,7 +174,8 @@ public class EntitiesAIPatrol extends Goal
 
             if (path != null)
             {
-                this.target.getNavigation().startMovingAlong(path, this.speed);
+                double currentSpeed = this.speeds.length > this.index ? this.speeds[this.index] : this.speed;
+                this.target.getNavigation().startMovingAlong(path, currentSpeed);
             }
         }
     }
@@ -144,10 +195,44 @@ public class EntitiesAIPatrol extends Goal
         return this.executeCommandOnArrival;
     }
 
+    public double[] getSpeeds()
+    {
+        return this.speeds;
+    }
+
     public void addPatrolPoint(BlockPos point, boolean shouldCirculate, String executeCommandOnArrival)
+    {
+        double defaultSpeed = this.speeds.length > 0 ? this.speeds[this.speeds.length - 1] : this.speed;
+
+        this.addPatrolPoint(point, defaultSpeed, shouldCirculate, executeCommandOnArrival);
+    }
+
+    public void addPatrolPoint(BlockPos point, double speed, boolean shouldCirculate, String executeCommandOnArrival)
     {
         this.patrolPoints = ArrayUtils.add(this.patrolPoints, point);
         this.shouldCirculate = ArrayUtils.add(this.shouldCirculate, shouldCirculate);
         this.executeCommandOnArrival = ArrayUtils.add(this.executeCommandOnArrival, executeCommandOnArrival);
+
+        double[] newSpeeds = Arrays.copyOf(this.speeds, this.speeds.length + 1);
+        newSpeeds[newSpeeds.length - 1] = speed;
+        this.speeds = newSpeeds;
+    }
+
+    public boolean removePatrolPoint(int index)
+    {
+        if (index < 0 || index >= this.patrolPoints.length)
+        {
+            return false;
+        }
+
+        this.patrolPoints = ArrayUtils.remove(this.patrolPoints, index);
+        this.shouldCirculate = ArrayUtils.remove(this.shouldCirculate, index);
+        this.executeCommandOnArrival = ArrayUtils.remove(this.executeCommandOnArrival, index);
+        this.speeds = ArrayUtils.remove(this.speeds, index);
+        this.index = 0;
+        this.direction = 1;
+        this.timer = 0;
+
+        return true;
     }
 }

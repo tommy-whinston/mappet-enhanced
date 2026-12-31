@@ -43,16 +43,25 @@ public interface IScriptVoiceChat
      */
     List<IScriptVoiceChatPlayer> getPlayers();
 
+    /** Voice chat handles for players that are currently talking. */
+    List<IScriptVoiceChatPlayer> getTalkingPlayers();
+
     /**
      * All currently existing Simple Voice Chat groups.
      */
     List<IScriptVoiceChatGroup> getGroups();
 
     /**
-     * Get an existing or newly created pending group by its UUID string.
+     * Get an existing group by its UUID string.
      * Returns {@code null} if the group does not exist or the UUID is invalid.
      */
     IScriptVoiceChatGroup getGroup(String id);
+
+    /**
+     * Find an existing voice chat group by its display name (case-insensitive).
+     * Returns {@code null} when no group with that name exists.
+     */
+    IScriptVoiceChatGroup getGroupByName(String name);
 
     /**
      * Create a temporary (non-persistent) group with default options.

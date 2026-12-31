@@ -1,6 +1,9 @@
 package mchorse.mappet.api.scripts.code;
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import mchorse.blockbuster.common.GunProps;
 import mchorse.blockbuster.common.entity.EntityGunProjectile;
+import mchorse.mappet.CommonProxy;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.npcs.Npc;
 import mchorse.mappet.api.npcs.NpcState;
@@ -8,10 +11,13 @@ import mchorse.mappet.api.scripts.code.blocks.ScriptBlockState;
 import mchorse.mappet.api.scripts.code.blocks.ScriptTileEntity;
 import mchorse.mappet.api.scripts.code.entities.ScriptEntity;
 import mchorse.mappet.api.scripts.code.entities.ScriptNpc;
+import mchorse.mappet.api.scripts.code.entities.ScriptPlayer;
 import mchorse.mappet.api.scripts.code.items.ScriptInventory;
 import mchorse.mappet.api.scripts.code.items.ScriptItemStack;
 import mchorse.mappet.api.scripts.code.mappet.MappetSchematic;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
+import mchorse.mappet.api.scripts.code.scheduling.ScheduledScriptFork;
+import mchorse.mappet.api.scripts.code.scoreboard.ScriptScoreboard;
 import mchorse.mappet.api.scripts.user.IScriptRayTrace;
 import mchorse.mappet.api.scripts.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
@@ -24,6 +30,8 @@ import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.items.IScriptInventory;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
+import mchorse.mappet.api.scripts.user.scoreboard.IScriptScoreboard;
+import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.api.utils.RayTracing;
 import mchorse.mappet.client.morphs.WorldMorph;
 import mchorse.mappet.entities.EntityNpc;
@@ -31,44 +39,68 @@ import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.scripts.PacketWorldMorph;
 import mchorse.mappet.utils.WorldUtils;
 import mchorse.mclib.utils.MathUtils;
-import mchorse.metamorph.api.morphs.AbstractMorph;
 import mchorse.metamorph.api.MorphManager;
+import mchorse.metamorph.api.morphs.AbstractMorph;
 import net.minecraft.block.Block;
-import net.minecraft.state.property.Property;
 import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.block.Blocks;
-import net.minecraft.item.Items;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.command.EntitySelector;
+import net.minecraft.command.EntitySelectorReader;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.packet.s2c.play.StopSoundS2CPacket;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.util.math.Direction;
-import net.minecraft.particle.ParticleType;
+import net.minecraft.particle.BlockStateParticleEffect;
+import net.minecraft.particle.DustParticleEffect;
+import net.minecraft.particle.ItemStackParticleEffect;
 import net.minecraft.particle.ParticleEffect;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.entity.EntityType;
+import net.minecraft.particle.ParticleType;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.state.property.Property;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.Heightmap;
+import net.minecraft.world.LightType;
+import net.minecraft.world.RaycastContext;
+import net.minecraft.world.World;
+import org.joml.Vector3f;
 
 import javax.vecmath.Vector3d;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 public class ScriptWorld implements IScriptWorld
 {
     public static final int MAX_VOLUME = 100;
+
+    /** Maximum number of blocks touched by fill/replace/clone operations. */
+    public static final int MAX_BLOCK_VOLUME = 32768;
 
     private record PendingState(BlockPos pos, BlockState state) {}
 
@@ -190,12 +222,43 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public void setBlock(IScriptBlockState state, int x, int y, int z)
     {
-        if (!this.world.isChunkLoaded(this.pos.set(x, y, z)))
+        this.setBlockAndUpdate(state, x, y, z);
+    }
+
+    @Override
+    public boolean setBlock(IScriptBlockState state, int x, int y, int z, int flags)
+    {
+        if (state == null || !this.world.isChunkLoaded(this.pos.set(x, y, z)))
         {
-            return;
+            return false;
         }
 
-        this.world.setBlockState(this.pos, state.getMinecraftBlockState(), 3);
+        return this.world.setBlockState(this.pos, state.getMinecraftBlockState(), flags);
+    }
+
+    @Override
+    public boolean setBlock(IScriptBlockState state, int x, int y, int z, boolean notifyNeighbors)
+    {
+        return this.setBlock(state, x, y, z, notifyNeighbors ? 3 : 2);
+    }
+
+    @Override
+    public boolean setBlockAndUpdate(IScriptBlockState state, int x, int y, int z)
+    {
+        return this.setBlock(state, x, y, z, 3);
+    }
+
+    @Override
+    public boolean breakBlock(int x, int y, int z, boolean dropItems, IScriptEntity breaker)
+    {
+        if (!this.world.isChunkLoaded(this.pos.set(x, y, z)))
+        {
+            return false;
+        }
+
+        Entity entity = breaker == null ? null : breaker.getMinecraftEntity();
+
+        return this.world.breakBlock(this.pos, dropItems, entity, 3);
     }
 
     @Override
@@ -238,7 +301,7 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public IScriptBlockState getBlock(ScriptVector pos)
     {
-        return getBlock((int) Math.floor(pos.x), (int) Math.floor(pos.y), (int) Math.floor(pos.z));
+        return pos == null ? ScriptBlockState.AIR : getBlock((int) Math.floor(pos.x), (int) Math.floor(pos.y), (int) Math.floor(pos.z));
     }
 
     @Override
@@ -253,42 +316,119 @@ public class ScriptWorld implements IScriptWorld
     }
 
 
-    //@Override
-    public void replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, Vector3d pos, int radius)
+    public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, Vector3d pos, int radius)
     {
-        processBlocksInRegion(pos, radius, (x, y, z) ->
-        {
-            IScriptBlockState currentBlock = getBlock(x, y, z);
-
-            if (currentBlock.isSame(blockToBeReplaced))
-            {
-                setBlock(newBlock, x, y, z);
-            }
-        });
+        return this.replaceBlocks(blockToBeReplaced, newBlock, null, new ScriptVector(pos.x, pos.y, pos.z), radius);
     }
 
-    //@Override
-    public void replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, INBTCompound tileData, Vector3d pos, int radius)
+    public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, INBTCompound tileData, Vector3d pos, int radius)
     {
-        processBlocksInRegion(pos, radius, (x, y, z) ->
-        {
-            IScriptBlockState currentBlock = getBlock(x, y, z);
-
-            if (currentBlock.isSame(blockToBeReplaced))
-            {
-                setBlockEntity(x, y, z, newBlock, tileData);
-            }
-        });
+        return this.replaceBlocks(blockToBeReplaced, newBlock, tileData, new ScriptVector(pos.x, pos.y, pos.z), radius);
     }
 
-    private void processBlocksInRegion(Vector3d pos, int radius, BlockPosConsumer consumer)
+    @Override
+    public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, Vector3d pos1, Vector3d pos2)
     {
-        int minX = (int) Math.floor(pos.x - radius);
-        int maxX = (int) Math.ceil(pos.x + radius);
-        int minY = (int) Math.floor(pos.y - radius);
-        int maxY = (int) Math.ceil(pos.y + radius);
-        int minZ = (int) Math.floor(pos.z - radius);
-        int maxZ = (int) Math.ceil(pos.z + radius);
+        return this.replaceBlocks(blockToBeReplaced, newBlock, null, new ScriptVector(pos1.x, pos1.y, pos1.z), new ScriptVector(pos2.x, pos2.y, pos2.z));
+    }
+
+    @Override
+    public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, INBTCompound tileData, Vector3d pos1, Vector3d pos2)
+    {
+        return this.replaceBlocks(blockToBeReplaced, newBlock, tileData, new ScriptVector(pos1.x, pos1.y, pos1.z), new ScriptVector(pos2.x, pos2.y, pos2.z));
+    }
+
+    @Override
+    public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, ScriptVector pos1, ScriptVector pos2)
+    {
+        return this.replaceBlocks(blockToBeReplaced, newBlock, null, pos1, pos2);
+    }
+
+    @Override
+    public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, INBTCompound tileData, ScriptVector pos1, ScriptVector pos2)
+    {
+        if (blockToBeReplaced == null || newBlock == null || pos1 == null || pos2 == null)
+        {
+            return 0;
+        }
+
+        int xMin = (int) Math.floor(Math.min(pos1.x, pos2.x));
+        int xMax = (int) Math.floor(Math.max(pos1.x, pos2.x));
+        int yMin = (int) Math.floor(Math.min(pos1.y, pos2.y));
+        int yMax = (int) Math.floor(Math.max(pos1.y, pos2.y));
+        int zMin = (int) Math.floor(Math.min(pos1.z, pos2.z));
+        int zMax = (int) Math.floor(Math.max(pos1.z, pos2.z));
+
+        long volume = (long) (xMax - xMin + 1) * (long) (yMax - yMin + 1) * (long) (zMax - zMin + 1);
+
+        if (volume <= 0 || volume > MAX_BLOCK_VOLUME)
+        {
+            return 0;
+        }
+
+        int count = 0;
+
+        for (int x = xMin; x <= xMax; x++)
+        {
+            for (int y = yMin; y <= yMax; y++)
+            {
+                for (int z = zMin; z <= zMax; z++)
+                {
+                    if (!this.world.isChunkLoaded(this.pos.set(x, y, z)))
+                    {
+                        continue;
+                    }
+
+                    IScriptBlockState currentBlock = getBlock(x, y, z);
+
+                    if (currentBlock != null && currentBlock.isSame(blockToBeReplaced))
+                    {
+                        boolean replaced = tileData == null
+                            ? this.setBlock(newBlock, x, y, z, 3)
+                            : this.setBlockEntity(x, y, z, newBlock, tileData);
+
+                        if (replaced)
+                        {
+                            count++;
+                        }
+                    }
+                }
+            }
+        }
+
+        return count;
+    }
+
+    @Override
+    public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, ScriptVector center, int radius)
+    {
+        return this.replaceBlocks(blockToBeReplaced, newBlock, null, center, radius);
+    }
+
+    @Override
+    public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, INBTCompound tileData, ScriptVector center, int radius)
+    {
+        if (blockToBeReplaced == null || newBlock == null || center == null)
+        {
+            return 0;
+        }
+
+        int r = Math.abs(radius);
+        double estimatedVolume = Math.ceil((4.0 / 3.0) * Math.PI * r * r * r);
+
+        if (r > 0 && estimatedVolume > MAX_BLOCK_VOLUME)
+        {
+            return 0;
+        }
+
+        int minX = (int) Math.floor(center.x - r);
+        int maxX = (int) Math.ceil(center.x + r);
+        int minY = (int) Math.floor(center.y - r);
+        int maxY = (int) Math.ceil(center.y + r);
+        int minZ = (int) Math.floor(center.z - r);
+        int maxZ = (int) Math.ceil(center.z + r);
+        double radiusSquared = (double) r * r;
+        int count = 0;
 
         for (int x = minX; x <= maxX; x++)
         {
@@ -301,71 +441,33 @@ public class ScriptWorld implements IScriptWorld
                         continue;
                     }
 
-                    double dx = pos.x - (x + 0.5);
-                    double dy = pos.y - (y + 0.5);
-                    double dz = pos.z - (z + 0.5);
-                    double distanceSquared = dx * dx + dy * dy + dz * dz;
+                    double dx = center.x - (x + 0.5);
+                    double dy = center.y - (y + 0.5);
+                    double dz = center.z - (z + 0.5);
 
-                    if (distanceSquared <= (radius * radius))
-                    {
-                        consumer.accept(x, y, z);
-                    }
-                }
-            }
-        }
-    }
-
-    @Override
-    public void replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, Vector3d pos1, Vector3d pos2)
-    {
-        processBlocksInRegion(pos1, pos2, (x, y, z) ->
-        {
-            IScriptBlockState currentBlock = getBlock(x, y, z);
-
-            if (currentBlock.isSame(blockToBeReplaced))
-            {
-                setBlock(newBlock, x, y, z);
-            }
-        });
-    }
-
-    @Override
-    public void replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, INBTCompound tileData, Vector3d pos1, Vector3d pos2)
-    {
-        processBlocksInRegion(pos1, pos2, (x, y, z) ->
-        {
-            IScriptBlockState currentBlock = getBlock(x, y, z);
-
-            if (currentBlock.isSame(blockToBeReplaced))
-            {
-                setBlockEntity(x, y, z, newBlock, tileData);
-            }
-        });
-    }
-
-    private void processBlocksInRegion(Vector3d pos1, Vector3d pos2, BlockPosConsumer consumer)
-    {
-        for (int x = (int) Math.min(pos1.x, pos2.x); x <= Math.max(pos1.x, pos2.x); x++)
-        {
-            for (int y = (int) Math.min(pos1.y, pos2.y); y <= Math.max(pos1.y, pos2.y); y++)
-            {
-                for (int z = (int) Math.min(pos1.z, pos2.z); z <= Math.max(pos1.z, pos2.z); z++)
-                {
-                    if (!this.world.isChunkLoaded(this.pos.set(x, y, z)))
+                    if (dx * dx + dy * dy + dz * dz > radiusSquared)
                     {
                         continue;
                     }
 
-                    consumer.accept(x, y, z);
+                    IScriptBlockState currentBlock = getBlock(x, y, z);
+
+                    if (currentBlock != null && currentBlock.isSame(blockToBeReplaced))
+                    {
+                        boolean replaced = tileData == null
+                            ? this.setBlock(newBlock, x, y, z, 3)
+                            : this.setBlockEntity(x, y, z, newBlock, tileData);
+
+                        if (replaced)
+                        {
+                            count++;
+                        }
+                    }
                 }
             }
         }
-    }
 
-    @FunctionalInterface
-    private interface BlockPosConsumer
-    {
-        void accept(int x, int y, int z);
+        return count;
     }
 
     @Override
@@ -377,6 +479,12 @@ public class ScriptWorld implements IScriptWorld
         }
 
         return ScriptTileEntity.create(this.world.getBlockEntity(this.pos.set(x, y, z)));
+    }
+
+    @Override
+    public IScriptTileEntity getBlockEntity(ScriptVector pos)
+    {
+        return pos == null ? null : this.getBlockEntity((int) Math.floor(pos.x), (int) Math.floor(pos.y), (int) Math.floor(pos.z));
     }
 
     @Override
@@ -404,6 +512,30 @@ public class ScriptWorld implements IScriptWorld
     }
 
     @Override
+    public boolean triggerCustomBlock(int x, int y, int z, String type, mchorse.mappet.api.scripts.user.IScriptEvent event)
+    {
+        return new ScriptFactory().triggerCustomBlock(this, x, y, z, type, event);
+    }
+
+    @Override
+    public mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity getRegion(int x, int y, int z)
+    {
+        return mchorse.mappet.api.scripts.code.content.ScriptRegionSupport.findRegion(this.world, x, y, z);
+    }
+
+    @Override
+    public List<mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity> getRegions()
+    {
+        return mchorse.mappet.api.scripts.code.content.ScriptRegionSupport.findRegions(this.world);
+    }
+
+    @Override
+    public List<mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity> getRegions(String name)
+    {
+        return mchorse.mappet.api.scripts.code.content.ScriptRegionSupport.findRegions(this.world, name);
+    }
+
+    @Override
     public boolean isRaining()
     {
         return this.world.isRaining();
@@ -412,10 +544,43 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public void setRaining(boolean raining)
     {
+        this.setWeather(0, raining ? 6000 : 0, raining, false);
+    }
+
+    @Override
+    public boolean isThundering()
+    {
+        return this.world.isThundering();
+    }
+
+    @Override
+    public void setThundering(boolean thundering)
+    {
         if (this.world instanceof ServerWorld serverWorld)
         {
-            serverWorld.setWeather(0, raining ? 6000 : 0, raining, false);
+            serverWorld.setWeather(0, 6000, thundering || this.world.isRaining(), thundering);
         }
+    }
+
+    @Override
+    public void setWeather(int clearTicks, int rainTicks, boolean raining, boolean thundering)
+    {
+        if (this.world instanceof ServerWorld serverWorld)
+        {
+            serverWorld.setWeather(Math.max(0, clearTicks), Math.max(0, rainTicks), raining, thundering);
+        }
+    }
+
+    @Override
+    public float getRainGradient(float delta)
+    {
+        return this.world.getRainGradient(delta);
+    }
+
+    @Override
+    public float getThunderGradient(float delta)
+    {
+        return this.world.getThunderGradient(delta);
     }
 
     @Override
@@ -427,7 +592,10 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public void setTime(long time)
     {
-        ((ServerWorld) this.world).setTimeOfDay(time);
+        if (this.world instanceof ServerWorld serverWorld)
+        {
+            serverWorld.setTimeOfDay(time);
+        }
     }
 
     @Override
@@ -443,39 +611,144 @@ public class ScriptWorld implements IScriptWorld
     }
 
     @Override
+    public String getDimensionKey()
+    {
+        RegistryKey<World> key = this.world.getRegistryKey();
+
+        return key == null ? "" : key.getValue().toString();
+    }
+
+    @Override
     public String getBiome(int x, int y, int z)
     {
+        if (!this.world.isChunkLoaded(this.pos.set(x, y, z)))
+        {
+            return "";
+        }
+
         return this.world.getBiome(new BlockPos(x, y, z)).getKey().map((key) -> key.getValue().toString()).orElse("");
     }
 
     @Override
     public String getBiome(ScriptVector pos)
     {
-        return this.getBiome((int) Math.floor(pos.x), (int) Math.floor(pos.y), (int) Math.floor(pos.z));
+        return pos == null ? "" : this.getBiome((int) Math.floor(pos.x), (int) Math.floor(pos.y), (int) Math.floor(pos.z));
     }
 
     @Override
     public int getLight(int x, int y, int z)
     {
+        if (!this.world.isChunkLoaded(this.pos.set(x, y, z)))
+        {
+            return 0;
+        }
+
         return this.world.getLightLevel(new BlockPos(x, y, z));
     }
 
     @Override
     public int getLight(ScriptVector pos)
     {
-        return this.getLight((int) Math.floor(pos.x), (int) Math.floor(pos.y), (int) Math.floor(pos.z));
+        return pos == null ? 0 : this.getLight((int) Math.floor(pos.x), (int) Math.floor(pos.y), (int) Math.floor(pos.z));
     }
 
     @Override
     public int getLight(int x, int y, int z, boolean checkNeighbors)
     {
-        return this.world.getLightLevel(new BlockPos(x, y, z));
+        return this.getLight(x, y, z);
     }
 
     @Override
     public int getLight(ScriptVector pos, boolean checkNeighbors)
     {
-        return this.getLight((int) Math.floor(pos.x), (int) Math.floor(pos.y), (int) Math.floor(pos.z), checkNeighbors);
+        return this.getLight(pos);
+    }
+
+    @Override
+    public int getBlockLight(int x, int y, int z)
+    {
+        if (!this.world.isChunkLoaded(this.pos.set(x, y, z)))
+        {
+            return 0;
+        }
+
+        return this.world.getLightLevel(LightType.BLOCK, this.pos);
+    }
+
+    @Override
+    public int getSkyLight(int x, int y, int z)
+    {
+        if (!this.world.isChunkLoaded(this.pos.set(x, y, z)))
+        {
+            return 0;
+        }
+
+        return this.world.getLightLevel(LightType.SKY, this.pos);
+    }
+
+    @Override
+    public int getTopY(int x, int z)
+    {
+        return this.world.getTopY(Heightmap.Type.MOTION_BLOCKING, x, z);
+    }
+
+    @Override
+    public boolean isBlockLoaded(int x, int y, int z)
+    {
+        return this.world.isChunkLoaded(this.pos.set(x, y, z));
+    }
+
+    @Override
+    public ScriptVector getSpawnPoint()
+    {
+        BlockPos spawn = this.world.getSpawnPos();
+
+        return new ScriptVector(spawn.getX(), spawn.getY(), spawn.getZ());
+    }
+
+    @Override
+    public void setSpawnPoint(double x, double y, double z, float angle)
+    {
+        if (this.world instanceof ServerWorld serverWorld)
+        {
+            serverWorld.setSpawnPos(BlockPos.ofFloored(x, y, z), angle);
+        }
+    }
+
+    @Override
+    public boolean isDay()
+    {
+        return this.world.isDay();
+    }
+
+    @Override
+    public boolean isNight()
+    {
+        return this.world.isNight();
+    }
+
+    @Override
+    public List<IScriptPlayer> getPlayers()
+    {
+        List<IScriptPlayer> players = new ArrayList<IScriptPlayer>();
+
+        for (PlayerEntity player : this.world.getPlayers())
+        {
+            if (player instanceof ServerPlayerEntity serverPlayer)
+            {
+                players.add(new ScriptPlayer(serverPlayer));
+            }
+        }
+
+        return players;
+    }
+
+    @Override
+    public IScriptPlayer getClosestPlayer(double x, double y, double z, double maxDistance)
+    {
+        PlayerEntity player = this.world.getClosestPlayer(x, y, z, maxDistance, false);
+
+        return player instanceof ServerPlayerEntity serverPlayer ? new ScriptPlayer(serverPlayer) : null;
     }
 
     @Override
@@ -499,12 +772,194 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public void spawnParticles(ParticleType type, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed, int... args)
     {
-        if (!(this.world instanceof ServerWorld serverWorld) || !(type instanceof ParticleEffect effect))
+        ParticleEffect effect = this.resolveParticle(type, args);
+
+        if (effect != null)
+        {
+            this.spawnParticleEffect(null, effect, longDistance, x, y, z, n, dx, dy, dz, speed);
+        }
+    }
+
+    @Override
+    public void spawnParticles(IScriptPlayer entity, ParticleType type, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed, int... args)
+    {
+        ParticleEffect effect = this.resolveParticle(type, args);
+
+        if (entity != null && effect != null)
+        {
+            this.spawnParticleEffect(entity.getMinecraftPlayer(), effect, longDistance, x, y, z, n, dx, dy, dz, speed);
+        }
+    }
+
+    @Override
+    public void spawnParticles(ParticleEffect effect, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed)
+    {
+        this.spawnParticleEffect(null, effect, longDistance, x, y, z, n, dx, dy, dz, speed);
+    }
+
+    @Override
+    public void spawnParticles(IScriptPlayer player, ParticleEffect effect, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed)
+    {
+        if (player != null)
+        {
+            this.spawnParticleEffect(player.getMinecraftPlayer(), effect, longDistance, x, y, z, n, dx, dy, dz, speed);
+        }
+    }
+
+    @Override
+    public void spawnDustParticles(int red, int green, int blue, float scale, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed)
+    {
+        this.spawnDustParticles(null, red, green, blue, scale, longDistance, x, y, z, n, dx, dy, dz, speed);
+    }
+
+    @Override
+    public void spawnDustParticles(IScriptPlayer player, int red, int green, int blue, float scale, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed)
+    {
+        Vector3f color = new Vector3f(clampColor(red) / 255F, clampColor(green) / 255F, clampColor(blue) / 255F);
+
+        this.spawnParticleEffect(player == null ? null : player.getMinecraftPlayer(), new DustParticleEffect(color, Math.max(0.01F, scale)), longDistance, x, y, z, n, dx, dy, dz, speed);
+    }
+
+    @Override
+    public void spawnBlockParticles(IScriptBlockState state, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed)
+    {
+        this.spawnBlockParticles(null, state, longDistance, x, y, z, n, dx, dy, dz, speed);
+    }
+
+    @Override
+    public void spawnBlockParticles(IScriptPlayer player, IScriptBlockState state, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed)
+    {
+        if (state == null || state.getMinecraftBlockState() == null)
         {
             return;
         }
 
-        if (longDistance)
+        this.spawnParticleEffect(player == null ? null : player.getMinecraftPlayer(), new BlockStateParticleEffect(ParticleTypes.BLOCK, state.getMinecraftBlockState()), longDistance, x, y, z, n, dx, dy, dz, speed);
+    }
+
+    @Override
+    public void spawnItemParticles(IScriptItemStack stack, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed)
+    {
+        this.spawnItemParticles(null, stack, longDistance, x, y, z, n, dx, dy, dz, speed);
+    }
+
+    @Override
+    public void spawnItemParticles(IScriptPlayer player, IScriptItemStack stack, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed)
+    {
+        if (stack == null || stack.getMinecraftItemStack() == null || stack.isEmpty())
+        {
+            return;
+        }
+
+        this.spawnParticleEffect(player == null ? null : player.getMinecraftPlayer(), new ItemStackParticleEffect(ParticleTypes.ITEM, stack.getMinecraftItemStack().copy()), longDistance, x, y, z, n, dx, dy, dz, speed);
+    }
+
+    private static int clampColor(int value)
+    {
+        return Math.max(0, Math.min(255, value));
+    }
+
+    private ParticleEffect resolveParticle(ParticleType<?> type, int... args)
+    {
+        if (type == null)
+        {
+            return null;
+        }
+
+        if (type instanceof ParticleEffect effect)
+        {
+            return effect;
+        }
+
+        if (ParticleTypes.DUST.equals(type))
+        {
+            int r = 255;
+            int g = 255;
+            int b = 255;
+            float scale = 1F;
+
+            if (args != null && args.length > 0)
+            {
+                if (args.length == 1 || args.length == 2)
+                {
+                    int rgb = args[0];
+
+                    r = (rgb >> 16) & 0xFF;
+                    g = (rgb >> 8) & 0xFF;
+                    b = rgb & 0xFF;
+
+                    if (args.length == 2)
+                    {
+                        scale = args[1];
+                    }
+                }
+                else
+                {
+                    r = args[0];
+                    g = args[1];
+                    b = args[2];
+
+                    if (args.length > 3)
+                    {
+                        scale = args[3];
+                    }
+                }
+            }
+
+            return new DustParticleEffect(new Vector3f(clampColor(r) / 255F, clampColor(g) / 255F, clampColor(b) / 255F), Math.max(0.01F, scale));
+        }
+
+        if (ParticleTypes.BLOCK.equals(type) || ParticleTypes.FALLING_DUST.equals(type) || ParticleTypes.BLOCK_MARKER.equals(type))
+        {
+            Block block = args != null && args.length > 0 ? Registries.BLOCK.get(args[0]) : Blocks.STONE;
+
+            if (block == null)
+            {
+                block = Blocks.STONE;
+            }
+
+            BlockState state = block.getDefaultState();
+
+            if (ParticleTypes.BLOCK.equals(type))
+            {
+                return new BlockStateParticleEffect(ParticleTypes.BLOCK, state);
+            }
+
+            if (ParticleTypes.FALLING_DUST.equals(type))
+            {
+                return new BlockStateParticleEffect(ParticleTypes.FALLING_DUST, state);
+            }
+
+            return new BlockStateParticleEffect(ParticleTypes.BLOCK_MARKER, state);
+        }
+
+        if (ParticleTypes.ITEM.equals(type))
+        {
+            Item item = args != null && args.length > 0 ? Registries.ITEM.get(args[0]) : Items.STONE;
+
+            if (item == null || item == Items.AIR)
+            {
+                item = Items.STONE;
+            }
+
+            return new ItemStackParticleEffect(ParticleTypes.ITEM, new ItemStack(item));
+        }
+
+        return null;
+    }
+
+    private void spawnParticleEffect(ServerPlayerEntity target, ParticleEffect effect, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed)
+    {
+        if (effect == null || !(this.world instanceof ServerWorld serverWorld))
+        {
+            return;
+        }
+
+        if (target != null)
+        {
+            serverWorld.spawnParticles(target, effect, longDistance, x, y, z, n, dx, dy, dz, speed);
+        }
+        else if (longDistance)
         {
             for (ServerPlayerEntity player : this.getPlayersInWorld())
             {
@@ -515,17 +970,6 @@ public class ScriptWorld implements IScriptWorld
         {
             serverWorld.spawnParticles(effect, x, y, z, n, dx, dy, dz, speed);
         }
-    }
-
-    @Override
-    public void spawnParticles(IScriptPlayer entity, ParticleType type, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed, int... args)
-    {
-        if (entity == null || !(this.world instanceof ServerWorld serverWorld) || !(type instanceof ParticleEffect effect))
-        {
-            return;
-        }
-
-        serverWorld.spawnParticles(entity.getMinecraftPlayer(), effect, longDistance, x, y, z, n, dx, dy, dz, speed);
     }
 
     private List<ServerPlayerEntity> getPlayersInWorld()
@@ -711,9 +1155,91 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public void playSound(String event, double x, double y, double z, float volume, float pitch)
     {
-        for (ServerPlayerEntity player : this.getPlayersInWorld())
+        this.playSound(event, "master", x, y, z, volume, pitch);
+    }
+
+    @Override
+    public void playSound(String event, String category, double x, double y, double z, float volume, float pitch)
+    {
+        Identifier id = event == null || event.isEmpty() ? null : Identifier.tryParse(event);
+
+        if (id == null)
         {
-            WorldUtils.playSound(player, event, x, y, z, volume, pitch);
+            return;
+        }
+
+        SoundEvent sound = SoundEvent.of(id);
+        SoundCategory soundCategory = this.resolveSoundCategory(category, SoundCategory.MASTER);
+
+        if (this.world instanceof ServerWorld serverWorld)
+        {
+            serverWorld.playSound(null, x, y, z, RegistryEntry.of(sound), soundCategory, volume, pitch, serverWorld.getRandom().nextLong());
+        }
+        else
+        {
+            this.world.playSound(null, x, y, z, sound, soundCategory, volume, pitch);
+        }
+    }
+
+    @Override
+    public void playSound(IScriptEntity source, String event, String category, float volume, float pitch)
+    {
+        if (source == null || source.getMinecraftEntity() == null)
+        {
+            return;
+        }
+
+        Identifier id = event == null || event.isEmpty() ? null : Identifier.tryParse(event);
+
+        if (id == null)
+        {
+            return;
+        }
+
+        SoundEvent sound = SoundEvent.of(id);
+        SoundCategory soundCategory = this.resolveSoundCategory(category, SoundCategory.MASTER);
+
+        if (this.world instanceof ServerWorld serverWorld)
+        {
+            serverWorld.playSoundFromEntity(null, source.getMinecraftEntity(), RegistryEntry.of(sound), soundCategory, volume, pitch, serverWorld.getRandom().nextLong());
+        }
+        else
+        {
+            this.world.playSoundFromEntity(null, source.getMinecraftEntity(), sound, soundCategory, volume, pitch);
+        }
+    }
+
+    private SoundCategory resolveSoundCategory(String category, SoundCategory fallback)
+    {
+        if (category == null || category.isEmpty())
+        {
+            return fallback;
+        }
+
+        try
+        {
+            return SoundCategory.valueOf(category.trim().toUpperCase(Locale.ROOT));
+        }
+        catch (IllegalArgumentException e)
+        {
+            return fallback;
+        }
+    }
+
+    private SoundCategory resolveStopSoundCategory(String category)
+    {
+        if (category == null || category.isEmpty())
+        {
+            return null;
+        }
+
+        try
+        {
+            return SoundCategory.valueOf(category.trim().toUpperCase(Locale.ROOT));
+        }
+        catch (IllegalArgumentException e)
+        {
+            return null;
         }
     }
 
@@ -721,24 +1247,26 @@ public class ScriptWorld implements IScriptWorld
     public void stopSound(String event, String category)
     {
         Identifier id = event == null || event.isEmpty() ? null : Identifier.tryParse(event);
-        SoundCategory soundCategory = null;
-
-        if (category != null && !category.isEmpty())
-        {
-            try
-            {
-                soundCategory = SoundCategory.valueOf(category.toUpperCase(java.util.Locale.ROOT));
-            }
-            catch (IllegalArgumentException ignored)
-            {
-                soundCategory = null;
-            }
-        }
+        SoundCategory soundCategory = this.resolveStopSoundCategory(category);
 
         for (ServerPlayerEntity player : this.getPlayersInWorld())
         {
             player.networkHandler.sendPacket(new StopSoundS2CPacket(id, soundCategory));
         }
+    }
+
+    @Override
+    public void stopSound(IScriptPlayer player, String event, String category)
+    {
+        if (player == null || player.getMinecraftPlayer() == null)
+        {
+            return;
+        }
+
+        Identifier id = event == null || event.isEmpty() ? null : Identifier.tryParse(event);
+        SoundCategory soundCategory = this.resolveStopSoundCategory(category);
+
+        player.getMinecraftPlayer().networkHandler.sendPacket(new StopSoundS2CPacket(id, soundCategory));
     }
 
     @Override
@@ -766,15 +1294,105 @@ public class ScriptWorld implements IScriptWorld
     }
 
     @Override
+    public void explode(IScriptEntity exploder, double x, double y, double z, float power, boolean createFire, String mode)
+    {
+        World.ExplosionSourceType type;
+
+        if (mode == null)
+        {
+            type = World.ExplosionSourceType.NONE;
+        }
+        else
+        {
+            type = switch (mode.trim().toLowerCase(Locale.ROOT))
+            {
+                case "none" -> World.ExplosionSourceType.NONE;
+                case "tnt" -> World.ExplosionSourceType.TNT;
+                case "block" -> World.ExplosionSourceType.BLOCK;
+                case "mob" -> World.ExplosionSourceType.MOB;
+                default -> throw new IllegalArgumentException("Unknown explosion mode: " + mode);
+            };
+        }
+
+        this.world.createExplosion(exploder == null ? null : exploder.getMinecraftEntity(), x, y, z, power, createFire, type);
+    }
+
+    @Override
     public IScriptRayTrace rayTrace(double x1, double y1, double z1, double x2, double y2, double z2)
     {
-        return new ScriptRayTrace(RayTracing.rayTraceWithEntity(this.world, x1, y1, z1, x2, y2, z2));
+        return this.rayTrace(x1, y1, z1, x2, y2, z2, true, false);
     }
 
     @Override
     public IScriptRayTrace rayTraceBlock(double x1, double y1, double z1, double x2, double y2, double z2)
     {
-        return new ScriptRayTrace(RayTracing.rayTrace(this.world, x1, y1, z1, x2, y2, z2));
+        return this.rayTrace(x1, y1, z1, x2, y2, z2, false, false);
+    }
+
+    @Override
+    public IScriptRayTrace rayTrace(double x1, double y1, double z1, double x2, double y2, double z2, boolean hitEntities, boolean hitFluids)
+    {
+        return this.performRayTrace(new Vec3d(x1, y1, z1), new Vec3d(x2, y2, z2), hitEntities, hitFluids);
+    }
+
+    @Override
+    public IScriptRayTrace rayTrace(ScriptVector origin, ScriptVector direction, double maxDistance, boolean hitEntities, boolean hitFluids)
+    {
+        if (origin == null || direction == null)
+        {
+            return new ScriptRayTrace(BlockHitResult.createMissed(Vec3d.ZERO, Direction.NORTH, BlockPos.ORIGIN), this.world, Vec3d.ZERO);
+        }
+
+        Vec3d start = new Vec3d(origin.x, origin.y, origin.z);
+        Vec3d dir = new Vec3d(direction.x, direction.y, direction.z);
+        double length = dir.length();
+
+        if (length == 0)
+        {
+            return new ScriptRayTrace(BlockHitResult.createMissed(start, Direction.NORTH, BlockPos.ofFloored(start)), this.world, start);
+        }
+
+        Vec3d end = start.add(dir.multiply(Math.max(0, maxDistance) / length));
+
+        return this.performRayTrace(start, end, hitEntities, hitFluids);
+    }
+
+    private IScriptRayTrace performRayTrace(Vec3d start, Vec3d end, boolean hitEntities, boolean hitFluids)
+    {
+        RaycastContext.FluidHandling fluidHandling = hitFluids ? RaycastContext.FluidHandling.SOURCE_ONLY : RaycastContext.FluidHandling.NONE;
+        HitResult blockResult = this.world.raycast(new RaycastContext(start, end, RaycastContext.ShapeType.OUTLINE, fluidHandling, null));
+        HitResult result = blockResult;
+
+        if (hitEntities)
+        {
+            double closest = blockResult.getType() == HitResult.Type.MISS ? start.squaredDistanceTo(end) : start.squaredDistanceTo(blockResult.getPos());
+            Entity target = null;
+            Vec3d hitPoint = null;
+
+            for (Entity entity : this.world.getOtherEntities(null, new Box(start, end).expand(1D), Entity::canHit))
+            {
+                Optional<Vec3d> point = entity.getBoundingBox().expand(entity.getTargetingMargin()).raycast(start, end);
+
+                if (point.isPresent())
+                {
+                    double distance = start.squaredDistanceTo(point.get());
+
+                    if (distance < closest)
+                    {
+                        closest = distance;
+                        target = entity;
+                        hitPoint = point.get();
+                    }
+                }
+            }
+
+            if (target != null)
+            {
+                result = new EntityHitResult(target, hitPoint);
+            }
+        }
+
+        return new ScriptRayTrace(result, this.world, start);
     }
 
     @Override
@@ -794,14 +1412,34 @@ public class ScriptWorld implements IScriptWorld
     }
 
     @Override
-    public void fill(IScriptBlockState state, int x1, int y1, int z1, int x2, int y2, int z2)
+    public int fill(IScriptBlockState state, int x1, int y1, int z1, int x2, int y2, int z2)
     {
+        return this.fill(state, x1, y1, z1, x2, y2, z2, true);
+    }
+
+    @Override
+    public int fill(IScriptBlockState state, int x1, int y1, int z1, int x2, int y2, int z2, boolean notifyNeighbors)
+    {
+        if (state == null)
+        {
+            return 0;
+        }
+
         int xMin = Math.min(x1, x2);
         int xMax = Math.max(x1, x2);
         int yMin = Math.min(y1, y2);
         int yMax = Math.max(y1, y2);
         int zMin = Math.min(z1, z2);
         int zMax = Math.max(z1, z2);
+        long volume = (long) (xMax - xMin + 1) * (long) (yMax - yMin + 1) * (long) (zMax - zMin + 1);
+
+        if (volume <= 0 || volume > MAX_BLOCK_VOLUME)
+        {
+            return 0;
+        }
+
+        int flags = notifyNeighbors ? 3 : 2;
+        int count = 0;
 
         for (int x = xMin; x <= xMax; x++)
         {
@@ -809,10 +1447,28 @@ public class ScriptWorld implements IScriptWorld
             {
                 for (int z = zMin; z <= zMax; z++)
                 {
-                    this.setBlock(state, x, y, z);
+                    if (this.setBlock(state, x, y, z, flags))
+                    {
+                        count++;
+                    }
                 }
             }
         }
+
+        return count;
+    }
+
+    @Override
+    public int fill(IScriptBlockState state, ScriptVector pos1, ScriptVector pos2)
+    {
+        if (pos1 == null || pos2 == null)
+        {
+            return 0;
+        }
+
+        return this.fill(state,
+            (int) Math.floor(pos1.x), (int) Math.floor(pos1.y), (int) Math.floor(pos1.z),
+            (int) Math.floor(pos2.x), (int) Math.floor(pos2.y), (int) Math.floor(pos2.z));
     }
 
     @Override
@@ -868,25 +1524,25 @@ public class ScriptWorld implements IScriptWorld
     }
 
     @Override
-    public void setBlockEntity(int x, int y, int z, IScriptBlockState blockState, INBTCompound tileData)
+    public boolean setBlockEntity(int x, int y, int z, IScriptBlockState blockState, INBTCompound tileData)
     {
-        if (blockState == null)
+        if (blockState == null || !this.world.isChunkLoaded(this.pos.set(x, y, z)))
         {
-            return;
+            return false;
         }
 
-        setBlock(blockState, x, y, z);
+        this.world.setBlockState(this.pos, blockState.getMinecraftBlockState(), 3);
 
         if (tileData == null)
         {
-            return;
+            return true;
         }
 
         IScriptTileEntity tile = getBlockEntity(x, y, z);
 
         if (tile == null)
         {
-            return;
+            return false;
         }
 
         NbtCompound copy = tileData.getNbtCompound().copy();
@@ -895,10 +1551,12 @@ public class ScriptWorld implements IScriptWorld
         copy.putInt("y", y);
         copy.putInt("z", z);
         tile.setData(new ScriptNBTCompound(copy));
+
+        return true;
     }
 
     @Override
-    public void fillTileEntities(int x1, int y1, int z1, int x2, int y2, int z2, IScriptBlockState blockState, INBTCompound tileData)
+    public int fillTileEntities(int x1, int y1, int z1, int x2, int y2, int z2, IScriptBlockState blockState, INBTCompound tileData)
     {
         int xMin = Math.min(x1, x2);
         int xMax = Math.max(x1, x2);
@@ -906,6 +1564,14 @@ public class ScriptWorld implements IScriptWorld
         int yMax = Math.max(y1, y2);
         int zMin = Math.min(z1, z2);
         int zMax = Math.max(z1, z2);
+        long volume = (long) (xMax - xMin + 1) * (long) (yMax - yMin + 1) * (long) (zMax - zMin + 1);
+
+        if (volume <= 0 || volume > MAX_BLOCK_VOLUME)
+        {
+            return 0;
+        }
+
+        int count = 0;
 
         for (int x = xMin; x <= xMax; x++)
         {
@@ -913,53 +1579,60 @@ public class ScriptWorld implements IScriptWorld
             {
                 for (int z = zMin; z <= zMax; z++)
                 {
-                    setBlockEntity(x, y, z, blockState, tileData);
+                    if (this.setBlockEntity(x, y, z, blockState, tileData))
+                    {
+                        count++;
+                    }
                 }
             }
         }
+
+        return count;
     }
 
     @Override
-    public void clone(int x, int y, int z, int xNew, int yNew, int zNew)
+    public boolean clone(int x, int y, int z, int xNew, int yNew, int zNew)
     {
         if (!this.world.isChunkLoaded(this.pos.set(x, y, z)))
         {
-            return;
+            return false;
         }
 
-        IScriptBlockState state = getBlock(x, y, z);
-
-        if (state == null || state.isAir())
-        {
-            return;
-        }
-
-        IScriptTileEntity source = getBlockEntity(x, y, z);
-        NbtCompound tile = source == null ? null : source.getData().getNbtCompound().copy();
+        BlockState state = this.world.getBlockState(this.pos);
+        BlockEntity sourceTile = this.world.getBlockEntity(this.pos);
+        NbtCompound tile = sourceTile == null ? null : sourceTile.createNbtWithId();
 
         if (!this.world.isChunkLoaded(this.pos.set(xNew, yNew, zNew)))
         {
-            return;
+            return false;
         }
 
-        setBlock(state, xNew, yNew, zNew);
+        boolean same = x == xNew && y == yNew && z == zNew;
+
+        if (!same)
+        {
+            this.world.setBlockState(this.pos, state, 3);
+        }
 
         if (tile != null)
         {
-            IScriptTileEntity target = getBlockEntity(xNew, yNew, zNew);
+            BlockEntity target = this.world.getBlockEntity(this.pos);
 
             if (target != null)
             {
                 tile.putInt("x", xNew);
                 tile.putInt("y", yNew);
                 tile.putInt("z", zNew);
-                target.setData(new ScriptNBTCompound(tile));
+                target.readNbt(tile);
+                target.markDirty();
             }
         }
+
+        return true;
     }
 
     @Override
-    public void clone(int x1, int y1, int z1, int x2, int y2, int z2, int xNew, int yNew, int zNew)
+    public int clone(int x1, int y1, int z1, int x2, int y2, int z2, int xNew, int yNew, int zNew)
     {
         int xMin = Math.min(x1, x2);
         int xMax = Math.max(x1, x2);
@@ -967,6 +1640,13 @@ public class ScriptWorld implements IScriptWorld
         int yMax = Math.max(y1, y2);
         int zMin = Math.min(z1, z2);
         int zMax = Math.max(z1, z2);
+        long volume = (long) (xMax - xMin + 1) * (long) (yMax - yMin + 1) * (long) (zMax - zMin + 1);
+
+        if (volume <= 0 || volume > MAX_BLOCK_VOLUME)
+        {
+            return 0;
+        }
+
         int xCentre = (xMin + xMax) / 2;
         int yCentre = (yMin + yMax) / 2;
         int zCentre = (zMin + zMax) / 2;
@@ -983,20 +1663,16 @@ public class ScriptWorld implements IScriptWorld
                         continue;
                     }
 
-                    IScriptBlockState state = getBlock(x, y, z);
-
-                    if (state == null || state.isAir())
-                    {
-                        continue;
-                    }
-
-                    IScriptTileEntity tileEntity = getBlockEntity(x, y, z);
-                    NbtCompound tile = tileEntity == null ? null : tileEntity.getData().getNbtCompound().copy();
+                    BlockState state = this.world.getBlockState(this.pos);
+                    BlockEntity tileEntity = this.world.getBlockEntity(this.pos);
+                    NbtCompound tile = tileEntity == null ? null : tileEntity.createNbtWithId();
 
                     snapshot.add(new CloneEntry(x, y, z, state, tile));
                 }
             }
         }
+
+        int count = 0;
 
         for (CloneEntry entry : snapshot)
         {
@@ -1009,11 +1685,14 @@ public class ScriptWorld implements IScriptWorld
                 continue;
             }
 
-            setBlock(entry.state, tx, ty, tz);
+            if (this.world.setBlockState(this.pos, entry.state, 3))
+            {
+                count++;
+            }
 
             if (entry.tile != null)
             {
-                IScriptTileEntity target = getBlockEntity(tx, ty, tz);
+                BlockEntity target = this.world.getBlockEntity(this.pos);
 
                 if (target != null)
                 {
@@ -1022,13 +1701,16 @@ public class ScriptWorld implements IScriptWorld
                     copy.putInt("x", tx);
                     copy.putInt("y", ty);
                     copy.putInt("z", tz);
-                    target.setData(new ScriptNBTCompound(copy));
+                    target.readNbt(copy);
+                    target.markDirty();
                 }
             }
         }
+
+        return count;
     }
 
-    private record CloneEntry(int x, int y, int z, IScriptBlockState state, NbtCompound tile) {}
+    private record CloneEntry(int x, int y, int z, BlockState state, NbtCompound tile) {}
 
     @Override
     public IScriptItemStack getBlockStackWithTile(int x, int y, int z)
@@ -1120,6 +1802,127 @@ public class ScriptWorld implements IScriptWorld
     public MappetSchematic createSchematic()
     {
         return MappetSchematic.create(this);
+    }
+
+    @Override
+    public int executeCommand(String command)
+    {
+        if (command == null || this.world.getServer() == null)
+        {
+            return 0;
+        }
+
+        ServerCommandSource source = this.world.getServer().getCommandSource();
+
+        if (this.world instanceof ServerWorld serverWorld)
+        {
+            BlockPos spawn = serverWorld.getSpawnPos();
+
+            source = source.withWorld(serverWorld).withPosition(new Vec3d(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5));
+        }
+
+        return this.world.getServer().getCommandManager().executeWithPrefix(source, stripSlash(command));
+    }
+
+    @Override
+    public int executeCommand(double x, double y, double z, String command)
+    {
+        if (command == null || this.world.getServer() == null)
+        {
+            return 0;
+        }
+
+        ServerCommandSource source = this.world.getServer().getCommandSource();
+
+        if (this.world instanceof ServerWorld serverWorld)
+        {
+            source = source.withWorld(serverWorld).withPosition(new Vec3d(x, y, z));
+        }
+
+        return this.world.getServer().getCommandManager().executeWithPrefix(source, stripSlash(command));
+    }
+
+    private static String stripSlash(String command)
+    {
+        return command.startsWith("/") ? command.substring(1) : command;
+    }
+
+    @Override
+    public List<IScriptEntity> getEntities(String targetSelector)
+    {
+        if (!(this.world instanceof ServerWorld serverWorld) || this.world.getServer() == null)
+        {
+            return new ArrayList<IScriptEntity>();
+        }
+
+        BlockPos spawn = serverWorld.getSpawnPos();
+        ServerCommandSource source = this.world.getServer().getCommandSource()
+            .withWorld(serverWorld)
+            .withPosition(new Vec3d(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5));
+
+        return this.queryEntities(targetSelector, source);
+    }
+
+    @Override
+    public List<IScriptEntity> getEntities(String targetSelector, double x, double y, double z)
+    {
+        if (!(this.world instanceof ServerWorld serverWorld) || this.world.getServer() == null)
+        {
+            return new ArrayList<IScriptEntity>();
+        }
+
+        ServerCommandSource source = this.world.getServer().getCommandSource()
+            .withWorld(serverWorld)
+            .withPosition(new Vec3d(x, y, z));
+
+        return this.queryEntities(targetSelector, source);
+    }
+
+    private List<IScriptEntity> queryEntities(String targetSelector, ServerCommandSource source)
+    {
+        List<IScriptEntity> entities = new ArrayList<IScriptEntity>();
+
+        if (targetSelector == null)
+        {
+            return entities;
+        }
+
+        try
+        {
+            EntitySelector selector = new EntitySelectorReader(new StringReader(targetSelector), true).read();
+
+            for (Entity entity : selector.getEntities(source))
+            {
+                entities.add(ScriptEntity.create(entity));
+            }
+        }
+        catch (Exception e)
+        {
+            Mappet.LOGGER.warn("Failed to parse entity selector '{}': {}", targetSelector, e.getMessage());
+        }
+
+        return entities;
+    }
+
+    @Override
+    public void scheduleScript(String script, String function, int delayTicks)
+    {
+        this.scheduleScript(script, function, delayTicks, new Object[0]);
+    }
+
+    @Override
+    public void scheduleScript(String script, String function, int delayTicks, Object... args)
+    {
+        if (CommonProxy.eventHandler != null)
+        {
+            CommonProxy.eventHandler.addExecutable(new ScheduledScriptFork(new DataContext(this.world), script, function, delayTicks, args));
+        }
+    }
+
+    @Override
+    public IScriptScoreboard getScoreboard()
+    {
+        return this.world.getServer() == null ? null : new ScriptScoreboard(this.world.getServer());
     }
 
 

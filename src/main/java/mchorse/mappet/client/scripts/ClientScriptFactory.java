@@ -67,13 +67,45 @@ public class ClientScriptFactory extends ScriptFactory
     @Override
     public IScriptBlockState createBlockState(String blockId, int meta)
     {
-        throw unavailable("createBlockState");
+        if (blockId == null || blockId.isEmpty())
+        {
+            return null;
+        }
+
+        net.minecraft.util.Identifier id = net.minecraft.util.Identifier.tryParse(blockId);
+
+        if (id == null)
+        {
+            return null;
+        }
+
+        net.minecraft.block.Block block = net.minecraft.registry.Registries.BLOCK.get(id);
+
+        if (block == null)
+        {
+            return null;
+        }
+
+        java.util.List<net.minecraft.block.BlockState> states = block.getStateManager().getStates();
+        net.minecraft.block.BlockState state = meta >= 0 && meta < states.size() ? states.get(meta) : block.getDefaultState();
+
+        return mchorse.mappet.api.scripts.code.blocks.ScriptBlockState.create(state);
     }
 
     @Override
     public IScriptBlockState createBlockState(String blockId)
     {
-        throw unavailable("createBlockState");
+        return mchorse.mappet.api.scripts.code.blocks.ScriptBlockState.parse(blockId);
+    }
+
+    public int getKeyCode(String name)
+    {
+        return ClientScriptInput.getKeyCode(name);
+    }
+
+    public String getKeyName(int keyCode)
+    {
+        return ClientScriptInput.getKeyName(keyCode);
     }
 
     @Override

@@ -63,6 +63,8 @@ public class UITextareaComponent extends UILabelBaseComponent
      */
     public UITextareaComponent noBackground()
     {
+        this.change("HasBackground");
+
         this.hasBackground = false;
 
         return this;

@@ -281,7 +281,7 @@ public final class CustomRecipes
                 json.addProperty("category", RecipeData.normalizeCategory(type, data.category));
                 json.addProperty("show_notification", data.showNotification);
             }
-            case "smelting", "blasting", "smoking" ->
+            case "smelting", "blasting", "smoking", "campfire_cooking" ->
             {
                 JsonElementHolder ingredient = ingredientJson(data.getIngredient(0).trim());
 

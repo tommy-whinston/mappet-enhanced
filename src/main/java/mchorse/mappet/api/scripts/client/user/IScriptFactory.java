@@ -142,4 +142,13 @@ public interface IScriptFactory
     INBTCompound toNBT(Object object);
 
     String format(String format, Object... args);
+
+    /**
+     * Resolves a human-readable key name ({@code "W"}, {@code "SPACE"},
+     * {@code "F6"}, {@code "MOUSE_1"}) to a key code.
+     */
+    int getKeyCode(String name);
+
+    /** Returns a human-readable name for the given key code. */
+    String getKeyName(int keyCode);
 }

@@ -5,6 +5,7 @@ import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import net.minecraft.item.ItemStack;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * This interface represents an item stack
@@ -63,14 +64,49 @@ public interface IScriptItemStack
     public boolean hasData();
 
     /**
-     * Get item stack's NBT compound tag.
+     * Get item stack's NBT compound tag, creating it on the stack if it doesn't
+     * exist yet. Changes made to the returned compound are saved on the stack.
      */
     public INBTCompound getData();
+
+    /**
+     * Get the stack's NBT compound, creating it if necessary (alias of
+     * {@link #getData()}).
+     */
+    public default INBTCompound getOrCreateData()
+    {
+        return this.getData();
+    }
 
     /**
      * Replace item stack's NBT compound tag.
      */
     public void setData(INBTCompound tag);
+
+    /**
+     * Remove all NBT data from the item stack.
+     */
+    public void clearData();
+
+    /**
+     * Get the damage value of a damageable item stack.
+     */
+    public int getDamage();
+
+    /**
+     * Set the damage value of the item stack.
+     */
+    public void setDamage(int damage);
+
+    /**
+     * Get maximum damage of this item stack.
+     */
+    public int getMaxDamage();
+
+    /**
+     * Whether this item stack can take durability damage.
+     */
+    public boolean isDamageable();
 
     /**
      * Serialize item stack to an NBT compound.
@@ -118,9 +154,69 @@ public interface IScriptItemStack
     public void clearLore(int index);
 
     /**
+     * Replace all lore lines of the item stack with the given list.
+     */
+    public void setLoreList(List<String> lore);
+
+    /**
+     * Check whether the item stack has at least one lore line.
+     */
+    public boolean hasLore();
+
+    /**
      * Clear all enchantments from the item stack.
      */
     public void clearAllEnchantments();
+
+    /**
+     * Get the level of the given enchantment on this stack, or 0 if absent.
+     */
+    public int getEnchantmentLevel(String enchantmentId);
+
+    /**
+     * Check whether this stack has the given enchantment.
+     */
+    public boolean hasEnchantment(String enchantmentId);
+
+    /**
+     * Get a map of enchantment IDs to their levels on this stack.
+     */
+    public Map<String, Integer> getEnchantments();
+
+    /**
+     * Get all enchantment IDs present on this stack as a list.
+     */
+    public List<String> getEnchantmentIds();
+
+    /**
+     * Add or replace an enchantment on this stack. Level 0 or less removes it.
+     */
+    public void addEnchantment(String enchantmentId, int level);
+
+    /**
+     * Replace all enchantments on this stack with the given map of IDs to levels.
+     */
+    public void setEnchantments(Map<String, Integer> enchantments);
+
+    /**
+     * Remove an enchantment from this stack.
+     */
+    public void removeEnchantment(String enchantmentId);
+
+    /**
+     * Get the custom model data of this stack, or -1 if it isn't set.
+     */
+    public int getCustomModelData();
+
+    /**
+     * Set the custom model data of this stack. Negative values clear it.
+     */
+    public void setCustomModelData(int data);
+
+    /**
+     * Remove custom model data from this stack.
+     */
+    public void clearCustomModelData();
 
     /**
      * Get a list of all blocks the item stack can destroy.
@@ -193,6 +289,12 @@ public interface IScriptItemStack
     public boolean equals(ScriptItemStack other);
 
     /**
+     * Check if this item stack is equal to another item stack implementation.
+     * Null-safe.
+     */
+    public boolean equals(IScriptItemStack other);
+
+    /**
      * Get a custom item state property value from this stack (for items with
      * state properties configured in the item editor), or null when the item
      * has no such property.
@@ -213,4 +315,16 @@ public interface IScriptItemStack
      * the item has no such property or the value is invalid.
      */
     public boolean setItemState(String property, Object value);
+
+    /** Get the custom item definition ID for this stack, or null. */
+    public String getCustomItemId();
+
+    /** Get all custom item state properties as a map. */
+    public Map<String, String> getItemStates();
+
+    /** Check whether this custom item stack has the given state property. */
+    public boolean hasItemState(String property);
+
+    /** Reset the given state property to its default value. */
+    public void resetItemState(String property);
 }

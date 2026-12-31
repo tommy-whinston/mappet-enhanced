@@ -3,16 +3,25 @@ package mchorse.mappet.client.scripts;
 import mchorse.mappet.api.scripts.client.user.IScriptEntity;
 import mchorse.mappet.api.scripts.client.user.IScriptItemStack;
 import mchorse.mappet.api.scripts.client.user.IScriptRayTrace;
+import mchorse.mappet.api.scripts.client.user.IScriptStatusEffect;
 import mchorse.mappet.api.scripts.client.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.data.ScriptBox;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.utils.EntityUtils;
 import mchorse.mclib.utils.RayTracing;
+import mchorse.metamorph.api.MorphAPI;
+import mchorse.metamorph.api.morphs.AbstractMorph;
+import mchorse.metamorph.capabilities.morphing.IMorphing;
+import mchorse.metamorph.capabilities.morphing.Morphing;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -541,5 +550,106 @@ public class ClientScriptEntity implements IScriptEntity
     public void setBurning(int seconds)
     {
         this.entity.setFireTicks(seconds * 20);
+    }
+
+    @Override
+    public AbstractMorph getMorph()
+    {
+        if (this.entity instanceof PlayerEntity player)
+        {
+            IMorphing morphing = Morphing.get(player);
+
+            return morphing == null ? null : morphing.getCurrentMorph();
+        }
+
+        return null;
+    }
+
+    @Override
+    public boolean setMorph(AbstractMorph morph)
+    {
+        if (this.entity instanceof PlayerEntity player)
+        {
+            return morph == null ? MorphAPI.demorph(player) : MorphAPI.morph(player, morph, true);
+        }
+
+        return false;
+    }
+
+    @Override
+    public String getSkin()
+    {
+        if (this.entity instanceof AbstractClientPlayerEntity player)
+        {
+            return player.getSkinTexture().toString();
+        }
+
+        if (this.entity instanceof PlayerEntity player)
+        {
+            MinecraftClient mc = MinecraftClient.getInstance();
+
+            if (mc.getNetworkHandler() != null)
+            {
+                PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(player.getUuid());
+
+                if (entry != null)
+                {
+                    return entry.getSkinTexture().toString();
+                }
+            }
+        }
+
+        return null;
+    }
+
+    @Override
+    public boolean isUsingItem()
+    {
+        return this.entity instanceof LivingEntity living && living.isUsingItem();
+    }
+
+    @Override
+    public IScriptItemStack getUseItem()
+    {
+        if (this.entity instanceof LivingEntity living)
+        {
+            return new ClientScriptItemStack(living.getActiveItem());
+        }
+
+        return null;
+    }
+
+    @Override
+    public int getUseTicks()
+    {
+        return this.entity instanceof LivingEntity living ? living.getItemUseTimeLeft() : 0;
+    }
+
+    @Override
+    public float getAbsorption()
+    {
+        return this.entity instanceof LivingEntity living ? living.getAbsorptionAmount() : 0;
+    }
+
+    @Override
+    public int getMaxAir()
+    {
+        return this.entity instanceof LivingEntity living ? living.getMaxAir() : 0;
+    }
+
+    @Override
+    public List<IScriptStatusEffect> getEffects()
+    {
+        List<IScriptStatusEffect> effects = new ArrayList<IScriptStatusEffect>();
+
+        if (this.entity instanceof LivingEntity living)
+        {
+            for (StatusEffectInstance instance : living.getStatusEffects())
+            {
+                effects.add(new ClientScriptStatusEffect(instance));
+            }
+        }
+
+        return effects;
     }
 }

@@ -23,6 +23,10 @@ public class CustomCommand implements INBTSerializable<NbtCompound>
     public List<CustomCommandArgument> arguments = new ArrayList<CustomCommandArgument>();
     public Trigger trigger = new Trigger();
     public Checker enabled = new Checker(true);
+    /** Required vanilla permission level (0..4) to see and run the command. */
+    public int permissionLevel = 0;
+    /** Per-player cooldown in ticks (0 = disabled). */
+    public int cooldown = 0;
 
     public CustomCommand()
     {
@@ -180,6 +184,8 @@ public class CustomCommand implements INBTSerializable<NbtCompound>
         tag.put("Arguments", arguments);
         tag.put("Trigger", this.trigger.serializeNBT());
         tag.put("Enabled", this.enabled.serializeNBT());
+        tag.putInt("PermissionLevel", Math.max(0, Math.min(4, this.permissionLevel)));
+        tag.putInt("Cooldown", Math.max(0, this.cooldown));
 
         return tag;
     }
@@ -206,5 +212,8 @@ public class CustomCommand implements INBTSerializable<NbtCompound>
 
         this.trigger.deserializeNBT(tag.getCompound("Trigger"));
         this.enabled.deserializeNBT(tag.get("Enabled"));
+        this.permissionLevel = tag.contains("PermissionLevel")
+            ? Math.max(0, Math.min(4, tag.getInt("PermissionLevel"))) : 0;
+        this.cooldown = tag.contains("Cooldown") ? Math.max(0, tag.getInt("Cooldown")) : 0;
     }
 }

@@ -1,8 +1,10 @@
 package mchorse.mappet.api.scripts.code.triggers.blocks;
 
+import mchorse.mappet.api.scripts.code.ScriptNbtJS;
 import mchorse.mappet.api.scripts.user.triggers.blocks.IScriptStateTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.StateTriggerBlock;
 import mchorse.mappet.api.utils.TargetMode;
+import mchorse.mappet.utils.ScriptUtils;
 
 public class ScriptStateTriggerBlock extends ScriptStringTriggerBlock<StateTriggerBlock> implements IScriptStateTriggerBlock
 {
@@ -24,15 +26,27 @@ public class ScriptStateTriggerBlock extends ScriptStringTriggerBlock<StateTrigg
     }
 
     @Override
+    public String getSelector()
+    {
+        return this.triggerBlock.target.selector;
+    }
+
+    @Override
+    public void setSelector(String selector)
+    {
+        this.triggerBlock.target.selector = selector == null ? "" : selector;
+    }
+
+    @Override
     public Object getValue()
     {
-        return this.triggerBlock.value;
+        return ScriptNbtJS.toJSValue(ScriptUtils.currentEngine(), this.triggerBlock.value);
     }
 
     @Override
     public void setValue(Object value)
     {
-        this.triggerBlock.value = value;
+        this.triggerBlock.value = ScriptNbtJS.fromJSValue(value);
     }
 
     @Override

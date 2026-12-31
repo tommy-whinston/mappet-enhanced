@@ -7,20 +7,64 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.blocks.CustomBlockData;
+import mchorse.mappet.api.blocks.CustomBlockSync;
+import mchorse.mappet.api.blocks.CustomContentHelper;
+import mchorse.mappet.api.blocks.RuntimeCustomBlocks;
+import mchorse.mappet.api.items.CustomItemData;
+import mchorse.mappet.api.items.RuntimeCustomItems;
+import mchorse.mappet.api.integration.GlobalTriggers;
+import mchorse.mappet.api.npcs.Npc;
+import mchorse.mappet.api.npcs.NpcState;
+import mchorse.mappet.api.recipes.CustomRecipes;
 import mchorse.mappet.api.scripts.code.blocks.ScriptBlockState;
 import mchorse.mappet.api.scripts.code.blocks.ScriptTileEntity;
+import mchorse.mappet.api.scripts.code.content.ScriptCommandManager;
+import mchorse.mappet.api.scripts.code.content.ScriptCustomBlock;
+import mchorse.mappet.api.scripts.code.content.ScriptCustomItem;
+import mchorse.mappet.api.scripts.code.content.ScriptDataSlots;
+import mchorse.mappet.api.scripts.code.content.ScriptFactions;
+import mchorse.mappet.api.scripts.code.content.ScriptNpcTemplate;
+import mchorse.mappet.api.scripts.code.content.ScriptPermissions;
+import mchorse.mappet.api.scripts.code.content.ScriptQuestManager;
+import mchorse.mappet.api.scripts.code.content.ScriptRecipeManager;
+import mchorse.mappet.api.scripts.code.content.ScriptRegionSupport;
+import mchorse.mappet.api.scripts.code.content.ScriptRegionTileEntity;
 import mchorse.mappet.api.scripts.code.entities.ScriptEntity;
+import mchorse.mappet.api.scripts.code.expressions.ScriptExpression;
+import mchorse.mappet.api.scripts.user.data.ScriptBox;
+import net.fabricmc.loader.api.FabricLoader;
 import mchorse.mappet.api.scripts.code.items.ScriptInventory;
 import mchorse.mappet.api.scripts.code.items.ScriptItemStack;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIBuilder;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTList;
+import mchorse.mappet.api.scripts.user.content.IScriptCommandManager;
+import mchorse.mappet.api.scripts.user.content.IScriptCustomBlock;
+import mchorse.mappet.api.scripts.user.content.IScriptCustomCommand;
+import mchorse.mappet.api.scripts.user.content.IScriptCustomItem;
+import mchorse.mappet.api.scripts.user.content.IScriptDataSlots;
+import mchorse.mappet.api.scripts.user.content.IScriptFaction;
+import mchorse.mappet.api.scripts.user.content.IScriptFactions;
+import mchorse.mappet.api.scripts.user.content.IScriptNpcTemplate;
+import mchorse.mappet.api.scripts.user.content.IScriptPermissions;
+import mchorse.mappet.api.scripts.user.content.IScriptQuest;
+import mchorse.mappet.api.scripts.user.content.IScriptQuestManager;
+import mchorse.mappet.api.scripts.user.content.IScriptRecipe;
+import mchorse.mappet.api.scripts.user.content.IScriptRecipeManager;
+import mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity;
 import mchorse.mappet.api.scripts.user.nbt.INBT;
+import mchorse.mappet.api.triggers.Trigger;
+import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.blocks.BlockCustom;
+import mchorse.mappet.tile.TileRegion;
 import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mappet.api.scripts.user.factory.IScriptFactory;
+import mchorse.mappet.api.scripts.user.IScriptEvent;
 import mchorse.mappet.api.scripts.user.IScriptServer;
 import mchorse.mappet.api.scripts.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
+import mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.util.IScriptFile;
 import mchorse.mappet.api.scripts.user.util.IScriptMath;
@@ -37,6 +81,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import javax.vecmath.Vector3d;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.StringNbtReader;
@@ -52,6 +97,7 @@ import net.minecraft.particle.ParticleType;
 import net.minecraft.util.Identifier;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.WorldSavePath;
+import net.minecraft.util.math.BlockPos;
 
 import javax.vecmath.Vector2d;
 import javax.vecmath.Vector4d;
@@ -60,7 +106,9 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
@@ -70,6 +118,18 @@ public class ScriptFactory implements IScriptFactory
     private static final Map<String, String> formattingCodes = new HashMap<String, String>();
 
     private Random random = new Random();
+
+    private final ScriptRecipeManager recipeManager = new ScriptRecipeManager();
+    private final ScriptCommandManager commandManager = new ScriptCommandManager();
+    private final ScriptFactions factionManager = new ScriptFactions();
+    private final ScriptQuestManager questManager = new ScriptQuestManager();
+    private final ScriptDataSlots dataSlots = new ScriptDataSlots();
+    private final ScriptPermissions permissions = new ScriptPermissions();
+
+    public ScriptFactory()
+    {
+        GlobalTriggers.ensureRegistered();
+    }
 
     static
     {
@@ -1063,6 +1123,12 @@ public class ScriptFactory implements IScriptFactory
     }
 
     @Override
+    public mchorse.mappet.api.scripts.user.expressions.IScriptExpression createExpression(String expression)
+    {
+        return new ScriptExpression(expression);
+    }
+
+    @Override
     public IScriptWorld getMappetWorld(net.minecraft.world.World world)
     {
         return new ScriptWorld(world);
@@ -1077,6 +1143,11 @@ public class ScriptFactory implements IScriptFactory
     @Override
     public mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity getMappetTileEntity(net.minecraft.block.entity.BlockEntity tileEntity)
     {
+        if (tileEntity instanceof TileRegion region)
+        {
+            return new ScriptRegionTileEntity(region);
+        }
+
         return ScriptTileEntity.create(tileEntity);
     }
 
@@ -1101,6 +1172,71 @@ public class ScriptFactory implements IScriptFactory
     public IScriptFile getMinecraftDir()
     {
         return new ScriptFile(Paths.get("."));
+    }
+
+    @Override
+    public IScriptFile getScriptsDir()
+    {
+        if (Mappet.server == null)
+        {
+            throw new IllegalStateException("Scripts directory is not available on the client");
+        }
+
+        return new ScriptFile(Mappet.server.getSavePath(WorldSavePath.ROOT).resolve("mappet").resolve("scripts_server"));
+    }
+
+    @Override
+    public IScriptFile getConfigDir()
+    {
+        return new ScriptFile(FabricLoader.getInstance().getConfigDir().resolve("mappet"));
+    }
+
+    @Override
+    public IScriptFile getSchematicsDir()
+    {
+        if (Mappet.server == null)
+        {
+            throw new IllegalStateException("Schematics directory is not available on the client");
+        }
+
+        return new ScriptFile(Mappet.server.getSavePath(WorldSavePath.ROOT).resolve("mappet").resolve("schematics"));
+    }
+
+    @Override
+    public boolean isPointInBounds(ScriptVector point, ScriptBox box)
+    {
+        return point != null && box != null && box.contains(point);
+    }
+
+    @Override
+    public ScriptVector vectorFromRotation(double pitch, double yaw)
+    {
+        return ScriptVector.fromRotation(pitch, yaw);
+    }
+
+    @Override
+    public List<String> getSchematicIds()
+    {
+        if (Mappet.schematics == null)
+        {
+            return new ArrayList<String>();
+        }
+
+        return new ArrayList<String>(Mappet.schematics.getKeys());
+    }
+
+    @Override
+    public boolean schematicExists(String name)
+    {
+        return name != null && !name.trim().isEmpty() && !name.contains("..")
+            && Mappet.schematics != null && Mappet.schematics.exists(name);
+    }
+
+    @Override
+    public boolean deleteSchematic(String name)
+    {
+        return name != null && !name.trim().isEmpty() && !name.contains("..")
+            && Mappet.schematics != null && Mappet.schematics.delete(name);
     }
 
     @Override
@@ -1168,5 +1304,522 @@ public class ScriptFactory implements IScriptFactory
     @Override
     public String format(String format, Object... args) {
         return String.format(format, args);
+    }
+
+    /* Custom content */
+
+    @Override
+    public List<String> getCustomBlockIds()
+    {
+        return Mappet.customBlocks == null ? new ArrayList<String>() : Mappet.customBlocks.getDefinitionIds();
+    }
+
+    @Override
+    public List<String> getCustomItemIds()
+    {
+        return Mappet.customItems == null ? new ArrayList<String>() : Mappet.customItems.getDefinitionIds();
+    }
+
+    @Override
+    public IScriptCustomBlock getCustomBlock(String id)
+    {
+        if (Mappet.customBlocks == null || id == null || id.isEmpty())
+        {
+            return null;
+        }
+
+        CustomBlockData data = Mappet.customBlocks.getDefinition(id);
+
+        if (data == null)
+        {
+            data = Mappet.customBlocks.getByRegistryId(id);
+        }
+
+        return data == null ? null : new ScriptCustomBlock(data);
+    }
+
+    @Override
+    public IScriptCustomItem getCustomItem(String id)
+    {
+        if (Mappet.customItems == null || id == null || id.isEmpty())
+        {
+            return null;
+        }
+
+        CustomItemData data = Mappet.customItems.getDefinition(id);
+
+        if (data == null)
+        {
+            data = Mappet.customItems.getByRegistryId(id);
+        }
+
+        return data == null ? null : new ScriptCustomItem(data);
+    }
+
+    @Override
+    public IScriptItemStack createCustomItem(String id)
+    {
+        return this.createCustomItem(id, 1);
+    }
+
+    @Override
+    public IScriptItemStack createCustomItem(String id, int count)
+    {
+        IScriptCustomItem item = this.getCustomItem(id);
+
+        return item == null ? ScriptItemStack.EMPTY : item.createStack(count);
+    }
+
+    @Override
+    public IScriptBlockState createCustomBlockState(String id)
+    {
+        IScriptCustomBlock block = this.getCustomBlock(id);
+
+        return block == null ? ScriptBlockState.AIR : block.getDefaultState();
+    }
+
+    @Override
+    public IScriptBlockState createCustomBlockState(String id, Map<String, Object> states)
+    {
+        IScriptCustomBlock block = this.getCustomBlock(id);
+
+        return block == null ? ScriptBlockState.AIR
+            : (states == null ? block.getDefaultState() : block.createState(states));
+    }
+
+    @Override
+    public void reloadCustomContent()
+    {
+        this.reloadCustomBlocks();
+        this.reloadCustomItems();
+
+        if (Mappet.customRecipes != null)
+        {
+            Mappet.customRecipes.reloadCatalog();
+        }
+
+        if (Mappet.server != null)
+        {
+            CustomRecipes.applyAndSync(Mappet.server);
+        }
+
+        CustomBlockSync.broadcast();
+    }
+
+    @Override
+    public void reloadCustomBlocks()
+    {
+        if (Mappet.customBlocks != null)
+        {
+            Mappet.customBlocks.reloadCatalog();
+        }
+
+        RuntimeCustomBlocks.ensureActiveBlocks();
+        CustomBlockSync.broadcast();
+    }
+
+    @Override
+    public void reloadCustomItems()
+    {
+        if (Mappet.customItems != null)
+        {
+            Mappet.customItems.reloadCatalog();
+        }
+
+        RuntimeCustomItems.ensureActiveItems();
+        RuntimeCustomItems.refreshAll();
+        CustomBlockSync.broadcast();
+    }
+
+    @Override
+    public boolean triggerCustomBlock(IScriptWorld world, int x, int y, int z, String type, IScriptEvent event)
+    {
+        if (world == null || type == null)
+        {
+            return false;
+        }
+
+        net.minecraft.world.World minecraftWorld = world.getMinecraftWorld();
+
+        if (minecraftWorld == null || minecraftWorld.isClient)
+        {
+            return false;
+        }
+
+        BlockPos pos = new BlockPos(x, y, z);
+
+        if (!minecraftWorld.isChunkLoaded(pos))
+        {
+            return false;
+        }
+
+        BlockState state = minecraftWorld.getBlockState(pos);
+
+        if (!(state.getBlock() instanceof BlockCustom custom))
+        {
+            return false;
+        }
+
+        CustomBlockData data = custom.getDefinition();
+        Trigger trigger = ScriptCustomBlock.getTrigger(data, type);
+
+        if (data == null || trigger == null || trigger.isEmpty())
+        {
+            return false;
+        }
+
+        Entity subject = null;
+        Entity object = null;
+        Entity projectile = null;
+        PlayerEntity player = null;
+
+        if (event != null)
+        {
+            if (event.getSubject() != null)
+            {
+                subject = event.getSubject().getMinecraftEntity();
+            }
+
+            if (event.getObject() != null)
+            {
+                object = event.getObject().getMinecraftEntity();
+            }
+
+            if (event.getProjectile() != null)
+            {
+                projectile = event.getProjectile().getMinecraftEntity();
+            }
+
+            if (event.getPlayer() != null)
+            {
+                player = event.getPlayer().getMinecraftPlayer();
+            }
+        }
+
+        if (player == null && subject instanceof PlayerEntity subjectPlayer)
+        {
+            player = subjectPlayer;
+        }
+
+        DataContext context = CustomContentHelper.createContext(minecraftWorld, pos, player, state, data);
+
+        if (subject != null)
+        {
+            context.subject = subject;
+        }
+
+        if (object != null)
+        {
+            context.object = object;
+        }
+
+        if (projectile != null)
+        {
+            context.projectile = projectile;
+        }
+
+        context.world = minecraftWorld;
+        context.pos = pos;
+
+        if (event != null)
+        {
+            for (Map.Entry<String, Object> entry : event.getValues().entrySet())
+            {
+                context.getValues().putIfAbsent(entry.getKey(), entry.getValue());
+            }
+        }
+
+        trigger.trigger(context);
+
+        return true;
+    }
+
+    @Override
+    public String getCustomItemId(IScriptItemStack stack)
+    {
+        return ScriptCustomItem.getCustomItemId(stack);
+    }
+
+    @Override
+    public Map<String, String> getItemStates(IScriptItemStack stack)
+    {
+        return ScriptCustomItem.getItemStates(stack);
+    }
+
+    @Override
+    public boolean hasItemState(IScriptItemStack stack, String property)
+    {
+        return ScriptCustomItem.hasItemState(stack, property);
+    }
+
+    @Override
+    public void resetItemState(IScriptItemStack stack, String property)
+    {
+        ScriptCustomItem.resetItemState(stack, property);
+    }
+
+    /* Recipes */
+
+    @Override
+    public List<String> getRecipeIds()
+    {
+        return this.recipeManager.getIds();
+    }
+
+    @Override
+    public IScriptRecipe getRecipe(String id)
+    {
+        return this.recipeManager.get(id);
+    }
+
+    @Override
+    public IScriptRecipe createRecipe(String id)
+    {
+        return this.recipeManager.create(id);
+    }
+
+    @Override
+    public boolean removeRecipe(String id)
+    {
+        return this.recipeManager.remove(id);
+    }
+
+    @Override
+    public IScriptRecipeManager getRecipes()
+    {
+        return this.recipeManager;
+    }
+
+    /* Custom commands */
+
+    @Override
+    public List<IScriptCustomCommand> getCustomCommands()
+    {
+        return this.commandManager.getAll();
+    }
+
+    @Override
+    public IScriptCustomCommand getCustomCommand(String label)
+    {
+        return this.commandManager.get(label);
+    }
+
+    @Override
+    public IScriptCustomCommand createCustomCommand(String name)
+    {
+        return this.commandManager.create(name);
+    }
+
+    @Override
+    public boolean removeCustomCommand(String name)
+    {
+        return this.commandManager.remove(name);
+    }
+
+    @Override
+    public void applyCustomCommands()
+    {
+        this.commandManager.apply();
+    }
+
+    @Override
+    public IScriptCommandManager getCommands()
+    {
+        return this.commandManager;
+    }
+
+    /* Permissions */
+
+    @Override
+    public IScriptPermissions getPermissions()
+    {
+        return this.permissions;
+    }
+
+    /* Factions */
+
+    @Override
+    public List<String> getFactionIds()
+    {
+        return this.factionManager.getIds();
+    }
+
+    @Override
+    public IScriptFaction getFaction(String id)
+    {
+        return this.factionManager.get(id);
+    }
+
+    @Override
+    public IScriptFactions getFactions()
+    {
+        return this.factionManager;
+    }
+
+    /* Regions */
+
+    @Override
+    public IScriptRegionTileEntity getRegion(IScriptWorld world, int x, int y, int z)
+    {
+        return world == null ? null : ScriptRegionSupport.findRegion(world.getMinecraftWorld(), x, y, z);
+    }
+
+    @Override
+    public List<IScriptRegionTileEntity> getRegions(IScriptWorld world)
+    {
+        return world == null ? new ArrayList<IScriptRegionTileEntity>()
+            : ScriptRegionSupport.findRegions(world.getMinecraftWorld());
+    }
+
+    @Override
+    public List<IScriptRegionTileEntity> getRegions(IScriptWorld world, String regionName)
+    {
+        return world == null ? new ArrayList<IScriptRegionTileEntity>()
+            : ScriptRegionSupport.findRegions(world.getMinecraftWorld(), regionName);
+    }
+
+    @Override
+    public IScriptRegionTileEntity getRegion(IScriptTileEntity tile)
+    {
+        if (tile == null)
+        {
+            return null;
+        }
+
+        if (tile instanceof IScriptRegionTileEntity region)
+        {
+            return region;
+        }
+
+        return ScriptRegionSupport.wrap(tile.getMinecraftBlockEntity());
+    }
+
+    /* NPC templates */
+
+    @Override
+    public List<String> getNpcIds()
+    {
+        List<String> ids = new ArrayList<String>();
+
+        if (Mappet.npcs != null)
+        {
+            for (String id : Mappet.npcs.getKeys())
+            {
+                if (id != null && !id.endsWith("/"))
+                {
+                    ids.add(id);
+                }
+            }
+        }
+
+        ids.sort(String::compareTo);
+
+        return ids;
+    }
+
+    @Override
+    public boolean hasNpc(String id)
+    {
+        return Mappet.npcs != null && id != null && Mappet.npcs.exists(id);
+    }
+
+    @Override
+    public IScriptNpcTemplate getNpc(String id)
+    {
+        if (Mappet.npcs == null || id == null || id.isEmpty())
+        {
+            return null;
+        }
+
+        Npc npc = Mappet.npcs.load(id);
+
+        if (npc == null)
+        {
+            return null;
+        }
+
+        npc.setId(id);
+
+        return new ScriptNpcTemplate(id, npc);
+    }
+
+    @Override
+    public IScriptNpcTemplate createNpc(String id)
+    {
+        if (Mappet.npcs == null || id == null)
+        {
+            return null;
+        }
+
+        String trimmed = id.trim();
+
+        if (trimmed.isEmpty() || Mappet.npcs.exists(trimmed))
+        {
+            return null;
+        }
+
+        Npc npc = new Npc();
+
+        npc.setId(trimmed);
+        npc.states.put("default", new NpcState());
+
+        if (!Mappet.npcs.save(trimmed, npc))
+        {
+            return null;
+        }
+
+        return new ScriptNpcTemplate(trimmed, npc);
+    }
+
+    /* Quests */
+
+    @Override
+    public IScriptQuestManager getQuests()
+    {
+        return this.questManager;
+    }
+
+    @Override
+    public IScriptQuest getQuest(IScriptEntity target, String questId)
+    {
+        return this.questManager.getQuest(target, questId);
+    }
+
+    /* Data save slots */
+
+    @Override
+    public IScriptDataSlots getDataSlots()
+    {
+        return this.dataSlots;
+    }
+
+    @Override
+    public boolean saveDataSlot(String id, mchorse.mappet.api.scripts.user.entities.IScriptPlayer player)
+    {
+        return this.dataSlots.save(id, player);
+    }
+
+    @Override
+    public boolean loadDataSlot(String id, mchorse.mappet.api.scripts.user.entities.IScriptPlayer player, boolean global)
+    {
+        return this.dataSlots.load(id, player, global);
+    }
+
+    @Override
+    public boolean hasDataSlot(String id)
+    {
+        return this.dataSlots.has(id);
+    }
+
+    @Override
+    public List<String> getDataSlotIds()
+    {
+        return this.dataSlots.getIds();
+    }
+
+    @Override
+    public boolean deleteDataSlot(String id)
+    {
+        return this.dataSlots.delete(id);
     }
 }

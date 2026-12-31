@@ -2,7 +2,11 @@ package mchorse.mappet.api.scripts.code.conditions;
 
 import mchorse.mappet.api.conditions.Checker;
 import mchorse.mappet.api.conditions.Condition;
+import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
+import mchorse.mappet.api.scripts.user.IScriptEvent;
 import mchorse.mappet.api.scripts.user.conditions.IScriptChecker;
+import mchorse.mappet.api.scripts.user.conditions.IScriptCondition;
+import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 
 public class ScriptChecker implements IScriptChecker
 {
@@ -11,6 +15,11 @@ public class ScriptChecker implements IScriptChecker
     public ScriptChecker()
     {
         this(new Checker());
+    }
+
+    public ScriptChecker(boolean defaultValue)
+    {
+        this(new Checker(defaultValue));
     }
 
     public ScriptChecker(Checker checker)
@@ -50,12 +59,78 @@ public class ScriptChecker implements IScriptChecker
     }
 
     @Override
+    public boolean getDefaultValue()
+    {
+        return this.checker.getDefaultValue();
+    }
+
+    @Override
+    public void setDefaultValue(boolean value)
+    {
+        this.checker.setDefaultValue(value);
+    }
+
+    @Override
+    public IScriptCondition getScriptCondition()
+    {
+        return new ScriptCondition(this.checker.condition);
+    }
+
+    @Override
+    public void setScriptCondition(IScriptCondition condition)
+    {
+        if (condition == null)
+        {
+            this.checker.condition = new Condition(false);
+        }
+        else if (condition instanceof ScriptCondition)
+        {
+            this.checker.condition = ((ScriptCondition) condition).getCondition();
+        }
+        else
+        {
+            this.checker.condition = condition.getCondition();
+        }
+    }
+
+    @Override
+    public boolean check(IScriptEvent event)
+    {
+        return this.checker.check(ScriptConditionContext.fromEvent(event));
+    }
+
+    @Override
+    public boolean check()
+    {
+        return this.checker.check(ScriptConditionContext.defaultContext());
+    }
+
+    @Override
+    public INBTCompound toNBT()
+    {
+        return new ScriptNBTCompound(this.checker.toNBT());
+    }
+
+    @Override
+    public void fromNBT(INBTCompound tag)
+    {
+        if (tag == null)
+        {
+            return;
+        }
+
+        this.checker.deserializeNBT(tag.getNbtCompound());
+    }
+
+    @Override
+    @Deprecated
     public Condition getCondition()
     {
         return this.checker.condition;
     }
 
     @Override
+    @Deprecated
     public void setCondition(Condition condition)
     {
         this.checker.condition = condition == null ? new Condition(false) : condition;

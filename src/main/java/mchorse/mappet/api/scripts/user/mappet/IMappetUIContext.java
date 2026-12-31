@@ -5,6 +5,8 @@ import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.ui.components.UIComponent;
 
+import java.util.List;
+
 /**
  * This interface represents an UI context, which is an object that
  * stores UI data when player has opened custom GUI made with
@@ -69,6 +71,35 @@ public interface IMappetUIContext
      * }</pre>
      */
     public INBTCompound getData();
+
+    /**
+     * Returns the UI data converted into a real JavaScript object.
+     */
+    public Object getDataJS();
+
+    /**
+     * Returns the current value of the given UI data ID converted to a JS
+     * value, or the fallback when the ID is missing.
+     */
+    public Object getValue(String id, Object fallback);
+
+    /** Sets a UI data value (accepts JS values, NBT values and primitives). */
+    public void setValue(String id, Object value);
+
+    /** Whether UI data contains the given ID. */
+    public boolean has(String id);
+
+    /** IDs present in current UI data. */
+    public List<String> getIds();
+
+    /** Clears all UI data. */
+    public void resetData();
+
+    /** Whether the UI is still open (not closed). */
+    public boolean isOpen();
+
+    /** Closes the UI. */
+    public void close();
 
     /**
      * Returns whether the UI was just closed.

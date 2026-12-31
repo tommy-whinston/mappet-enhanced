@@ -46,6 +46,15 @@ public interface IScriptVoiceChatPlayer
      */
     boolean isInstalled();
 
+    /** Whether the player is currently talking (sending voice data). */
+    boolean isTalking();
+
+    /** Whether the player is currently talking with whisper distance. */
+    boolean isWhispering();
+
+    /** Whether the player is disconnected from voice chat. */
+    boolean isDisconnected();
+
     /**
      * Whether the player has voice chat disabled in their SVC client settings.
      *

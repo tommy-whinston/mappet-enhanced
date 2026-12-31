@@ -8,6 +8,8 @@ import mchorse.mappet.api.scripts.user.items.IScriptItem;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.utils.MappetText;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
@@ -19,7 +21,9 @@ import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ScriptItemStack implements IScriptItemStack
 {
@@ -127,6 +131,36 @@ public class ScriptItemStack implements IScriptItemStack
     }
 
     @Override
+    public void clearData()
+    {
+        this.stack.setNbt(null);
+    }
+
+    @Override
+    public int getDamage()
+    {
+        return this.stack.getDamage();
+    }
+
+    @Override
+    public void setDamage(int damage)
+    {
+        this.stack.setDamage(Math.max(0, damage));
+    }
+
+    @Override
+    public int getMaxDamage()
+    {
+        return this.stack.getMaxDamage();
+    }
+
+    @Override
+    public boolean isDamageable()
+    {
+        return this.stack.isDamageable();
+    }
+
+    @Override
     public INBTCompound serialize()
     {
         return new ScriptNBTCompound(mchorse.mappet.compat.NbtCompat.write(this.stack));
@@ -207,7 +241,7 @@ public class ScriptItemStack implements IScriptItemStack
             return decodeLore(list.getString(index));
         }
 
-        throw new IllegalStateException("Lore index out of bounds, or no lore exists.");
+        return null;
     }
 
     @Override
@@ -233,26 +267,39 @@ public class ScriptItemStack implements IScriptItemStack
     @Override
     public void setLore(int index, String string)
     {
-        NbtList lore = this.getLoreNBTList(true);
-
-        if (index >= 0 && index < lore.size())
+        if (index < 0)
         {
-            lore.set(index, NbtString.of(encodeLore(string)));
+            return;
+        }
+
+        NbtList lore = this.getLoreNBTList(false);
+
+        if (lore == null)
+        {
+            if (index != 0)
+            {
+                return;
+            }
+
+            lore = this.getLoreNBTList(true);
+        }
+
+        String encoded = encodeLore(string == null ? "" : string);
+
+        if (index < lore.size())
+        {
+            lore.set(index, NbtString.of(encoded));
         }
         else if (index == lore.size())
         {
-            lore.add(NbtString.of(encodeLore(string)));
-        }
-        else
-        {
-            throw new IllegalStateException("Lore index out of bounds.");
+            lore.add(NbtString.of(encoded));
         }
     }
 
     @Override
     public void addLore(String string)
     {
-        this.getLoreNBTList(true).add(NbtString.of(encodeLore(string)));
+        this.getLoreNBTList(true).add(NbtString.of(encodeLore(string == null ? "" : string)));
     }
 
     @Override
@@ -262,10 +309,7 @@ public class ScriptItemStack implements IScriptItemStack
 
         if (lore != null)
         {
-            while (lore.size() > 0)
-            {
-                lore.remove(lore.size() - 1);
-            }
+            lore.clear();
         }
     }
 
@@ -278,10 +322,53 @@ public class ScriptItemStack implements IScriptItemStack
         {
             lore.remove(index);
         }
-        else
+    }
+
+    @Override
+    public void setLoreList(List<String> lineList)
+    {
+        if (lineList == null || lineList.isEmpty())
         {
-            throw new IllegalStateException("Lore index out of bounds, or no lore exists.");
+            NbtCompound tag = this.stack.getNbt();
+
+            if (tag != null)
+            {
+                NbtCompound display = tag.getCompound("display");
+
+                display.remove("Lore");
+
+                if (display.isEmpty())
+                {
+                    tag.remove("display");
+                }
+                else
+                {
+                    tag.put("display", display);
+                }
+            }
+
+            return;
         }
+
+        NbtCompound tag = this.stack.getOrCreateNbt();
+        NbtCompound display = tag.getCompound("display");
+        NbtList lore = new NbtList();
+
+        for (String line : lineList)
+        {
+            lore.add(NbtString.of(encodeLore(line == null ? "" : line)));
+        }
+
+        display.put("Lore", lore);
+        tag.put("display", display);
+    }
+
+    @Override
+    public boolean hasLore()
+    {
+        NbtList lore = this.getLoreNBTList(false);
+
+        return lore != null && !lore.isEmpty();
     }
 
     @Override
@@ -294,6 +381,182 @@ public class ScriptItemStack implements IScriptItemStack
             tag.remove("ench");
             tag.remove("Enchantments");
             tag.remove("StoredEnchantments");
+        }
+    }
+
+    private static Enchantment resolveEnchantment(String enchantmentId)
+    {
+        if (enchantmentId == null || enchantmentId.isEmpty())
+        {
+            return null;
+        }
+
+        Identifier id = Identifier.tryParse(enchantmentId);
+
+        return id == null ? null : Registries.ENCHANTMENT.get(id);
+    }
+
+    private void replaceEnchantments(Map<Enchantment, Integer> enchantments)
+    {
+        NbtCompound tag = this.stack.getNbt();
+
+        if (tag != null)
+        {
+            tag.remove("ench");
+            tag.remove("Enchantments");
+            tag.remove("StoredEnchantments");
+        }
+
+        if (enchantments == null || enchantments.isEmpty())
+        {
+            return;
+        }
+
+        EnchantmentHelper.set(enchantments, this.stack);
+    }
+
+    @Override
+    public int getEnchantmentLevel(String enchantmentId)
+    {
+        Enchantment enchantment = resolveEnchantment(enchantmentId);
+
+        return enchantment == null ? 0 : EnchantmentHelper.getLevel(enchantment, this.stack);
+    }
+
+    @Override
+    public boolean hasEnchantment(String enchantmentId)
+    {
+        return this.getEnchantmentLevel(enchantmentId) > 0;
+    }
+
+    @Override
+    public Map<String, Integer> getEnchantments()
+    {
+        Map<String, Integer> result = new LinkedHashMap<>();
+        Map<Enchantment, Integer> enchantments = EnchantmentHelper.get(this.stack);
+
+        for (Map.Entry<Enchantment, Integer> entry : enchantments.entrySet())
+        {
+            Identifier id = Registries.ENCHANTMENT.getId(entry.getKey());
+
+            if (id != null && entry.getValue() != null)
+            {
+                result.put(id.toString(), entry.getValue());
+            }
+        }
+
+        return result;
+    }
+
+    @Override
+    public List<String> getEnchantmentIds()
+    {
+        return new ArrayList<>(this.getEnchantments().keySet());
+    }
+
+    @Override
+    public void addEnchantment(String enchantmentId, int level)
+    {
+        Enchantment enchantment = resolveEnchantment(enchantmentId);
+
+        if (enchantment == null)
+        {
+            return;
+        }
+
+        Map<Enchantment, Integer> enchantments = new LinkedHashMap<>(EnchantmentHelper.get(this.stack));
+
+        if (level <= 0)
+        {
+            if (enchantments.remove(enchantment) != null)
+            {
+                this.replaceEnchantments(enchantments);
+            }
+        }
+        else
+        {
+            enchantments.put(enchantment, level);
+            this.replaceEnchantments(enchantments);
+        }
+    }
+
+    @Override
+    public void setEnchantments(Map<String, Integer> enchantmentMap)
+    {
+        Map<Enchantment, Integer> enchantments = new LinkedHashMap<>();
+
+        if (enchantmentMap != null)
+        {
+            for (Map.Entry<String, Integer> entry : enchantmentMap.entrySet())
+            {
+                if (entry.getKey() == null || entry.getValue() == null || entry.getValue() <= 0)
+                {
+                    continue;
+                }
+
+                Enchantment enchantment = resolveEnchantment(entry.getKey());
+
+                if (enchantment != null)
+                {
+                    enchantments.put(enchantment, entry.getValue());
+                }
+            }
+        }
+
+        this.replaceEnchantments(enchantments);
+    }
+
+    @Override
+    public void removeEnchantment(String enchantmentId)
+    {
+        Enchantment enchantment = resolveEnchantment(enchantmentId);
+
+        if (enchantment == null)
+        {
+            return;
+        }
+
+        Map<Enchantment, Integer> enchantments = new LinkedHashMap<>(EnchantmentHelper.get(this.stack));
+
+        if (enchantments.remove(enchantment) != null)
+        {
+            this.replaceEnchantments(enchantments);
+        }
+    }
+
+    @Override
+    public int getCustomModelData()
+    {
+        NbtCompound tag = this.stack.getNbt();
+
+        if (tag == null || !tag.contains("CustomModelData", Constants.NBT.TAG_INT))
+        {
+            return -1;
+        }
+
+        return tag.getInt("CustomModelData");
+    }
+
+    @Override
+    public void setCustomModelData(int data)
+    {
+        if (data < 0)
+        {
+            this.clearCustomModelData();
+            return;
+        }
+
+        this.stack.getOrCreateNbt().putInt("CustomModelData", data);
+    }
+
+    @Override
+    public void clearCustomModelData()
+    {
+        NbtCompound tag = this.stack.getNbt();
+
+        if (tag != null)
+        {
+            tag.remove("CustomModelData");
         }
     }
 
@@ -540,7 +803,20 @@ public class ScriptItemStack implements IScriptItemStack
     @Override
     public boolean equals(ScriptItemStack other)
     {
-        return other != null && ItemStack.canCombine(this.stack, other.stack);
+        return this.equals((IScriptItemStack) other);
+    }
+
+    @Override
+    public boolean equals(IScriptItemStack other)
+    {
+        if (other == null)
+        {
+            return false;
+        }
+
+        ItemStack otherStack = other.getMinecraftItemStack();
+
+        return otherStack != null && ItemStack.canCombine(this.stack, otherStack);
     }
 
     @Override
@@ -597,6 +873,30 @@ public class ScriptItemStack implements IScriptItemStack
         tag.put(CustomItemData.STATE_TAG, states);
 
         return true;
+    }
+
+    @Override
+    public String getCustomItemId()
+    {
+        return mchorse.mappet.api.scripts.code.content.ScriptCustomItem.getCustomItemId(this);
+    }
+
+    @Override
+    public Map<String, String> getItemStates()
+    {
+        return mchorse.mappet.api.scripts.code.content.ScriptCustomItem.getItemStates(this);
+    }
+
+    @Override
+    public boolean hasItemState(String property)
+    {
+        return mchorse.mappet.api.scripts.code.content.ScriptCustomItem.hasItemState(this, property);
+    }
+
+    @Override
+    public void resetItemState(String property)
+    {
+        mchorse.mappet.api.scripts.code.content.ScriptCustomItem.resetItemState(this, property);
     }
 
     private CustomItemData getCustomItemData()

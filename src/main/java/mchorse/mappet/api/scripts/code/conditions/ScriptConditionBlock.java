@@ -17,4 +17,28 @@ public class ScriptConditionBlock<T extends AbstractConditionBlock> implements I
     {
         return this.conditionBlock;
     }
+
+    @Override
+    public boolean isNot()
+    {
+        return this.conditionBlock.not;
+    }
+
+    @Override
+    public void setNot(boolean not)
+    {
+        this.conditionBlock.not = not;
+    }
+
+    @Override
+    public boolean isOr()
+    {
+        return this.conditionBlock.or;
+    }
+
+    @Override
+    public void setOr(boolean or)
+    {
+        this.conditionBlock.or = or;
+    }
 }

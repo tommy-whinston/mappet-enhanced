@@ -13,11 +13,11 @@ import java.util.Locale;
 public class RecipeData extends AbstractData
 {
     public static final String[] TYPES = {
-        "crafting", "crafting_shapeless", "smelting", "blasting", "smoking", "stonecutting", "smithing"
+        "crafting", "crafting_shapeless", "smelting", "blasting", "smoking", "campfire_cooking", "stonecutting", "smithing"
     };
     public static final String[] CATEGORIES = {"MISC", "BUILDING", "REDSTONE", "EQUIPMENT", "FOOD", "BLOCKS"};
 
-    /** crafting (shaped), crafting_shapeless, smelting, blasting, smoking, stonecutting or smithing. */
+    /** crafting (shaped), crafting_shapeless, smelting, blasting, smoking, campfire_cooking, stonecutting or smithing. */
     public String type = "crafting";
     /** Nine ingredient slots (item ids or #tags); empty means no ingredient. */
     public final List<String> ingredients = new ArrayList<String>();
@@ -65,7 +65,8 @@ public class RecipeData extends AbstractData
             };
         }
 
-        if ("smelting".equals(type) || "blasting".equals(type) || "smoking".equals(type))
+        if ("smelting".equals(type) || "blasting".equals(type) || "smoking".equals(type)
+            || "campfire_cooking".equals(type))
         {
             return switch (normalized)
             {

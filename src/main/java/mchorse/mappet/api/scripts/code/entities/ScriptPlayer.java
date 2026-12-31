@@ -3,6 +3,7 @@ package mchorse.mappet.api.scripts.code.entities;
 import com.google.common.hash.Hashing;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import mchorse.aperture.network.common.PacketCameraState;
+import mchorse.mappet.CommonProxy;
 import mchorse.mappet.api.scripts.code.ScriptFactory;
 import mchorse.mappet.api.scripts.code.ScriptServer;
 import mchorse.mappet.api.scripts.code.client.MinecraftArmRender;
@@ -30,6 +31,7 @@ import mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatPlayer;
 import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.mappet.api.ui.UI;
 import mchorse.mappet.api.ui.UIContext;
+import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.capabilities.character.ICharacter;
 import mchorse.mappet.mixins.ServerPlayerEntityAccessor;
@@ -51,6 +53,20 @@ import mchorse.metamorph.api.morphs.AbstractMorph;
 import mchorse.metamorph.capabilities.morphing.IMorphing;
 import mchorse.metamorph.capabilities.morphing.Morphing;
 import mchorse.metamorph.network.common.survival.PacketMorphPlayer;
+import net.minecraft.advancement.Advancement;
+import net.minecraft.advancement.AdvancementProgress;
+import net.minecraft.advancement.PlayerAdvancementTracker;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.inventory.Inventory;
+import net.minecraft.network.packet.s2c.play.ClearTitleS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerListHeaderS2CPacket;
+import net.minecraft.recipe.Recipe;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.screen.GenericContainerScreenHandler;
+import net.minecraft.screen.NamedScreenHandlerFactory;
+import net.minecraft.screen.ScreenHandlerType;
+import net.minecraft.screen.SimpleNamedScreenHandlerFactory;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
@@ -68,12 +84,16 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.text.Text;
 import net.minecraft.world.GameMode;
+import net.minecraft.world.World;
 import net.minecraft.item.PotionItem;
 import net.minecraft.util.UseAction;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -176,7 +196,20 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public void loadResourcePack(String url, String hash)
     {
-        this.entity.networkHandler.sendPacket(new ResourcePackSendS2CPacket(url, hash, false, Text.empty()));
+        this.loadResourcePack(url, hash, false, "");
+    }
+
+    @Override
+    public void loadResourcePack(String url, String hash, boolean required, String prompt)
+    {
+        Text promptText = prompt == null || prompt.isEmpty() ? Text.empty() : MappetText.literal(prompt);
+
+        this.entity.networkHandler.sendPacket(new ResourcePackSendS2CPacket(
+            url == null ? "" : url,
+            hash == null ? "" : hash,
+            required,
+            promptText
+        ));
     }
 
     @Override
@@ -335,7 +368,7 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     {
         if (this.inventory == null)
         {
-            this.inventory = new ScriptInventory(this.entity.getInventory());
+            this.inventory = new ScriptInventory(this.entity.getInventory(), this.entity);
         }
 
         return this.inventory;
@@ -346,22 +379,210 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     {
         if (this.enderChest == null)
         {
-            this.enderChest = new ScriptInventory(this.entity.getEnderChestInventory());
+            this.enderChest = new ScriptInventory(this.entity.getEnderChestInventory(), this.entity);
         }
 
         return this.enderChest;
     }
 
     @Override
-    public void executeCommand(String command)
+    public int executeCommand(String command)
     {
-        this.entity.getServer().getCommandManager().executeWithPrefix(this.entity.getCommandSource(), command);
+        if (command == null)
+        {
+            return 0;
+        }
+
+        String normalized = command.startsWith("/") ? command.substring(1) : command;
+
+        return this.entity.getServer().getCommandManager().executeWithPrefix(this.entity.getCommandSource(), normalized);
+    }
+
+    @Override
+    public java.util.List<IScriptEntity> getEntities(String selector)
+    {
+        return this.selectEntities(selector, this.entity.getCommandSource());
+    }
+
+    @Override
+    public void scheduleScript(String script, String function, int delayTicks)
+    {
+        this.scheduleScript(script, function, delayTicks, new Object[0]);
+    }
+
+    @Override
+    public void scheduleScript(String script, String function, int delayTicks, Object... args)
+    {
+        if (CommonProxy.eventHandler != null)
+        {
+            CommonProxy.eventHandler.addExecutable(new mchorse.mappet.api.scripts.code.scheduling.ScheduledScriptFork(
+                new DataContext(this.entity), script, function, delayTicks, args));
+        }
+    }
+
+    @Override
+    public boolean isOp()
+    {
+        return mchorse.mappet.api.scripts.code.player.PlayerExtras.isOp(this);
+    }
+
+    @Override
+    public int getPermissionLevel()
+    {
+        return mchorse.mappet.api.scripts.code.player.PlayerExtras.getPermissionLevel(this);
+    }
+
+    @Override
+    public boolean hasPermissionLevel(int level)
+    {
+        return mchorse.mappet.api.scripts.code.player.PlayerExtras.hasPermissionLevel(this, level);
+    }
+
+    @Override
+    public int getFactionScore(String id)
+    {
+        return mchorse.mappet.api.scripts.code.content.ScriptFactionSupport.getScore(this, id);
+    }
+
+    @Override
+    public boolean hasFaction(String id)
+    {
+        return mchorse.mappet.api.scripts.code.content.ScriptFactionSupport.hasFaction(this, id);
+    }
+
+    @Override
+    public void setFactionScore(String id, int score)
+    {
+        mchorse.mappet.api.scripts.code.content.ScriptFactionSupport.setScore(this, id, score);
+    }
+
+    @Override
+    public void addFactionScore(String id, int amount)
+    {
+        mchorse.mappet.api.scripts.code.content.ScriptFactionSupport.addScore(this, id, amount);
+    }
+
+    @Override
+    public boolean joinFaction(String id)
+    {
+        return mchorse.mappet.api.scripts.code.content.ScriptFactionSupport.join(this, id);
+    }
+
+    @Override
+    public boolean leaveFaction(String id)
+    {
+        return mchorse.mappet.api.scripts.code.content.ScriptFactionSupport.leave(this, id);
+    }
+
+    @Override
+    public String getFactionAttitude(String id)
+    {
+        return mchorse.mappet.api.scripts.code.content.ScriptFactionSupport.getAttitude(this, id);
+    }
+
+    private final mchorse.mappet.api.scripts.code.content.ScriptQuestManager questManager =
+        new mchorse.mappet.api.scripts.code.content.ScriptQuestManager();
+
+    @Override
+    public boolean startQuest(String questId)
+    {
+        return this.questManager.start(this, questId);
+    }
+
+    @Override
+    public String getQuestState(String questId)
+    {
+        return this.questManager.getState(this, questId);
+    }
+
+    @Override
+    public boolean setQuestState(String questId, String state)
+    {
+        return this.questManager.setState(this, questId, state);
+    }
+
+    @Override
+    public boolean completeQuest(String questId)
+    {
+        return this.questManager.complete(this, questId);
+    }
+
+    @Override
+    public boolean failQuest(String questId)
+    {
+        return this.questManager.fail(this, questId);
+    }
+
+    @Override
+    public java.util.List<String> getActiveQuests()
+    {
+        return this.questManager.getActive(this);
+    }
+
+    @Override
+    public double getObjective(String questId, String objectiveId)
+    {
+        return this.questManager.getProgress(this, questId, objectiveId);
+    }
+
+    @Override
+    public double setObjective(String questId, String objectiveId, double value)
+    {
+        return this.questManager.setProgress(this, questId, objectiveId, value);
+    }
+
+    @Override
+    public double addObjective(String questId, String objectiveId, double amount)
+    {
+        return this.questManager.addProgress(this, questId, objectiveId, amount);
+    }
+
+    @Override
+    public boolean completeObjective(String questId, String objectiveId)
+    {
+        return this.questManager.completeObjective(this, questId, objectiveId);
+    }
+
+    @Override
+    public boolean isObjectiveComplete(String questId, String objectiveId)
+    {
+        return this.questManager.isObjectiveComplete(this, questId, objectiveId);
     }
 
     @Override
     public void setSpawnPoint(double x, double y, double z)
     {
-        this.entity.setSpawnPoint(this.entity.getWorld().getRegistryKey(), BlockPos.ofFloored(x, y, z), 0F, true, false);
+        this.setSpawnPoint(x, y, z, 0F, null);
+    }
+
+    @Override
+    public void setSpawnPoint(double x, double y, double z, float angle)
+    {
+        this.setSpawnPoint(x, y, z, angle, null);
+    }
+
+    @Override
+    public void setSpawnPoint(double x, double y, double z, float angle, String dimensionKey)
+    {
+        RegistryKey<World> dimension = this.entity.getWorld().getRegistryKey();
+
+        if (dimensionKey != null && !dimensionKey.isEmpty())
+        {
+            Identifier id = Identifier.tryParse(dimensionKey);
+
+            if (id != null)
+            {
+                RegistryKey<World> candidate = RegistryKey.of(RegistryKeys.WORLD, id);
+                boolean valid = this.entity.getServer() != null && this.entity.getServer().getWorld(candidate) != null;
+
+                if (valid)
+                {
+                    dimension = candidate;
+                }
+            }
+        }
+
+        this.entity.setSpawnPoint(dimension, BlockPos.ofFloored(x, y, z), angle, true, false);
     }
 
     @Override
@@ -375,6 +596,63 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
         }
 
         return new ScriptVector(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    @Override
+    public String getSpawnPointDimension()
+    {
+        RegistryKey<World> dimension = this.entity.getSpawnPointDimension();
+
+        return dimension == null ? this.entity.getWorld().getRegistryKey().getValue().toString() : dimension.getValue().toString();
+    }
+
+    @Override
+    public float getSpawnPointAngle()
+    {
+        return this.entity.getSpawnAngle();
+    }
+
+    @Override
+    public int getAir()
+    {
+        return this.entity.getAir();
+    }
+
+    @Override
+    public void setAir(int ticks)
+    {
+        this.entity.setAir(ticks);
+    }
+
+    @Override
+    public int getMaxAir()
+    {
+        return this.entity.getMaxAir();
+    }
+
+    @Override
+    public float getExhaustion()
+    {
+        return this.entity.getHungerManager().getExhaustion();
+    }
+
+    @Override
+    public void setExhaustion(float value)
+    {
+        this.entity.getHungerManager().setExhaustion(value);
+    }
+
+    @Override
+    public void setFlying(boolean flying)
+    {
+        this.entity.getAbilities().flying = flying;
+        this.entity.sendAbilitiesUpdate();
+    }
+
+    @Override
+    public boolean isFlyingAllowed()
+    {
+        return this.entity.getAbilities().allowFlying;
     }
 
     @Override
@@ -525,6 +803,36 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     }
 
     @Override
+    public void sendRaw(String json)
+    {
+        if (json == null || json.isEmpty())
+        {
+            return;
+        }
+
+        this.entity.sendMessage(parseRawText(json));
+    }
+
+    private static Text parseRawText(String json)
+    {
+        if (json == null || json.isEmpty())
+        {
+            return Text.empty();
+        }
+
+        try
+        {
+            Text text = Text.Serializer.fromJson(json);
+
+            return text == null ? MappetText.literal(json) : text;
+        }
+        catch (Exception ignored)
+        {
+            return MappetText.literal(json);
+        }
+    }
+
+    @Override
     public String getSkin()
     {
         try
@@ -559,6 +867,50 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     }
 
     @Override
+    public void sendTitle(String title, String subtitle, int fadeIn, int idle, int fadeOut)
+    {
+        this.getMinecraftPlayer().networkHandler.sendPacket(new TitleFadeS2CPacket(fadeIn, idle, fadeOut));
+
+        if (title != null)
+        {
+            this.getMinecraftPlayer().networkHandler.sendPacket(new TitleS2CPacket(MappetText.literal(title)));
+        }
+
+        if (subtitle != null)
+        {
+            this.getMinecraftPlayer().networkHandler.sendPacket(new SubtitleS2CPacket(MappetText.literal(subtitle)));
+        }
+    }
+
+    @Override
+    public void sendTitleRaw(String titleJson, String subtitleJson, int fadeIn, int idle, int fadeOut)
+    {
+        this.getMinecraftPlayer().networkHandler.sendPacket(new TitleFadeS2CPacket(fadeIn, idle, fadeOut));
+
+        if (titleJson != null && !titleJson.isEmpty())
+        {
+            this.getMinecraftPlayer().networkHandler.sendPacket(new TitleS2CPacket(parseRawText(titleJson)));
+        }
+
+        if (subtitleJson != null && !subtitleJson.isEmpty())
+        {
+            this.getMinecraftPlayer().networkHandler.sendPacket(new SubtitleS2CPacket(parseRawText(subtitleJson)));
+        }
+    }
+
+    @Override
+    public void clearTitle()
+    {
+        this.getMinecraftPlayer().networkHandler.sendPacket(new ClearTitleS2CPacket(false));
+    }
+
+    @Override
+    public void resetTitle()
+    {
+        this.getMinecraftPlayer().networkHandler.sendPacket(new ClearTitleS2CPacket(true));
+    }
+
+    @Override
     public void sendSubtitle(String title)
     {
         this.getMinecraftPlayer().networkHandler.sendPacket(new SubtitleS2CPacket(MappetText.literal(MappetText.require(title, "player.sendSubtitle()"))));
@@ -568,6 +920,241 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     public void sendActionBar(String title)
     {
         this.getMinecraftPlayer().networkHandler.sendPacket(new OverlayMessageS2CPacket(MappetText.literal(MappetText.require(title, "player.sendActionBar()"))));
+    }
+
+    @Override
+    public void sendActionBarRaw(String json)
+    {
+        this.getMinecraftPlayer().networkHandler.sendPacket(new OverlayMessageS2CPacket(parseRawText(json)));
+    }
+
+    @Override
+    public void sendTabHeaderFooter(String header, String footer)
+    {
+        this.getMinecraftPlayer().networkHandler.sendPacket(new PlayerListHeaderS2CPacket(MappetText.literal(header), MappetText.literal(footer)));
+    }
+
+    @Override
+    public void sendTabHeaderFooterRaw(String headerJson, String footerJson)
+    {
+        this.getMinecraftPlayer().networkHandler.sendPacket(new PlayerListHeaderS2CPacket(parseRawText(headerJson), parseRawText(footerJson)));
+    }
+
+    @Override
+    public void clearTabHeaderFooter()
+    {
+        this.getMinecraftPlayer().networkHandler.sendPacket(new PlayerListHeaderS2CPacket(Text.empty(), Text.empty()));
+    }
+
+    @Override
+    public boolean openInventory(IScriptInventory inventory, String title)
+    {
+        if (inventory == null)
+        {
+            return false;
+        }
+
+        Inventory mcInventory = inventory.getMinecraftInventory();
+
+        if (mcInventory == null)
+        {
+            return false;
+        }
+
+        int size = mcInventory.size();
+
+        if (size < 9 || size > 54 || size % 9 != 0)
+        {
+            return false;
+        }
+
+        int rows = size / 9;
+        ScreenHandlerType<GenericContainerScreenHandler> type = getGenericContainerType(rows);
+
+        if (type == null)
+        {
+            return false;
+        }
+
+        Text titleText = MappetText.literal(title == null || title.isEmpty() ? inventory.getName() : title);
+        NamedScreenHandlerFactory factory = new SimpleNamedScreenHandlerFactory(
+            (syncId, playerInventory, playerEntity) -> new GenericContainerScreenHandler(type, syncId, playerInventory, mcInventory, rows),
+            titleText
+        );
+        OptionalInt result = this.entity.openHandledScreen(factory);
+
+        return result.isPresent();
+    }
+
+    private static ScreenHandlerType<GenericContainerScreenHandler> getGenericContainerType(int rows)
+    {
+        switch (rows)
+        {
+            case 1: return ScreenHandlerType.GENERIC_9X1;
+            case 2: return ScreenHandlerType.GENERIC_9X2;
+            case 3: return ScreenHandlerType.GENERIC_9X3;
+            case 4: return ScreenHandlerType.GENERIC_9X4;
+            case 5: return ScreenHandlerType.GENERIC_9X5;
+            case 6: return ScreenHandlerType.GENERIC_9X6;
+            default: return null;
+        }
+    }
+
+    @Override
+    public boolean openBlockInventory(int x, int y, int z)
+    {
+        BlockEntity blockEntity = this.entity.getWorld().getBlockEntity(new BlockPos(x, y, z));
+
+        if (blockEntity instanceof NamedScreenHandlerFactory factory)
+        {
+            return this.entity.openHandledScreen(factory).isPresent();
+        }
+
+        return false;
+    }
+
+    @Override
+    public void closeInventory()
+    {
+        this.entity.closeHandledScreen();
+    }
+
+    /* Advancements and recipes */
+
+    private Advancement findAdvancement(String advancementId)
+    {
+        if (advancementId == null || advancementId.isEmpty() || this.entity.getServer() == null)
+        {
+            return null;
+        }
+
+        Identifier id = Identifier.tryParse(advancementId);
+
+        return id == null ? null : this.entity.getServer().getAdvancementLoader().get(id);
+    }
+
+    @Override
+    public boolean grantAdvancement(String advancementId, String criterion)
+    {
+        Advancement advancement = this.findAdvancement(advancementId);
+
+        if (advancement == null || criterion == null || !advancement.getCriteria().containsKey(criterion))
+        {
+            return false;
+        }
+
+        return this.entity.getAdvancementTracker().grantCriterion(advancement, criterion);
+    }
+
+    @Override
+    public boolean grantAdvancement(String advancementId)
+    {
+        Advancement advancement = this.findAdvancement(advancementId);
+
+        if (advancement == null)
+        {
+            return false;
+        }
+
+        PlayerAdvancementTracker tracker = this.entity.getAdvancementTracker();
+        boolean changed = false;
+
+        for (String criterion : advancement.getCriteria().keySet())
+        {
+            changed |= tracker.grantCriterion(advancement, criterion);
+        }
+
+        return changed || tracker.getProgress(advancement).isDone();
+    }
+
+    @Override
+    public boolean revokeAdvancement(String advancementId, String criterion)
+    {
+        Advancement advancement = this.findAdvancement(advancementId);
+
+        if (advancement == null || criterion == null || !advancement.getCriteria().containsKey(criterion))
+        {
+            return false;
+        }
+
+        return this.entity.getAdvancementTracker().revokeCriterion(advancement, criterion);
+    }
+
+    @Override
+    public boolean revokeAdvancement(String advancementId)
+    {
+        Advancement advancement = this.findAdvancement(advancementId);
+
+        if (advancement == null)
+        {
+            return false;
+        }
+
+        PlayerAdvancementTracker tracker = this.entity.getAdvancementTracker();
+        boolean changed = false;
+
+        for (String criterion : advancement.getCriteria().keySet())
+        {
+            changed |= tracker.revokeCriterion(advancement, criterion);
+        }
+
+        return changed;
+    }
+
+    @Override
+    public boolean hasAdvancement(String advancementId)
+    {
+        Advancement advancement = this.findAdvancement(advancementId);
+
+        return advancement != null && this.entity.getAdvancementTracker().getProgress(advancement).isDone();
+    }
+
+    @Override
+    public boolean hasAdvancementCriterion(String advancementId, String criterion)
+    {
+        Advancement advancement = this.findAdvancement(advancementId);
+
+        if (advancement == null || criterion == null)
+        {
+            return false;
+        }
+
+        AdvancementProgress progress = this.entity.getAdvancementTracker().getProgress(advancement);
+
+        for (String obtained : progress.getObtainedCriteria())
+        {
+            if (criterion.equals(obtained))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    @Override
+    public int unlockRecipe(String recipeId)
+    {
+        if (recipeId == null || recipeId.isEmpty() || this.entity.getServer() == null)
+        {
+            return 0;
+        }
+
+        Identifier id = Identifier.tryParse(recipeId);
+
+        if (id == null)
+        {
+            return 0;
+        }
+
+        Optional<? extends Recipe<?>> recipe = this.entity.getServer().getRecipeManager().get(id);
+
+        if (recipe.isEmpty())
+        {
+            return 0;
+        }
+
+        return this.entity.unlockRecipes(Collections.singletonList((Recipe<?>) recipe.get()));
     }
 
     /* XP methods */

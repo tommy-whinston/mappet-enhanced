@@ -31,6 +31,16 @@ public class Checker implements INBTSerializable<NbtElement>
         this.condition = new Condition(defaultValue);
     }
 
+    public boolean getDefaultValue()
+    {
+        return this.defaultValue;
+    }
+
+    public void setDefaultValue(boolean defaultValue)
+    {
+        this.defaultValue = defaultValue;
+    }
+
     public boolean check(DataContext data)
     {
         if (this.isEmpty())
@@ -86,6 +96,7 @@ public class Checker implements INBTSerializable<NbtElement>
         }
 
         tag.put("Condition", this.condition.serializeNBT());
+        tag.putBoolean("Default", this.defaultValue);
 
         return tag;
     }
@@ -113,9 +124,15 @@ public class Checker implements INBTSerializable<NbtElement>
             {
                 this.condition.deserializeNBT(tag.getCompound("Condition"));
             }
+
+            if (tag.contains("Default"))
+            {
+                this.defaultValue = tag.getBoolean("Default");
+            }
         }
         else if (base instanceof NbtString)
         {
+            this.value = null;
             this.expression = ((NbtString) base).asString();
             this.mode = Mode.EXPRESSION;
         }

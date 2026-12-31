@@ -190,7 +190,7 @@ public class GuiCommandArgumentsOverlayPanel extends GuiOverlayPanel
         GuiSimpleContextMenu menu = new GuiSimpleContextMenu(this.mc).shadow();
         String current = CustomCommandArgument.normalizeType(this.argument.type);
 
-        for (String type : CustomCommandArgument.TYPES)
+        for (String type : CustomCommandArgument.getTypes())
         {
             IKey label = IKey.lang("mappet.gui.commands.arg.type." + type);
             Runnable action = () -> this.setType(type);
