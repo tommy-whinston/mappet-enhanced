@@ -1,9 +1,12 @@
 package mchorse.mappet.tile;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.blocks.BoundingBoxData;
 import mchorse.mappet.api.triggers.Trigger;
+import mchorse.mappet.utils.FacadeForm;
+import mchorse.mappet.utils.FacadeHitbox;
+import mchorse.mappet.utils.FacadeRotation;
 import mchorse.mappet.utils.FacadeSyncQueue;
-import mchorse.mappet.utils.NBTUtils;
 import net.fabricmc.fabric.api.blockview.v2.RenderDataBlockEntity;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -17,9 +20,7 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,9 +49,9 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     private String rotationUp = Direction.UP.getName();
     private boolean customHitbox;
     private boolean collidable = true;
-    private Vec3d hitboxPos1 = Vec3d.ZERO;
-    private Vec3d hitboxPos2 = new Vec3d(1, 1, 1);
+    private final List<BoundingBoxData> hitboxBoxes = new ArrayList<BoundingBoxData>();
     private VoxelShape hitboxShape;
+    private int hitboxShapeKey = Integer.MIN_VALUE;
     private boolean customTextures;
     private volatile FacadeRenderData renderData;
     private int customRenderMask = -1;
@@ -190,20 +191,19 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         return this.collidable;
     }
 
-    /** Custom hitbox shape in block-local coordinates, normalized to 0..1. */
+    /** Custom hitbox shape in block-local coordinates, matching the rotated model. */
     public VoxelShape getHitboxShape()
     {
-        if (this.hitboxShape == null)
-        {
-            double minX = Math.min(this.hitboxPos1.x, this.hitboxPos2.x);
-            double minY = Math.min(this.hitboxPos1.y, this.hitboxPos2.y);
-            double minZ = Math.min(this.hitboxPos1.z, this.hitboxPos2.z);
-            double maxX = Math.max(this.hitboxPos1.x, this.hitboxPos2.x);
-            double maxY = Math.max(this.hitboxPos1.y, this.hitboxPos2.y);
-            double maxZ = Math.max(this.hitboxPos1.z, this.hitboxPos2.z);
+        BlockState state = this.getCachedState();
+        int[] rotation = FacadeRotation.rotationParams(state, FacadeForm.of(state));
+        Direction front = this.getRotationFront();
+        Direction up = this.getRotationUp();
+        int key = (rotation[0] * 31 + rotation[1]) * 37 + front.getId() * 6 + up.getId();
 
-            this.hitboxShape = minX >= maxX || minY >= maxY || minZ >= maxZ
-                ? VoxelShapes.empty() : VoxelShapes.cuboid(minX, minY, minZ, maxX, maxY, maxZ);
+        if (this.hitboxShape == null || this.hitboxShapeKey != key)
+        {
+            this.hitboxShape = FacadeHitbox.shape(this.hitboxBoxes, rotation[0], rotation[1], front, up);
+            this.hitboxShapeKey = key;
         }
 
         return this.hitboxShape;
@@ -394,16 +394,16 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
             boolean hitboxChanged = partner.customHitbox != this.customHitbox
                 || partner.collidable != this.collidable
-                || !partner.hitboxPos1.equals(this.hitboxPos1)
-                || !partner.hitboxPos2.equals(this.hitboxPos2);
+                || !FacadeHitbox.sameBoxes(partner.hitboxBoxes, this.hitboxBoxes);
 
             if (hitboxChanged)
             {
                 partner.customHitbox = this.customHitbox;
                 partner.collidable = this.collidable;
-                partner.hitboxPos1 = this.hitboxPos1;
-                partner.hitboxPos2 = this.hitboxPos2;
+                partner.hitboxBoxes.clear();
+                partner.hitboxBoxes.addAll(FacadeHitbox.copyBoxes(this.hitboxBoxes));
                 partner.hitboxShape = null;
+                partner.hitboxShapeKey = Integer.MIN_VALUE;
                 changed = true;
             }
 
@@ -429,21 +429,6 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     private static void readTrigger(NbtCompound tag, String key, Trigger trigger)
     {
         trigger.deserializeNBT(tag.contains(key) ? tag.getCompound(key) : new NbtCompound());
-    }
-
-    private static Vec3d sanitizeHitboxPoint(Vec3d point, double fallback)
-    {
-        if (point == null)
-        {
-            return new Vec3d(fallback, fallback, fallback);
-        }
-
-        return new Vec3d(clampRange(point.x), clampRange(point.y), clampRange(point.z));
-    }
-
-    private static double clampRange(double value)
-    {
-        return Math.max(-1D, Math.min(2D, value));
     }
 
     private BlockState sanitize(BlockState state)
@@ -518,8 +503,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         tag.putString("RotationUp", this.rotationUp);
         tag.putBoolean("CustomHitbox", this.customHitbox);
         tag.putBoolean("Collidable", this.collidable);
-        tag.put("HitboxPos1", NBTUtils.vec3dTo(this.hitboxPos1));
-        tag.put("HitboxPos2", NBTUtils.vec3dTo(this.hitboxPos2));
+        FacadeHitbox.writeBoxes(tag, this.hitboxBoxes);
         tag.put("TriggerPlace", this.triggerPlace.serializeNBT());
         tag.put("TriggerBreak", this.triggerBreak.serializeNBT());
         tag.put("TriggerInteract", this.triggerInteract.serializeNBT());
@@ -562,11 +546,22 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
         this.rotationFront = rotationFront.getName();
         this.rotationUp = rotationUp.getName();
-        this.customHitbox = tag.getBoolean("CustomHitbox");
-        this.collidable = !tag.contains("Collidable") || tag.getBoolean("Collidable");
-        this.hitboxPos1 = sanitizeHitboxPoint(tag.contains("HitboxPos1") ? NBTUtils.vec3dFrom(tag.get("HitboxPos1")) : null, 0D);
-        this.hitboxPos2 = sanitizeHitboxPoint(tag.contains("HitboxPos2") ? NBTUtils.vec3dFrom(tag.get("HitboxPos2")) : null, 1D);
+        boolean newCustomHitbox = tag.getBoolean("CustomHitbox");
+        boolean newCollidable = !tag.contains("Collidable") || tag.getBoolean("Collidable");
+        List<BoundingBoxData> newBoxes = FacadeHitbox.readBoxes(tag);
+
+        if (this.customHitbox != newCustomHitbox || this.collidable != newCollidable
+            || !FacadeHitbox.sameBoxes(this.hitboxBoxes, newBoxes))
+        {
+            facesChanged = true;
+        }
+
+        this.customHitbox = newCustomHitbox;
+        this.collidable = newCollidable;
+        this.hitboxBoxes.clear();
+        this.hitboxBoxes.addAll(newBoxes);
         this.hitboxShape = null;
+        this.hitboxShapeKey = Integer.MIN_VALUE;
         readTrigger(tag, "TriggerPlace", this.triggerPlace);
         readTrigger(tag, "TriggerBreak", this.triggerBreak);
         readTrigger(tag, "TriggerInteract", this.triggerInteract);

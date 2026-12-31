@@ -207,7 +207,7 @@
     "mappet.gui.blocks.hitbox_hint":  "All hitboxes are in the list below (coordinates from -1 to 2); + adds a box, − subtracts it, and \"Calculate from model\" creates one box per model element.",
     "mappet.gui.blocks.hitbox_reset":  "Reset hitbox",
     "mappet.gui.blocks.hitbox_from_model":  "Calculate from model",
-    "mappet.gui.blocks.hitbox_from_model_tooltip":  "Creates one hitbox per element of the selected JSON model (respecting element rotations) and replaces the hitbox list.",
+    "mappet.gui.blocks.hitbox_from_model_tooltip":  "Creates hitboxes from the selected model (one box per JSON element, respecting rotations) and replaces the hitbox list.",
     "mappet.gui.blocks.section_properties":  "Block properties",
     "mappet.gui.blocks.name_in_game":  "Name in game:",
     "mappet.gui.blocks.name_tooltip":  "Displayed block name in the world, JEI and creative inventory",

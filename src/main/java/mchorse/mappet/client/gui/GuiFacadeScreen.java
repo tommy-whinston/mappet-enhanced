@@ -1,6 +1,7 @@
 package mchorse.mappet.client.gui;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.blocks.BoundingBoxData;
 import mchorse.mappet.api.triggers.Trigger;
 import mchorse.mappet.blocks.BlockFacade;
 import mchorse.mappet.blocks.FacadeBlockSupport;
@@ -9,18 +10,18 @@ import mchorse.mappet.client.gui.elements.GuiFacadeCubeElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeTextureElement;
 import mchorse.mappet.client.gui.elements.GuiFacadeUi;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
-import mchorse.mappet.client.gui.utils.GuiVecPosElement;
 import mchorse.mappet.client.gui.utils.MappetTexturePicker;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiSoundOverlayPanel;
 import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
 import mchorse.mappet.client.renders.block.CustomBlockTextures;
+import mchorse.mappet.client.renders.block.CustomModelBounds;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.blocks.PacketEditFacade;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.utils.FacadeForm;
+import mchorse.mappet.utils.FacadeHitbox;
 import mchorse.mappet.utils.FacadeRotation;
-import mchorse.mappet.utils.NBTUtils;
 import mchorse.mclib.McLib;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
@@ -30,6 +31,7 @@ import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiSlotElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
 import mchorse.mclib.client.gui.framework.elements.context.GuiSimpleContextMenu;
+import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiInventoryElement;
@@ -58,7 +60,6 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
 
 import java.util.ArrayList;
@@ -103,6 +104,10 @@ public class GuiFacadeScreen extends GuiBase
         {"x", "y", "z", "world", "block", "form", "player"}
     };
     private static final String[] ROTATION_MODES = FacadeRotation.MODES;
+    private static final String[] BOX_TIPS = {
+        "mappet.gui.blocks.box_tip.min_x", "mappet.gui.blocks.box_tip.min_y", "mappet.gui.blocks.box_tip.min_z",
+        "mappet.gui.blocks.box_tip.max_x", "mappet.gui.blocks.box_tip.max_y", "mappet.gui.blocks.box_tip.max_z"
+    };
 
     private static final int TAB_DISPLAY = 0;
     private static final int TAB_EVENTS = 1;
@@ -171,8 +176,10 @@ public class GuiFacadeScreen extends GuiBase
     /* Hitbox tab */
     private final GuiToggleElement hitboxToggle;
     private final GuiToggleElement collidableToggle;
-    private final GuiVecPosElement hitboxPos1;
-    private final GuiVecPosElement hitboxPos2;
+    private final GuiButtonElement hitboxFromModel;
+    private final GuiElement boxesList;
+    private final GuiButtonElement addBoxButton;
+    private final List<BoundingBoxData> hitboxBoxes = new ArrayList<BoundingBoxData>();
 
     /* Events tab */
     private final GuiTriggerElement[] triggerElements = new GuiTriggerElement[TRIGGER_KEYS.length];
@@ -302,6 +309,17 @@ public class GuiFacadeScreen extends GuiBase
         this.hitboxToggle = new GuiToggleElement(mc, IKey.lang("mappet.gui.facade.hitbox_custom"),
             button ->
             {
+                if (this.loadingSettings)
+                {
+                    return;
+                }
+
+                if (button.isToggled() && this.hitboxBoxes.isEmpty())
+                {
+                    this.hitboxBoxes.add(new BoundingBoxData());
+                    this.rebuildBoxesList();
+                }
+
                 this.updateHitboxControls();
                 this.onSettingsChanged();
             });
@@ -313,18 +331,19 @@ public class GuiFacadeScreen extends GuiBase
                 this.onSettingsChanged();
             });
         this.collidableToggle.tooltip(IKey.lang("mappet.gui.facade.collidable_tooltip"));
-        this.hitboxPos1 = new GuiVecPosElement(mc, pos ->
+        this.hitboxFromModel = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.hitbox_from_model"),
+            button -> this.calculateHitboxFromModel());
+        this.hitboxFromModel.tooltip(IKey.lang("mappet.gui.blocks.hitbox_from_model_tooltip"));
+        this.boxesList = new GuiElement(mc);
+        this.boxesList.flex().column(3).vertical().stretch();
+        this.addBoxButton = new GuiButtonElement(mc, IKey.lang("mappet.gui.blocks.box_add"), button ->
         {
+            this.hitboxBoxes.add(new BoundingBoxData());
+            this.hitboxToggle.toggled(true);
             this.updateHitboxControls();
+            this.rebuildBoxesList();
             this.onSettingsChanged();
         });
-        this.hitboxPos2 = new GuiVecPosElement(mc, pos ->
-        {
-            this.updateHitboxControls();
-            this.onSettingsChanged();
-        });
-        this.sanitizeHitbox(this.hitboxPos1);
-        this.sanitizeHitbox(this.hitboxPos2);
 
         for (int i = 0; i < TRIGGER_KEYS.length; i++)
         {
@@ -683,8 +702,8 @@ public class GuiFacadeScreen extends GuiBase
 
         this.hitboxPreviewBox.flex().h(190);
         this.hitboxCube.flex().relative(this.hitboxPreviewBox).xy(4, 4).w(1F, -8).h(1F, -8);
-        this.hitboxPos1.flex().h(20);
-        this.hitboxPos2.flex().h(20);
+        this.hitboxFromModel.flex().h(20);
+        this.addBoxButton.flex().h(20);
 
         GuiElement previewGroup = this.groupBox("mappet.gui.facade.section_hitbox_preview", header,
             this.hitboxPreviewBox.marginTop(2),
@@ -692,16 +711,20 @@ public class GuiFacadeScreen extends GuiBase
         );
 
         GuiElement collisionGroup = this.groupBox("mappet.gui.facade.section_hitbox", header,
-            this.hitboxToggle.marginTop(1),
-            this.collidableToggle.marginTop(2),
-            this.textLabel("mappet.gui.facade.hitbox_pos1").marginTop(3),
-            this.hitboxPos1.marginTop(1),
-            this.textLabel("mappet.gui.facade.hitbox_pos2").marginTop(2),
-            this.hitboxPos2.marginTop(1),
-            this.note("mappet.gui.facade.hitbox_coords_hint").marginTop(2)
+            this.note("mappet.gui.blocks.hitbox_hint").marginTop(1),
+            this.collidableToggle.marginTop(3),
+            this.hitboxToggle.marginTop(1)
         );
 
-        scroll.add(this.pairRow(this.boxCell(previewGroup), this.boxCell(collisionGroup)));
+        GuiElement boxesGroup = this.groupBox("mappet.gui.blocks.boxes_label", header,
+            this.boxesList.marginTop(1),
+            this.addBoxButton.marginTop(2),
+            this.hitboxFromModel.marginTop(2)
+        );
+
+        scroll.add(previewGroup);
+        scroll.add(collisionGroup.marginTop(3));
+        scroll.add(boxesGroup.marginTop(3));
     }
 
     private void selectTab(int index)
@@ -786,14 +809,12 @@ public class GuiFacadeScreen extends GuiBase
         this.loadingSettings = true;
 
         NbtCompound tag = this.message.tag;
-        Vec3d pos1 = NBTUtils.vec3dFrom(tag.get("HitboxPos1"));
-        Vec3d pos2 = NBTUtils.vec3dFrom(tag.get("HitboxPos2"));
 
         this.lockToggle.toggled(tag.getBoolean("Locked"));
         this.hitboxToggle.toggled(tag.getBoolean("CustomHitbox"));
         this.collidableToggle.toggled(!tag.contains("Collidable") || tag.getBoolean("Collidable"));
-        this.hitboxPos1.set(this.sanitizeHitboxPoint(pos1, 0D));
-        this.hitboxPos2.set(this.sanitizeHitboxPoint(pos2, 1D));
+        this.hitboxBoxes.clear();
+        this.hitboxBoxes.addAll(FacadeHitbox.readBoxes(tag));
 
         for (int i = 0; i < TRIGGER_KEYS.length; i++)
         {
@@ -801,8 +822,9 @@ public class GuiFacadeScreen extends GuiBase
             this.triggerElements[i].set(this.facadeTriggers[i]);
         }
 
-        this.loadingSettings = false;
         this.updateHitboxControls();
+        this.rebuildBoxesList();
+        this.loadingSettings = false;
 
         if (this.modelButton != null)
         {
@@ -813,13 +835,10 @@ public class GuiFacadeScreen extends GuiBase
     private void writeSettingsToTag()
     {
         NbtCompound tag = this.message.tag;
-        Vec3d pos1 = this.sanitizeHitboxPoint(this.hitboxPos1.get(), 0D);
-        Vec3d pos2 = this.sanitizeHitboxPoint(this.hitboxPos2.get(), 1D);
 
         tag.putBoolean("CustomHitbox", this.hitboxToggle.isToggled());
         tag.putBoolean("Collidable", this.collidableToggle.isToggled());
-        tag.put("HitboxPos1", NBTUtils.vec3dTo(pos1));
-        tag.put("HitboxPos2", NBTUtils.vec3dTo(pos2));
+        FacadeHitbox.writeBoxes(tag, this.hitboxBoxes);
 
         for (int i = 0; i < TRIGGER_KEYS.length; i++)
         {
@@ -827,39 +846,150 @@ public class GuiFacadeScreen extends GuiBase
         }
     }
 
-    private void sanitizeHitbox(GuiVecPosElement element)
+    private GuiTrackpadElement boxPad(BoundingBoxData box, int field)
     {
-        element.clamp(new Vec3d(-1, -1, -1), new Vec3d(2, 2, 2));
-        element.x.normal = 0.05;
-        element.x.increment = 0.05;
-        element.y.normal = 0.05;
-        element.y.increment = 0.05;
-        element.z.normal = 0.05;
-        element.z.increment = 0.05;
-        element.context(null);
-    }
+        double value = 0D;
 
-    private Vec3d sanitizeHitboxPoint(Vec3d point, double fallback)
-    {
-        if (point == null)
+        switch (field)
         {
-            return new Vec3d(fallback, fallback, fallback);
+            case 0: value = box.minX; break;
+            case 1: value = box.minY; break;
+            case 2: value = box.minZ; break;
+            case 3: value = box.maxX; break;
+            case 4: value = box.maxY; break;
+            case 5: value = box.maxZ; break;
         }
 
-        return new Vec3d(clampRange(point.x), clampRange(point.y), clampRange(point.z));
+        GuiTrackpadElement pad = new GuiTrackpadElement(this.mc, v ->
+        {
+            double clamped = Math.max(-1D, Math.min(2D, v));
+
+            switch (field)
+            {
+                case 0: box.minX = clamped; break;
+                case 1: box.minY = clamped; break;
+                case 2: box.minZ = clamped; break;
+                case 3: box.maxX = clamped; break;
+                case 4: box.maxY = clamped; break;
+                case 5: box.maxZ = clamped; break;
+            }
+
+            this.onSettingsChanged();
+        });
+
+        pad.limit(-1, 2);
+        pad.increment(0.05);
+        pad.setValue(value);
+
+        return pad;
     }
 
-    private static double clampRange(double value)
+    private void rebuildBoxesList()
     {
-        return Math.max(-1D, Math.min(2D, value));
+        if (this.boxesList == null)
+        {
+            return;
+        }
+
+        this.boxesList.removeAll();
+
+        for (int i = 0; i < this.hitboxBoxes.size(); i++)
+        {
+            final int index = i;
+            final BoundingBoxData box = this.hitboxBoxes.get(i);
+            GuiElement row = new GuiElement(this.mc);
+            GuiElement pads = new GuiElement(this.mc);
+            GuiIconElement remove = new GuiIconElement(this.mc, Icons.REMOVE, b ->
+            {
+                if (index < this.hitboxBoxes.size())
+                {
+                    this.hitboxBoxes.remove(index);
+                    this.rebuildBoxesList();
+                    this.onSettingsChanged();
+                }
+            });
+
+            row.flex().h(20);
+            pads.flex().relative(row).xy(0, 0).w(1F, -44).h(20);
+
+            for (int f = 0; f < 6; f++)
+            {
+                GuiTrackpadElement pad = this.boxPad(box, f);
+
+                pad.tooltip(IKey.lang(BOX_TIPS[f]));
+                pad.flex().relative(pads).x(f / 6F).y(0).w(1F / 6F, f == 5 ? 0 : -2).h(20);
+                pads.add(pad);
+            }
+
+            GuiButtonElement subtract = new GuiButtonElement(this.mc,
+                IKey.str(box.subtract ? "-" : "+"), b ->
+            {
+                box.subtract = !box.subtract;
+                this.rebuildBoxesList();
+                this.onSettingsChanged();
+            });
+            subtract.tooltip(IKey.lang("mappet.gui.blocks.box_subtract_tooltip"));
+            subtract.color(box.subtract ? 0x7A2B2B : 0x22262B);
+            subtract.textColor(0xffffff, true);
+            subtract.flex().relative(row).x(1F, -40).y(1).wh(18, 18);
+
+            remove.tooltip(IKey.lang("mappet.gui.blocks.box_remove"));
+            remove.flex().relative(row).x(1F, -18).y(1).wh(18, 18);
+            row.add(pads, subtract, remove);
+            this.boxesList.add(row);
+        }
+
+        if (!this.loadingSettings)
+        {
+            this.root.resize();
+        }
+
+        if (this.hitboxCube != null)
+        {
+            this.hitboxCube.invalidate();
+        }
+    }
+
+    private void calculateHitboxFromModel()
+    {
+        String model = this.message.tag.getString("Model");
+        List<CustomModelBounds.Bounds> modelBoxes = CustomModelBounds.computeBoxes(model);
+
+        if (modelBoxes == null || modelBoxes.isEmpty())
+        {
+            return;
+        }
+
+        this.hitboxBoxes.clear();
+
+        for (CustomModelBounds.Bounds bounds : modelBoxes)
+        {
+            BoundingBoxData box = new BoundingBoxData();
+
+            box.minX = bounds.minX();
+            box.minY = bounds.minY();
+            box.minZ = bounds.minZ();
+            box.maxX = bounds.maxX();
+            box.maxY = bounds.maxY();
+            box.maxZ = bounds.maxZ();
+            this.hitboxBoxes.add(box);
+        }
+
+        this.hitboxToggle.toggled(true);
+        this.updateHitboxControls();
+        this.rebuildBoxesList();
+        this.onSettingsChanged();
     }
 
     private void updateHitboxControls()
     {
-        boolean custom = this.hitboxToggle.isToggled();
+        String model = this.message.tag.getString("Model");
+        boolean hasModel = model != null && !model.trim().isEmpty();
 
-        this.hitboxPos1.setEnabled(custom);
-        this.hitboxPos2.setEnabled(custom);
+        if (this.hitboxFromModel != null)
+        {
+            this.hitboxFromModel.setEnabled(hasModel);
+        }
 
         if (this.hitboxCube != null)
         {
@@ -961,6 +1091,7 @@ public class GuiFacadeScreen extends GuiBase
             }
 
             this.modelButton.label = this.modelButtonLabel();
+            this.updateHitboxControls();
             this.cube.invalidate();
             this.syncPreview();
             this.setStatus(I18n.translate("mappet.gui.blocks.model_button",
@@ -1290,21 +1421,21 @@ public class GuiFacadeScreen extends GuiBase
 
         if (this.hitboxToggle.isToggled())
         {
-            Vec3d a = this.sanitizeHitboxPoint(this.hitboxPos1.get(), 0D);
-            Vec3d b = this.sanitizeHitboxPoint(this.hitboxPos2.get(), 1D);
-            double minX = Math.min(a.x, b.x);
-            double minY = Math.min(a.y, b.y);
-            double minZ = Math.min(a.z, b.z);
-            double maxX = Math.max(a.x, b.x);
-            double maxY = Math.max(a.y, b.y);
-            double maxZ = Math.max(a.z, b.z);
+            Direction[] reference = FacadeRotation.referenceMapping(this.message.tag);
+            Direction front = reference[Direction.NORTH.getId()];
+            Direction up = reference[Direction.UP.getId()];
+            int[] rotation = FacadeRotation.rotationParams(this.previewTemplateState(), this.selectedForm);
+            VoxelShape shape = FacadeHitbox.shape(this.hitboxBoxes, rotation[0], rotation[1], front, up);
 
-            if (minX < maxX && minY < maxY && minZ < maxZ)
+            if (!shape.isEmpty())
             {
                 int color = this.collidableToggle.isToggled() ? 0x66FF99 : 0xFF6B6B;
 
-                boxes.add(new GuiFacadeCubeElement.PreviewBox((float) minX, (float) minY, (float) minZ,
-                    (float) maxX, (float) maxY, (float) maxZ, color));
+                for (Box box : shape.getBoundingBoxes())
+                {
+                    boxes.add(new GuiFacadeCubeElement.PreviewBox((float) box.minX, (float) box.minY,
+                        (float) box.minZ, (float) box.maxX, (float) box.maxY, (float) box.maxZ, color));
+                }
             }
 
             return boxes;

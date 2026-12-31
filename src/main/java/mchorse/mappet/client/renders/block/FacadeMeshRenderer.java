@@ -10,14 +10,6 @@ import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.block.DoorBlock;
-import net.minecraft.block.HorizontalFacingBlock;
-import net.minecraft.block.StairsBlock;
-import net.minecraft.block.TrapdoorBlock;
-import net.minecraft.block.WallMountedBlock;
-import net.minecraft.block.enums.BlockHalf;
-import net.minecraft.block.enums.DoorHinge;
-import net.minecraft.block.enums.WallMountLocation;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtHelper;
@@ -175,133 +167,6 @@ public final class FacadeMeshRenderer
         };
     }
 
-    private static int facingDegrees(Direction facing)
-    {
-        if (facing == null)
-        {
-            return 0;
-        }
-
-        return switch (facing)
-        {
-            case EAST -> 90;
-            case SOUTH -> 180;
-            case WEST -> 270;
-            default -> 0;
-        };
-    }
-
-    /** Same orientation conventions as custom block custom JSON models. Returns {x, y} degrees. */
-    private static int[] rotationParams(BlockState state, FacadeForm form)
-    {
-        if (state == null || form == null)
-        {
-            return new int[] {0, 0};
-        }
-
-        int x = 0;
-        int y = 0;
-
-        switch (form)
-        {
-            case STAIRS -> {
-                if (state.contains(HorizontalFacingBlock.FACING))
-                {
-                    y = facingDegrees(state.get(HorizontalFacingBlock.FACING)) + 270;
-                }
-
-                if (state.contains(StairsBlock.HALF) && state.get(StairsBlock.HALF) == BlockHalf.TOP)
-                {
-                    x = 180;
-                }
-            }
-            case SLAB_TOP -> x = 180;
-            case DOOR -> {
-                if (state.contains(HorizontalFacingBlock.FACING))
-                {
-                    y = facingDegrees(state.get(HorizontalFacingBlock.FACING)) + 270;
-
-                    if (state.contains(DoorBlock.OPEN) && state.get(DoorBlock.OPEN))
-                    {
-                        boolean right = state.contains(DoorBlock.HINGE) && state.get(DoorBlock.HINGE) == DoorHinge.RIGHT;
-                        y += right ? 270 : 90;
-                    }
-                }
-            }
-            case TRAPDOOR -> {
-                if (state.contains(HorizontalFacingBlock.FACING))
-                {
-                    y = facingDegrees(state.get(HorizontalFacingBlock.FACING));
-                }
-
-                if (state.contains(TrapdoorBlock.OPEN) && state.get(TrapdoorBlock.OPEN))
-                {
-                    x = 90;
-                }
-                else if (state.contains(TrapdoorBlock.HALF) && state.get(TrapdoorBlock.HALF) == BlockHalf.TOP)
-                {
-                    x = 180;
-                }
-            }
-            case FENCE_GATE -> {
-                if (state.contains(HorizontalFacingBlock.FACING))
-                {
-                    y = facingDegrees(state.get(HorizontalFacingBlock.FACING)) + 180;
-                }
-            }
-            case BUTTON -> {
-                if (state.contains(HorizontalFacingBlock.FACING))
-                {
-                    y = facingDegrees(state.get(HorizontalFacingBlock.FACING));
-                }
-
-                if (state.contains(WallMountedBlock.FACE))
-                {
-                    WallMountLocation location = state.get(WallMountedBlock.FACE);
-
-                    if (location == WallMountLocation.CEILING)
-                    {
-                        x = 180;
-                        y = (y + 180) % 360;
-                    }
-                    else if (location == WallMountLocation.WALL)
-                    {
-                        x = 90;
-                    }
-                }
-            }
-            default -> {
-            }
-        }
-
-        return new int[] {((x % 360) + 360) % 360, ((y % 360) + 360) % 360};
-    }
-
-    private static Matrix4f buildMatrix(int x, int y)
-    {
-        if (x == 0 && y == 0)
-        {
-            return null;
-        }
-
-        Matrix4f matrix = new Matrix4f();
-        matrix.translate(0.5F, 0.5F, 0.5F);
-
-        if (x != 0)
-        {
-            matrix.rotateX((float) Math.toRadians(x));
-        }
-
-        if (y != 0)
-        {
-            matrix.rotateY((float) Math.toRadians(y));
-        }
-
-        matrix.translate(-0.5F, -0.5F, -0.5F);
-
-        return matrix;
-    }
-
     private static Direction safeFront(Direction front, Direction up)
     {
         return front == null || up == null || front.getAxis() == up.getAxis() ? Direction.NORTH : front;
@@ -341,7 +206,7 @@ public final class FacadeMeshRenderer
             return Collections.emptyList();
         }
 
-        Matrix4f matrix = buildMatrix(x, y);
+        Matrix4f matrix = FacadeRotation.buildMatrix(x, y);
         Direction[] mapping = orientationMapping(safeF, safeU);
         boolean identityOrientation = safeF == Direction.NORTH && safeU == Direction.UP;
         int yaw = defaultYaw(form);
@@ -376,11 +241,11 @@ public final class FacadeMeshRenderer
 
                 if (matrix != null)
                 {
-                    scratch.set(px - 0.5F, py - 0.5F, pz - 0.5F);
+                    scratch.set(px, py, pz);
                     matrix.transformPosition(scratch);
-                    px = scratch.x + 0.5F;
-                    py = scratch.y + 0.5F;
-                    pz = scratch.z + 0.5F;
+                    px = scratch.x;
+                    py = scratch.y;
+                    pz = scratch.z;
                 }
 
                 if (!identityOrientation)
@@ -428,7 +293,7 @@ public final class FacadeMeshRenderer
     public static List<PreviewQuad> previewQuads(String model, FacadeForm form, BlockState templateState,
         Direction rotationFront, Direction rotationUp)
     {
-        int[] rotation = rotationParams(templateState, form);
+        int[] rotation = FacadeRotation.rotationParams(templateState, form);
 
         return preparedQuads(model, form, rotation[0], rotation[1], rotationFront, rotationUp);
     }
@@ -549,7 +414,7 @@ public final class FacadeMeshRenderer
         }
 
         FacadeForm form = FacadeForm.of(state);
-        int[] rotation = rotationParams(state, form);
+        int[] rotation = FacadeRotation.rotationParams(state, form);
         List<PreviewQuad> quads = preparedQuads(data.model(), form, rotation[0], rotation[1],
             data.rotationFront(), data.rotationUp());
 

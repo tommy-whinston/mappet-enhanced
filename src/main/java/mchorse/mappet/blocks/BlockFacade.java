@@ -113,13 +113,19 @@ public class BlockFacade extends Block implements BlockEntityProvider, IFacadeBl
         }
 
         for (String key : new String[] {"TriggerPlace", "TriggerBreak", "TriggerInteract", "TriggerClick", "TriggerEdit",
-            "RotationMode", "RotationFront", "RotationUp", "CustomHitbox", "Collidable", "HitboxPos1", "HitboxPos2",
-            "Model"})
+            "RotationMode", "RotationFront", "RotationUp", "CustomHitbox", "Collidable", "Model"})
         {
             if (!Objects.equals(held.get(key), existing.get(key)))
             {
                 return false;
             }
+        }
+
+        if (!mchorse.mappet.utils.FacadeHitbox.sameBoxes(
+            mchorse.mappet.utils.FacadeHitbox.readBoxes(held),
+            mchorse.mappet.utils.FacadeHitbox.readBoxes(existing)))
+        {
+            return false;
         }
 
         return Objects.equals(Identifier.tryParse(held.getString("Sound")), Identifier.tryParse(existing.getString("Sound")));

@@ -1,7 +1,17 @@
 package mchorse.mappet.utils;
 
+import net.minecraft.block.BlockState;
+import net.minecraft.block.DoorBlock;
+import net.minecraft.block.HorizontalFacingBlock;
+import net.minecraft.block.StairsBlock;
+import net.minecraft.block.TrapdoorBlock;
+import net.minecraft.block.WallMountedBlock;
+import net.minecraft.block.enums.BlockHalf;
+import net.minecraft.block.enums.DoorHinge;
+import net.minecraft.block.enums.WallMountLocation;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.Direction;
+import org.joml.Matrix4f;
 
 /**
  * Rotation modes for texture blocks. They mirror the custom block rotation
@@ -198,6 +208,134 @@ public final class FacadeRotation
             default:
                 return identity();
         }
+    }
+
+    /* Form rotation shared by mesh rendering and custom hitboxes. */
+
+    public static int[] rotationParams(BlockState state, FacadeForm form)
+    {
+        if (state == null || form == null)
+        {
+            return new int[] {0, 0};
+        }
+
+        int x = 0;
+        int y = 0;
+
+        switch (form)
+        {
+            case STAIRS -> {
+                if (state.contains(HorizontalFacingBlock.FACING))
+                {
+                    y = facingDegrees(state.get(HorizontalFacingBlock.FACING)) + 270;
+                }
+
+                if (state.contains(StairsBlock.HALF) && state.get(StairsBlock.HALF) == BlockHalf.TOP)
+                {
+                    x = 180;
+                }
+            }
+            case SLAB_TOP -> x = 180;
+            case DOOR -> {
+                if (state.contains(HorizontalFacingBlock.FACING))
+                {
+                    y = facingDegrees(state.get(HorizontalFacingBlock.FACING)) + 270;
+
+                    if (state.contains(DoorBlock.OPEN) && state.get(DoorBlock.OPEN))
+                    {
+                        boolean right = state.contains(DoorBlock.HINGE) && state.get(DoorBlock.HINGE) == DoorHinge.RIGHT;
+                        y += right ? 270 : 90;
+                    }
+                }
+            }
+            case TRAPDOOR -> {
+                if (state.contains(HorizontalFacingBlock.FACING))
+                {
+                    y = facingDegrees(state.get(HorizontalFacingBlock.FACING));
+                }
+
+                if (state.contains(TrapdoorBlock.OPEN) && state.get(TrapdoorBlock.OPEN))
+                {
+                    x = 90;
+                }
+                else if (state.contains(TrapdoorBlock.HALF) && state.get(TrapdoorBlock.HALF) == BlockHalf.TOP)
+                {
+                    x = 180;
+                }
+            }
+            case FENCE_GATE -> {
+                if (state.contains(HorizontalFacingBlock.FACING))
+                {
+                    y = facingDegrees(state.get(HorizontalFacingBlock.FACING)) + 180;
+                }
+            }
+            case BUTTON -> {
+                if (state.contains(HorizontalFacingBlock.FACING))
+                {
+                    y = facingDegrees(state.get(HorizontalFacingBlock.FACING));
+                }
+
+                if (state.contains(WallMountedBlock.FACE))
+                {
+                    WallMountLocation location = state.get(WallMountedBlock.FACE);
+
+                    if (location == WallMountLocation.CEILING)
+                    {
+                        x = 180;
+                        y = (y + 180) % 360;
+                    }
+                    else if (location == WallMountLocation.WALL)
+                    {
+                        x = 90;
+                    }
+                }
+            }
+            default -> {
+            }
+        }
+
+        return new int[] {((x % 360) + 360) % 360, ((y % 360) + 360) % 360};
+    }
+
+    private static int facingDegrees(Direction facing)
+    {
+        if (facing == null)
+        {
+            return 0;
+        }
+
+        return switch (facing)
+        {
+            case EAST -> 90;
+            case SOUTH -> 180;
+            case WEST -> 270;
+            default -> 0;
+        };
+    }
+
+    public static Matrix4f buildMatrix(int x, int y)
+    {
+        if (x == 0 && y == 0)
+        {
+            return null;
+        }
+
+        Matrix4f matrix = new Matrix4f();
+        matrix.translate(0.5F, 0.5F, 0.5F);
+
+        if (x != 0)
+        {
+            matrix.rotateX((float) Math.toRadians(x));
+        }
+
+        if (y != 0)
+        {
+            matrix.rotateY((float) Math.toRadians(y));
+        }
+
+        matrix.translate(-0.5F, -0.5F, -0.5F);
+
+        return matrix;
     }
 
     private static Direction[] identity()
