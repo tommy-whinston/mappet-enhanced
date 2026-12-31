@@ -532,6 +532,8 @@
     "mappet.gui.commands.arg.type.item": "Item",
     "mappet.gui.commands.arg.type.block": "Block",
     "mappet.gui.commands.arg.type.position": "Position",
+    "mappet.gui.condition_types.permission": "Player permission",
+    "mappet.gui.conditions.permission.check": "Permission level",
     "mappet.commands.invalid_choice":  "Invalid value: %s",
     "mappet.commands.cooldown": "Please wait %s ticks before using this command again.",
     "mappet.gui.settings.variables":  "Available variables",

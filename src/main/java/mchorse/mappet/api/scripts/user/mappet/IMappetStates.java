@@ -512,21 +512,6 @@ public interface IMappetStates
     public Set<String> keys();
 
     /**
-     * Subscribe a script function to changes of states matching given mask
-     * (for example {@code "quest.*"} or {@code "*"}).
-     *
-     * <p>When a matching state changes, given script function is called with a
-     * normal event whose {@code key}, {@code previous} and {@code current}
-     * values can be read with {@code c.getValue(...)}.</p>
-     *
-     * @return handle that can be passed to {@link #unwatch(int)}
-     */
-    public int watch(String mask, String script, String function);
-
-    /** Remove a state change subscription by handle returned from {@link #watch(String, String, String)}. */
-    public void unwatch(int handle);
-
-    /**
      * Start collecting state change events. All changes made before
      * {@link #endBatch()} are dispatched when the outermost batch ends.
      */

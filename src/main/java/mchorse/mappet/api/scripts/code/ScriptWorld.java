@@ -655,7 +655,20 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public int getLight(int x, int y, int z, boolean checkNeighbors)
     {
-        return this.getLight(x, y, z);
+        if (!checkNeighbors)
+        {
+            return this.getLight(x, y, z);
+        }
+
+        BlockPos pos = new BlockPos(x, y, z);
+        int light = this.world.getLightLevel(pos);
+
+        for (Direction direction : Direction.values())
+        {
+            light = Math.max(light, this.world.getLightLevel(pos.offset(direction)));
+        }
+
+        return light;
     }
 
     @Override
@@ -1359,6 +1372,33 @@ public class ScriptWorld implements IScriptWorld
 
     private IScriptRayTrace performRayTrace(Vec3d start, Vec3d end, boolean hitEntities, boolean hitFluids)
     {
+        return this.performRayTrace(start, end, hitEntities, hitFluids, Entity::canHit);
+    }
+
+    public IScriptRayTrace rayTrace(ScriptVector origin, ScriptVector direction, double maxDistance,
+        boolean hitEntities, boolean hitFluids, java.util.function.Predicate<Entity> entityFilter)
+    {
+        if (origin == null || direction == null)
+        {
+            return new ScriptRayTrace(BlockHitResult.createMissed(Vec3d.ZERO, Direction.NORTH, BlockPos.ORIGIN), this.world, Vec3d.ZERO);
+        }
+
+        Vec3d start = new Vec3d(origin.x, origin.y, origin.z);
+        Vec3d dir = new Vec3d(direction.x, direction.y, direction.z);
+        double length = dir.length();
+
+        if (length <= 1.0E-7D || maxDistance <= 0)
+        {
+            return new ScriptRayTrace(BlockHitResult.createMissed(start, Direction.NORTH, BlockPos.ofFloored(start)), this.world, start);
+        }
+
+        Vec3d end = start.add(dir.multiply(Math.max(0, maxDistance) / length));
+
+        return this.performRayTrace(start, end, hitEntities, hitFluids, entityFilter == null ? Entity::canHit : entityFilter);
+    }
+
+    private IScriptRayTrace performRayTrace(Vec3d start, Vec3d end, boolean hitEntities, boolean hitFluids, java.util.function.Predicate<Entity> entityFilter)
+    {
         RaycastContext.FluidHandling fluidHandling = hitFluids ? RaycastContext.FluidHandling.SOURCE_ONLY : RaycastContext.FluidHandling.NONE;
         HitResult blockResult = this.world.raycast(new RaycastContext(start, end, RaycastContext.ShapeType.OUTLINE, fluidHandling, null));
         HitResult result = blockResult;
@@ -1369,7 +1409,7 @@ public class ScriptWorld implements IScriptWorld
             Entity target = null;
             Vec3d hitPoint = null;
 
-            for (Entity entity : this.world.getOtherEntities(null, new Box(start, end).expand(1D), Entity::canHit))
+            for (Entity entity : this.world.getOtherEntities(null, new Box(start, end).expand(1D), entityFilter))
             {
                 Optional<Vec3d> point = entity.getBoundingBox().expand(entity.getTargetingMargin()).raycast(start, end);
 

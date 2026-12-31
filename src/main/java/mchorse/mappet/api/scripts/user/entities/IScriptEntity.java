@@ -1913,6 +1913,9 @@ public interface IScriptEntity
     /** Ray trace from this entity's eyes with explicit entity and fluid toggles. */
     public IScriptRayTrace rayTrace(double maxDistance, boolean hitEntities, boolean hitFluids);
 
+    /** Ray trace from this entity's eyes ignoring the listed entities (itself is always ignored). */
+    public IScriptRayTrace rayTrace(double maxDistance, IScriptEntity... ignore);
+
     /** Play a sound at this entity's position. */
     public void playSound(String event, float volume, float pitch);
 

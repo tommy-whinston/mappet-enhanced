@@ -12161,48 +12161,6 @@
           "annotations": []
         },
         {
-          "name": "watch",
-          "doc": "Subscribe a script function to changes of states matching given mask\n(for example {@code \"quest.*\"} or {@code \"*\"}).\n\n<p>When a matching state changes, given script function is called with a\nnormal event whose {@code key}, {@code previous} and {@code current}\nvalues can be read with {@code c.getValue(...)}.</p>\n\n@return handle that can be passed to {@link #unwatch(int)}",
-          "returns": {
-            "type": "int",
-            "doc": "handle that can be passed to {@link #unwatch(int)}"
-          },
-          "arguments": [
-            {
-              "name": "mask",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "script",
-              "type": "java.lang.String",
-              "doc": ""
-            },
-            {
-              "name": "function",
-              "type": "java.lang.String",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "unwatch",
-          "doc": "Remove a state change subscription by handle returned from {@link #watch(String, String, String)}.",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "handle",
-              "type": "int",
-              "doc": ""
-            }
-          ],
-          "annotations": []
-        },
-        {
           "name": "beginBatch",
           "doc": "Start collecting state change events. All changes made before\n{@link #endBatch()} are dispatched when the outermost batch ends.",
           "returns": {

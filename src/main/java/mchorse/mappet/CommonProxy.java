@@ -182,6 +182,7 @@ public class CommonProxy
         MapFactory<AbstractConditionBlock> conditions = new MapFactory<AbstractConditionBlock>()
                 .register("state", StateConditionBlock.class, Colors.STATE)
                 .register("faction", FactionConditionBlock.class, Colors.FACTION)
+                .register("permission", mchorse.mappet.api.conditions.blocks.PermissionConditionBlock.class, Colors.ENTITY)
                 .register("item", ItemConditionBlock.class, Colors.CRAFTING)
                 .register("world_time", WorldTimeConditionBlock.class, Colors.TIME)
                 .register("entity", EntityConditionBlock.class, Colors.ENTITY)

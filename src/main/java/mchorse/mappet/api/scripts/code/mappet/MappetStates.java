@@ -10,7 +10,6 @@ import mchorse.mappet.api.scripts.code.ScriptNbtJS;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
-import mchorse.mappet.api.states.StateWatchManager;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.utils.ScriptUtils;
 
@@ -1264,18 +1263,6 @@ public class MappetStates implements IMappetStates
     public Set<String> keys()
     {
         return new LinkedHashSet<String>(this.states.values.keySet());
-    }
-
-    @Override
-    public int watch(String mask, String script, String function)
-    {
-        return StateWatchManager.watch(this.states, mask, script, function);
-    }
-
-    @Override
-    public void unwatch(int handle)
-    {
-        StateWatchManager.unwatch(handle);
     }
 
     @Override

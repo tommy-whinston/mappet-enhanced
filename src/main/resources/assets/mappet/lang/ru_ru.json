@@ -532,6 +532,8 @@
     "mappet.gui.commands.arg.type.item": "Предмет",
     "mappet.gui.commands.arg.type.block": "Блок",
     "mappet.gui.commands.arg.type.position": "Позиция",
+    "mappet.gui.condition_types.permission": "Права игрока",
+    "mappet.gui.conditions.permission.check": "Уровень прав",
     "mappet.commands.invalid_choice":  "Неверное значение: %s",
     "mappet.commands.cooldown": "Подождите %s тиков перед повтором команды.",
     "mappet.gui.settings.variables":  "Доступные переменные",

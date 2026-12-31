@@ -450,6 +450,34 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     }
 
     @Override
+    public IScriptRayTrace rayTrace(double maxDistance, IScriptEntity... ignore)
+    {
+        java.util.Set<Integer> ignored = new java.util.HashSet<Integer>();
+
+        ignored.add(this.entity.getId());
+
+        if (ignore != null)
+        {
+            for (IScriptEntity entity : ignore)
+            {
+                if (entity != null && entity.getMinecraftEntity() != null)
+                {
+                    ignored.add(entity.getMinecraftEntity().getId());
+                }
+            }
+        }
+
+        net.minecraft.util.math.Vec3d eye = this.entity.getEyePos();
+        net.minecraft.util.math.Vec3d direction = this.entity.getRotationVec(1.0F);
+
+        return new ScriptWorld(this.entity.getWorld()).rayTrace(
+            new ScriptVector(eye.x, eye.y, eye.z),
+            new ScriptVector(direction.x, direction.y, direction.z),
+            maxDistance, true, false,
+            entity -> entity.canHit() && !ignored.contains(entity.getId()));
+    }
+
+    @Override
     public void playSound(String event, float volume, float pitch)
     {
         this.playSound(event, "master", volume, pitch);

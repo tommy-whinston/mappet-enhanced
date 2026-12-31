@@ -14,6 +14,7 @@ import mchorse.mappet.api.conditions.blocks.WorldTimeConditionBlock;
 import mchorse.mappet.client.gui.conditions.blocks.GuiAbstractConditionBlockPanel;
 import mchorse.mappet.client.gui.conditions.blocks.GuiConditionConditionBlockPanel;
 import mchorse.mappet.client.gui.conditions.blocks.GuiEntityConditionBlockPanel;
+import mchorse.mappet.client.gui.conditions.blocks.GuiPermissionConditionBlockPanel;
 import mchorse.mappet.client.gui.conditions.blocks.GuiExpressionConditionBlockPanel;
 import mchorse.mappet.client.gui.conditions.blocks.GuiFactionConditionBlockPanel;
 import mchorse.mappet.client.gui.conditions.blocks.GuiItemConditionBlockPanel;
@@ -61,6 +62,7 @@ public class GuiConditionOverlayPanel extends GuiEditorOverlayPanel<AbstractCond
         PANELS.put(ConditionConditionBlock.class, GuiConditionConditionBlockPanel.class);
         PANELS.put(MorphConditionBlock.class, GuiMorphConditionBlockPanel.class);
         PANELS.put(ExpressionConditionBlock.class, GuiExpressionConditionBlockPanel.class);
+        PANELS.put(mchorse.mappet.api.conditions.blocks.PermissionConditionBlock.class, GuiPermissionConditionBlockPanel.class);
     }
 
     public GuiConditionOverlayPanel(MinecraftClient mc, Condition condition)
