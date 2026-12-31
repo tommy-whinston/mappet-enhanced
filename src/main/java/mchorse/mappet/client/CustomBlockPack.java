@@ -2912,6 +2912,59 @@ public class CustomBlockPack implements ResourcePack
 
         StringBuilder builder = new StringBuilder(path.length());
         boolean changed = false;
+        boolean needsHash = false;
+
+        for (int i = 0; i < path.length(); i++)
+        {
+            char c = path.charAt(i);
+
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '/' || c == '_' || c == '-' || c == '.')
+            {
+                builder.append(c);
+            }
+            else
+            {
+                char lower = Character.toLowerCase(c);
+
+                if ((lower >= 'a' && lower <= 'z') || (lower >= '0' && lower <= '9'))
+                {
+                    builder.append(lower);
+                }
+                else
+                {
+                    builder.append('_');
+                    needsHash = true;
+                }
+
+                changed = true;
+            }
+        }
+
+        String sanitized = builder.toString();
+
+        if (!changed && sanitized.equals(path))
+        {
+            return path;
+        }
+
+        if (!needsHash)
+        {
+            /* Case-only differences just lowercase cleanly; Filesystem names cannot collide on Windows. */
+            return sanitized;
+        }
+
+        return appendLegacyHash(sanitized, path);
+    }
+
+    private static String legacySanitizeModelTexturePath(String path)
+    {
+        if (path == null || path.isEmpty())
+        {
+            return path;
+        }
+
+        StringBuilder builder = new StringBuilder(path.length());
+        boolean changed = false;
 
         for (int i = 0; i < path.length(); i++)
         {
@@ -2940,14 +2993,14 @@ public class CustomBlockPack implements ResourcePack
 
         String sanitized = builder.toString();
 
-        if (!changed && sanitized.equals(path))
-        {
-            return path;
-        }
+        return !changed && sanitized.equals(path) ? path : appendLegacyHash(sanitized, path);
+    }
 
+    private static String appendLegacyHash(String sanitized, String original)
+    {
         int dot = sanitized.lastIndexOf('.');
         int slash = sanitized.lastIndexOf('/');
-        String hash = Integer.toHexString(path.hashCode());
+        String hash = Integer.toHexString(original.hashCode());
 
         if (dot > slash)
         {
@@ -3165,25 +3218,39 @@ public class CustomBlockPack implements ResourcePack
                 .filter(path -> path.toString().toLowerCase().endsWith(".png"))
                 .forEach(path -> {
                     String relative = folder.toPath().relativize(path).toString().replace('\\', '/');
-                    String sanitized = sanitizeModelTexturePath(idPrefix + relative);
-                    String resourcePath = MODEL_TEXTURE_PREFIX + sanitized;
+                    String combined = idPrefix + relative;
+                    String sanitized = sanitizeModelTexturePath(combined);
+                    String legacy = legacySanitizeModelTexturePath(combined);
 
-                    try
+                    if (!legacy.equals(sanitized))
                     {
-                        Identifier resourceId = new Identifier(MODEL_NS, resourcePath);
+                        this.addTextureEntry(entries, seen, relative, legacy, path);
+                    }
 
-                        if (seen.add(resourceId.toString()))
-                        {
-                            CONFIG_TEXTURE_FILES.put(sanitized, path.toFile());
-                            entries.add(new TextureEntry(relative, resourcePath, resourceId, path));
-                        }
-                    }
-                    catch (Exception ignored)
-                    {
-                    }
+                    this.addTextureEntry(entries, seen, relative, sanitized, path);
                 });
         }
         catch (IOException ignored)
+        {
+        }
+    }
+
+    private void addTextureEntry(List<TextureEntry> entries, Set<String> seen, String relative, String sanitized,
+        java.nio.file.Path path)
+    {
+        String resourcePath = MODEL_TEXTURE_PREFIX + sanitized;
+
+        try
+        {
+            Identifier resourceId = new Identifier(MODEL_NS, resourcePath);
+
+            if (seen.add(resourceId.toString()))
+            {
+                CONFIG_TEXTURE_FILES.put(sanitized, path.toFile());
+                entries.add(new TextureEntry(relative, resourcePath, resourceId, path));
+            }
+        }
+        catch (Exception ignored)
         {
         }
     }
