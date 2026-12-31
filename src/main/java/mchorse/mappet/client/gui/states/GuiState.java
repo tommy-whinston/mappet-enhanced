@@ -6,6 +6,8 @@ import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.utils.Icons;
 import net.minecraft.client.MinecraftClient;
 
@@ -110,6 +112,26 @@ public class GuiState extends GuiElement
         {
             this.getParentContainer().resize();
         }
+    }
+
+    @Override
+    public void draw(GuiContext context)
+    {
+        int x = this.area.x - 2;
+        int y = this.area.y - 2;
+        int right = this.area.ex() + 2;
+        int bottom = this.area.ey() + 2;
+
+        if (this.area.w > 0 && this.area.h > 0)
+        {
+            GuiDraw.drawRect(x, y, right, bottom, 0xFF14181D);
+            GuiDraw.drawRect(x, y, right, y + 1, 0xFF2E353F);
+            GuiDraw.drawRect(x, bottom - 1, right, bottom, 0xFF2E353F);
+            GuiDraw.drawRect(x, y, x + 1, bottom, 0xFF2E353F);
+            GuiDraw.drawRect(right - 1, y, right, bottom, 0xFF2E353F);
+        }
+
+        super.draw(context);
     }
 
     private void updateString(String s)

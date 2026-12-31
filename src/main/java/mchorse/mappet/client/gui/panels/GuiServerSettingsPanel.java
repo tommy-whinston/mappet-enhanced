@@ -11,31 +11,34 @@ import mchorse.mappet.client.gui.events.GuiCustomCommandsOverlayPanel;
 import mchorse.mappet.client.gui.events.GuiTriggerHotkeysOverlayPanel;
 import mchorse.mappet.client.gui.states.GuiStatesEditor;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
+import mchorse.mappet.client.gui.utils.GuiHoverLabelListElement;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiStringOverlayPanel;
 import mchorse.mappet.client.gui.utils.text.GuiText;
+import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketRequestServerSettings;
 import mchorse.mappet.network.common.content.PacketRequestStates;
 import mchorse.mappet.network.common.content.PacketServerSettings;
 import mchorse.mappet.network.common.content.PacketStates;
+import mchorse.mappet.utils.MPEIcons;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.context.GuiSimpleContextMenu;
-import mchorse.mappet.client.gui.utils.GuiCategoryLabelListElement;
-import mchorse.mappet.client.gui.utils.GuiHoverLabelListElement;
-import mchorse.mappet.compat.voicechat.VoicechatCompat;
+import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
 import mchorse.mclib.client.gui.framework.elements.modals.GuiModal;
 import mchorse.mclib.client.gui.framework.elements.modals.GuiPromptModal;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.mclib.GuiDashboardPanel;
 import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.Label;
 import mchorse.mclib.client.gui.utils.keys.IKey;
-import mchorse.mappet.utils.MPEIcons;
+import mchorse.mclib.McLib;
 import mchorse.mclib.utils.Direction;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
@@ -43,16 +46,29 @@ import net.minecraft.client.resource.language.I18n;
 import net.minecraft.nbt.NbtCompound;
 
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard>
 {
-    public GuiElement states;
+    private static final int EVENT_COLUMNS = 4;
+    private static final int EVENT_CARD_HEIGHT = 92;
+    private static final Pattern CHIP_PATTERN = Pattern.compile("\u00a76([^\u00a7]+?)\u00a7r");
+
+    public GuiServerTabs tabs;
+
+    public GuiElement eventsView;
+    public GuiElement statesView;
+
+    public GuiElement globalTriggersLayout;
+    public GuiElement forgeTriggersLayout;
 
     public GuiStatesEditor statesEditor;
 
@@ -62,25 +78,21 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     public GuiIconElement statesAdd;
 
-    public GuiCategoryLabelListElement triggers;
-
-    public GuiTriggerElement trigger;
-
     public GuiIconElement hotkeys;
 
     public GuiIconElement commands;
 
     public GuiIconElement layoutToggleIcon;
 
-    public GuiScrollElement editor;
+    public GuiCategoryFilter categoryFilter;
+
+    public GuiTextElement eventsSearch;
+
+    public GuiScrollElement eventsScroll;
 
     public GuiHoverLabelListElement<String> forgeTriggers;
 
     public GuiTriggerElement forgeTrigger;
-
-    public GuiElement globalTriggersLayout;
-
-    public GuiElement forgeTriggersLayout;
 
     private ServerSettings settings;
 
@@ -92,7 +104,11 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
     private String lastStates = "~";
 
-    private final Set<String> expandedCategories = new HashSet<String>();
+    private String selectedCategory = "all";
+
+    private String eventSearch = "";
+
+    private int activeTab;
 
     private boolean editingTrigger;
     private boolean editingForgeTrigger;
@@ -102,48 +118,76 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     {
         super(mc, dashboard);
 
-        this.states = new GuiElement(mc);
-        this.states.flex().relative(this).wh(0.5F, 1F);
+        this.tabs = new GuiServerTabs(mc, new String[] {
+            "mappet.gui.settings.tab.events",
+            "mappet.gui.settings.tab.states"
+        }, this::setTab);
+        this.tabs.flex().relative(this).xy(8, 4).w(310).h(22);
 
-        this.statesEditor = new GuiStatesEditor(mc);
-        this.statesEditor.flex().relative(this.states).y(25).w(1F).h(1F, -25);
-        this.statesTitle = Elements.label(IKey.str("")).anchor(0, 0.5F).background();
-        this.statesTitle.flex().relative(this.states).xy(10, 10).wh(120, 20);
-        this.statesSwitch = new GuiIconElement(mc, Icons.SEARCH, this::openSearch);
-        this.statesSwitch.flex().relative(this.states).x(1F, -50).y(10);
-        this.statesAdd = new GuiIconElement(mc, Icons.ADD, this::addState);
-        this.statesAdd.flex().relative(this.states).x(1F, -30).y(10);
+        this.hotkeys = new GuiIconElement(mc, Icons.DOWNLOAD, (b) -> this.openHotkeysEditor());
+        this.hotkeys.tooltip(IKey.lang("mappet.gui.settings.hotkeys"), Direction.LEFT);
+        this.hotkeys.flex().relative(this).x(1F, -16).y(15).wh(20, 20).anchor(0.5F, 0.5F);
+
+        this.commands = new GuiIconElement(mc, MPEIcons.SLASH, (b) -> this.openCommandsEditor());
+        this.commands.tooltip(IKey.lang("mappet.gui.settings.commands"), Direction.LEFT);
+        this.commands.flex().relative(this).x(1F, -48).y(15).wh(20, 20).anchor(0.5F, 0.5F);
+
+        this.layoutToggleIcon = new GuiIconElement(mc, Icons.PROCESSOR, (i) -> this.toggleTriggerLayouts());
+        boolean enableForgeTriggers = Mappet.enableForgeTriggers.get();
+        IKey tooltip = IKey.lang("mappet.gui.settings.forge." + (enableForgeTriggers ? "toggle_triggers" : "disabled"));
+        this.layoutToggleIcon.tooltip(tooltip, Direction.LEFT).setEnabled(enableForgeTriggers);
+        this.layoutToggleIcon.disabledColor(0xFF880000);
+        this.layoutToggleIcon.flex().relative(this).x(1F, -80).y(15).wh(20, 20).anchor(0.5F, 0.5F);
+
+        this.buildEventsView(mc);
+        this.buildStatesView(mc);
+
+        this.add(this.eventsView, this.statesView, this.tabs, this.layoutToggleIcon, this.commands, this.hotkeys);
+        this.setTab(0);
+    }
+
+    private void buildEventsView(MinecraftClient mc)
+    {
+        this.eventsView = new GuiElement(mc);
+        this.eventsView.flex().relative(this).x(0).y(28).w(1F).h(1F, -28);
 
         this.globalTriggersLayout = new GuiElement(mc);
-        this.globalTriggersLayout.flex().relative(this).wh(0.5F, 0.5F);
+        this.globalTriggersLayout.flex().relative(this.eventsView).wh(1F, 1F);
 
-        this.triggers = new GuiCategoryLabelListElement(mc, (l) -> this.fillTrigger(l.get(0), false));
-        this.triggers.setCategoryClick(this::toggleCategory);
-        this.triggers.setExpanded(this.expandedCategories::contains);
-        this.triggers.background().flex().relative(this).x(0.5F, 10).y(35).w(0.5F, -20).h(246);
+        this.categoryFilter = new GuiCategoryFilter(mc, (category) ->
+        {
+            this.selectedCategory = category;
+            this.rebuildEventGrid();
+        });
+        this.categoryFilter.flex().relative(this.globalTriggersLayout).xy(10, 9).w(1F, -226).h(20);
 
-        this.trigger = new GuiTriggerElement(mc)
-                .onOpen(() ->
-                {
-                    this.editingTrigger = true;
-                    this.editingForgeTrigger = false;
-                })
-                .onChange(this::triggerChanged)
-                .onClose(this::saveTriggerChanges);
-        this.trigger.flex().relative(this).x(1F, -10).y(1F, -10).wh(120, 20).anchor(1F, 1F);
-        this.editor = new GuiScrollElement(mc);
-        this.editor.flex().relative(this).x(0.5F).y(281).w(0.5F).h(1F, -311).column(5).scroll().stretch().padding(10);
+        this.eventsSearch = new GuiTextElement(mc, 100, (text) ->
+        {
+            this.eventSearch = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
+            this.rebuildEventGrid();
+        });
+        this.eventsSearch.tooltip(IKey.lang("mappet.gui.settings.search"));
+        this.eventsSearch.flex().relative(this.globalTriggersLayout).x(1F, -208).y(8).w(198).h(20);
 
-        GuiLabel triggersLabel = Elements.label(IKey.lang("mappet.gui.settings.title")).anchor(0, 0.5F).background();
+        GuiLabel hint = Elements.label(IKey.lang("mappet.gui.settings.triggers_hint")).color(0x9ba4b0);
+        hint.flex().relative(this.globalTriggersLayout).xy(12, 34).w(1F, -24).h(12);
 
-        triggersLabel.flex().relative(this).x(0.5F, 10).y(10).wh(120, 20);
+        this.eventsScroll = new GuiScrollElement(mc);
+        this.eventsScroll.flex().relative(this.globalTriggersLayout).x(6).y(50).w(1F, -12).h(1F, -54)
+            .column(5).vertical().stretch().scroll().padding(6);
+        this.eventsScroll.scroll.scrollSpeed *= 2;
+
+        this.globalTriggersLayout.add(this.categoryFilter, this.eventsSearch, hint, this.eventsScroll);
 
         this.forgeTriggersLayout = new GuiElement(mc);
-        this.forgeTriggersLayout.flex().relative(this).wh(0.5F, 0.5F);
+        this.forgeTriggersLayout.flex().relative(this.eventsView).wh(1F, 1F);
         this.forgeTriggersLayout.setVisible(false);
 
+        GuiLabel forgeTriggersLabel = Elements.label(IKey.lang("mappet.gui.settings.forge_title")).anchor(0, 0.5F).background();
+        forgeTriggersLabel.flex().relative(this.forgeTriggersLayout).xy(12, 12).wh(260, 20);
+
         this.forgeTriggers = new GuiHoverLabelListElement<String>(mc, (l) -> this.fillForgeTrigger(l.get(0), false));
-        this.forgeTriggers.background().flex().relative(this).x(0.5F, 10).y(35).w(0.5F, -20).h(246);
+        this.forgeTriggers.background().flex().relative(this.forgeTriggersLayout).xy(10, 38).w(0.46F, -10).h(1F, -48);
         this.forgeTriggers.context(() ->
                 new GuiSimpleContextMenu(mc)
                         .action(Icons.ADD, IKey.lang("mappet.gui.settings.forge.add"), this::addForgeTrigger)
@@ -158,37 +202,47 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
                 })
                 .onChange(this::forgeTriggerChanged)
                 .onClose(this::saveForgeTriggerChanges);
-        this.forgeTrigger.flex().relative(this).x(1F, -10).y(1F, -10).wh(120, 20).anchor(1F, 1F);
+        this.forgeTrigger.flex().relative(this.forgeTriggersLayout).x(1F, -12).y(1F, -12).wh(150, 20).anchor(1F, 1F);
 
         GuiText forgeAttention = new GuiText(this.mc).text(IKey.lang("mappet.gui.settings.forge.attention"));
-        forgeAttention.flex().relative(this).x(0.5F).y(281).w(0.5F).h(1F, -311);
+        forgeAttention.flex().relative(this.forgeTriggersLayout).x(0.46F, 8).y(38).w(0.54F, -18).h(1F, -60);
         forgeAttention.padding(10);
 
-
-        GuiLabel forgeTriggersLabel = Elements.label(IKey.lang("mappet.gui.settings.forge_title")).anchor(0, 0.5F).background();
-
-        forgeTriggersLabel.flex().relative(this).x(0.5F, 10).y(10).wh(120, 20);
-
-        this.hotkeys = new GuiIconElement(mc, Icons.DOWNLOAD, (b) -> this.openHotkeysEditor());
-        this.hotkeys.tooltip(IKey.lang("mappet.gui.settings.hotkeys"), Direction.LEFT);
-        this.hotkeys.flex().relative(this).x(1F, -16).y(20).wh(20, 20).anchor(0.5F, 0.5F);
-
-        this.commands = new GuiIconElement(mc, MPEIcons.SLASH, (b) -> this.openCommandsEditor());
-        this.commands.tooltip(IKey.lang("mappet.gui.settings.commands"), Direction.LEFT);
-        this.commands.flex().relative(this).x(1F, -48).y(20).wh(20, 20).anchor(0.5F, 0.5F);
-
-        this.layoutToggleIcon = new GuiIconElement(mc, Icons.PROCESSOR, (i) -> this.toggleTriggerLayouts());
-        boolean enableForgeTriggers = Mappet.enableForgeTriggers.get();
-        IKey tooltip = IKey.lang("mappet.gui.settings.forge." + (enableForgeTriggers ? "toggle_triggers" : "disabled"));
-        this.layoutToggleIcon.tooltip(tooltip, Direction.LEFT).setEnabled(enableForgeTriggers);
-        this.layoutToggleIcon.disabledColor(0xFF880000);
-        this.layoutToggleIcon.flex().relative(this).x(1F, -80).y(20).wh(20, 20).anchor(0.5F, 0.5F);
-
-
-        this.states.add(this.statesTitle, this.statesSwitch, this.statesAdd, this.statesEditor);
-        this.globalTriggersLayout.add(this.triggers, this.editor, this.trigger, triggersLabel);
         this.forgeTriggersLayout.add(this.forgeTriggers, this.forgeTrigger, forgeTriggersLabel, forgeAttention);
-        this.add(this.states, this.layoutToggleIcon, this.commands, this.hotkeys, this.globalTriggersLayout, this.forgeTriggersLayout);
+        this.eventsView.add(this.globalTriggersLayout, this.forgeTriggersLayout);
+    }
+
+    private void buildStatesView(MinecraftClient mc)
+    {
+        this.statesView = new GuiElement(mc);
+        this.statesView.flex().relative(this).x(0).y(28).w(1F).h(1F, -28);
+        this.statesView.setVisible(false);
+
+        this.statesTitle = Elements.label(IKey.str("")).anchor(0, 0.5F).background();
+        this.statesTitle.flex().relative(this.statesView).xy(12, 12).w(1F, -112).h(20);
+
+        this.statesSwitch = new GuiIconElement(mc, Icons.SEARCH, this::openSearch);
+        this.statesSwitch.tooltip(IKey.lang("mappet.gui.states.pick"), Direction.LEFT);
+        this.statesSwitch.flex().relative(this.statesView).x(1F, -52).y(7).wh(20, 20);
+
+        this.statesAdd = new GuiIconElement(mc, Icons.ADD, this::addState);
+        this.statesAdd.tooltip(IKey.lang("mappet.gui.states.add"), Direction.LEFT);
+        this.statesAdd.flex().relative(this.statesView).x(1F, -28).y(7).wh(20, 20);
+
+        this.statesEditor = new GuiStatesEditor(mc);
+        this.statesEditor.flex().relative(this.statesView).x(0).y(30).w(1F).h(1F, -30);
+
+        this.statesView.add(this.statesTitle, this.statesSwitch, this.statesAdd, this.statesEditor);
+    }
+
+    private void setTab(int index)
+    {
+        this.activeTab = index;
+        this.tabs.setActive(index);
+        this.eventsView.setVisible(index == 0);
+        this.statesView.setVisible(index == 1);
+        this.layoutToggleIcon.setVisible(index == 0);
+        this.resize();
     }
 
     public void toggleTriggerLayouts()
@@ -242,18 +296,11 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay.set(this.lastTarget), 0.5F, 0.6F);
     }
 
-    private void triggerChanged()
-    {
-        this.updateCurrentTrigger();
-        this.updateCategoryCount();
-        this.saveSettings();
-    }
-
     private void saveTriggerChanges()
     {
         this.editingTrigger = false;
         this.mergePendingSettings(false);
-        this.triggerChanged();
+        this.saveSettings();
     }
 
     private void forgeTriggerChanged()
@@ -310,39 +357,18 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.applySettings(remote);
     }
 
-    private void updateCurrentTrigger()
+    private void updateCurrentForgeTrigger()
     {
-        Label<String> current = this.triggers.getCurrentFirst();
+        Label<String> current = this.forgeTriggers.getCurrentFirst();
 
-        if (current == null || this.triggers.isCategory(current.value) || this.triggers.isNote(current.value))
+        if (current == null)
         {
             return;
         }
 
-        Trigger trigger = this.getTriggerMap(this.lastTrigger).get(this.lastTrigger);
-
-        current.title = this.createTooltip(this.lastTrigger, trigger);
-    }
-
-    private void updateCurrentForgeTrigger()
-    {
         Trigger trigger = this.settings.registeredForgeTriggers.get(this.lastForgeTrigger);
 
-        this.forgeTriggers.getCurrentFirst().title = this.createForgeTooltip(this.lastForgeTrigger, trigger);
-    }
-
-    public IKey createTooltip(String key, Trigger trigger)
-    {
-        IKey title = IKey.lang("mappet.gui.settings.triggers." + key);
-
-        if (trigger.blocks.isEmpty())
-        {
-            return title;
-        }
-
-        IKey count = IKey.str(" §7(§6" + trigger.blocks.size() + "§7)§r");
-
-        return IKey.comp(title, count);
+        current.title = this.createForgeTooltip(this.lastForgeTrigger, trigger);
     }
 
     public IKey createForgeTooltip(String key, Trigger trigger)
@@ -359,133 +385,80 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         return IKey.comp(title, count);
     }
 
-    private void openSearch(GuiIconElement element)
+    private void fillForgeTrigger(Label<String> trigger, boolean select)
     {
-        List<String> targets = new ArrayList<String>();
+        this.forgeTrigger.set(this.settings.registeredForgeTriggers.get(trigger.value));
+        this.forgeTrigger.clientOnly(false);
+        this.forgeTrigger.setVisible(true);
 
-        targets.add("~");
-
-        if (this.mc.getNetworkHandler() != null)
+        if (select)
         {
-            for (PlayerListEntry entry : this.mc.getNetworkHandler().getPlayerList())
-            {
-                targets.add(entry.getProfile().getName());
-            }
+            this.forgeTriggers.setCurrentScroll(trigger);
         }
 
-        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc, IKey.lang("mappet.gui.states.pick"), false, targets, (target) ->
-        {
-            if (target.isEmpty())
-            {
-                return;
-            }
+        this.lastForgeTrigger = trigger.value;
 
-            this.save();
-
-            Dispatcher.sendToServer(new PacketRequestStates(target));
-        });
-
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay.set(this.lastTarget), 0.4F, 0.6F);
-    }
-
-    private void addState(GuiIconElement element)
-    {
-        this.statesEditor.addNew();
-    }
-
-    private void openHotkeysEditor()
-    {
-        GuiTriggerHotkeysOverlayPanel overlay = new GuiTriggerHotkeysOverlayPanel(this.mc, this.settings.hotkeys, this::saveSettings);
-
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.7F);
-    }
-
-    private void openCommandsEditor()
-    {
-        GuiCustomCommandsOverlayPanel overlay = new GuiCustomCommandsOverlayPanel(this.mc, this.settings.commands, this::saveSettings);
-
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.7F);
-    }
-
-    private void toggleCategory(String category)
-    {
-        if (!this.expandedCategories.remove(category))
-        {
-            this.expandedCategories.add(category);
-        }
-
-        this.rebuildTriggers();
         this.resize();
     }
 
-    private void rebuildTriggers()
+    public void fillStates(String target, NbtCompound data)
     {
-        this.triggers.clear();
+        States states = new States();
 
-        Map<String, List<String>> groups = new LinkedHashMap<String, List<String>>();
-
-        for (String key : this.settings.registered.keySet())
-        {
-            if (!this.isTriggerVisible(key))
-            {
-                continue;
-            }
-
-            groups.computeIfAbsent(this.getTriggerCategory(key), (k) -> new ArrayList<String>()).add(key);
-        }
-
-        for (String category : TriggerCategories.order("blocks", "server", "world", "player", "entities", "voicechat", "other"))
-        {
-            List<String> keys = groups.get(category);
-
-            if (keys == null || keys.isEmpty())
-            {
-                continue;
-            }
-
-            this.triggers.addCategory(this.createCategoryTitle(category), category);
-
-            if (!this.expandedCategories.contains(category))
-            {
-                continue;
-            }
-
-            for (String key : keys)
-            {
-                this.triggers.add(this.createTooltip(key, this.settings.registered.get(key)), key);
-            }
-        }
-
-        this.triggers.setCurrentValue(this.lastTrigger);
+        this.statesTitle.label = target.equals("~") ? IKey.lang("mappet.gui.states.server") : IKey.format("mappet.gui.states.player", target);
+        states.deserializeNBT(data);
+        this.statesEditor.set(states);
+        this.lastTarget = target;
     }
 
-    private IKey createCategoryTitle(String category)
+    public void saveSettings()
     {
-        int blocks = 0;
-
-        for (Map.Entry<String, Trigger> entry : this.settings.registered.entrySet())
+        if (this.settings != null)
         {
-            if (entry.getValue() != null && this.isTriggerVisible(entry.getKey()) && this.getTriggerCategory(entry.getKey()).equals(category))
-            {
-                blocks += entry.getValue().blocks.size();
-            }
+            NbtCompound tag = this.pendingSettings != null && this.editingTrigger
+                ? this.createMergedSettings(this.editingForgeTrigger).serializeNBT()
+                : this.settings.serializeNBT();
+
+            Dispatcher.sendToServer(new PacketServerSettings(tag));
         }
-
-        IKey title = IKey.lang("mappet.gui.settings.categories." + category);
-
-        return IKey.comp(title, IKey.str(" §7(" + blocks + ")"));
     }
 
-    private void updateCategoryCount()
+    public void save()
     {
-        if (this.settings == null || this.lastTrigger == null || this.lastTrigger.isEmpty())
+        this.saveSettings();
+
+        if (this.statesEditor.get() != null)
         {
-            return;
+            Dispatcher.sendToServer(new PacketStates(this.lastTarget, this.statesEditor.get().serializeNBT()));
         }
+    }
 
-        String category = this.getTriggerCategory(this.lastTrigger);
+    @Override
+    public void appear()
+    {
+        super.appear();
 
-        this.triggers.updateCategory(this.createCategoryTitle(category), category);
+        this.editingTrigger = false;
+
+        Dispatcher.sendToServer(new PacketRequestServerSettings());
+        Dispatcher.sendToServer(new PacketRequestStates(this.lastStates));
+    }
+
+    @Override
+    public void disappear()
+    {
+        super.disappear();
+
+        this.save();
+    }
+
+    @Override
+    public void close()
+    {
+        super.close();
+
+        this.save();
+        this.statesEditor.set(null);
     }
 
     public void fill(NbtCompound tag)
@@ -533,7 +506,8 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             this.lastTrigger = "player_chat";
         }
 
-        this.rebuildTriggers();
+        this.categoryFilter.setCategories(this.collectCategories(), this.selectedCategory);
+        this.rebuildEventGrid();
 
         this.forgeTriggers.clear();
 
@@ -544,32 +518,42 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
 
         this.forgeTriggers.sort();
         this.forgeTrigger.setVisible(false);
-
-        Label<String> first = this.triggers.getCurrentFirst();
-
-        if (first != null && !this.triggers.isCategory(first.value) && !this.triggers.isNote(first.value))
-        {
-            this.fillTrigger(first, true);
-        }
-
-        this.refreshEditor();
         this.resize();
     }
 
-    private void refreshEditor()
+    private List<String> collectCategories()
     {
-        if (this.lastTrigger == null || this.lastTrigger.isEmpty() || !this.isTriggerVisible(this.lastTrigger))
+        LinkedHashSet<String> categories = new LinkedHashSet<String>();
+
+        categories.add("all");
+
+        if (this.settings == null)
         {
-            return;
+            return new ArrayList<String>(categories);
         }
 
-        this.trigger.set(this.settings.registered.get(this.lastTrigger));
-        this.trigger.clientOnly(false);
-    }
+        for (String category : TriggerCategories.order("blocks", "server", "world", "player", "entities", "voicechat", "other"))
+        {
+            for (String key : this.settings.registered.keySet())
+            {
+                if (this.isTriggerVisible(key) && category.equals(this.getTriggerCategory(key)))
+                {
+                    categories.add(category);
 
-    private Map<String, Trigger> getTriggerMap(String key)
-    {
-        return this.settings.registered;
+                    break;
+                }
+            }
+        }
+
+        for (String key : this.settings.registered.keySet())
+        {
+            if (this.isTriggerVisible(key))
+            {
+                categories.add(this.getTriggerCategory(key));
+            }
+        }
+
+        return new ArrayList<String>(categories);
     }
 
     private String getTriggerCategory(String key)
@@ -684,110 +668,454 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         }
     }
 
-    private void fillTrigger(Label<String> trigger, boolean select)
+    private void rebuildEventGrid()
     {
-        if (this.triggers.isCategory(trigger.value) || this.triggers.isNote(trigger.value) || !this.isTriggerVisible(trigger.value))
+        if (this.eventsScroll == null || this.settings == null)
         {
             return;
         }
 
-        this.editor.removeAll();
-        this.editor.add(new GuiText(this.mc).text(IKey.lang("mappet.gui.settings.triggers.descriptions." + trigger.value))); //THIS
-        this.editor.add(Elements.label(IKey.lang("mappet.gui.settings.variables")).background().marginTop(16).marginBottom(8));
+        this.eventsScroll.removeAll();
 
-        String variables = I18n.translate("mappet.gui.settings.triggers.variables." + trigger.value);
+        List<String> keys = new ArrayList<String>();
+        String query = this.eventSearch;
 
-        for (String line : variables.split("\\n"))
+        for (String key : this.settings.registered.keySet())
         {
-            this.editor.add(new GuiText(this.mc).text(IKey.str(line)));
+            if (!this.isTriggerVisible(key))
+            {
+                continue;
+            }
+
+            if (!"all".equals(this.selectedCategory) && !this.getTriggerCategory(key).equals(this.selectedCategory))
+            {
+                continue;
+            }
+
+            if (!query.isEmpty())
+            {
+                String title = I18n.translate("mappet.gui.settings.triggers." + key).toLowerCase(Locale.ROOT);
+                String description = I18n.translate("mappet.gui.settings.triggers.descriptions." + key).toLowerCase(Locale.ROOT);
+
+                if (!title.contains(query) && !description.contains(query) && !key.toLowerCase(Locale.ROOT).contains(query))
+                {
+                    continue;
+                }
+            }
+
+            keys.add(key);
         }
 
-        this.trigger.set(this.getTriggerMap(trigger.value).get(trigger.value));
-        this.trigger.clientOnly(false);
-
-        if (select)
+        if (keys.isEmpty())
         {
-            this.triggers.setCurrentScroll(trigger);
+            GuiText empty = new GuiText(this.mc).text(IKey.lang("mappet.gui.settings.no_events"));
+            empty.marginTop(14);
+            this.eventsScroll.add(empty);
+            this.eventsScroll.resize();
+
+            return;
         }
 
-        this.lastTrigger = trigger.value;
-
-        this.resize();
-    }
-
-    private void fillForgeTrigger(Label<String> trigger, boolean select)
-    {
-        this.forgeTrigger.set(this.settings.registeredForgeTriggers.get(trigger.value));
-        this.forgeTrigger.clientOnly(false);
-        this.forgeTrigger.setVisible(true);
-
-        if (select)
+        for (int start = 0; start < keys.size(); start += EVENT_COLUMNS)
         {
-            this.forgeTriggers.setCurrentScroll(trigger);
+            GuiElement row = new GuiElement(this.mc);
+
+            row.flex().h(EVENT_CARD_HEIGHT);
+
+            for (int col = 0; col < EVENT_COLUMNS; col++)
+            {
+                int index = start + col;
+
+                if (index >= keys.size())
+                {
+                    break;
+                }
+
+                String key = keys.get(index);
+                Trigger trigger = this.settings.registered.get(key);
+                GuiTriggerElement element = new GuiTriggerElement(this.mc);
+
+                element.set(trigger);
+                element.clientOnly(false);
+                element.onOpen(() ->
+                {
+                    this.editingTrigger = true;
+                    this.editingForgeTrigger = false;
+                    this.lastTrigger = key;
+                });
+                element.onChange(this::saveSettings);
+                element.onClose(this::saveTriggerChanges);
+
+                GuiServerEventCard card = new GuiServerEventCard(this.mc, key, this.parseChips(key), element);
+
+                card.flex().relative(row).x(col / (float) EVENT_COLUMNS, 2).y(0)
+                    .w(1F / EVENT_COLUMNS, -6).h(EVENT_CARD_HEIGHT);
+                row.add(card);
+            }
+
+            this.eventsScroll.add(row.marginTop(start == 0 ? 2 : 5));
         }
 
-        this.lastForgeTrigger = trigger.value;
-
-        this.resize();
+        this.eventsScroll.resize();
     }
 
-    public void fillStates(String target, NbtCompound data)
+    private List<String> parseChips(String key)
     {
-        States states = new States();
+        List<String> chips = new ArrayList<String>();
+        String variables = I18n.translate("mappet.gui.settings.triggers.variables." + key);
+        Matcher matcher = CHIP_PATTERN.matcher(variables);
 
-        this.statesTitle.label = target.equals("~") ? IKey.lang("mappet.gui.states.server") : IKey.format("mappet.gui.states.player", target);
-        states.deserializeNBT(data);
-        this.statesEditor.set(states);
-        this.lastTarget = target;
-    }
-
-    public void saveSettings()
-    {
-        if (this.settings != null)
+        while (matcher.find())
         {
-            NbtCompound tag = this.pendingSettings != null && this.editingTrigger
-                ? this.createMergedSettings(this.editingForgeTrigger).serializeNBT()
-                : this.settings.serializeNBT();
+            String chip = matcher.group(1).trim();
 
-            Dispatcher.sendToServer(new PacketServerSettings(tag));
+            if (!chip.isEmpty() && !chips.contains(chip))
+            {
+                chips.add(chip);
+            }
+        }
+
+        return chips;
+    }
+
+    private void openSearch(GuiIconElement element)
+    {
+        List<String> targets = new ArrayList<String>();
+
+        targets.add("~");
+
+        if (this.mc.getNetworkHandler() != null)
+        {
+            for (PlayerListEntry entry : this.mc.getNetworkHandler().getPlayerList())
+            {
+                targets.add(entry.getProfile().getName());
+            }
+        }
+
+        GuiStringOverlayPanel overlay = new GuiStringOverlayPanel(this.mc, IKey.lang("mappet.gui.states.pick"), false, targets, (target) ->
+        {
+            if (target.isEmpty())
+            {
+                return;
+            }
+
+            this.save();
+
+            Dispatcher.sendToServer(new PacketRequestStates(target));
+        });
+
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay.set(this.lastTarget), 0.4F, 0.6F);
+    }
+
+    private void addState(GuiIconElement element)
+    {
+        this.statesEditor.addNew();
+    }
+
+    private void openHotkeysEditor()
+    {
+        GuiTriggerHotkeysOverlayPanel overlay = new GuiTriggerHotkeysOverlayPanel(this.mc, this.settings.hotkeys, this::saveSettings);
+
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.7F);
+    }
+
+    private void openCommandsEditor()
+    {
+        GuiCustomCommandsOverlayPanel overlay = new GuiCustomCommandsOverlayPanel(this.mc, this.settings.commands, this::saveSettings);
+
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.7F);
+    }
+
+    /** Two-tab switch at the top of the server panel. */
+    public static class GuiServerTabs extends GuiElement
+    {
+        private final String[] keys;
+        private final java.util.function.IntConsumer callback;
+        private int active;
+
+        GuiServerTabs(MinecraftClient mc, String[] keys, java.util.function.IntConsumer callback)
+        {
+            super(mc);
+
+            this.keys = keys;
+            this.callback = callback;
+        }
+
+        void setActive(int active)
+        {
+            this.active = active;
+        }
+
+        private int tabWidth()
+        {
+            return Math.max(1, this.area.w / this.keys.length);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            int x = this.area.x;
+            int y = this.area.y;
+            int w = this.area.w;
+            int h = this.area.h;
+            int primary = McLib.primaryColor.get() & 0xffffff;
+
+            GuiDraw.drawRect(x, y, x + w, y + h, 0xFF0C0E11);
+            GuiDraw.drawRect(x, y + h - 1, x + w, y + h, 0xFF2A2E35);
+
+            int tabW = this.tabWidth();
+
+            for (int i = 0; i < this.keys.length; i++)
+            {
+                int tx = x + i * tabW;
+                int right = i == this.keys.length - 1 ? x + w : tx + tabW;
+                boolean selected = i == this.active;
+                boolean hover = context.mouseX >= tx && context.mouseX < right
+                    && context.mouseY >= y && context.mouseY < y + h;
+
+                if (selected)
+                {
+                    GuiDraw.drawRect(tx, y, right, y + h - 1, 0xFF1D1226);
+                    GuiDraw.drawRect(tx, y + h - 3, right, y + h, primary);
+                }
+                else if (hover)
+                {
+                    GuiDraw.drawRect(tx, y, right, y + h - 1, 0xFF171A1F);
+                }
+
+                if (i > 0)
+                {
+                    GuiDraw.drawRect(tx, y + 5, tx + 1, y + h - 5, 0xFF22262C);
+                }
+
+                String label = I18n.translate(this.keys[i]);
+                int color = selected ? 0xFFFFFFFF : (hover ? 0xFFE6E8EB : 0xFF9AA0A6);
+                int textX = tx + (right - tx - this.font.getWidth(label)) / 2;
+                int textY = y + Math.max(0, (h - 1 - this.font.fontHeight) / 2);
+
+                GuiDraw.drawString(this.font, label, textX, textY, color, false);
+            }
+        }
+
+        @Override
+        public boolean mouseClicked(GuiContext context)
+        {
+            if (this.area.isInside(context) && context.mouseButton == 0)
+            {
+                int index = (context.mouseX - this.area.x) / this.tabWidth();
+
+                if (index >= 0 && index < this.keys.length)
+                {
+                    this.callback.accept(index);
+
+                    return true;
+                }
+            }
+
+            return super.mouseClicked(context);
         }
     }
 
-    public void save()
+    /** Category chips row, short enough to fit in one line. */
+    public static class GuiCategoryFilter extends GuiElement
     {
-        this.saveSettings();
+        private final Consumer<String> callback;
+        private List<String> categories = new ArrayList<String>();
+        private String selected = "all";
 
-        if (this.statesEditor.get() != null)
+        GuiCategoryFilter(MinecraftClient mc, Consumer<String> callback)
         {
-            Dispatcher.sendToServer(new PacketStates(this.lastTarget, this.statesEditor.get().serializeNBT()));
+            super(mc);
+
+            this.callback = callback;
+        }
+
+        void setCategories(List<String> categories, String selected)
+        {
+            this.categories = new ArrayList<String>(categories);
+
+            if (!this.categories.contains(selected))
+            {
+                selected = "all";
+            }
+
+            this.selected = selected;
+        }
+
+        private String label(String category)
+        {
+            return "all".equals(category)
+                ? I18n.translate("mappet.gui.settings.category_all")
+                : I18n.translate("mappet.gui.settings.categories." + category);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            int x = this.area.x;
+            int y = this.area.y + 1;
+            int h = Math.max(14, this.area.h - 2);
+            int primary = McLib.primaryColor.get() & 0xffffff;
+
+            for (String category : this.categories)
+            {
+                String label = this.label(category);
+                int width = this.font.getWidth(label) + 12;
+
+                if (x + width > this.area.ex())
+                {
+                    break;
+                }
+
+                boolean active = category.equals(this.selected);
+                boolean hover = context.mouseX >= x && context.mouseX < x + width
+                    && context.mouseY >= y && context.mouseY < y + h;
+
+                GuiDraw.drawRect(x, y, x + width, y + h, active ? 0xFF1D1226 : (hover ? 0xFF1B1F24 : 0xFF14181D));
+                GuiDraw.drawRect(x, y, x + width, y + 1, active ? primary : 0xFF2E353F);
+                GuiDraw.drawRect(x, y + h - 1, x + width, y + h, active ? primary : 0xFF2E353F);
+                GuiDraw.drawRect(x, y, x + 1, y + h, active ? primary : 0xFF2E353F);
+                GuiDraw.drawRect(x + width - 1, y, x + width, y + h, active ? primary : 0xFF2E353F);
+                GuiDraw.drawString(this.font, label, x + 5, y + Math.max(0, (h - this.font.fontHeight) / 2),
+                    active ? 0xFFFFFFFF : (hover ? 0xFFE6E8EB : 0xFFA0A8B2), false);
+                x += width + 4;
+            }
+        }
+
+        @Override
+        public boolean mouseClicked(GuiContext context)
+        {
+            int x = this.area.x;
+            int y = this.area.y + 1;
+            int h = Math.max(14, this.area.h - 2);
+
+            if (context.mouseButton == 0 && context.mouseY >= y && context.mouseY < y + h)
+            {
+                for (String category : this.categories)
+                {
+                    int width = this.font.getWidth(this.label(category)) + 12;
+
+                    if (x + width > this.area.ex())
+                    {
+                        break;
+                    }
+
+                    if (context.mouseX >= x && context.mouseX < x + width)
+                    {
+                        this.selected = category;
+                        this.callback.accept(category);
+
+                        return true;
+                    }
+
+                    x += width + 4;
+                }
+            }
+
+            return super.mouseClicked(context);
         }
     }
 
-    @Override
-    public void appear()
+    /** Server event card with variable chips, a title and an edit-actions button. */
+    public static class GuiServerEventCard extends GuiElement
     {
-        super.appear();
+        private final String key;
+        private final String title;
+        private final List<String> chips;
 
-        this.editingTrigger = false;
+        GuiServerEventCard(MinecraftClient mc, String key, List<String> chips, GuiTriggerElement trigger)
+        {
+            super(mc);
 
-        Dispatcher.sendToServer(new PacketRequestServerSettings());
-        Dispatcher.sendToServer(new PacketRequestStates(this.lastStates));
-    }
+            this.key = key;
+            this.title = I18n.translate("mappet.gui.settings.triggers." + key);
+            this.chips = chips;
 
-    @Override
-    public void disappear()
-    {
-        super.disappear();
+            this.tooltip(IKey.lang("mappet.gui.settings.triggers.descriptions." + key));
+            trigger.flex().relative(this).x(8).y(1F, -25).w(1F, -16).h(20);
+            this.add(trigger);
+        }
 
-        this.save();
-    }
+        private int chipColor(String chip)
+        {
+            switch (chip)
+            {
+                case "x":
+                case "y":
+                case "z":
+                    return 0xFF5B3E73;
+                case "world":
+                    return 0xFF2F6B46;
+                case "block":
+                case "state_*":
+                    return 0xFF475E36;
+                case "player":
+                    return 0xFF7A5128;
+                case "hand":
+                case "face":
+                    return 0xFF2B5F7A;
+                default:
+                    return 0xFF444C56;
+            }
+        }
 
-    @Override
-    public void close()
-    {
-        super.close();
+        private void drawChips(GuiContext context, int startX, int startY, int maxWidth, int maxY)
+        {
+            int cx = startX;
+            int cy = startY;
 
-        this.save();
-        this.statesEditor.set(null);
+            for (String chip : this.chips)
+            {
+                int cw = this.font.getWidth(chip) + 8;
+
+                if (cx + cw > startX + maxWidth)
+                {
+                    cx = startX;
+                    cy += 11;
+                }
+
+                if (cy + 10 > maxY)
+                {
+                    break;
+                }
+
+                int color = this.chipColor(chip);
+
+                GuiDraw.drawRect(cx, cy, cx + cw, cy + 10, 0xFF11161C);
+                GuiDraw.drawRect(cx + 1, cy + 1, cx + cw - 1, cy + 9, color);
+                context.drawContext.drawTextWithShadow(this.font, chip, cx + 4, cy + 1, 0xfff0f0f0);
+                cx += cw + 3;
+            }
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            int x = this.area.x;
+            int y = this.area.y;
+            int w = this.area.w;
+            int h = this.area.h;
+
+            if (w <= 0 || h <= 0)
+            {
+                return;
+            }
+
+            boolean hover = this.area.isInside(context);
+            int primary = McLib.primaryColor.get() & 0xffffff;
+            int border = hover ? (0xFF000000 | primary) : 0xFF2E353F;
+
+            context.drawContext.fill(x, y, x + w, y + h, hover ? 0xFF141A21 : 0xFF0D1116);
+            GuiDraw.drawRect(x, y, x + w, y + 1, border);
+            GuiDraw.drawRect(x, y + h - 1, x + w, y + h, border);
+            GuiDraw.drawRect(x, y, x + 1, y + h, border);
+            GuiDraw.drawRect(x + w - 1, y, x + w, y + h, border);
+
+            int titleHeight = GuiDraw.drawMultiText(this.font, this.title, x + 8, y + 5, 0xffffff,
+                Math.max(20, w - 16), 10);
+
+            this.drawChips(context, x + 8, y + 5 + titleHeight + 3, w - 16, y + h - 27);
+            super.draw(context);
+        }
     }
 }
