@@ -20,9 +20,11 @@ public class ClientHandlerHUDScene extends ClientMessageHandler<PacketHUDScene>
         {
             if (message.id.isEmpty())
             {
-                RenderingHandler.stage.scenes.clear();
+                mchorse.mappet.client.scripts.ClientHudScenes.onServerClear();
+                RenderingHandler.stage.scenes.keySet().removeIf(id ->
+                    !mchorse.mappet.client.scripts.ClientHudScenes.isLocal(id));
             }
-            else
+            else if (!mchorse.mappet.client.scripts.ClientHudScenes.onServerRemove(message.id))
             {
                 RenderingHandler.stage.scenes.remove(message.id);
             }
@@ -31,7 +33,10 @@ public class ClientHandlerHUDScene extends ClientMessageHandler<PacketHUDScene>
         {
             HUDScene scene = (HUDScene) ContentFactory.create(ContentType.HUDS, message.id, message.tag);
 
-            RenderingHandler.stage.scenes.put(message.id, scene);
+            if (!mchorse.mappet.client.scripts.ClientHudScenes.onServerScene(message.id, scene))
+            {
+                RenderingHandler.stage.scenes.put(message.id, scene);
+            }
         }
     }
 }

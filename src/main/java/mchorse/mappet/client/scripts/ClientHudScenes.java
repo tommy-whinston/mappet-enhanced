@@ -111,6 +111,53 @@ public final class ClientHudScenes
         return true;
     }
 
+    public static boolean isLocal(String id)
+    {
+        return id != null && localIds.contains(id);
+    }
+
+    /** Store a server scene without overwriting an open local copy. */
+    public static boolean onServerScene(String id, HUDScene scene)
+    {
+        if (id == null || scene == null)
+        {
+            return false;
+        }
+
+        if (localIds.contains(id))
+        {
+            serverBackups.put(id, scene);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /** Handle server scene removal while keeping an open local copy. */
+    public static boolean onServerRemove(String id)
+    {
+        if (id == null)
+        {
+            return false;
+        }
+
+        if (localIds.contains(id))
+        {
+            serverBackups.remove(id);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /** Drop all server backups when the server clears its HUD scenes. */
+    public static void onServerClear()
+    {
+        serverBackups.clear();
+    }
+
     public static Set<String> getDisplayedIds()
     {
         return new LinkedHashSet<String>(RenderingHandler.stage.scenes.keySet());
