@@ -2956,46 +2956,6 @@ public class CustomBlockPack implements ResourcePack
         return appendLegacyHash(sanitized, path);
     }
 
-    private static String legacySanitizeModelTexturePath(String path)
-    {
-        if (path == null || path.isEmpty())
-        {
-            return path;
-        }
-
-        StringBuilder builder = new StringBuilder(path.length());
-        boolean changed = false;
-
-        for (int i = 0; i < path.length(); i++)
-        {
-            char c = path.charAt(i);
-
-            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '/' || c == '_' || c == '-' || c == '.')
-            {
-                builder.append(c);
-            }
-            else
-            {
-                char lower = Character.toLowerCase(c);
-
-                if ((lower >= 'a' && lower <= 'z') || (lower >= '0' && lower <= '9'))
-                {
-                    builder.append(lower);
-                }
-                else
-                {
-                    builder.append('_');
-                }
-
-                changed = true;
-            }
-        }
-
-        String sanitized = builder.toString();
-
-        return !changed && sanitized.equals(path) ? path : appendLegacyHash(sanitized, path);
-    }
-
     private static String appendLegacyHash(String sanitized, String original)
     {
         int dot = sanitized.lastIndexOf('.');
@@ -3218,15 +3178,7 @@ public class CustomBlockPack implements ResourcePack
                 .filter(path -> path.toString().toLowerCase().endsWith(".png"))
                 .forEach(path -> {
                     String relative = folder.toPath().relativize(path).toString().replace('\\', '/');
-                    String combined = idPrefix + relative;
-                    String sanitized = sanitizeModelTexturePath(combined);
-                    String legacy = legacySanitizeModelTexturePath(combined);
-
-                    if (!legacy.equals(sanitized))
-                    {
-                        this.addTextureEntry(entries, seen, relative, legacy, path);
-                    }
-
+                    String sanitized = sanitizeModelTexturePath(idPrefix + relative);
                     this.addTextureEntry(entries, seen, relative, sanitized, path);
                 });
         }
