@@ -34,6 +34,16 @@ public final class CustomBlockTint
 
     private static final Map<String, BlockState> MATERIAL_STATES = new ConcurrentHashMap<String, BlockState>();
     private static final ThreadLocal<Random> FACE_RANDOM = ThreadLocal.withInitial(() -> Random.create(42L));
+    private static final ThreadLocal<BlockTintCache> TINT_CACHE = ThreadLocal.withInitial(BlockTintCache::new);
+
+    private static final class BlockTintCache
+    {
+        BlockView world;
+        long pos = Long.MIN_VALUE;
+        String type;
+        int color = -1;
+        boolean valid;
+    }
     private static final net.minecraft.world.biome.ColorResolver SKY_COLOR =
         (biome, x, z) -> biome.getSkyColor();
     private static final net.minecraft.world.biome.ColorResolver FOG_COLOR =
@@ -186,6 +196,32 @@ public final class CustomBlockTint
             return -1;
         }
 
+        if (world != null && pos != null)
+        {
+            BlockTintCache cache = TINT_CACHE.get();
+            long packedPos = pos.asLong();
+
+            if (cache.valid && cache.world == world && cache.pos == packedPos && type.equals(cache.type))
+            {
+                return cache.color;
+            }
+
+            int color = computeBlockTintColor(type, world, pos);
+
+            cache.world = world;
+            cache.pos = packedPos;
+            cache.type = type;
+            cache.color = color;
+            cache.valid = true;
+
+            return color;
+        }
+
+        return computeBlockTintColor(type, world, pos);
+    }
+
+    private static int computeBlockTintColor(String type, BlockView world, BlockPos pos)
+    {
         BlockRenderView view = world instanceof BlockRenderView renderView ? renderView : null;
 
         if (view != null && pos != null)

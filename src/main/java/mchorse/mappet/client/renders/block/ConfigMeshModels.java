@@ -201,7 +201,7 @@ public final class ConfigMeshModels
 
         CustomBlockForm form = CustomBlockForm.byName(data.form);
         CustomBlockPack.ResolvedModelTextures textures = CustomBlockPack.resolveModelTextures(data, upperDoor);
-        SpriteSlot[] slots = blockSlots(textures.faceRefs());
+        SpriteSlot[] slots = blockSlots(textures.faceRefs(), data, upperDoor, false);
         Identifier particle = textureId(textures.particleRef());
 
         if (particle == null)
@@ -240,7 +240,7 @@ public final class ConfigMeshModels
 
                 CustomBlockForm form = CustomBlockForm.byName(data.form);
                 CustomBlockPack.ResolvedModelTextures textures = CustomBlockPack.resolveModelTextures(data, false);
-                SpriteSlot[] slots = blockSlots(textures.faceRefs());
+                SpriteSlot[] slots = blockSlots(textures.faceRefs(), data, false, true);
                 Identifier particle = textureId(textures.particleRef());
 
                 if (particle == null)
@@ -333,7 +333,7 @@ public final class ConfigMeshModels
         return ConfigMeshParser.parseMesh(file);
     }
 
-    private static SpriteSlot[] blockSlots(String[] refs)
+    private static SpriteSlot[] blockSlots(String[] refs, CustomBlockData data, boolean upperDoor, boolean itemMode)
     {
         SpriteSlot[] slots = new SpriteSlot[6];
 
@@ -345,12 +345,44 @@ public final class ConfigMeshModels
 
                 if (sprite != null)
                 {
-                    slots[i] = new SpriteSlot(sprite, CustomBlockTint.FACE_TINT_OFFSET + i);
+                    int tintIndex = faceNeedsTint(data, i, upperDoor, itemMode)
+                        ? CustomBlockTint.FACE_TINT_OFFSET + i : -1;
+
+                    slots[i] = new SpriteSlot(sprite, tintIndex);
                 }
             }
         }
 
         return slots;
+    }
+
+    private static boolean faceNeedsTint(CustomBlockData data, int sideId, boolean upperDoor, boolean itemMode)
+    {
+        if (data == null)
+        {
+            return true;
+        }
+
+        Direction side = Direction.byId(sideId);
+
+        if (side == null)
+        {
+            return true;
+        }
+
+        if (CustomBlockTint.isUsableTexture(data.getTexture(side, upperDoor)))
+        {
+            if (itemMode)
+            {
+                return data.itemTint;
+            }
+
+            return data.tintType != null && !"No tint".equals(data.tintType);
+        }
+
+        String block = data.getBlockMaterial(side, upperDoor);
+
+        return block != null && !block.isEmpty() && !"air".equals(block) && !"minecraft:air".equals(block);
     }
 
     private static Identifier textureId(String ref)
