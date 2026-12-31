@@ -1176,6 +1176,7 @@ public class EventHandler
             handleStateChangedEvent(event, trigger);
         }
 
+        mchorse.mappet.api.misc.commands.CustomCommandNodes.refresh(Mappet.server);
     }
 
     private void handleStateChangedEvent(StateChangedEvent event, Trigger trigger)

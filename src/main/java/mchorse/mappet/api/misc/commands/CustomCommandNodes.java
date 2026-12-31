@@ -30,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Registers custom commands in the server Brigadier dispatcher so they show
@@ -39,6 +40,7 @@ public final class CustomCommandNodes
 {
     private static final Map<String, LiteralCommandNode<ServerCommandSource>> NODES =
         new LinkedHashMap<String, LiteralCommandNode<ServerCommandSource>>();
+    private static final Map<UUID, String> VISIBILITY = new LinkedHashMap<UUID, String>();
 
     private static final Set<String> RESERVED_KEYS = new HashSet<String>(Arrays.asList(
         "subject", "subject_name", "object", "object_name", "player", "player_name",
@@ -51,6 +53,7 @@ public final class CustomCommandNodes
     public static void reset()
     {
         NODES.clear();
+        VISIBILITY.clear();
     }
 
     public static void sync(MinecraftServer server)
@@ -99,9 +102,69 @@ public final class CustomCommandNodes
             }
         }
 
+        VISIBILITY.clear();
+
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList())
         {
+            VISIBILITY.put(player.getUuid(), visibilitySignature(player));
             server.getCommandManager().sendCommandTree(player);
+        }
+    }
+
+    /**
+     * Re-evaluates command availability for online players and resends the
+     * command tree only to players whose visible command set has changed.
+     */
+    public static void refresh(MinecraftServer server)
+    {
+        if (server == null || Mappet.settings == null || Mappet.settings.commands.commands.isEmpty())
+        {
+            return;
+        }
+
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList())
+        {
+            String signature = visibilitySignature(player);
+            String previous = VISIBILITY.get(player.getUuid());
+
+            if (!signature.equals(previous))
+            {
+                VISIBILITY.put(player.getUuid(), signature);
+                server.getCommandManager().sendCommandTree(player);
+            }
+        }
+    }
+
+    private static String visibilitySignature(ServerPlayerEntity player)
+    {
+        StringBuilder builder = new StringBuilder();
+        ServerCommandSource source = player.getCommandSource();
+
+        for (CustomCommand command : Mappet.settings.commands.commands)
+        {
+            builder.append(canUse(command, source) ? '1' : '0');
+        }
+
+        return builder.toString();
+    }
+
+    private static boolean canUse(CustomCommand command, ServerCommandSource source)
+    {
+        if (command == null || command.enabled == null)
+        {
+            return true;
+        }
+
+        try
+        {
+            Entity entity = source.getEntity();
+            DataContext data = entity != null ? new DataContext(entity) : new DataContext(source.getServer());
+
+            return command.enabled.check(data);
+        }
+        catch (Throwable ignored)
+        {
+            return false;
         }
     }
 
@@ -109,6 +172,7 @@ public final class CustomCommandNodes
         String label, CustomCommand command, List<CustomCommandArgument> arguments, List<String> keys)
     {
         LiteralArgumentBuilder<ServerCommandSource> literal = CommandManager.literal(label);
+        literal.requires(source -> canUse(command, source));
         int lastRequired = -1;
 
         for (int i = 0; i < arguments.size(); i++)

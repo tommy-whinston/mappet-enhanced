@@ -58,8 +58,8 @@ import java.util.stream.Collectors;
 
 public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard>
 {
-    private static final int EVENT_COLUMNS = 5;
-    private static final int EVENT_CARD_HEIGHT = 80;
+    static final int EVENT_COLUMNS = 5;
+    static final int EVENT_CARD_HEIGHT = 80;
     private static final Pattern CHIP_PATTERN = Pattern.compile("\u00a76([^\u00a7]+?)\u00a7r");
 
     public GuiServerTabs tabs;
@@ -759,19 +759,24 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
         this.eventsScroll.resize();
     }
 
-    private List<String> parseChips(String key)
+    static java.util.LinkedHashMap<String, String> parseChips(String key)
     {
-        List<String> chips = new ArrayList<String>();
+        java.util.LinkedHashMap<String, String> chips = new java.util.LinkedHashMap<String, String>();
         String variables = I18n.translate("mappet.gui.settings.triggers.variables." + key);
-        Matcher matcher = CHIP_PATTERN.matcher(variables);
 
-        while (matcher.find())
+        for (String line : variables.split("\\n"))
         {
-            String chip = matcher.group(1).trim();
+            Matcher matcher = CHIP_PATTERN.matcher(line);
+            String description = line.replaceAll("\u00a7[0-9a-fk-orA-FK-OR]", "").trim();
 
-            if (!chip.isEmpty() && !chips.contains(chip))
+            while (matcher.find())
             {
-                chips.add(chip);
+                String chip = matcher.group(1).trim();
+
+                if (!chip.isEmpty())
+                {
+                    chips.putIfAbsent(chip, description);
+                }
             }
         }
 
@@ -1021,17 +1026,19 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     {
         private final String key;
         private final String title;
-        private final List<String> chips;
+        private final java.util.LinkedHashMap<String, String> chips;
+        private final IKey description;
 
-        GuiServerEventCard(MinecraftClient mc, String key, List<String> chips, GuiTriggerElement trigger)
+        GuiServerEventCard(MinecraftClient mc, String key, java.util.LinkedHashMap<String, String> chips, GuiTriggerElement trigger)
         {
             super(mc);
 
             this.key = key;
             this.title = I18n.translate("mappet.gui.settings.triggers." + key);
             this.chips = chips;
+            this.description = IKey.lang("mappet.gui.settings.triggers.descriptions." + key);
 
-            this.tooltip(IKey.lang("mappet.gui.settings.triggers.descriptions." + key));
+            this.tooltip(this.description);
             trigger.flex().relative(this).x(6).y(1F, -22).w(1F, -12).h(19);
             this.add(trigger);
         }
@@ -1059,13 +1066,15 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             }
         }
 
-        private void drawChips(GuiContext context, int startX, int startY, int maxWidth, int maxY)
+        private String drawChips(GuiContext context, int startX, int startY, int maxWidth, int maxY)
         {
             int cx = startX;
             int cy = startY;
+            String hovered = null;
 
-            for (String chip : this.chips)
+            for (Map.Entry<String, String> entry : this.chips.entrySet())
             {
+                String chip = entry.getKey();
                 int cw = this.font.getWidth(chip) + 8;
 
                 if (cx + cw > startX + maxWidth)
@@ -1084,8 +1093,16 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
                 GuiDraw.drawRect(cx, cy, cx + cw, cy + 10, 0xFF11161C);
                 GuiDraw.drawRect(cx + 1, cy + 1, cx + cw - 1, cy + 9, color);
                 context.drawContext.drawTextWithShadow(this.font, chip, cx + 4, cy + 1, 0xfff0f0f0);
+
+                if (context.mouseX >= cx && context.mouseX < cx + cw && context.mouseY >= cy && context.mouseY < cy + 10)
+                {
+                    hovered = entry.getValue();
+                }
+
                 cx += cw + 3;
             }
+
+            return hovered;
         }
 
         @Override
@@ -1114,7 +1131,9 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
             int titleHeight = GuiDraw.drawMultiText(this.font, this.title, x + 6, y + 4, 0xffffff,
                 Math.max(20, w - 12), 9);
 
-            this.drawChips(context, x + 6, y + 4 + titleHeight + 2, w - 12, y + h - 24);
+            String hovered = this.drawChips(context, x + 6, y + 4 + titleHeight + 2, w - 12, y + h - 24);
+
+            this.tooltip(hovered == null ? this.description : IKey.str(hovered));
             super.draw(context);
         }
     }
