@@ -273,6 +273,7 @@ public class MappetClient implements ClientModInitializer
             Mappet.tickCustomNamespace();
             mchorse.mappet.network.client.blocks.ClientHandlerCustomBlocks.tick(client);
             mchorse.mappet.client.RuntimeCustomBlocksClient.ensureModels(client);
+            mchorse.mappet.tile.TileFacade.flushClientRefresh();
             mappet$tickResourcePackChange(client);
 
             if (mchorse.mappet.client.CustomBlockPack.needsMaterialRetry()

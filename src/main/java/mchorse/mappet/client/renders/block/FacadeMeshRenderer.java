@@ -4,7 +4,11 @@ import mchorse.mappet.client.CustomBlockPack;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.utils.FacadeForm;
 import mchorse.mappet.utils.FacadeRotation;
+import net.fabricmc.fabric.api.renderer.v1.Renderer;
+import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
 import net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial;
+import net.fabricmc.fabric.api.renderer.v1.mesh.Mesh;
+import net.fabricmc.fabric.api.renderer.v1.mesh.MeshBuilder;
 import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView;
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
@@ -51,7 +55,23 @@ public final class FacadeMeshRenderer
     /** Immutable prepared quad: block-local positions, normalized UVs and face directions. */
     public record PreviewQuad(Direction slot, Direction face, Direction cullFace, float[] positions, float[] uvs) {}
 
-    private record PreparedKey(String model, int form, int x, int y, int orientation) {}
+    private record PreparedKey(String model, FacadeForm form, int x, int y, int orientation) {}
+
+    private record SlotKey(Sprite sprite, FacadeBakedModel.FaceLayer layer, int tint) {}
+
+    private record SlotsKey(SlotKey slot0, SlotKey slot1, SlotKey slot2, SlotKey slot3, SlotKey slot4, SlotKey slot5) {}
+
+    private record MeshKey(PreparedKey prepared, SlotsKey slots) {}
+
+    private record CachedMesh(Mesh mesh, boolean nonEmpty) {}
+
+    private record TileCacheEntry(int generation, int stateKey, Mesh mesh, boolean hasGeometry, List<PreviewQuad> quads,
+        SlotSnapshot slots) {}
+
+    private static final class TileMeshCache
+    {
+        volatile TileCacheEntry entry;
+    }
 
     private static final class ItemCacheEntry
     {
@@ -67,9 +87,10 @@ public final class FacadeMeshRenderer
     private static final Set<String> MISSES = ConcurrentHashMap.newKeySet();
     private static final ConfigMesh MISSING = new ConfigMesh(Collections.emptyList(), 0F, 0F, 0F, 0F, 0F, 0F);
     private static final Map<PreparedKey, List<PreviewQuad>> PREPARED_CACHE = new ConcurrentHashMap<PreparedKey, List<PreviewQuad>>();
+    private static final Map<MeshKey, CachedMesh> PREPARED_MESH_CACHE = new ConcurrentHashMap<MeshKey, CachedMesh>();
+    private static final CachedMesh NO_GEOMETRY = new CachedMesh(null, false);
     private static final ThreadLocal<Vector3f> SCRATCH = ThreadLocal.withInitial(Vector3f::new);
     private static final ThreadLocal<Vector3f> SCRATCH_ORIGIN = ThreadLocal.withInitial(Vector3f::new);
-    private static final ThreadLocal<SlotSnapshot> BLOCK_SLOTS = ThreadLocal.withInitial(SlotSnapshot::new);
     private static final ThreadLocal<ItemCacheEntry[]> ITEM_CACHE = ThreadLocal.withInitial(() -> new ItemCacheEntry[8]);
     private static final ThreadLocal<Integer> ITEM_CACHE_NEXT = ThreadLocal.withInitial(() -> 0);
     private static volatile int GENERATION;
@@ -81,6 +102,7 @@ public final class FacadeMeshRenderer
         MESH_CACHE.clear();
         MISSES.clear();
         PREPARED_CACHE.clear();
+        PREPARED_MESH_CACHE.clear();
         GENERATION++;
     }
 
@@ -190,8 +212,13 @@ public final class FacadeMeshRenderer
     {
         Direction safeF = safeFront(front, up);
         Direction safeU = safeUp(front, up);
-        int orientation = safeF.getId() * 6 + safeU.getId();
-        PreparedKey key = new PreparedKey(model, form == null ? -1 : form.ordinal(), x, y, orientation);
+        PreparedKey key = new PreparedKey(model, form, x, y, safeF.getId() * 6 + safeU.getId());
+
+        return preparedQuads(key, safeF, safeU);
+    }
+
+    private static List<PreviewQuad> preparedQuads(PreparedKey key, Direction safeF, Direction safeU)
+    {
         List<PreviewQuad> cached = PREPARED_CACHE.get(key);
 
         if (cached != null)
@@ -199,13 +226,17 @@ public final class FacadeMeshRenderer
             return cached;
         }
 
-        ConfigMesh mesh = getMesh(model);
+        ConfigMesh mesh = getMesh(key.model());
 
         if (mesh == null || mesh.quads.isEmpty())
         {
+            PREPARED_CACHE.put(key, Collections.emptyList());
             return Collections.emptyList();
         }
 
+        int x = key.x();
+        int y = key.y();
+        FacadeForm form = key.form();
         Matrix4f matrix = FacadeRotation.buildMatrix(x, y);
         Direction[] mapping = orientationMapping(safeF, safeU);
         boolean identityOrientation = safeF == Direction.NORTH && safeU == Direction.UP;
@@ -405,27 +436,192 @@ public final class FacadeMeshRenderer
     /* Rendering                                                           */
     /* ------------------------------------------------------------------ */
 
-    public static boolean emitBlock(QuadEmitter emitter, TileFacade.FacadeRenderData data, BlockState state,
-        BlockRenderView view, BlockPos pos, Supplier<Random> randomSupplier)
+    private static int cacheStateKey(FacadeForm form, int packedRotation, Direction front, Direction up)
     {
-        if (data == null)
+        return (form == null ? 0 : form.ordinal() + 1)
+            | (front.getId() << 5)
+            | (up.getId() << 8)
+            | (packedRotation << 11);
+    }
+
+    private static TileMeshCache tileMeshCache(TileFacade.RenderCache renderCache)
+    {
+        Object value = renderCache.meshCache;
+
+        if (value instanceof TileMeshCache cache)
         {
-            return false;
+            return cache;
         }
 
-        FacadeForm form = FacadeForm.of(state);
-        int[] rotation = FacadeRotation.rotationParams(state, form);
-        List<PreviewQuad> quads = preparedQuads(data.model(), form, rotation[0], rotation[1],
-            data.rotationFront(), data.rotationUp());
+        synchronized (renderCache)
+        {
+            if (renderCache.meshCache instanceof TileMeshCache existing)
+            {
+                return existing;
+            }
+
+            TileMeshCache created = new TileMeshCache();
+
+            renderCache.meshCache = created;
+
+            return created;
+        }
+    }
+
+    private static SlotsKey slotsKey(SlotSnapshot slots)
+    {
+        return new SlotsKey(
+            new SlotKey(slots.sprites[0], slots.layers[0], slots.tints[0]),
+            new SlotKey(slots.sprites[1], slots.layers[1], slots.tints[1]),
+            new SlotKey(slots.sprites[2], slots.layers[2], slots.tints[2]),
+            new SlotKey(slots.sprites[3], slots.layers[3], slots.tints[3]),
+            new SlotKey(slots.sprites[4], slots.layers[4], slots.tints[4]),
+            new SlotKey(slots.sprites[5], slots.layers[5], slots.tints[5]));
+    }
+
+    private static boolean hasAnySprite(List<PreviewQuad> quads, SlotSnapshot slots)
+    {
+        for (int i = 0; i < quads.size(); i++)
+        {
+            if (slots.sprites[quads.get(i).slot().getId()] != null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static CachedMesh buildFabricMesh(List<PreviewQuad> quads, SlotSnapshot slots)
+    {
+        try
+        {
+            Renderer renderer = RendererAccess.INSTANCE.getRenderer();
+
+            if (renderer == null)
+            {
+                return null;
+            }
+
+            RenderMaterial[] materials = new RenderMaterial[6];
+
+            for (Direction side : Direction.values())
+            {
+                FacadeBakedModel.FaceLayer layer = slots.layers[side.getId()];
+                materials[side.getId()] = layer == null ? null : FacadeBakedModel.materialFor(layer);
+            }
+
+            MeshBuilder builder = renderer.meshBuilder();
+            QuadEmitter emitter = builder.getEmitter();
+            boolean any = false;
+
+            for (int q = 0; q < quads.size(); q++)
+            {
+                PreviewQuad quad = quads.get(q);
+                int faceId = quad.slot().getId();
+                Sprite sprite = slots.sprites[faceId];
+
+                if (sprite == null)
+                {
+                    continue;
+                }
+
+                RenderMaterial material = materials[faceId];
+
+                if (material != null)
+                {
+                    emitter.material(material);
+                }
+
+                float[] positions = quad.positions();
+                float[] uvs = quad.uvs();
+
+                for (int i = 0; i < 4; i++)
+                {
+                    emitter.pos(i, positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2])
+                        .uv(i, uvs[i * 2], uvs[i * 2 + 1]);
+                }
+
+                int tint = slots.tints[faceId];
+                emitter.cullFace(quad.cullFace());
+                emitter.nominalFace(quad.face());
+                emitter.spriteBake(sprite, MutableQuadView.BAKE_NORMALIZED);
+                emitter.color(tint, tint, tint, tint);
+                emitter.colorIndex(-1);
+                emitter.emit();
+                any = true;
+            }
+
+            if (!any)
+            {
+                return NO_GEOMETRY;
+            }
+
+            Mesh mesh = builder.build();
+
+            return mesh == null ? null : new CachedMesh(mesh, true);
+        }
+        catch (Throwable ignored)
+        {
+            return null;
+        }
+    }
+
+    private static TileCacheEntry buildEntry(TileFacade.FacadeRenderData data, FacadeForm form, int packedRotation,
+        Direction front, Direction up, int stateKey, int generation, BlockRenderView view, BlockPos pos,
+        Supplier<Random> randomSupplier)
+    {
+        int rotationX = packedRotation & 0x1FF;
+        int rotationY = (packedRotation >>> 9) & 0x1FF;
+        PreparedKey preparedKey = new PreparedKey(data.model(), form, rotationX, rotationY,
+            front.getId() * 6 + up.getId());
+        List<PreviewQuad> quads = preparedQuads(preparedKey, front, up);
 
         if (quads.isEmpty())
         {
-            return false;
+            return new TileCacheEntry(generation, stateKey, null, false, quads, null);
         }
 
+        SlotSnapshot slots = new SlotSnapshot();
         Random random = randomSupplier == null ? Random.create() : randomSupplier.get();
-        SlotSnapshot slots = BLOCK_SLOTS.get();
         resolveSlotsInto(data.faces(), view, pos, random, slots);
+
+        MeshKey meshKey = new MeshKey(preparedKey, slotsKey(slots));
+        CachedMesh cached = PREPARED_MESH_CACHE.get(meshKey);
+
+        if (cached == null)
+        {
+            cached = buildFabricMesh(quads, slots);
+
+            if (cached == null)
+            {
+                /* No Fabric renderer available: keep the manual emitter path. */
+                return new TileCacheEntry(generation, stateKey, null, hasAnySprite(quads, slots), quads, slots);
+            }
+
+            if (PREPARED_MESH_CACHE.size() > 256)
+            {
+                PREPARED_MESH_CACHE.clear();
+            }
+
+            CachedMesh previous = PREPARED_MESH_CACHE.putIfAbsent(meshKey, cached);
+
+            if (previous != null)
+            {
+                cached = previous;
+            }
+        }
+
+        if (cached.mesh() != null)
+        {
+            return new TileCacheEntry(generation, stateKey, cached.mesh(), cached.nonEmpty(), null, null);
+        }
+
+        return new TileCacheEntry(generation, stateKey, null, cached.nonEmpty(), quads, slots);
+    }
+
+    private static boolean emitManual(QuadEmitter emitter, List<PreviewQuad> quads, SlotSnapshot slots)
+    {
         int emitted = 0;
 
         for (int q = 0; q < quads.size(); q++)
@@ -466,6 +662,43 @@ public final class FacadeMeshRenderer
         }
 
         return emitted > 0;
+    }
+
+    public static boolean emitBlock(QuadEmitter emitter, TileFacade.FacadeRenderData data, BlockState state,
+        BlockRenderView view, BlockPos pos, Supplier<Random> randomSupplier)
+    {
+        if (data == null || data.model() == null || data.model().isEmpty())
+        {
+            return false;
+        }
+
+        FacadeForm form = FacadeForm.of(state);
+        int packedRotation = FacadeRotation.packedRotation(state, form);
+        Direction front = safeFront(data.rotationFront(), data.rotationUp());
+        Direction up = safeUp(data.rotationFront(), data.rotationUp());
+        int stateKey = cacheStateKey(form, packedRotation, front, up);
+        int generation = GENERATION;
+        TileMeshCache cache = data.cache() == null ? new TileMeshCache() : tileMeshCache(data.cache());
+        TileCacheEntry entry = cache.entry;
+
+        if (entry == null || entry.generation() != generation || entry.stateKey() != stateKey)
+        {
+            entry = buildEntry(data, form, packedRotation, front, up, stateKey, generation, view, pos, randomSupplier);
+            cache.entry = entry;
+        }
+
+        if (entry == null || !entry.hasGeometry())
+        {
+            return false;
+        }
+
+        if (entry.mesh() != null)
+        {
+            entry.mesh().outputTo(emitter);
+            return true;
+        }
+
+        return emitManual(emitter, entry.quads(), entry.slots());
     }
 
     private static ItemCacheEntry itemCache(NbtCompound tag, String model, FacadeForm form)

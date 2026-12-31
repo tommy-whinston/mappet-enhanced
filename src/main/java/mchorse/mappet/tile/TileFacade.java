@@ -23,17 +23,30 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 {
     /** A face shows either a block material (face of its model) or a direct texture. */
     public record FaceRenderData(BlockState state, Identifier texture, Direction sourceFace) {}
-    public record FacadeRenderData(FaceRenderData[] faces, String model, Direction rotationFront, Direction rotationUp) {}
+    public record FacadeRenderData(FaceRenderData[] faces, String model, Direction rotationFront, Direction rotationUp,
+        RenderCache cache)
+    {
+        public FacadeRenderData(FaceRenderData[] faces, String model, Direction rotationFront, Direction rotationUp)
+        {
+            this(faces, model, rotationFront, rotationUp, new RenderCache());
+        }
+    }
+
+    /** Client-side render cache attached to one immutable facade render data snapshot. */
+    public static final class RenderCache
+    {
+        public volatile Object meshCache;
+    }
 
     private final BlockState[] materials = new BlockState[6];
     private final Identifier[] textures = new Identifier[6];
@@ -59,7 +72,6 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
     /** Client tiles awaiting a coalesced chunk rebuild after a block entity update. */
     private static final Set<TileFacade> PENDING_CLIENT_REFRESH = ConcurrentHashMap.newKeySet();
-    private static final AtomicBoolean CLIENT_REFRESH_SCHEDULED = new AtomicBoolean();
 
     public final Trigger triggerPlace = new Trigger();
     public final Trigger triggerBreak = new Trigger();
@@ -515,13 +527,15 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
     private boolean readFacadeNbt(NbtCompound tag)
     {
-        boolean facesChanged = false;
+        boolean renderChanged = false;
+        boolean refreshNeeded = false;
         String newModel = tag.getString("Model");
 
         if (!Objects.equals(this.model, newModel))
         {
             this.model = newModel == null ? "" : newModel;
-            facesChanged = true;
+            renderChanged = true;
+            refreshNeeded = true;
         }
 
         this.locked = tag.getBoolean("Locked");
@@ -541,7 +555,8 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 
         if (!rotationFront.getName().equals(this.rotationFront) || !rotationUp.getName().equals(this.rotationUp))
         {
-            facesChanged = true;
+            renderChanged = true;
+            refreshNeeded = true;
         }
 
         this.rotationFront = rotationFront.getName();
@@ -553,7 +568,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         if (this.customHitbox != newCustomHitbox || this.collidable != newCollidable
             || !FacadeHitbox.sameBoxes(this.hitboxBoxes, newBoxes))
         {
-            facesChanged = true;
+            refreshNeeded = true;
         }
 
         this.customHitbox = newCustomHitbox;
@@ -607,7 +622,8 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
                 || !Objects.equals(this.materials[index], newMaterial)
                 || this.sourceFaces[index] != newSourceFace)
             {
-                facesChanged = true;
+                renderChanged = true;
+                refreshNeeded = true;
             }
 
             this.textures[index] = newTexture;
@@ -619,12 +635,12 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
         this.customTextures = this.computeCustomTextures();
         this.invalidateCustomRenderMask();
 
-        if (facesChanged)
+        if (renderChanged)
         {
             this.renderData = null;
         }
 
-        return facesChanged;
+        return refreshNeeded;
     }
 
     @Override
@@ -654,69 +670,59 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     }
 
     /**
-     * Schedules one chunk rebuild for this tile now and coalesces the deferred
-     * rebuilds of all tiles touched in the same batch into a single client task.
+     * Queues a client section rebuild. All tiles touched between two client
+     * ticks are coalesced into one rebuild per chunk section, so placing or
+     * editing many facades in the same chunk does not re-mesh it repeatedly.
      */
     private static void scheduleClientRefresh(TileFacade tile)
     {
-        net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
-
-        if (client == null || client.worldRenderer == null)
-        {
-            return;
-        }
-
-        /*
-         * Rebuild the neighbouring sections as well: a face becoming
-         * opaque or see-through changes whether the blocks touching
-         * this facade should draw their own hidden faces.
-         */
-        client.worldRenderer.scheduleBlockRenders(tile.pos.getX(), tile.pos.getY(), tile.pos.getZ(),
-            tile.pos.getX(), tile.pos.getY(), tile.pos.getZ());
-
-        /*
-         * The placement packet can rebuild the chunk before the block
-         * entity NBT packet is processed. Queue one more rebuild after
-         * the packet/update-listener sequence has finished, otherwise
-         * the old empty render data may remain until a chunk reload.
-         */
         PENDING_CLIENT_REFRESH.add(tile);
+    }
 
-        if (!CLIENT_REFRESH_SCHEDULED.compareAndSet(false, true))
+    /** Called once per client tick to flush coalesced facade refreshes. */
+    public static void flushClientRefresh()
+    {
+        if (PENDING_CLIENT_REFRESH.isEmpty())
         {
             return;
         }
 
-        client.execute(() -> {
-            CLIENT_REFRESH_SCHEDULED.set(false);
+        List<TileFacade> tiles = new ArrayList<TileFacade>(PENDING_CLIENT_REFRESH);
 
-            if (PENDING_CLIENT_REFRESH.isEmpty())
+        PENDING_CLIENT_REFRESH.clear();
+
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+
+        if (mc == null || mc.world == null || mc.worldRenderer == null)
+        {
+            return;
+        }
+
+        HashSet<Long> sections = new HashSet<Long>();
+
+        for (TileFacade pending : tiles)
+        {
+            if (pending.isRemoved() || pending.world != mc.world)
             {
-                return;
+                continue;
             }
 
-            List<TileFacade> tiles = new ArrayList<>(PENDING_CLIENT_REFRESH);
+            BlockPos pos = pending.pos;
+            int sx = pos.getX() >> 4;
+            int sy = pos.getY() >> 4;
+            int sz = pos.getZ() >> 4;
 
-            PENDING_CLIENT_REFRESH.clear();
-
-            net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
-
-            if (mc == null || mc.world == null || mc.worldRenderer == null)
+            if (!sections.add(BlockPos.asLong(sx, sy, sz)))
             {
-                return;
+                continue;
             }
 
-            for (TileFacade pending : tiles)
-            {
-                if (pending.isRemoved() || pending.world != mc.world)
-                {
-                    continue;
-                }
+            int minX = sx << 4;
+            int minY = sy << 4;
+            int minZ = sz << 4;
 
-                BlockPos p = pending.pos;
-                mc.worldRenderer.scheduleBlockRenders(p.getX(), p.getY(), p.getZ(), p.getX(), p.getY(), p.getZ());
-            }
-        });
+            mc.worldRenderer.scheduleBlockRenders(minX, minY, minZ, minX + 15, minY + 15, minZ + 15);
+        }
     }
 
     @Override

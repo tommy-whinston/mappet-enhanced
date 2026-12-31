@@ -179,8 +179,6 @@ public class ItemFacadeBlock extends BlockItem
         }
 
         tile.apply(rotated);
-        BlockState state = world.getBlockState(pos);
-        world.updateListeners(pos, state, state, Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
 
         return true;
     }
@@ -229,21 +227,6 @@ public class ItemFacadeBlock extends BlockItem
         if (upper != null)
         {
             upper.apply(partnerTag != null ? partnerTag : tag.copy());
-        }
-
-        BlockState lowerState = world.getBlockState(lowerPos);
-        BlockState upperState = world.getBlockState(upperPos);
-
-        if (lower != null)
-        {
-            world.updateListeners(lowerPos, lowerState, lowerState,
-                Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
-        }
-
-        if (upper != null)
-        {
-            world.updateListeners(upperPos, upperState, upperState,
-                Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
         }
     }
 
@@ -319,9 +302,6 @@ public class ItemFacadeBlock extends BlockItem
                 {
                     tile.apply(tag);
                 }
-
-                world.updateListeners(pos, state, state,
-                    Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
             }
         }
 

@@ -61,6 +61,11 @@ public enum FacadeForm implements StringIdentifiable
 
     public static FacadeForm of(BlockState state)
     {
+        if (state.isOf(Mappet.facadeBlock))
+        {
+            return FULL;
+        }
+
         if (state.isOf(Mappet.facadeSlabBlock))
         {
             SlabType type = state.get(SlabBlock.TYPE);

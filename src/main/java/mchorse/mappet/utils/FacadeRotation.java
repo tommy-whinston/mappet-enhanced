@@ -212,11 +212,12 @@ public final class FacadeRotation
 
     /* Form rotation shared by mesh rendering and custom hitboxes. */
 
-    public static int[] rotationParams(BlockState state, FacadeForm form)
+    /** Packed form rotation: X degrees in bits 0..8, Y degrees in bits 9..17. */
+    public static int packedRotation(BlockState state, FacadeForm form)
     {
         if (state == null || form == null)
         {
-            return new int[] {0, 0};
+            return 0;
         }
 
         int x = 0;
@@ -294,7 +295,17 @@ public final class FacadeRotation
             }
         }
 
-        return new int[] {((x % 360) + 360) % 360, ((y % 360) + 360) % 360};
+        int normalizedX = ((x % 360) + 360) % 360;
+        int normalizedY = ((y % 360) + 360) % 360;
+
+        return normalizedX | (normalizedY << 9);
+    }
+
+    public static int[] rotationParams(BlockState state, FacadeForm form)
+    {
+        int packed = packedRotation(state, form);
+
+        return new int[] {packed & 0x1FF, (packed >>> 9) & 0x1FF};
     }
 
     private static int facingDegrees(Direction facing)

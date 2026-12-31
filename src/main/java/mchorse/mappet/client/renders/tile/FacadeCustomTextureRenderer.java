@@ -82,11 +82,29 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
     private static final class RenderScratch
     {
         final FacadeSmoothLighting.Workspace lighting = new FacadeSmoothLighting.Workspace();
+        final FacadeSmoothLighting.Workspace[] meshLighting = new FacadeSmoothLighting.Workspace[6];
+        final boolean[] meshLightValid = new boolean[6];
+        final byte[] sideVisible = new byte[6];
         final RenderLayer[] layers = new RenderLayer[6];
         final VertexConsumer[] buffers = new VertexConsumer[6];
         boolean lightValid;
         Direction lightFace;
         boolean lightOnFace;
+    }
+
+    private static boolean shouldDrawCached(RenderScratch scratch, TileFacade tile, BlockState state, BlockPos pos,
+        Direction side)
+    {
+        int id = side.getId();
+        byte cached = scratch.sideVisible[id];
+
+        if (cached == 0)
+        {
+            cached = shouldDrawSide(tile, state, pos, side) ? (byte) 2 : (byte) 1;
+            scratch.sideVisible[id] = cached;
+        }
+
+        return cached == 2;
     }
 
     @Override
@@ -140,6 +158,7 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
         {
             layers[i] = null;
             buffers[i] = null;
+            scratch.sideVisible[i] = 0;
         }
 
         for (RenderQuad quad : quads)
@@ -161,7 +180,7 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
 
             Direction cullFace = quad.cullFace();
 
-            if (cullFace != null && !shouldDrawSide(tile, state, pos, cullFace))
+            if (cullFace != null && !shouldDrawCached(scratch, tile, state, pos, cullFace))
             {
                 continue;
             }
@@ -243,6 +262,8 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
         {
             layers[i] = null;
             buffers[i] = null;
+            scratch.sideVisible[i] = 0;
+            scratch.meshLightValid[i] = false;
         }
 
         for (FacadeMeshRenderer.PreviewQuad quad : quads)
@@ -264,7 +285,7 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
 
             Direction cullFace = quad.cullFace();
 
-            if (cullFace != null && !shouldDrawSide(tile, state, pos, cullFace))
+            if (cullFace != null && !shouldDrawCached(scratch, tile, state, pos, cullFace))
             {
                 continue;
             }
@@ -288,14 +309,19 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
             float[] positions = quad.positions();
             float[] uvs = quad.uvs();
             Direction lightFace = quad.face() == null ? Direction.UP : quad.face();
-            FacadeSmoothLighting.Workspace lighting = scratch.lighting;
+            int lightFaceId = lightFace.getId();
+            FacadeSmoothLighting.Workspace lighting = scratch.meshLighting[lightFaceId];
 
-            if (!scratch.lightValid || scratch.lightFace != lightFace)
+            if (!scratch.meshLightValid[lightFaceId])
             {
+                if (lighting == null)
+                {
+                    lighting = new FacadeSmoothLighting.Workspace();
+                    scratch.meshLighting[lightFaceId] = lighting;
+                }
+
                 FacadeSmoothLighting.compute(lighting, tile.getWorld(), pos, lightFace, false, true);
-                scratch.lightFace = lightFace;
-                scratch.lightOnFace = false;
-                scratch.lightValid = true;
+                scratch.meshLightValid[lightFaceId] = true;
             }
 
             float[] weights = lighting.weights;
