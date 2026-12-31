@@ -63,19 +63,28 @@ public class GuiFacadeCubeElement extends GuiElement
     /** One shape template rendered in the preview. */
     public record PreviewPart(BlockState templateState, float yOffset,
         Function<Direction, TileFacade.FaceRenderData> faces, boolean fallbackDominant, boolean interactive,
-        String tintType, String model, FacadeForm form)
+        String tintType, String model, FacadeForm form, Direction rotationFront, Direction rotationUp)
     {
         public PreviewPart(BlockState templateState, float yOffset,
             Function<Direction, TileFacade.FaceRenderData> faces, boolean fallbackDominant, boolean interactive)
         {
-            this(templateState, yOffset, faces, fallbackDominant, interactive, null, null, null);
+            this(templateState, yOffset, faces, fallbackDominant, interactive, null, null, null, Direction.NORTH, Direction.UP);
         }
 
         public PreviewPart(BlockState templateState, float yOffset,
             Function<Direction, TileFacade.FaceRenderData> faces, boolean fallbackDominant, boolean interactive,
             String tintType)
         {
-            this(templateState, yOffset, faces, fallbackDominant, interactive, tintType, null, null);
+            this(templateState, yOffset, faces, fallbackDominant, interactive, tintType, null, null, Direction.NORTH,
+                Direction.UP);
+        }
+
+        public PreviewPart(BlockState templateState, float yOffset,
+            Function<Direction, TileFacade.FaceRenderData> faces, boolean fallbackDominant, boolean interactive,
+            String tintType, String model, FacadeForm form)
+        {
+            this(templateState, yOffset, faces, fallbackDominant, interactive, tintType, model, form,
+                Direction.NORTH, Direction.UP);
         }
     }
 
@@ -905,7 +914,7 @@ public class GuiFacadeCubeElement extends GuiElement
         }
 
         List<FacadeMeshRenderer.PreviewQuad> quads = FacadeMeshRenderer.previewQuads(part.model(), part.form(),
-            part.templateState());
+            part.templateState(), part.rotationFront(), part.rotationUp());
 
         if (quads.isEmpty())
         {

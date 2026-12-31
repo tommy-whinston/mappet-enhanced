@@ -3,6 +3,7 @@ package mchorse.mappet.client.renders.block;
 import mchorse.mappet.client.CustomBlockPack;
 import mchorse.mappet.tile.TileFacade;
 import mchorse.mappet.utils.FacadeForm;
+import mchorse.mappet.utils.FacadeRotation;
 import net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial;
 import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView;
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
@@ -58,7 +59,7 @@ public final class FacadeMeshRenderer
     /** Immutable prepared quad: block-local positions, normalized UVs and face directions. */
     public record PreviewQuad(Direction slot, Direction face, Direction cullFace, float[] positions, float[] uvs) {}
 
-    private record PreparedKey(String model, int form, int x, int y) {}
+    private record PreparedKey(String model, int form, int x, int y, int orientation) {}
 
     private static final class ItemCacheEntry
     {
@@ -301,9 +302,31 @@ public final class FacadeMeshRenderer
         return matrix;
     }
 
-    private static List<PreviewQuad> preparedQuads(String model, FacadeForm form, int x, int y)
+    private static Direction safeFront(Direction front, Direction up)
     {
-        PreparedKey key = new PreparedKey(model, form == null ? -1 : form.ordinal(), x, y);
+        return front == null || up == null || front.getAxis() == up.getAxis() ? Direction.NORTH : front;
+    }
+
+    private static Direction safeUp(Direction front, Direction up)
+    {
+        return front == null || up == null || front.getAxis() == up.getAxis() ? Direction.UP : up;
+    }
+
+    private static Direction[] orientationMapping(Direction front, Direction up)
+    {
+        Direction safeF = safeFront(front, up);
+        Direction safeU = safeUp(front, up);
+
+        return FacadeRotation.mappingFromBasis(safeF, safeU);
+    }
+
+    private static List<PreviewQuad> preparedQuads(String model, FacadeForm form, int x, int y, Direction front,
+        Direction up)
+    {
+        Direction safeF = safeFront(front, up);
+        Direction safeU = safeUp(front, up);
+        int orientation = safeF.getId() * 6 + safeU.getId();
+        PreparedKey key = new PreparedKey(model, form == null ? -1 : form.ordinal(), x, y, orientation);
         List<PreviewQuad> cached = PREPARED_CACHE.get(key);
 
         if (cached != null)
@@ -319,6 +342,8 @@ public final class FacadeMeshRenderer
         }
 
         Matrix4f matrix = buildMatrix(x, y);
+        Direction[] mapping = orientationMapping(safeF, safeU);
+        boolean identityOrientation = safeF == Direction.NORTH && safeU == Direction.UP;
         int yaw = defaultYaw(form);
         Vector3f scratch = SCRATCH.get();
         Vector3f origin = SCRATCH_ORIGIN.get();
@@ -330,9 +355,14 @@ public final class FacadeMeshRenderer
             matrix.transformPosition(origin);
         }
 
+        Direction eastDir = mapping[Direction.EAST.getId()];
+        Direction upDir = mapping[Direction.UP.getId()];
+        Direction southDir = mapping[Direction.SOUTH.getId()];
+
         for (ConfigMesh.Quad quad : mesh.quads)
         {
-            Direction slotDir = rotateDirection(quad.face(), yaw);
+            Direction slotCanonical = rotateDirection(quad.face(), yaw);
+            Direction slotDir = identityOrientation ? slotCanonical : mapping[slotCanonical.getId()];
             float[] positions = new float[12];
             float[] uvs = new float[8];
             ConfigMesh.Vertex[] vertices = quad.vertices();
@@ -353,6 +383,16 @@ public final class FacadeMeshRenderer
                     pz = scratch.z + 0.5F;
                 }
 
+                if (!identityOrientation)
+                {
+                    float cx = px - 0.5F;
+                    float cy = py - 0.5F;
+                    float cz = pz - 0.5F;
+                    px = 0.5F + cx * eastDir.getOffsetX() + cy * upDir.getOffsetX() + cz * southDir.getOffsetX();
+                    py = 0.5F + cx * eastDir.getOffsetY() + cy * upDir.getOffsetY() + cz * southDir.getOffsetY();
+                    pz = 0.5F + cx * eastDir.getOffsetZ() + cy * upDir.getOffsetZ() + cz * southDir.getOffsetZ();
+                }
+
                 positions[i * 3] = px;
                 positions[i * 3 + 1] = py;
                 positions[i * 3 + 2] = pz;
@@ -361,6 +401,12 @@ public final class FacadeMeshRenderer
             }
 
             Direction face = matrix == null ? quad.face() : rotatedFace(matrix, quad.face(), origin, scratch);
+
+            if (!identityOrientation)
+            {
+                face = mapping[face.getId()];
+            }
+
             Direction cullFace = boundaryCullFace(positions, face);
 
             result.add(new PreviewQuad(slotDir, face, cullFace, positions, uvs));
@@ -379,17 +425,19 @@ public final class FacadeMeshRenderer
     }
 
     /** Transformed mesh quads for world/preview rendering. */
-    public static List<PreviewQuad> previewQuads(String model, FacadeForm form, BlockState templateState)
+    public static List<PreviewQuad> previewQuads(String model, FacadeForm form, BlockState templateState,
+        Direction rotationFront, Direction rotationUp)
     {
         int[] rotation = rotationParams(templateState, form);
 
-        return preparedQuads(model, form, rotation[0], rotation[1]);
+        return preparedQuads(model, form, rotation[0], rotation[1], rotationFront, rotationUp);
     }
 
     /** Untransformed mesh quads for item rendering (no blockstate/form rotation). */
-    public static List<PreviewQuad> rawQuads(String model, FacadeForm form)
+    public static List<PreviewQuad> rawQuads(String model, FacadeForm form, Direction rotationFront,
+        Direction rotationUp)
     {
-        return preparedQuads(model, form, 0, 0);
+        return preparedQuads(model, form, 0, 0, rotationFront, rotationUp);
     }
 
     /* ------------------------------------------------------------------ */
@@ -502,7 +550,8 @@ public final class FacadeMeshRenderer
 
         FacadeForm form = FacadeForm.of(state);
         int[] rotation = rotationParams(state, form);
-        List<PreviewQuad> quads = preparedQuads(data.model(), form, rotation[0], rotation[1]);
+        List<PreviewQuad> quads = preparedQuads(data.model(), form, rotation[0], rotation[1],
+            data.rotationFront(), data.rotationUp());
 
         if (quads.isEmpty())
         {
@@ -627,7 +676,9 @@ public final class FacadeMeshRenderer
             return false;
         }
 
-        List<PreviewQuad> quads = rawQuads(model, form);
+        Direction front = FacadeRotation.directionByName(tag.getString("RotationFront"));
+        Direction up = FacadeRotation.directionByName(tag.getString("RotationUp"));
+        List<PreviewQuad> quads = rawQuads(model, form, front, up);
 
         if (quads.isEmpty())
         {

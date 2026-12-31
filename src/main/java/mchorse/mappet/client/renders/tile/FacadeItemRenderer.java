@@ -181,7 +181,11 @@ public final class FacadeItemRenderer
         VertexConsumerProvider consumers, int light, int overlay, BakedModel model)
     {
         FacadeForm form = BlockFacade.formOf(stack);
-        List<FacadeMeshRenderer.PreviewQuad> quads = FacadeMeshRenderer.rawQuads(modelName, form);
+        net.minecraft.util.math.Direction front = mchorse.mappet.utils.FacadeRotation.directionByName(
+            tag.getString("RotationFront"));
+        net.minecraft.util.math.Direction up = mchorse.mappet.utils.FacadeRotation.directionByName(
+            tag.getString("RotationUp"));
+        List<FacadeMeshRenderer.PreviewQuad> quads = FacadeMeshRenderer.rawQuads(modelName, form, front, up);
 
         if (quads.isEmpty())
         {

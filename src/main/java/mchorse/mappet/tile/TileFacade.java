@@ -32,7 +32,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
 {
     /** A face shows either a block material (face of its model) or a direct texture. */
     public record FaceRenderData(BlockState state, Identifier texture, Direction sourceFace) {}
-    public record FacadeRenderData(FaceRenderData[] faces, String model) {}
+    public record FacadeRenderData(FaceRenderData[] faces, String model, Direction rotationFront, Direction rotationUp) {}
 
     private final BlockState[] materials = new BlockState[6];
     private final Identifier[] textures = new Identifier[6];
@@ -111,6 +111,22 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
     public String getModel()
     {
         return this.model;
+    }
+
+    /** Direction the canonical north/front orientation currently points to. */
+    public Direction getRotationFront()
+    {
+        Direction front = mchorse.mappet.utils.FacadeRotation.directionByName(this.rotationFront);
+        Direction up = mchorse.mappet.utils.FacadeRotation.directionByName(this.rotationUp);
+        return front == null || up == null || front.getAxis() == up.getAxis() ? Direction.NORTH : front;
+    }
+
+    /** Direction the canonical up/top orientation currently points to. */
+    public Direction getRotationUp()
+    {
+        Direction front = mchorse.mappet.utils.FacadeRotation.directionByName(this.rotationFront);
+        Direction up = mchorse.mappet.utils.FacadeRotation.directionByName(this.rotationUp);
+        return front == null || up == null || front.getAxis() == up.getAxis() ? Direction.UP : up;
     }
 
     /** Selected custom sound event, or null when the block derives its sound from the applied faces. */
@@ -539,6 +555,11 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
             rotationUp = Direction.UP;
         }
 
+        if (!rotationFront.getName().equals(this.rotationFront) || !rotationUp.getName().equals(this.rotationUp))
+        {
+            facesChanged = true;
+        }
+
         this.rotationFront = rotationFront.getName();
         this.rotationUp = rotationUp.getName();
         this.customHitbox = tag.getBoolean("CustomHitbox");
@@ -717,7 +738,7 @@ public class TileFacade extends BlockEntity implements RenderDataBlockEntity
                 faces[side.getId()] = new FaceRenderData(this.getMaterial(side), this.getTexture(side), this.getSourceFace(side));
             }
 
-            data = new FacadeRenderData(faces, this.model);
+            data = new FacadeRenderData(faces, this.model, this.getRotationFront(), this.getRotationUp());
             this.renderData = data;
         }
 

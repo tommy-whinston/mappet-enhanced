@@ -224,7 +224,8 @@ public class FacadeCustomTextureRenderer implements BlockEntityRenderer<TileFaca
         MatrixStack matrices, VertexConsumerProvider consumers, int overlay)
     {
         BlockPos pos = tile.getPos();
-        List<FacadeMeshRenderer.PreviewQuad> quads = FacadeMeshRenderer.previewQuads(model, form, state);
+        List<FacadeMeshRenderer.PreviewQuad> quads = FacadeMeshRenderer.previewQuads(model, form, state,
+            tile.getRotationFront(), tile.getRotationUp());
 
         if (quads.isEmpty())
         {

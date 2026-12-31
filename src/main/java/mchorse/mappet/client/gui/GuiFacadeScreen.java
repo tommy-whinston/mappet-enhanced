@@ -1235,6 +1235,9 @@ public class GuiFacadeScreen extends GuiBase
     private List<GuiFacadeCubeElement.PreviewPart> previewParts()
     {
         String model = this.message.tag.getString("Model");
+        Direction[] reference = mchorse.mappet.utils.FacadeRotation.referenceMapping(this.message.tag);
+        Direction rotationFront = reference[Direction.NORTH.getId()];
+        Direction rotationUp = reference[Direction.UP.getId()];
 
         if (this.selectedForm == FacadeForm.DOOR)
         {
@@ -1248,21 +1251,22 @@ public class GuiFacadeScreen extends GuiBase
                 return List.of(
                     new GuiFacadeCubeElement.PreviewPart(lowerTemplate, -0.5F,
                         upperEdited ? this::getPartnerFaceData : this::getTargetFaceData, true, !upperEdited,
-                        null, model, FacadeForm.DOOR),
+                        null, model, FacadeForm.DOOR, rotationFront, rotationUp),
                     new GuiFacadeCubeElement.PreviewPart(upperTemplate, 0.5F,
                         upperEdited ? this::getTargetFaceData : this::getPartnerFaceData, true, upperEdited,
-                        null, model, FacadeForm.DOOR)
+                        null, model, FacadeForm.DOOR, rotationFront, rotationUp)
                 );
             }
             catch (Exception ignored)
             {
                 return List.of(new GuiFacadeCubeElement.PreviewPart(Blocks.STONE.getDefaultState(), 0F,
-                    this::getTargetFaceData, false, true, null, model, FacadeForm.DOOR));
+                    this::getTargetFaceData, false, true, null, model, FacadeForm.DOOR, rotationFront, rotationUp));
             }
         }
 
         return List.of(new GuiFacadeCubeElement.PreviewPart(this.previewTemplateState(), 0F,
-            this::getTargetFaceData, this.selectedForm != FacadeForm.FULL, true, null, model, this.selectedForm));
+            this::getTargetFaceData, this.selectedForm != FacadeForm.FULL, true, null, model, this.selectedForm,
+            rotationFront, rotationUp));
     }
 
     private List<GuiFacadeCubeElement.PreviewPart> hitboxPreviewParts()
@@ -1273,7 +1277,8 @@ public class GuiFacadeScreen extends GuiBase
         for (GuiFacadeCubeElement.PreviewPart part : parts)
         {
             result.add(new GuiFacadeCubeElement.PreviewPart(part.templateState(), part.yOffset(), part.faces(),
-                part.fallbackDominant(), false, part.tintType(), part.model(), part.form()));
+                part.fallbackDominant(), false, part.tintType(), part.model(), part.form(),
+                part.rotationFront(), part.rotationUp()));
         }
 
         return result;
