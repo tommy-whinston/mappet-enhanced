@@ -21,46 +21,156 @@ public interface IScriptEvent
 {
     /**
      * Get script's ID to which this event was passed to.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Running script: " + c.getScript());
+     * }
+     * }</pre>
+     *
+     * @return script ID
      */
     public String getScript();
 
     /**
      * Get script's function name.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Current function: " + c.getFunction());
+     * }
+     * }</pre>
+     *
+     * @return name of the function currently being executed
      */
     public String getFunction();
 
     /**
      * Get subject (primary) entity that was passed into the event.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var subject = c.getSubject();
+     *
+     *     if (subject !== null)
+     *     {
+     *         c.send("Subject: " + subject.getName());
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return subject entity, or {@code null} when the event has no subject
      */
     public IScriptEntity getSubject();
 
     /**
      * Get object (secondary) entity that was passed into the event.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var object = c.getObject();
+     *
+     *     if (object !== null)
+     *     {
+     *         c.send("Object: " + object.getName());
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return object entity, or {@code null} when the event has no object
      */
     public IScriptEntity getObject();
 
     /**
      * Get the first player from either subject or object (or <code>null</code>, if there is no player).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var player = c.getPlayer();
+     *
+     *     if (player !== null)
+     *     {
+     *         player.send("Hello, player!");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return player from the event, or {@code null}
      */
     public IScriptPlayer getPlayer();
 
     /**
      * Get the first Mappet NPC from either subject or object (or <code>null</code>, if there is no NPC).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var npc = c.getNPC();
+     *
+     *     if (npc !== null)
+     *     {
+     *         c.send("NPC: " + npc.getName());
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return Mappet NPC from the event, or {@code null}
      */
     public IScriptNpc getNPC();
 
     /**
      * Get the world in which this event happened.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var world = c.getWorld();
+     *
+     *     c.send("Event happened in dimension " + world.getDimensionId());
+     * }
+     * }</pre>
+     *
+     * @return world of the event
      */
     public IScriptWorld getWorld();
 
     /**
      * Get the server in which this event happened.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var server = c.getServer();
+     *
+     *     c.send("Online players: " + server.getPlayerCount());
+     * }
+     * }</pre>
+     *
+     * @return server of the event
      */
     public IScriptServer getServer();
 
     /**
      * Get a map of extra context values that was passed into the event.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var values = c.getValues();
+     *
+     *     for each (var key in values.keySet())
+     *     {
+     *         c.send(key + " = " + values.get(key));
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return map of event values
      */
     public Map<String, Object> getValues();
 
@@ -71,32 +181,106 @@ public interface IScriptEvent
      * raw NBT payload and {@code getValue("obj")} returns the same payload as
      * a real JS object. Top-level fields are also available directly, so
      * {@code sendToServer({id: 1})} can be read with {@code getValue("id")}.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var block = c.getValue("block");
+     *
+     *     c.send("Block from event: " + block);
+     * }
+     * }</pre>
+     *
+     * @param key key of the event value
+     * @return value stored under the key, or {@code null}
      */
     public Object getValue(String key);
 
     /**
      * Check whether a value with given key is present in event data,
      * even when its value is <code>null</code>.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.hasValue("target"))
+     *     {
+     *         c.send("Target: " + c.getValue("target"));
+     *     }
+     * }
+     * }</pre>
+     *
+     * @param key key of the event value
+     * @return true if the event contains the given key
      */
     public boolean hasValue(String key);
 
     /**
      * Get a value for given key, or provided default value when the key is missing.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var name = c.getValue("name", "Player");
+     *
+     *     c.send("Hello, " + name + "!");
+     * }
+     * }</pre>
+     *
+     * @param key key of the event value
+     * @param defaultValue value returned when the key is missing
+     * @return value stored under the key, or {@code defaultValue}
      */
     public Object getValue(String key, Object defaultValue);
 
     /**
      * Remove a value with given key from event data.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.setValue("temp", 123);
+     *     c.removeValue("temp");
+     *     c.send("Has temp: " + c.hasValue("temp"));
+     * }
+     * }</pre>
+     *
+     * @param key key of the event value to remove
      */
     public void removeValue(String key);
 
     /**
      * Get a copy of all event values including standard context values.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.setValue("score", 10);
+     *
+     *     var values = c.copyValues();
+     *
+     *     values.put("score", 99);
+     *     c.send("Original: " + c.getValue("score") + ", copy: " + values.get("score"));
+     * }
+     * }</pre>
+     *
+     * @return independent copy of the event values map
      */
     public Map<String, Object> copyValues();
 
     /**
      * Set a value for given key in extra data.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.setValue("coins", 50);
+     *     c.send("Coins: " + c.getValue("coins"));
+     * }
+     * }</pre>
+     *
+     * @param key key under which the value is stored
+     * @param value value to store
      */
     public void setValue(String key, Object value);
 
@@ -157,6 +341,16 @@ public interface IScriptEvent
     /**
      * Whether this event has been canceled.
      *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.isCanceled())
+     *     {
+     *         c.send("This event was canceled");
+     *     }
+     * }
+     * }</pre>
+     *
      * @return true if the event was canceled
      */
     public boolean isCanceled();
@@ -164,6 +358,18 @@ public interface IScriptEvent
     /**
      * Reason passed to {@link #cancel(String)}, or null when the event was
      * not canceled or canceled without a reason.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.isCanceled())
+     *     {
+     *         c.send("Cancel reason: " + c.getCancelReason());
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return cancel reason, or {@code null}
      */
     public String getCancelReason();
 
@@ -278,6 +484,19 @@ public interface IScriptEvent
     /**
      * Schedule a function (instead of script). Once the timer has expired,
      * given function will be called with this context as the only argument.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.scheduleScript(20, function (event)
+     *     {
+     *         event.send("One second later!");
+     *     });
+     * }
+     * }</pre>
+     *
+     * @param delay delay in ticks before the function is called
+     * @param consumer function to invoke with this event context
      */
     public void scheduleScript(int delay, Consumer<IScriptEvent> consumer);
 
@@ -315,6 +534,20 @@ public interface IScriptEvent
      * Get the entity involved in this event: the entity that walked on or
      * collided with the block (including mobs), the projectile that hit it,
      * the source entity of an explosion, or the player/subject of the event.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var entity = c.getEntity();
+     *
+     *     if (entity !== null)
+     *     {
+     *         c.send("Event entity: " + entity.getName() + " (" + entity.getUniqueId() + ")");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return entity involved in the event, or {@code null}
      */
     public IScriptEntity getEntity();
 
@@ -336,12 +569,40 @@ public interface IScriptEvent
     /**
      * Get position of the changed neighbor block for "block neighbor changed"
      * events, or null for other events.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getNeighborBlockPos();
+     *
+     *     if (pos !== null)
+     *     {
+     *         c.send("Neighbor changed at " + pos.x + ", " + pos.y + ", " + pos.z);
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return position of the changed neighbor block, or {@code null}
      */
     public ScriptVector getNeighborBlockPos();
 
     /**
      * Get registry ID of the changed neighbor block for "block neighbor changed"
      * events, or null for other events.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var block = c.getNeighborBlock();
+     *
+     *     if (block !== null)
+     *     {
+     *         c.send("Neighbor block: " + block);
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return registry ID of the changed neighbor block, or {@code null}
      */
     public String getNeighborBlock();
 

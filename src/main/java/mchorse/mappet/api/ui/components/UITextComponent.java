@@ -60,6 +60,44 @@ public class UITextComponent extends UILabelBaseComponent
         return this;
     }
 
+    /**
+     * Create the client-side GUI widget for this text component.
+     *
+     * <p>Called on the client by the UI framework with the current
+     * {@code MinecraftClient} and UI context. The created text widget uses this
+     * component's label and horizontal anchor and then receives the remaining
+     * component properties. You normally create text components through
+     * {@link IMappetUIBuilder#text(String)} instead of calling this method.</p>
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var text = ui.text("Hello, world!").id("message");
+     *
+     *     text.textAnchor(0.5).rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var text = ui.text("Hello, world!").id("message");
+     *
+     *     text.textAnchor(0.5).rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param client Minecraft client instance
+     * @param context UI context used to apply this component's properties
+     * @return created GUI element
+     */
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -86,6 +124,40 @@ public class UITextComponent extends UILabelBaseComponent
         }
     }
 
+    /**
+     * Serialize this text component's properties into the given NBT compound,
+     * writing its horizontal text anchor under the {@code "TextAnchor"} key. Used
+     * internally when the UI is sent between the server and client or stored in NBT.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var text = ui.text("Centered text").id("message");
+     *
+     *     // TextAnchor is serialized with the component's other properties
+     *     text.textAnchor(0.5).rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var text = ui.text("Centered text").id("message");
+     *
+     *     // TextAnchor is serialized with the component's other properties
+     *     text.textAnchor(0.5).rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param tag NBT compound to write this component's data into
+     */
     @Override
     public void serializeNBT(NbtCompound tag)
     {
@@ -94,6 +166,40 @@ public class UITextComponent extends UILabelBaseComponent
         tag.putFloat("TextAnchor", this.textAnchor);
     }
 
+    /**
+     * Deserialize this text component's properties from the given NBT compound,
+     * restoring its horizontal text anchor from the {@code "TextAnchor"} key when
+     * present.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *
+     *     if (uiContext != null && uiContext.getLast() === "center")
+     *     {
+     *         uiContext.get("message").textAnchor(0.5);
+     *     }
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *
+     *     if (uiContext != null && uiContext.getLast() === "center")
+     *     {
+     *         uiContext.get("message").textAnchor(0.5);
+     *     }
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param tag NBT compound to read this component's data from
+     */
     @Override
     public void deserializeNBT(NbtCompound tag)
     {

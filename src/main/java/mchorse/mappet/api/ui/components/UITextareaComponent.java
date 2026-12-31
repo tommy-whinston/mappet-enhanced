@@ -90,6 +90,44 @@ public class UITextareaComponent extends UILabelBaseComponent
         }
     }
 
+    /**
+     * Create the client-side GUI widget for this text area component.
+     *
+     * <p>Called on the client by the UI framework with the current
+     * {@code MinecraftClient} and UI context. The created multi-line text editor
+     * writes its contents into the UI context's data under this component's ID
+     * when the player edits it. You normally create text areas through
+     * {@link IMappetUIBuilder#textarea(String)} instead of calling this method.</p>
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var notes = ui.textarea("Type your notes here...").id("notes");
+     *
+     *     notes.rxy(0.5, 0.5).wh(240, 120).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var notes = ui.textarea("Type your notes here...").id("notes");
+     *
+     *     notes.rxy(0.5, 0.5).wh(240, 120).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param client Minecraft client instance
+     * @param context UI context that receives the typed text
+     * @return created GUI element
+     */
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -111,6 +149,53 @@ public class UITextareaComponent extends UILabelBaseComponent
         return this.apply(element, context);
     }
 
+    /**
+     * Populate this component's default value into the UI data compound. If this
+     * text area has an ID, its initial text is written under that ID so the handler
+     * script receives the default value when the UI is opened with default data
+     * population enabled.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var notes = ui.textarea("Default notes").id("notes");
+     *
+     *     notes.rxy(0.5, 0.5).wh(240, 120).anchor(0.5);
+     *     c.getSubject().openUI(ui, true);
+     * }
+     *
+     * function handler(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *
+     *     c.send("Notes: " + uiContext.getData().getString("notes"));
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var notes = ui.textarea("Default notes").id("notes");
+     *
+     *     notes.rxy(0.5, 0.5).wh(240, 120).anchor(0.5);
+     *     c.getClient().openUI(ui, true);
+     * }
+     *
+     * function handler(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *
+     *     c.send("Notes: " + uiContext.getData().getString("notes"));
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param tag NBT compound representing the UI data
+     */
     @Override
     @DiscardMethod
     public void populateData(NbtCompound tag)

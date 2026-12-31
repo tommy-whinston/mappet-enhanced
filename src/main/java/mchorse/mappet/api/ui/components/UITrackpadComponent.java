@@ -67,6 +67,31 @@ public class UITrackpadComponent extends UIComponent
 
     /**
      * Set the value that of trackpad component.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad().id("amount").value(42);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad().id("amount").value(42);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
      */
     public UITrackpadComponent value(double value)
     {
@@ -79,6 +104,31 @@ public class UITrackpadComponent extends UIComponent
 
     /**
      * Set the minimum that this trackpad component can let the user pick.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(5).id("number").min(0);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(5).id("number").min(0);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
      */
     public UITrackpadComponent min(double min)
     {
@@ -91,6 +141,31 @@ public class UITrackpadComponent extends UIComponent
 
     /**
      * Set the maximum that this trackpad component can let the user pick.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(5).id("number").max(100);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(5).id("number").max(100);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
      */
     public UITrackpadComponent max(double max)
     {
@@ -103,6 +178,31 @@ public class UITrackpadComponent extends UIComponent
 
     /**
      * Set this trackpad component to accept only whole numbers.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(1).id("count").integer();
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(1).id("count").integer();
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
      */
     public UITrackpadComponent integer()
     {
@@ -113,6 +213,31 @@ public class UITrackpadComponent extends UIComponent
      * Toggle integer option, when passed <code>true</code> then this trackpad
      * component will accept only whole numbers, and when passed <code>false</code>,
      * then both whole and floating point numbers can be accepted by this trackpad.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(1.5).id("scale").integer(false);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(1.5).id("scale").integer(false);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
      */
     public UITrackpadComponent integer(boolean integer)
     {
@@ -126,6 +251,31 @@ public class UITrackpadComponent extends UIComponent
     /**
      * Convenience method that allows to set minimum and maximum, i.e. value range,
      * that this trackpad field can accept.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(10).id("volume").limit(0, 100);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(10).id("volume").limit(0, 100);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
      */
     public UITrackpadComponent limit(double min, double max)
     {
@@ -135,6 +285,31 @@ public class UITrackpadComponent extends UIComponent
     /**
      * Convenience method that allows to set minimum, maximum, and integer options
      * that this trackpad field can accept.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(20).id("count").limit(1, 64, true);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(20).id("count").limit(1, 64, true);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
      */
     public UITrackpadComponent limit(double min, double max, boolean integer)
     {
@@ -146,6 +321,31 @@ public class UITrackpadComponent extends UIComponent
      * moving the cursor horizontally. Weak (<code>Alt</code> amplitude gets set 5 times
      * weaker than input value, and strong (<code>Shift</code>) amplitude gets set 5 times
      * stronger than input value.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(0).id("speed").amplitudes(0.1);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(0).id("speed").amplitudes(0.1);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
      */
     public UITrackpadComponent amplitudes(double normal)
     {
@@ -155,6 +355,31 @@ public class UITrackpadComponent extends UIComponent
     /**
      * Changes the amplitudes of this trackpad fields, i.e. how much value changes when
      * moving the cursor horizontally.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(0).id("speed").amplitudes(0.1, 0.02, 0.5);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(0).id("speed").amplitudes(0.1, 0.02, 0.5);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
      *
      * @param normal Value change per pixel when no modifiers is held.
      * @param weak Value change per pixel when alt is held.
@@ -175,6 +400,31 @@ public class UITrackpadComponent extends UIComponent
      * Changes the incremental value of this trackpad fields, i.e. how much being added
      * or subtracted when user presses &lt; and &gt; buttons on the sides of the
      * trackpad value.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(0).id("amount").increment(0.5);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(0).id("amount").increment(0.5);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
      *
      * @param increment Value change per click on increment buttons.
      */
@@ -237,6 +487,47 @@ public class UITrackpadComponent extends UIComponent
         }
     }
 
+    /**
+     * Create the client-side GUI widget for this trackpad component.
+     *
+     * <p>Called on the client by the UI framework with the current
+     * {@code MinecraftClient} and UI context. The created numeric field uses
+     * this component's value, range, integer mode, amplitudes and increment,
+     * and writes the resulting number into the UI context's data under this
+     * component's ID as an integer when integer mode is enabled, or as a double
+     * otherwise. You normally create trackpad components through
+     * {@link IMappetUIBuilder#trackpad(double)} instead of calling this
+     * method.</p>
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(5).id("number").limit(0, 25, true);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(5).id("number").limit(0, 25, true);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param client Minecraft client instance
+     * @param context UI context that receives the entered number
+     * @return created GUI element
+     */
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -297,6 +588,54 @@ public class UITrackpadComponent extends UIComponent
         return this.apply(element, context);
     }
 
+    /**
+     * Populate this component's default value into the UI data compound. If
+     * this trackpad has an ID, its current value is written under that ID as
+     * an integer when integer mode is enabled, or as a double otherwise (0 when
+     * no value is set), so the handler script receives the default value when
+     * the UI is opened with default data population enabled.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(5).id("number").limit(0, 25, true);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui, true);
+     * }
+     *
+     * function handler(c)
+     * {
+     *     var data = c.getSubject().getUIContext().getData();
+     *
+     *     c.send("Number: " + data.getInt("number"));
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(5).id("number").limit(0, 25, true);
+     *
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getClient().openUI(ui, true);
+     * }
+     *
+     * function handler(c)
+     * {
+     *     var data = c.getClient().getUIContext().getData();
+     *
+     *     c.send("Number: " + data.getInt("number"));
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param tag NBT compound representing the UI data
+     */
     @Override
     @DiscardMethod
     public void populateData(NbtCompound tag)
@@ -316,6 +655,43 @@ public class UITrackpadComponent extends UIComponent
         }
     }
 
+    /**
+     * Serialize this trackpad component's properties into the given NBT
+     * compound, writing its value, range, integer flag, amplitudes and
+     * increment under the {@code "Value"}, {@code "Min"}, {@code "Max"},
+     * {@code "Integer"}, {@code "Normal"}, {@code "Weak"}, {@code "Strong"}
+     * and {@code "Increment"} keys when set. Used internally when the UI is
+     * sent between the server and client or stored in NBT.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(5).id("number").limit(0, 25, true).increment(1);
+     *
+     *     // Value, Min, Max, Integer and Increment are serialized with the component
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var trackpad = ui.trackpad(5).id("number").limit(0, 25, true).increment(1);
+     *
+     *     // Value, Min, Max, Integer and Increment are serialized with the component
+     *     trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param tag NBT compound to write this component's data into
+     */
     @Override
     @DiscardMethod
     public void serializeNBT(NbtCompound tag)
@@ -355,6 +731,42 @@ public class UITrackpadComponent extends UIComponent
         }
     }
 
+    /**
+     * Deserialize this trackpad component's properties from the given NBT
+     * compound, restoring its value, range, integer flag, amplitudes and
+     * increment from the {@code "Value"}, {@code "Min"}, {@code "Max"},
+     * {@code "Integer"}, {@code "Normal"}, {@code "Weak"}, {@code "Strong"}
+     * and {@code "Increment"} keys when present.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *
+     *     if (uiContext !== null && uiContext.getLast() === "number")
+     *     {
+     *         uiContext.get("number").limit(0, 25, true);
+     *     }
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *
+     *     if (uiContext !== null && uiContext.getLast() === "number")
+     *     {
+     *         uiContext.get("number").limit(0, 25, true);
+     *     }
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param tag NBT compound to read this component's data from
+     */
     @Override
     @DiscardMethod
     public void deserializeNBT(NbtCompound tag)

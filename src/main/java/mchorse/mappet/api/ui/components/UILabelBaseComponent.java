@@ -9,6 +9,13 @@ import net.minecraft.nbt.NbtCompound;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
+/**
+ * Base class for UI components that display a label, such as labels, toggles,
+ * buttons, text boxes and text areas.
+ *
+ * <p>Provides shared label text, optional text color and text shadow settings,
+ * and background toggling for input and button components.</p>
+ */
 public abstract class UILabelBaseComponent extends UIComponent
 {
     public String label = "";
@@ -92,6 +99,42 @@ public abstract class UILabelBaseComponent extends UIComponent
         return TextUtils.processColoredText(this.label);
     }
 
+    /**
+     * Apply this component's text color and text shadow settings to the given
+     * GUI element when it supports text coloring, then apply all base UI
+     * component properties and return the element.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var label = ui.label("Hello, " + c.getSubject().getName() + "!");
+     *
+     *     label.color(0x00ff00, true);
+     *     label.rxy(0.5, 0.5).wh(120, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var label = ui.label("Hello, " + c.getPlayer().getName() + "!");
+     *
+     *     label.color(0x00ff00, true);
+     *     label.rxy(0.5, 0.5).wh(120, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param element GUI element to configure
+     * @param context UI context used to apply the component
+     * @return the configured GUI element
+     */
     @Override
     @Environment(EnvType.CLIENT)
     public GuiElement apply(GuiElement element, UIContext context)
@@ -131,6 +174,42 @@ public abstract class UILabelBaseComponent extends UIComponent
         }
     }
 
+    /**
+     * Serialize this component's label text, optional color, text shadow and
+     * background flag into the given NBT compound, along with all base UI
+     * component properties.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var label = ui.label("Serialized label").color(0x00ff00, false);
+     *     var tag = mappet.createCompound();
+     *
+     *     label.serializeNBT(tag.getNbtCompound());
+     *     c.send(tag.stringify());
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var label = ui.label("Serialized label").color(0x00ff00, false);
+     *     var tag = mappet.createCompound();
+     *
+     *     label.serializeNBT(tag.getNbtCompound());
+     *     c.send(tag.stringify());
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param tag NBT compound to write this component's data into
+     */
     @Override
     @DiscardMethod
     public void serializeNBT(NbtCompound tag)
@@ -149,6 +228,48 @@ public abstract class UILabelBaseComponent extends UIComponent
         tag.putBoolean("HasBackground", this.hasBackground);
     }
 
+    /**
+     * Read this component's label text, color, text shadow and background flag
+     * from the given NBT compound, along with base UI component properties,
+     * when those keys are present.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var label = ui.label("");
+     *     var tag = mappet.createCompound();
+     *
+     *     tag.setString("Label", "Restored label");
+     *     tag.setInt("Color", 0x00ff00);
+     *     tag.setBoolean("TextShadow", false);
+     *     label.deserializeNBT(tag.getNbtCompound());
+     *     c.send("Restored label: " + label.label);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var label = ui.label("");
+     *     var tag = mappet.createCompound();
+     *
+     *     tag.setString("Label", "Restored label");
+     *     tag.setInt("Color", 0x00ff00);
+     *     tag.setBoolean("TextShadow", false);
+     *     label.deserializeNBT(tag.getNbtCompound());
+     *     c.send("Restored label: " + label.label);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param tag NBT compound to read this component's data from
+     */
     @Override
     @DiscardMethod
     public void deserializeNBT(NbtCompound tag)

@@ -125,6 +125,30 @@ public class UIButtonComponent extends UILabelBaseComponent
         }
     }
 
+    /**
+     * Create the underlying client-side button GUI element for the given
+     * Minecraft client and UI context. This internal client method is called
+     * when the UI screen is built, and it returns the button configured with
+     * this component's label, background and layout properties.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var button = ui.button("Start...").id("button");
+     *
+     *     button.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     *
+     * function handler(c)
+     * {
+     *     var data = c.getSubject().getUIContext().getData();
+     *
+     *     c.send("Button pressed " + data.getInt("button") + " times");
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -150,6 +174,24 @@ public class UIButtonComponent extends UILabelBaseComponent
         return this.apply(button, context);
     }
 
+    /**
+     * Write this button's current press count into the given NBT compound under
+     * the component's ID. Each call increments the stored counter, matching the
+     * value that is sent to the UI handler when the button is clicked.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler");
+     *     var button = ui.button("Press me").id("button");
+     *     var tag = mappet.createCompound();
+     *
+     *     button.populateData(tag.getNbtCompound());
+     *     button.populateData(tag.getNbtCompound());
+     *     c.send(tag.stringify());
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     public void populateData(NbtCompound tag)
@@ -162,6 +204,22 @@ public class UIButtonComponent extends UILabelBaseComponent
         }
     }
 
+    /**
+     * Serialize this component and its background color into the given NBT
+     * compound.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler");
+     *     var button = ui.button("Start...").background(0x00ff00).id("button");
+     *     var tag = mappet.createCompound();
+     *
+     *     button.serializeNBT(tag.getNbtCompound());
+     *     c.send(tag.stringify());
+     * }
+     * }</pre>
+     */
     @Override
     public void serializeNBT(NbtCompound tag)
     {
@@ -173,6 +231,24 @@ public class UIButtonComponent extends UILabelBaseComponent
         }
     }
 
+    /**
+     * Load this component's background color from the given NBT compound when
+     * the {@code "Background"} field is present.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var button = ui.button("Restored button").id("button");
+     *     var tag = mappet.createCompound();
+     *
+     *     tag.setInt("Background", 0x00ff00);
+     *     button.deserializeNBT(tag.getNbtCompound());
+     *     button.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     */
     @Override
     public void deserializeNBT(NbtCompound tag)
     {

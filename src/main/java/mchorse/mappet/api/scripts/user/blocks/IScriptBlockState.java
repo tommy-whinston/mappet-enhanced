@@ -29,6 +29,18 @@ public interface IScriptBlockState
     /**
      * Get MinecraftClient block state instance. <b>BEWARE:</b> you need to know the MCP
      * mappings in order to directly call methods on this instance!
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var state = c.getWorld().getBlock(100, 64, 100);
+     *     var minecraftState = state.getMinecraftBlockState();
+     *
+     *     c.send("Minecraft block state: " + minecraftState);
+     * }
+     * }</pre>
+     *
+     * @return underlying Minecraft block state
      */
     public BlockState getMinecraftBlockState();
 
@@ -228,6 +240,20 @@ public interface IScriptBlockState
     /**
      * Check whether given block state is occupying a full block entirely,
      * rather than being see through or not full (1, 1, 1) block space.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var state = c.getWorld().getBlock(100, 64, 100);
+     *
+     *     if (state.isOpaque())
+     *     {
+     *         c.send("This is a full opaque block");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return true if the block occupies a full opaque block
      */
     public boolean isOpaque();
 
@@ -235,11 +261,44 @@ public interface IScriptBlockState
      * Check whether given block state has collision boxes. MinecraftClient's block
      * state code requires a world instance and block coordinates to be passed,
      * because collision box can be different depending on the place in the world.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var x = 100, y = 64, z = 100;
+     *     var state = c.getWorld().getBlock(x, y, z);
+     *
+     *     if (state.hasCollision(c.getWorld(), x, y, z))
+     *     {
+     *         c.send("Block at (" + x + ", " + y + ", " + z + ") has collision");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @param world world used to evaluate the collision shape
+     * @param x block X coordinate
+     * @param y block Y coordinate
+     * @param z block Z coordinate
+     * @return true if the block has collision at the given position
      */
     public boolean hasCollision(IScriptWorld world, int x, int y, int z);
 
     /**
      * Check whether given block state is air.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var state = c.getWorld().getBlock(100, 64, 100);
+     *
+     *     if (state.isAir())
+     *     {
+     *         c.send("There is only air at (100, 64, 100)");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return true if the block is air
      */
     public boolean isAir();
 }

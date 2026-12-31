@@ -38,6 +38,18 @@ public interface IScriptPlayer extends IScriptEntity
     /**
      * Get MinecraftClient player entity instance. <b>BEWARE:</b> you need to know the
      * MCP mappings in order to directly call methods on this instance!
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *        var minecraftPlayer = player.getMinecraftPlayer();
+     *
+     *        c.send("Minecraft player: " + minecraftPlayer.getName().getString());
+     *    }
+     * }</pre>
+     *
+     * @return underlying Minecraft server player entity
      */
     public ServerPlayerEntity getMinecraftPlayer();
 
@@ -131,12 +143,42 @@ public interface IScriptPlayer extends IScriptEntity
 
     /**
      * Sets the player's spawn point in the current dimension with a yaw angle.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        // Set spawn point at (100, 64, -200) with a 90 degree yaw
+     *        player.setSpawnPoint(100, 64, -200, 90);
+     *    }
+     * }</pre>
+     *
+     * @param x X coordinate of the spawn point
+     * @param y Y coordinate of the spawn point
+     * @param z Z coordinate of the spawn point
+     * @param angle yaw angle of the spawn point in degrees
      */
     public void setSpawnPoint(double x, double y, double z, float angle);
 
     /**
      * Sets the player's spawn point with a yaw angle and dimension registry key,
      * for example {@code "minecraft:overworld"} or {@code "minecraft:the_nether"}.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        player.setSpawnPoint(0, 64, 0, 0, "minecraft:the_nether");
+     *    }
+     * }</pre>
+     *
+     * @param x X coordinate of the spawn point
+     * @param y Y coordinate of the spawn point
+     * @param z Z coordinate of the spawn point
+     * @param angle yaw angle of the spawn point in degrees
+     * @param dimensionKey registry key of the spawn dimension, or null/empty for the current dimension
      */
     public void setSpawnPoint(double x, double y, double z, float angle, String dimensionKey);
 
@@ -153,47 +195,149 @@ public interface IScriptPlayer extends IScriptEntity
     /**
      * Get the registry key of the dimension where the player's spawn point is
      * located, for example {@code "minecraft:overworld"}.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var dimension = c.getSubject().getSpawnPointDimension();
+     *
+     *        c.send("Spawn point dimension: " + dimension);
+     *    }
+     * }</pre>
+     *
+     * @return registry key of the spawn point dimension
      */
     public String getSpawnPointDimension();
 
     /**
      * Get the yaw angle of the player's spawn point.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.send("Spawn angle: " + c.getSubject().getSpawnPointAngle());
+     *    }
+     * }</pre>
+     *
+     * @return spawn point yaw angle in degrees
      */
     public float getSpawnPointAngle();
 
     /**
      * Get the player's remaining air in ticks.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        if (player.getAir() < player.getMaxAir())
+     *        {
+     *            player.send("You are running out of air!");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @return remaining air in ticks
      */
     public int getAir();
 
     /**
      * Set the player's remaining air in ticks.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        player.setAir(player.getMaxAir());
+     *    }
+     * }</pre>
+     *
+     * @param ticks new remaining air in ticks
      */
     public void setAir(int ticks);
 
     /**
      * Get the player's maximum air.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.send("Maximum air: " + c.getSubject().getMaxAir() + " ticks");
+     *    }
+     * }</pre>
+     *
+     * @return maximum air in ticks
      */
     public int getMaxAir();
 
     /**
      * Get the player's exhaustion value.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        c.send("Exhaustion: " + player.getExhaustion());
+     *    }
+     * }</pre>
+     *
+     * @return current exhaustion value
      */
     public float getExhaustion();
 
     /**
      * Set the player's exhaustion value.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().setExhaustion(0.0);
+     *    }
+     * }</pre>
+     *
+     * @param value new exhaustion value
      */
     public void setExhaustion(float value);
 
     /**
      * Enable or disable flying for this player without changing whether flight
      * is allowed.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        if (player.isFlyingAllowed())
+     *        {
+     *            player.setFlying(true);
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param flying true to make the player fly, false to stop flying
      */
     public void setFlying(boolean flying);
 
     /**
      * Whether this player is allowed to fly (may-fly ability).
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        if (player.isFlyingAllowed())
+     *        {
+     *            player.setFlying(true);
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @return true if the player is allowed to fly
      */
     public boolean isFlyingAllowed();
 
@@ -395,6 +539,18 @@ public interface IScriptPlayer extends IScriptEntity
 
     /**
      * Set forcefully player's current hotbar inventory index. Acceptable values are <code>0</code> - <code>8</code>.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        // Select the last hotbar slot
+     *        player.setHotbarIndex(8);
+     *    }
+     * }</pre>
+     *
+     * @param slot hotbar slot index from 0 to 8
      */
     public void setHotbarIndex(int slot);
 
@@ -444,6 +600,19 @@ public interface IScriptPlayer extends IScriptEntity
      * {@code setLocalMorph()}. This value is stored on the server, so it
      * doesn't include morphs changed directly by client-side scripts.
      * Calling {@code setMorph()} on this player clears it.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *        var morph = player.getLocalMorph();
+     *
+     *        if (morph !== null)
+     *        {
+     *            c.send("Player has a local morph set");
+     *        }
+     *    }
+     * }</pre>
      *
      * @return the last local morph, or null if none was set.
      */
@@ -565,47 +734,138 @@ public interface IScriptPlayer extends IScriptEntity
     /**
      * Send a message to this player that will be displayed in action bar. The duration
      * of action bar line is <code>60</code> ticks (<code>3</code> seconds).
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        player.sendActionBar("Health: " + player.getHp());
+     *    }
+     * }</pre>
      */
     public void sendActionBar(String title);
 
     /**
      * Send title and subtitle with the given timings in ticks.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        player.sendTitle("Chapter 1", "The Beginning", 10, 60, 20);
+     *    }
+     * }</pre>
+     *
+     * @param title title text
+     * @param subtitle subtitle text
+     * @param fadeIn fade-in duration in ticks
+     * @param idle stay duration in ticks
+     * @param fadeOut fade-out duration in ticks
      */
     public void sendTitle(String title, String subtitle, int fadeIn, int idle, int fadeOut);
 
     /**
      * Send title and subtitle from raw JSON text components.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        player.sendTitleRaw('{"text":"Victory!","color":"gold"}', '{"text":"You won!","color":"gray"}', 5, 40, 10);
+     *    }
+     * }</pre>
+     *
+     * @param titleJson raw JSON text component for the title
+     * @param subtitleJson raw JSON text component for the subtitle
+     * @param fadeIn fade-in duration in ticks
+     * @param idle stay duration in ticks
+     * @param fadeOut fade-out duration in ticks
      */
     public void sendTitleRaw(String titleJson, String subtitleJson, int fadeIn, int idle, int fadeOut);
 
     /**
      * Clear the currently displayed title without resetting the title timings.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().clearTitle();
+     *    }
+     * }</pre>
      */
     public void clearTitle();
 
     /**
      * Clear the currently displayed title and reset its timings.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().resetTitle();
+     *    }
+     * }</pre>
      */
     public void resetTitle();
 
     /**
      * Send a chat message using a raw JSON text component, for example
      * {@code {"text":"Hello","color":"gold"}}.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().sendRaw('{"text":"Hello from Mappet!","color":"gold"}');
+     *    }
+     * }</pre>
+     *
+     * @param json raw JSON text component
      */
     public void sendRaw(String json);
 
     /**
      * Send an action bar message from a raw JSON text component.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().sendActionBarRaw('{"text":"Mana: 100","color":"aqua"}');
+     *    }
+     * }</pre>
+     *
+     * @param json raw JSON text component
      */
     public void sendActionBarRaw(String json);
 
     /**
      * Send a tab list header and footer.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().sendTabHeaderFooter("Welcome to the server!", "Online players: 12");
+     *    }
+     * }</pre>
+     *
+     * @param header tab list header text
+     * @param footer tab list footer text
      */
     public void sendTabHeaderFooter(String header, String footer);
 
     /**
      * Alias for {@link #sendTabHeaderFooter(String, String)}.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().sendTabHeader("Welcome!", "Have a nice game!");
+     *    }
+     * }</pre>
+     *
+     * @param header tab list header text
+     * @param footer tab list footer text
      */
     public default void sendTabHeader(String header, String footer)
     {
@@ -614,11 +874,28 @@ public interface IScriptPlayer extends IScriptEntity
 
     /**
      * Send a tab list header and footer from raw JSON text components.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().sendTabHeaderFooterRaw('{"text":"Server","color":"gold"}', '{"text":"TPS: 20","color":"green"}');
+     *    }
+     * }</pre>
+     *
+     * @param headerJson raw JSON text component for the header
+     * @param footerJson raw JSON text component for the footer
      */
     public void sendTabHeaderFooterRaw(String headerJson, String footerJson);
 
     /**
      * Clear the tab list header and footer.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().clearTabHeaderFooter();
+     *    }
+     * }</pre>
      */
     public void clearTabHeaderFooter();
 
@@ -683,17 +960,82 @@ public interface IScriptPlayer extends IScriptEntity
 
     /**
      * Get player's experience points in their current level.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        c.send("XP in current level: " + player.getXpPoints());
+     *    }
+     * }</pre>
+     *
+     * @return experience points in the current level
      */
     public int getXpPoints();
 
     /* Hunger */
 
+    /**
+     * Set the player's hunger (food) level. The value is typically between
+     * <code>0</code> and <code>20</code>.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        // Restore full hunger
+     *        player.setHunger(20);
+     *    }
+     * }</pre>
+     *
+     * @param value new hunger level from 0 to 20
+     */
     public void setHunger(int value);
 
+    /**
+     * Get the player's current hunger (food) level, from <code>0</code> to
+     * <code>20</code>.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.send("Hunger: " + c.getSubject().getHunger());
+     *    }
+     * }</pre>
+     *
+     * @return current hunger level
+     */
     public int getHunger();
 
+    /**
+     * Set the player's saturation level, which controls how quickly hunger is
+     * restored when eating.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().setSaturation(5.0);
+     *    }
+     * }</pre>
+     *
+     * @param value new saturation level
+     */
     public void setSaturation(float value);
 
+    /**
+     * Get the player's current saturation level.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.send("Saturation: " + c.getSubject().getSaturation());
+     *    }
+     * }</pre>
+     *
+     * @return current saturation level
+     */
     public float getSaturation();
 
     /* Sounds */
@@ -898,35 +1240,142 @@ public interface IScriptPlayer extends IScriptEntity
      * <p>You can use this method to close any GUI that player has opened, inventory,
      * chests, command block menu, Mappet dashboard, etc. However, Mappet won't close
      * the in-game pause menu (to avoid potential griefing).</p>
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        player.closeUI();
+     *    }
+     * }</pre>
      */
     public void closeUI();
 
-    /** Make this player spectate the given entity (spectator mode only). */
+    /**
+     * Make this player spectate the given entity (spectator mode only).
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *        var target = c.getServer().getPlayer("Notch");
+     *
+     *        if (target !== null)
+     *        {
+     *            player.setSpectating(target);
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param entity entity to spectate
+     */
     public void setSpectating(IScriptEntity entity);
 
-    /** Check whether this player is sleeping. */
+    /**
+     * Check whether this player is sleeping.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.send("Sleeping: " + c.getSubject().isSleeping());
+     *    }
+     * }</pre>
+     *
+     * @return true if the player is sleeping
+     */
     public boolean isSleeping();
 
-    /** Get the player's language code. */
+    /**
+     * Get the player's language code.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.send("Language: " + c.getSubject().getLanguage());
+     *    }
+     * }</pre>
+     *
+     * @return client language code, for example {@code "en_us"}
+     */
     public String getLanguage();
 
-    /** Ask the client to reload sounds. */
+    /**
+     * Ask the client to reload sounds.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().soundUpdate();
+     *    }
+     * }</pre>
+     */
     public void soundUpdate();
 
-    /** Ask the client to refresh the current screen. */
+    /**
+     * Ask the client to refresh the current screen.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().textureUpdate();
+     *    }
+     * }</pre>
+     */
     public void textureUpdate();
 
-    /** Get this player's ping in milliseconds. */
+    /**
+     * Get this player's ping in milliseconds.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.send("Ping: " + c.getSubject().getPing() + " ms");
+     *    }
+     * }</pre>
+     *
+     * @return ping in milliseconds
+     */
     public int getPing();
 
-    /** Get remaining respawn invulnerability ticks. */
+    /**
+     * Get remaining respawn invulnerability ticks.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.send("Respawn invulnerability: " + c.getSubject().getRespawnInvulnerability() + " ticks");
+     *    }
+     * }</pre>
+     *
+     * @return remaining respawn invulnerability ticks
+     */
     public int getRespawnInvulnerability();
 
-    /** Send a resource pack to this player. */
+    /**
+     * Send a resource pack to this player.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().loadResourcePack("https://example.com/resourcepack.zip", "0123456789abcdef0123456789abcdef01234567");
+     *    }
+     * }</pre>
+     *
+     * @param url resource pack URL
+     * @param hash SHA-1 hash of the pack
+     */
     public void loadResourcePack(String url, String hash);
 
     /**
      * Send a resource pack to this player with required flag and prompt text.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().loadResourcePack("https://example.com/resourcepack.zip", "0123456789abcdef0123456789abcdef01234567", true, "This resource pack is required to play on this server");
+     *    }
+     * }</pre>
      *
      * @param url resource pack URL
      * @param hash SHA-1 hash of the pack (empty string if unknown)
@@ -939,6 +1388,23 @@ public interface IScriptPlayer extends IScriptEntity
      * Open a container screen backed by the given inventory. The inventory
      * size must be a multiple of 9 between 9 and 54 slots.
      *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var world = c.getWorld();
+     *        var player = c.getSubject();
+     *
+     *        if (world.hasInventory(10, 64, 10))
+     *        {
+     *            var inventory = world.getInventory(10, 64, 10);
+     *
+     *            player.openInventory(inventory, "Chest");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param inventory inventory to display
+     * @param title title of the container screen
      * @return whether the screen was opened.
      */
     public boolean openInventory(IScriptInventory inventory, String title);
@@ -947,18 +1413,55 @@ public interface IScriptPlayer extends IScriptEntity
      * Open the container screen of the block entity at the given position
      * (chest, barrel, furnace, etc.).
      *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        if (!player.openBlockInventory(10, 64, 10))
+     *        {
+     *            player.send("No container at that position");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param x X coordinate of the block entity
+     * @param y Y coordinate of the block entity
+     * @param z Z coordinate of the block entity
      * @return whether the screen was opened.
      */
     public boolean openBlockInventory(int x, int y, int z);
 
     /**
      * Close the currently opened container screen.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().closeInventory();
+     *    }
+     * }</pre>
      */
     public void closeInventory();
 
     /**
      * Grant a single criterion of an advancement.
      *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *        var changed = player.grantAdvancement("minecraft:story/smelt_iron", "iron");
+     *
+     *        if (changed)
+     *        {
+     *            player.send("Advancement criterion granted!");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param advancementId advancement ID, for example {@code "minecraft:story/smelt_iron"}
+     * @param criterion criterion name
      * @return whether the criterion progress changed.
      */
     public boolean grantAdvancement(String advancementId, String criterion);
@@ -966,6 +1469,16 @@ public interface IScriptPlayer extends IScriptEntity
     /**
      * Grant all criteria of an advancement.
      *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        player.grantAdvancement("minecraft:story/smelt_iron");
+     *    }
+     * }</pre>
+     *
+     * @param advancementId advancement ID
      * @return whether the advancement is completed after the call.
      */
     public boolean grantAdvancement(String advancementId);
@@ -973,6 +1486,17 @@ public interface IScriptPlayer extends IScriptEntity
     /**
      * Revoke a single criterion of an advancement.
      *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        player.revokeAdvancement("minecraft:story/smelt_iron", "iron");
+     *    }
+     * }</pre>
+     *
+     * @param advancementId advancement ID
+     * @param criterion criterion name
      * @return whether the criterion progress changed.
      */
     public boolean revokeAdvancement(String advancementId, String criterion);
@@ -980,70 +1504,317 @@ public interface IScriptPlayer extends IScriptEntity
     /**
      * Revoke all criteria of an advancement.
      *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        player.revokeAdvancement("minecraft:story/smelt_iron");
+     *    }
+     * }</pre>
+     *
+     * @param advancementId advancement ID
      * @return whether any criterion was revoked.
      */
     public boolean revokeAdvancement(String advancementId);
 
     /**
      * Check whether this player has completed the given advancement.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        if (c.getSubject().hasAdvancement("minecraft:story/smelt_iron"))
+     *        {
+     *            c.send("You have completed the advancement!");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param advancementId advancement ID
+     * @return true if the advancement is completed
      */
     public boolean hasAdvancement(String advancementId);
 
     /**
      * Check whether this player has obtained a specific advancement criterion.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        if (c.getSubject().hasAdvancementCriterion("minecraft:story/smelt_iron", "iron"))
+     *        {
+     *            c.send("Iron smelting criterion obtained!");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param advancementId advancement ID
+     * @param criterion criterion name
+     * @return true if the criterion was obtained
      */
     public boolean hasAdvancementCriterion(String advancementId, String criterion);
 
     /**
      * Unlock a recipe in this player's recipe book.
      *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *        var unlocked = player.unlockRecipe("minecraft:iron_pickaxe");
+     *
+     *        player.send("Unlocked recipes: " + unlocked);
+     *    }
+     * }</pre>
+     *
+     * @param recipeId recipe ID, for example {@code "minecraft:iron_pickaxe"}
      * @return number of recipes unlocked (0 if the recipe wasn't found).
      */
     public int unlockRecipe(String recipeId);
 
-    /** Get the server this player is connected to. */
+    /**
+     * Get the server this player is connected to.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var server = c.getSubject().getServer();
+     *
+     *        c.send("Online players: " + server.getPlayerCount() + "/" + server.getMaxPlayers());
+     *    }
+     * }</pre>
+     *
+     * @return script wrapper of the server
+     */
     public IScriptServer getServer();
 
-    /** Check whether this player is currently eating. */
+    /**
+     * Check whether this player is currently eating.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        if (c.getSubject().isEat())
+     *        {
+     *            c.send("Eating...");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @return true if the player is eating
+     */
     public boolean isEat();
 
-    /** Check whether this player is currently drinking a potion. */
+    /**
+     * Check whether this player is currently drinking a potion.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        if (c.getSubject().isDrink())
+     *        {
+     *            c.send("Drinking a potion...");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @return true if the player is drinking
+     */
     public boolean isDrink();
 
-    /** Disconnect this player with the given reason. */
+    /**
+     * Disconnect this player with the given reason.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().disconnect("You have been disconnected by a script.");
+     *    }
+     * }</pre>
+     *
+     * @param reason disconnect reason shown to the player
+     */
     public void disconnect(String reason);
 
-    /** Set the client perspective (0 first person, 1 third back, 2 third front). */
+    /**
+     * Set the client perspective (0 first person, 1 third back, 2 third front).
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().setPerspective(1);
+     *    }
+     * }</pre>
+     *
+     * @param perspective perspective ID: 0 first person, 1 third person back, 2 third person front
+     */
     public void setPerspective(Integer perspective);
 
-    /** Request the client perspective through a callback. */
+    /**
+     * Request the client perspective through a callback.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().getPerspective(function (perspective)
+     *        {
+     *            c.send("Current perspective: " + perspective);
+     *        });
+     *    }
+     * }</pre>
+     *
+     * @param callback callback that receives the current perspective ID
+     */
     public void getPerspective(java.util.function.Consumer<Object> callback);
 
-    /** Set the client clipboard. */
+    /**
+     * Set the client clipboard.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().setClipboard("Hello from Mappet!");
+     *    }
+     * }</pre>
+     *
+     * @param text text to place into the clipboard
+     */
     public void setClipboard(String text);
 
-    /** Request the client clipboard through a callback. */
+    /**
+     * Request the client clipboard through a callback.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().getClipboard(function (text)
+     *        {
+     *            c.send("Clipboard: " + text);
+     *        });
+     *    }
+     * }</pre>
+     *
+     * @param callback callback that receives the clipboard text
+     */
     public void getClipboard(java.util.function.Consumer<Object> callback);
 
-    /** Open a web link on the client. */
+    /**
+     * Open a web link on the client.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().openWebLink("https://example.com");
+     *    }
+     * }</pre>
+     *
+     * @param address URL to open in the default browser
+     */
     public void openWebLink(String address);
 
-    /** Set the client mouse position. */
+    /**
+     * Set the client mouse position.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().setMousePosition(100, 120, true);
+     *    }
+     * }</pre>
+     *
+     * @param x mouse X coordinate
+     * @param y mouse Y coordinate
+     * @param insideWindow whether the mouse position is inside the game window
+     */
     public void setMousePosition(int x, int y, boolean insideWindow);
 
-    /** Request the client mouse position through a callback. */
+    /**
+     * Request the client mouse position through a callback.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().getMousePosition(function (pos)
+     *        {
+     *            if (pos !== null)
+     *            {
+     *                c.send("Mouse position: " + pos.x + ", " + pos.y);
+     *            }
+     *        }, true);
+     *    }
+     * }</pre>
+     *
+     * @param callback callback that receives a script vector with mouse coordinates
+     * @param insideWindow whether the mouse position is inside the game window
+     */
     public void getMousePosition(java.util.function.Consumer<Object> callback, boolean insideWindow);
 
-    /** Set a client setting. */
+    /**
+     * Set a client setting.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().setSetting("options.fov", 100);
+     *    }
+     * }</pre>
+     *
+     * @param key client setting key, for example {@code "options.fov"}
+     * @param value new setting value
+     */
     public void setSetting(String key, Object value);
 
-    /** Request a client setting through a callback. */
+    /**
+     * Request a client setting through a callback.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().getSetting("options.fov", function (value)
+     *        {
+     *            c.send("FOV: " + value);
+     *        });
+     *    }
+     * }</pre>
+     *
+     * @param key client setting key, for example {@code "options.fov"}
+     * @param callback callback that receives the setting value
+     */
     public void getSetting(String key, java.util.function.Consumer<Object> callback);
 
-    /** Request the client resolution through a callback. */
+    /**
+     * Request the client resolution through a callback.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().getResolution(function (resolution)
+     *        {
+     *            c.send("Resolution: " + resolution.x + "x" + resolution.y);
+     *        });
+     *    }
+     * }</pre>
+     *
+     * @param callback callback that receives a script vector with the resolution
+     */
     public void getResolution(java.util.function.Consumer<Object> callback);
 
-    /** Get the client camera controller. */
+    /**
+     * Get the client camera controller.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var camera = c.getSubject().getCamera();
+     *
+     *        camera.setEnabled(true);
+     *        camera.setYaw(90);
+     *    }
+     * }</pre>
+     *
+     * @return camera controller for this player
+     */
     public IMinecraftCamera getCamera();
 
     /**
@@ -1069,14 +1840,47 @@ public interface IScriptPlayer extends IScriptEntity
      *     <li><code>DEBUG</code>, <code>FPS_GRAPH</code> — F3 debug overlay and FPS graph (disabling either hides the whole debug HUD)</li>
      * </ul>
      *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *        var hotbar = player.getMinecraftHUD("HOTBAR");
+     *
+     *        hotbar.setRender(false);
+     *    }
+     * }</pre>
+     *
      * @param hud HUD name, for example {@code "HOTBAR"}.
      */
     public IMinecraftHUD getMinecraftHUD(String hud);
 
-    /** Get a client hand render controller (0 main hand, 1 off hand). */
+    /**
+     * Get a client hand render controller (0 main hand, 1 off hand).
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var mainHand = c.getSubject().getArmRender(0);
+     *
+     *        mainHand.setRotate(10, 0, 1, 0);
+     *    }
+     * }</pre>
+     *
+     * @param hand hand ID: 0 main hand, 1 off hand
+     * @return arm render controller
+     */
     public IMinecraftArmRender getArmRender(int hand);
 
-    /** Reset transforms, scale and visibility of all vanilla HUD elements. */
+    /**
+     * Reset transforms, scale and visibility of all vanilla HUD elements.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().resetAllMinecraftHUDs();
+     *    }
+     * }</pre>
+     */
     public void resetAllMinecraftHUDs();
 
     /**
@@ -1104,6 +1908,29 @@ public interface IScriptPlayer extends IScriptEntity
     /**
      * Get the UI context of currently opened user UI. See {@link IMappetUIContext}
      * for code examples.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var ui = mappet.createUI(c, "handler").background();
+     *        var button = ui.button("Close").id("close");
+     *
+     *        button.rxy(0.5, 0.5).wh(80, 20).anchor(0.5);
+     *        c.getSubject().openUI(ui);
+     *    }
+     *
+     *    function handler(c)
+     *    {
+     *        var uiContext = c.getSubject().getUIContext();
+     *
+     *        if (uiContext !== null && uiContext.getLast() === "close")
+     *        {
+     *            c.getSubject().closeUI();
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @return UI context of the currently opened UI, or null if no UI is open
      */
     public IMappetUIContext getUIContext();
 
@@ -1118,76 +1945,422 @@ public interface IScriptPlayer extends IScriptEntity
      */
     public Set<String> getFactions();
 
-    /** Get entities in the player's world matching a command selector. */
+    /**
+     * Get entities in the player's world matching a command selector.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var zombies = c.getSubject().getEntities("@e[type=minecraft:zombie,distance=..10]");
+     *
+     *        c.send("Zombies nearby: " + zombies.size());
+     *    }
+     * }</pre>
+     *
+     * @param selector command selector, for example {@code "@e[type=minecraft:zombie]"}
+     * @return list of matching entities
+     */
     public java.util.List<IScriptEntity> getEntities(String selector);
 
-    /** Schedule a script function to run after the given delay ticks. */
+    /**
+     * Schedule a script function to run after the given delay ticks.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        // Run the "greet" function of "example_script.js" one second later
+     *        player.scheduleScript("example_script.js", "greet", 20);
+     *    }
+     * }</pre>
+     *
+     * @param script script ID/filename
+     * @param function function name to call
+     * @param delayTicks delay in ticks before the function is called
+     */
     public void scheduleScript(String script, String function, int delayTicks);
 
-    /** Schedule a script function with arguments to run after the given delay ticks. */
+    /**
+     * Schedule a script function with arguments to run after the given delay ticks.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        // Calls greet(c, "Steve", 3) in example_script.js after one second
+     *        player.scheduleScript("example_script.js", "greet", 20, "Steve", 3);
+     *    }
+     * }</pre>
+     *
+     * @param script script ID/filename
+     * @param function function name to call
+     * @param delayTicks delay in ticks before the function is called
+     * @param args arguments passed to the scheduled function
+     */
     public void scheduleScript(String script, String function, int delayTicks, Object... args);
 
-    /** Check whether this player is a server operator. */
+    /**
+     * Check whether this player is a server operator.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        if (c.getSubject().isOp())
+     *        {
+     *            c.send("You are a server operator");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @return true if the player is an operator
+     */
     public boolean isOp();
 
-    /** Get this player's permission level (0-4). */
+    /**
+     * Get this player's permission level (0-4).
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.send("Permission level: " + c.getSubject().getPermissionLevel());
+     *    }
+     * }</pre>
+     *
+     * @return permission level from 0 to 4
+     */
     public int getPermissionLevel();
 
-    /** Check whether this player has at least the given permission level. */
+    /**
+     * Check whether this player has at least the given permission level.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        if (c.getSubject().hasPermissionLevel(2))
+     *        {
+     *            c.send("You can use operator-level commands");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param level required permission level
+     * @return true if the player has at least this permission level
+     */
     public boolean hasPermissionLevel(int level);
 
-    /** Get this player's score in the given faction. */
+    /**
+     * Get this player's score in the given faction.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var score = c.getSubject().getFactionScore("guards");
+     *
+     *        c.send("Your score in guards faction: " + score);
+     *    }
+     * }</pre>
+     *
+     * @param id faction ID
+     * @return player's score in the faction
+     */
     public int getFactionScore(String id);
 
-    /** Check whether this player belongs to the given faction. */
+    /**
+     * Check whether this player belongs to the given faction.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        if (c.getSubject().hasFaction("guards"))
+     *        {
+     *            c.send("You are a member of the guards faction");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param id faction ID
+     * @return true if the player belongs to the faction
+     */
     public boolean hasFaction(String id);
 
-    /** Set this player's score in the given faction. */
+    /**
+     * Set this player's score in the given faction.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().setFactionScore("guards", 100);
+     *    }
+     * }</pre>
+     *
+     * @param id faction ID
+     * @param score new faction score
+     */
     public void setFactionScore(String id, int score);
 
-    /** Add to this player's score in the given faction. */
+    /**
+     * Add to this player's score in the given faction.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().addFactionScore("guards", 10);
+     *    }
+     * }</pre>
+     *
+     * @param id faction ID
+     * @param amount amount to add to the score
+     */
     public void addFactionScore(String id, int amount);
 
-    /** Join this player to a faction. */
+    /**
+     * Join this player to a faction.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        if (c.getSubject().joinFaction("guards"))
+     *        {
+     *            c.send("You joined the guards faction");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param id faction ID
+     * @return true if the player joined the faction
+     */
     public boolean joinFaction(String id);
 
-    /** Remove this player from a faction. */
+    /**
+     * Remove this player from a faction.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        if (c.getSubject().leaveFaction("guards"))
+     *        {
+     *            c.send("You left the guards faction");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param id faction ID
+     * @return true if the player left the faction
+     */
     public boolean leaveFaction(String id);
 
-    /** Get this player's attitude name toward a faction. */
+    /**
+     * Get this player's attitude name toward a faction.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var attitude = c.getSubject().getFactionAttitude("guards");
+     *
+     *        c.send("Guards attitude: " + attitude);
+     *    }
+     * }</pre>
+     *
+     * @param id faction ID
+     * @return attitude name of the player toward the faction
+     */
     public String getFactionAttitude(String id);
 
-    /** Start a quest for this player. */
+    /**
+     * Start a quest for this player.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        if (c.getSubject().startQuest("main_quest"))
+     *        {
+     *            c.send("Quest started!");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param questId quest ID
+     * @return true if the quest was started
+     */
     public boolean startQuest(String questId);
 
-    /** Get quest state for this player. */
+    /**
+     * Get quest state for this player.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.send("Quest state: " + c.getSubject().getQuestState("main_quest"));
+     *    }
+     * }</pre>
+     *
+     * @param questId quest ID
+     * @return current quest state, or {@code "inactive"} when the quest wasn't started
+     */
     public String getQuestState(String questId);
 
-    /** Set quest state for this player. */
+    /**
+     * Set quest state for this player.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().setQuestState("main_quest", "active");
+     *    }
+     * }</pre>
+     *
+     * @param questId quest ID
+     * @param state new quest state
+     * @return true if the state was changed
+     */
     public boolean setQuestState(String questId, String state);
 
-    /** Complete a quest for this player. */
+    /**
+     * Complete a quest for this player.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        if (player.completeQuest("main_quest"))
+     *        {
+     *            player.send("Quest completed!");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param questId quest ID
+     * @return true if the quest was completed
+     */
     public boolean completeQuest(String questId);
 
-    /** Fail a quest for this player. */
+    /**
+     * Fail a quest for this player.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        if (player.failQuest("main_quest"))
+     *        {
+     *            player.send("Quest failed!");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param questId quest ID
+     * @return true if the quest was failed
+     */
     public boolean failQuest(String questId);
 
-    /** Get IDs of active quests for this player. */
+    /**
+     * Get IDs of active quests for this player.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var active = c.getSubject().getActiveQuests();
+     *
+     *        c.send("Active quests: " + active);
+     *    }
+     * }</pre>
+     *
+     * @return list of active quest IDs
+     */
     public java.util.List<String> getActiveQuests();
 
-    /** Get current progress of a quest objective for this player. */
+    /**
+     * Get current progress of a quest objective for this player.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var collected = c.getSubject().getObjective("main_quest", "collect_wood");
+     *
+     *        c.send("Wood collected: " + collected);
+     *    }
+     * }</pre>
+     *
+     * @param questId quest ID
+     * @param objectiveId objective ID
+     * @return current objective progress
+     */
     public double getObjective(String questId, String objectiveId);
 
-    /** Set progress of a quest objective for this player. */
+    /**
+     * Set progress of a quest objective for this player.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().setObjective("main_quest", "collect_wood", 10);
+     *    }
+     * }</pre>
+     *
+     * @param questId quest ID
+     * @param objectiveId objective ID
+     * @param value new objective progress
+     * @return new objective progress
+     */
     public double setObjective(String questId, String objectiveId, double value);
 
-    /** Add progress to a quest objective for this player. */
+    /**
+     * Add progress to a quest objective for this player.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().addObjective("main_quest", "collect_wood", 1);
+     *    }
+     * }</pre>
+     *
+     * @param questId quest ID
+     * @param objectiveId objective ID
+     * @param amount amount to add to the current progress
+     * @return new objective progress
+     */
     public double addObjective(String questId, String objectiveId, double amount);
 
-    /** Mark a quest objective completed for this player. */
+    /**
+     * Mark a quest objective completed for this player.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        if (c.getSubject().completeObjective("main_quest", "talk_to_blacksmith"))
+     *        {
+     *            c.send("Objective completed!");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param questId quest ID
+     * @param objectiveId objective ID
+     * @return true if the objective was marked completed
+     */
     public boolean completeObjective(String questId, String objectiveId);
 
-    /** Check whether a quest objective is completed for this player. */
+    /**
+     * Check whether a quest objective is completed for this player.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        if (c.getSubject().isObjectiveComplete("main_quest", "collect_wood"))
+     *        {
+     *            c.send("You have collected enough wood");
+     *        }
+     *    }
+     * }</pre>
+     *
+     * @param questId quest ID
+     * @param objectiveId objective ID
+     * @return true if the objective is completed
+     */
     public boolean isObjectiveComplete(String questId, String objectiveId);
 
     /* HUD scenes API */
@@ -1195,20 +2368,50 @@ public interface IScriptPlayer extends IScriptEntity
     /**
      * Setup (initiate) an HUD scene for this player.
      *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        if (c.getSubject().setupHUD("intro_scene"))
+     *        {
+     *            c.send("HUD scene started");
+     *        }
+     *    }
+     * }</pre>
+     *
      * @param id HUD scene's ID/filename.
+     * @return whether the HUD scene was set up
      */
     public boolean setupHUD(String id);
 
     /**
      * Change a morph in a HUD scene at given index with given morph.
      *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var morph = mappet.createMorph('{Name:"blockbuster.fred"}');
+     *
+     *        c.getSubject().changeHUDMorph("intro_scene", 0, morph);
+     *    }
+     * }</pre>
+     *
      * @param id HUD scene's ID/filename.
      * @param index Index of the morph in the scene that should be changed (0 is the first, and so on).
+     * @param morph replacement morph
      */
     public void changeHUDMorph(String id, int index, AbstractMorph morph);
 
     /**
      * Change a morph in a HUD scene at given index with a morph described by given NBT data.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var morphData = mappet.createCompound('{Name:"blockbuster.fred"}');
+     *
+     *        c.getSubject().changeHUDMorph("intro_scene", 0, morphData);
+     *    }
+     * }</pre>
      *
      * @param id HUD scene's ID/filename.
      * @param index Index of the morph in the scene that should be changed (0 is the first, and so on).
@@ -1218,6 +2421,16 @@ public interface IScriptPlayer extends IScriptEntity
 
     /**
      * Close all HUD scenes.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var player = c.getSubject();
+     *
+     *        player.setupHUD("intro_scene");
+     *        player.closeAllHUD();
+     *    }
+     * }</pre>
      */
     public default void closeAllHUD()
     {
@@ -1226,6 +2439,13 @@ public interface IScriptPlayer extends IScriptEntity
 
     /**
      * Close specific HUD scene for this player.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        c.getSubject().closeHUD("intro_scene");
+     *    }
+     * }</pre>
      *
      * @param id HUD scene's ID/filename.
      */

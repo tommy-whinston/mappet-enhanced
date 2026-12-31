@@ -226,6 +226,44 @@ public class UIMorphComponent extends UIComponent
         return UIComponent.DELAY;
     }
 
+    /**
+     * Create the underlying client-side morph preview element for the given
+     * Minecraft client and UI context. This internal client method is called
+     * when the UI screen is built and returns the configured morph widget
+     * using this component's morph, camera position, rotation, distance, FOV
+     * and editing flag.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var morph = ui.morph(mappet.createMorph('{Name:"blockbuster.alex"}')).id("morph");
+     *
+     *     morph.position(0, 1.5, 0).rotation(-11, 24).distance(4).fov(50);
+     *     morph.rxy(0.5, 0.5).wh(160, 160).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var morph = ui.morph(mappet.createMorph('{Name:"blockbuster.alex"}')).id("morph");
+     *
+     *     morph.position(0, 1.5, 0).rotation(-11, 24).distance(4).fov(50);
+     *     morph.rxy(0.5, 0.5).wh(160, 160).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param client Minecraft client instance
+     * @param context UI context for the created element
+     * @return created GUI element
+     */
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -243,6 +281,41 @@ public class UIMorphComponent extends UIComponent
         }
     }
 
+    /**
+     * Populate this component's default value into the UI data compound. If
+     * this morph component has an ID, a copy of its current morph compound is
+     * written under that ID so the handler script receives the morph when the
+     * UI is opened with default data population enabled.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler");
+     *     var morph = ui.morph(mappet.createMorph('{Name:"blockbuster.alex"}')).id("morph");
+     *     var tag = mappet.createCompound();
+     *
+     *     morph.populateData(tag.getNbtCompound());
+     *     c.send(tag.stringify());
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler");
+     *     var morph = ui.morph(mappet.createMorph('{Name:"blockbuster.alex"}')).id("morph");
+     *     var tag = mappet.createCompound();
+     *
+     *     morph.populateData(tag.getNbtCompound());
+     *     c.send(tag.stringify());
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param tag NBT compound representing the UI data
+     */
     @Override
     @DiscardMethod
     public void populateData(NbtCompound tag)
@@ -255,6 +328,45 @@ public class UIMorphComponent extends UIComponent
         }
     }
 
+    /**
+     * Serialize this morph component's properties into the given NBT compound,
+     * writing the morph under the {@code "Morph"} key along with the
+     * {@code "Editing"} flag and optional camera {@code "Position"},
+     * {@code "Rotation"}, {@code "Distance"} and {@code "Fov"} settings. Used
+     * internally when the UI is sent between the server and client or stored
+     * in NBT.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var morph = ui.morph(mappet.createMorph('{Name:"blockbuster.alex"}')).id("morph");
+     *
+     *     // Morph, Editing, Position, Rotation, Distance and Fov are serialized with the component
+     *     morph.position(0, 1.5, 0).rotation(-11, 24).distance(4).fov(50);
+     *     morph.rxy(0.5, 0.5).wh(160, 160).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var morph = ui.morph(mappet.createMorph('{Name:"blockbuster.alex"}')).id("morph");
+     *
+     *     // Morph, Editing, Position, Rotation, Distance and Fov are serialized with the component
+     *     morph.position(0, 1.5, 0).rotation(-11, 24).distance(4).fov(50);
+     *     morph.rxy(0.5, 0.5).wh(160, 160).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param tag NBT compound to write this component's data into
+     */
     @Override
     @DiscardMethod
     public void serializeNBT(NbtCompound tag)
@@ -289,6 +401,47 @@ public class UIMorphComponent extends UIComponent
         tag.putFloat("Fov", this.fov);
     }
 
+    /**
+     * Deserialize this morph component's properties from the given NBT
+     * compound, restoring the morph from the {@code "Morph"} key and its
+     * {@code "Editing"}, {@code "Position"}, {@code "Rotation"},
+     * {@code "Distance"} and {@code "Fov"} settings when those keys are present.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var morph = ui.morph(mappet.createMorph('{Name:"blockbuster.alex"}')).id("morph");
+     *     var tag = mappet.createCompound();
+     *
+     *     tag.setFloat("Distance", 5);
+     *     tag.setFloat("Fov", 40);
+     *     morph.deserializeNBT(tag.getNbtCompound());
+     *     morph.rxy(0.5, 0.5).wh(160, 160).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var morph = ui.morph(mappet.createMorph('{Name:"blockbuster.alex"}')).id("morph");
+     *     var tag = mappet.createCompound();
+     *
+     *     tag.setFloat("Distance", 5);
+     *     tag.setFloat("Fov", 40);
+     *     morph.deserializeNBT(tag.getNbtCompound());
+     *     morph.rxy(0.5, 0.5).wh(160, 160).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param tag NBT compound to read this component's data from
+     */
     @Override
     @DiscardMethod
     public void deserializeNBT(NbtCompound tag)

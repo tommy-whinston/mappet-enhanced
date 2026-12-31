@@ -7,7 +7,22 @@ import mchorse.mappet.api.scripts.user.client.IMinecraftCameraShake;
  */
 public interface IClientCameraShake extends IMinecraftCameraShake
 {
-    /** Starts a one-shot shake with linear decay over the whole duration. */
+    /**
+     * Starts a one-shot shake with linear decay over the whole duration.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var shake = c.getClient().getCamera().getShake();
+     *
+     *     shake.play(20, 3.0, 12.0);
+     * }
+     * }</pre>
+     *
+     * @param durationTicks total duration in ticks
+     * @param amplitude rotation amplitude in degrees
+     * @param frequency oscillation frequency
+     */
     default void play(int durationTicks, double amplitude, double frequency)
     {
         this.play(durationTicks, amplitude, frequency, 1.0D);
@@ -16,6 +31,16 @@ public interface IClientCameraShake extends IMinecraftCameraShake
     /**
      * Starts a one-shot shake.
      *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var shake = c.getClient().getCamera().getShake();
+     *
+     *     // Shake for 40 ticks (2 seconds), fading out over the last 25%
+     *     shake.play(40, 2.0, 15.0, 0.25);
+     * }
+     * }</pre>
+     *
      * @param durationTicks total duration in ticks.
      * @param amplitude rotation amplitude in degrees.
      * @param frequency oscillation frequency.
@@ -23,6 +48,22 @@ public interface IClientCameraShake extends IMinecraftCameraShake
      */
     void play(int durationTicks, double amplitude, double frequency, double decay);
 
-    /** Positional shake amplitudes in blocks for each axis. */
+    /**
+     * Positional shake amplitudes in blocks for each axis.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var shake = c.getClient().getCamera().getShake();
+     *
+     *     shake.setOffset(0.05, 0.1, 0.05);
+     *     shake.setActive(true);
+     * }
+     * }</pre>
+     *
+     * @param x shake amplitude along the X axis in blocks
+     * @param y shake amplitude along the Y axis in blocks
+     * @param z shake amplitude along the Z axis in blocks
+     */
     void setOffset(double x, double y, double z);
 }

@@ -70,6 +70,63 @@ import net.fabricmc.api.Environment;
  */
 public class UIClickComponent extends UIComponent
 {
+    /**
+     * Create the underlying client-side click area GUI element for the given
+     * Minecraft client and UI context. This internal client method is called
+     * when the UI screen is built and returns the click area configured with
+     * this component's layout and bounds.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var click = ui.click().id("click");
+     *
+     *     click.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     *
+     * function handler(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *     var data = uiContext.getData();
+     *
+     *     if (uiContext.getLast() === "click")
+     *     {
+     *         var list = data.getList("click");
+     *
+     *         c.send("Clicked at " + Math.floor(list.getFloat(0)) + ", " + Math.floor(list.getFloat(1)));
+     *     }
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var click = ui.click().id("click");
+     *
+     *     click.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     *
+     * function handler(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *     var data = uiContext.getData();
+     *
+     *     if (uiContext.getLast() === "click")
+     *     {
+     *         var list = data.getList("click");
+     *
+     *         c.send("Clicked at " + Math.floor(list.getFloat(0)) + ", " + Math.floor(list.getFloat(1)));
+     *     }
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     */
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -79,6 +136,24 @@ public class UIClickComponent extends UIComponent
         return this.apply(new GuiClick(mc, this, context), context);
     }
 
+    /**
+     * Write this click component's default placeholder data into the given NBT
+     * compound under the component's ID. When the component has an ID, a list
+     * of five zero floats is stored so the UI handler receives click
+     * coordinates and the mouse button fields.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler");
+     *     var click = ui.click().id("click");
+     *     var tag = mappet.createCompound();
+     *
+     *     click.populateData(tag.getNbtCompound());
+     *     c.send(tag.stringify());
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     public void populateData(NbtCompound tag)

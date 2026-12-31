@@ -19,20 +19,61 @@ public interface IScriptItem
     /**
      * Get MinecraftClient item instance. <b>BEWARE:</b> you need to know the MCP
      * mappings in order to directly call methods on this instance!
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var item = c.getSubject().getMainItem().getItem();
+     *     var minecraftItem = item.getMinecraftItem();
+     *
+     *     c.send("Minecraft item: " + minecraftItem);
+     * }
+     * }</pre>
      */
     public Item getMinecraftItem();
 
     /**
      * Get item's ID like "minecraft:stick" or "minecraft:diamond_hoe"
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var item = c.getSubject().getMainItem().getItem();
+     *
+     *     c.send("Held item ID: " + item.getId());
+     * }
+     * }</pre>
      */
     public String getId();
 
     /**
      * Check whether given item is same as this one
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var held = c.getSubject().getMainItem().getItem();
+     *     var diamond = mappet.createItem("minecraft:diamond").getItem();
+     *
+     *     c.send("Holding a diamond: " + held.isSame(diamond));
+     * }
+     * }</pre>
      */
     public boolean isSame(IScriptItem item);
 
-    /** Get the custom item definition ID, or null for vanilla items. */
+    /**
+     * Get the custom item definition ID, or null for vanilla items.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var item = c.getSubject().getMainItem().getItem();
+     *     var customId = item.getCustomId();
+     *
+     *     c.send(customId === null ? "Not a custom item" : "Custom item: " + customId);
+     * }
+     * }</pre>
+     */
     public default String getCustomId()
     {
         return null;
@@ -40,6 +81,15 @@ public interface IScriptItem
 
     /**
      * Check whether this item is a block item.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var item = c.getSubject().getMainItem().getItem();
+     *
+     *     c.send("Is a block item: " + item.isBlockItem());
+     * }
+     * }</pre>
      */
     public default boolean isBlockItem()
     {
@@ -48,6 +98,15 @@ public interface IScriptItem
 
     /**
      * Get the maximum stack size of this item.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var item = c.getSubject().getMainItem().getItem();
+     *
+     *     c.send("Max stack size: " + item.getMaxCount());
+     * }
+     * }</pre>
      */
     public default int getMaxCount()
     {
@@ -58,6 +117,15 @@ public interface IScriptItem
 
     /**
      * Get the maximum durability of this item.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pickaxe = mappet.createItem("minecraft:diamond_pickaxe").getItem();
+     *
+     *     c.send("Max durability: " + pickaxe.getMaxDamage());
+     * }
+     * }</pre>
      */
     public default int getMaxDamage()
     {
@@ -68,6 +136,18 @@ public interface IScriptItem
 
     /**
      * Whether this item can take durability damage.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var item = c.getSubject().getMainItem().getItem();
+     *
+     *     if (item.isDamageable())
+     *     {
+     *         c.send("This item can lose durability.");
+     *     }
+     * }
+     * }</pre>
      */
     public default boolean isDamageable()
     {
@@ -78,6 +158,16 @@ public interface IScriptItem
 
     /**
      * Create a new item stack of this item with the given count.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var item = c.getSubject().getMainItem().getItem();
+     *     var stack = item.createStack();
+     *
+     *     c.send("Created stack: " + stack.getCount() + "x " + stack.getDisplayName());
+     * }
+     * }</pre>
      */
     public default IScriptItemStack createStack()
     {
@@ -86,6 +176,16 @@ public interface IScriptItem
 
     /**
      * Create a new item stack of this item with the given count.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var item = c.getSubject().getMainItem().getItem();
+     *     var stack = item.createStack(16);
+     *
+     *     c.send("Created stack of " + stack.getCount());
+     * }
+     * }</pre>
      */
     public default IScriptItemStack createStack(int count)
     {
@@ -101,6 +201,16 @@ public interface IScriptItem
 
     /**
      * Create a new item stack of this item with the given count and damage.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var item = c.getSubject().getMainItem().getItem();
+     *     var stack = item.createStack(1, 100);
+     *
+     *     c.send("Created damaged stack with meta " + stack.getMeta());
+     * }
+     * }</pre>
      */
     public default IScriptItemStack createStack(int count, int damage)
     {
@@ -124,6 +234,15 @@ public interface IScriptItem
     /**
      * Get the translation key of this item, for example
      * {@code "item.minecraft.diamond"}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var item = c.getSubject().getMainItem().getItem();
+     *
+     *     c.send("Translation key: " + item.getTranslationKey());
+     * }
+     * }</pre>
      */
     public default String getTranslationKey()
     {
@@ -135,6 +254,16 @@ public interface IScriptItem
     /**
      * Get all item tags this item belongs to as registry IDs, for example
      * {@code "minecraft:planks"}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var item = c.getSubject().getMainItem().getItem();
+     *     var tags = item.getTags();
+     *
+     *     c.send("Item tags: " + tags);
+     * }
+     * }</pre>
      */
     public default List<String> getTags()
     {
@@ -160,6 +289,18 @@ public interface IScriptItem
     /**
      * Check whether this item belongs to the given item tag, for example
      * {@code "minecraft:planks"}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var item = c.getSubject().getMainItem().getItem();
+     *
+     *     if (item.isInTag("minecraft:planks"))
+     *     {
+     *         c.send("This item is made of planks!");
+     *     }
+     * }
+     * }</pre>
      */
     public default boolean isInTag(String tagId)
     {

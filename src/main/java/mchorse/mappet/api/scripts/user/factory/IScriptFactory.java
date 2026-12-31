@@ -208,46 +208,151 @@ public interface IScriptFactory
     /**
      * Convert a JavaScript value (object, array, Map, List or NBT) into an NBT compound.
      * Returns null if the value cannot be represented as a compound.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var tag = mappet.fromJS({player: "Steve", coins: 42});
+     *
+     *     if (tag !== null)
+     *     {
+     *         c.send("Coins: " + tag.getInt("coins"));
+     *     }
+     * }
+     * }</pre>
      */
     public INBTCompound fromJS(Object object);
 
     /**
      * Convert a JavaScript array, List or NBT into an NBT list.
      * Returns null if the value cannot be represented as a list.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var list = mappet.listFromJS([1, 2, 3]);
+     *
+     *     if (list !== null)
+     *     {
+     *         c.send(list.stringify());
+     *     }
+     * }
+     * }</pre>
      */
     public INBTList listFromJS(Object object);
 
     /**
      * Convert an NBT value into a real JavaScript value (array, object or scalar).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var tag = mappet.createCompound("{name:\"Steve\",level:5}");
+     *     var data = mappet.fromNBT(tag);
+     *
+     *     c.send(data.name + " is level " + data.level);
+     * }
+     * }</pre>
      */
     public Object fromNBT(mchorse.mappet.api.scripts.user.nbt.INBT nbt);
 
     /**
      * Parse a JSON object string into an NBT compound, or return null on error.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var tag = mappet.createCompoundFromJson('{"id":"minecraft:diamond","count":3}');
+     *
+     *     if (tag !== null)
+     *     {
+     *         c.send(tag.getString("id") + " x" + tag.getInt("count"));
+     *     }
+     * }
+     * }</pre>
      */
     public INBTCompound createCompoundFromJson(String json);
 
     /**
      * Parse a JSON array string into an NBT list, or return null on error.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var list = mappet.createListFromJson("[1, 2, 3]");
+     *
+     *     if (list !== null)
+     *     {
+     *         c.send(list.stringify());
+     *     }
+     * }
+     * }</pre>
      */
     public INBTList createListFromJson(String json);
 
     /**
      * Parse a JSON string into a regular JavaScript value, or return null on error.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var data = mappet.parseJson('{"name":"Alex","level":7}');
+     *
+     *     if (data !== null)
+     *     {
+     *         c.send(data.name + ": " + data.level);
+     *     }
+     * }
+     * }</pre>
      */
     public Object parseJson(String json);
 
     /**
      * Parse an SNBT compound strictly, returning null on syntax error or wrong type.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var tag = mappet.parseCompound('{id:"minecraft:diamond",Count:1b}');
+     *
+     *     if (tag !== null)
+     *     {
+     *         c.send(tag.stringify());
+     *     }
+     * }
+     * }</pre>
      */
     public INBTCompound parseCompound(String snbt);
 
     /**
      * Parse an SNBT list strictly, returning null on syntax error or wrong type.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var list = mappet.parseList("[1, 2, 3]");
+     *
+     *     if (list !== null)
+     *     {
+     *         c.send(list.stringify());
+     *     }
+     * }
+     * }</pre>
      */
     public INBTList parseList(String snbt);
 
-    /** Check whether the given SNBT string has valid syntax. */
+    /**
+     * Check whether the given SNBT string has valid syntax.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var valid = mappet.isValidNbt('{id:"minecraft:stone",Count:1b}');
+     *
+     *     c.send("Valid NBT: " + valid);
+     * }
+     * }</pre>
+     */
     public boolean isValidNbt(String snbt);
 
     /**
@@ -676,68 +781,249 @@ public interface IScriptFactory
 
     /**
      * Return a mappet logger instance.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var logger = mappet.getLogger();
+     *
+     *     logger.info("Player {} used the script", c.getSubject().getName());
+     * }
+     * }</pre>
      */
     public IMappetLogger getLogger();
 
     /**
      * Return common math helpers.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var math = mappet.getMath();
+     *     var value = math.clamp(1.5, 0, 1);
+     *
+     *     c.send("Clamped value: " + math.round(value, 2));
+     * }
+     * }</pre>
      */
     public IScriptMath getMath();
 
     /**
      * Return the trigger factory.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var factory = mappet.getTriggerFactory();
+     *     var trigger = factory.createTrigger();
+     *     var command = factory.createCommandTriggerBlock();
+     *
+     *     command.setString("say Hello from trigger!");
+     *     trigger.add(command);
+     *     trigger.trigger(c.getSubject());
+     * }
+     * }</pre>
      */
     public mchorse.mappet.api.scripts.user.triggers.IScriptTriggerFactory getTriggerFactory();
 
     /**
      * Return the condition factory.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var checker = mappet.getConditionFactory().createChecker();
+     *
+     *     checker.setMode("expression");
+     *     checker.setExpression("1 + 1 == 2");
+     *
+     *     c.send("Check result: " + checker.check(c));
+     * }
+     * }</pre>
      */
     public mchorse.mappet.api.scripts.user.conditions.IScriptConditionFactory getConditionFactory();
 
-    /** Compile a Mappet expression for evaluation from scripts. */
+    /**
+     * Compile a Mappet expression for evaluation from scripts.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var expression = mappet.createExpression("2 * 3 + 4");
+     *
+     *     c.send("Expression result: " + expression.asNumber());
+     * }
+     * }</pre>
+     */
     public mchorse.mappet.api.scripts.user.expressions.IScriptExpression createExpression(String expression);
 
-    /** Wrap a Minecraft world into a script world. */
+    /**
+     * Wrap a Minecraft world into a script world.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var minecraftWorld = c.getWorld().getMinecraftWorld();
+     *     var world = mappet.getMappetWorld(minecraftWorld);
+     *
+     *     c.send("World time: " + world.getTime());
+     * }
+     * }</pre>
+     */
     public IScriptWorld getMappetWorld(net.minecraft.world.World world);
 
-    /** Wrap a Minecraft server into a script server. */
+    /**
+     * Wrap a Minecraft server into a script server.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var minecraftServer = c.getServer().getMinecraftServer();
+     *     var server = mappet.getMappetServer(minecraftServer);
+     *
+     *     c.send("Online players: " + server.getPlayerCount());
+     * }
+     * }</pre>
+     */
     public IScriptServer getMappetServer(net.minecraft.server.MinecraftServer server);
 
-    /** Wrap a block entity into a script tile entity. */
+    /**
+     * Wrap a block entity into a script tile entity.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var tile = c.getWorld().getBlockEntity(100, 64, 100);
+     *
+     *     if (tile !== null)
+     *     {
+     *         var wrapped = mappet.getMappetTileEntity(tile.getMinecraftBlockEntity());
+     *
+     *         c.send("Tile entity ID: " + wrapped.getId());
+     *     }
+     * }
+     * }</pre>
+     */
     public mchorse.mappet.api.scripts.user.blocks.IScriptTileEntity getMappetTileEntity(net.minecraft.block.entity.BlockEntity tileEntity);
 
-    /** Wrap a Minecraft inventory into a script inventory. */
+    /**
+     * Wrap a Minecraft inventory into a script inventory.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var minecraftInventory = c.getPlayer().getInventory().getMinecraftInventory();
+     *     var inventory = mappet.getMappetInventory(minecraftInventory);
+     *
+     *     c.send("Inventory size: " + inventory.size());
+     * }
+     * }</pre>
+     */
     public mchorse.mappet.api.scripts.user.items.IScriptInventory getMappetInventory(net.minecraft.inventory.Inventory inventory);
 
     /**
      * Return the current world save directory.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var worldDir = mappet.getWorldDir();
+     *     var file = worldDir.resolve("mappet/notes.txt");
+     *
+     *     if (file.exists())
+     *     {
+     *         c.send(file.read());
+     *     }
+     * }
+     * }</pre>
      */
     public IScriptFile getWorldDir();
 
     /**
      * Return the Minecraft game directory.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var gameDir = mappet.getMinecraftDir();
+     *     var config = gameDir.resolve("config/mappet");
+     *
+     *     c.send("Mappet config exists: " + config.exists());
+     * }
+     * }</pre>
      */
     public IScriptFile getMinecraftDir();
 
     /**
-     * Create a file path from the given string.
+     * Create a file path from the given string. The path is resolved relative to
+     * the game directory; absolute paths and paths escaping the game directory
+     * are rejected with {@link IllegalArgumentException}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var path = mappet.createPath("config/mappet/notes.txt");
+     *
+     *     path.write("Hello from script!");
+     *     c.send("Saved to " + path.getFullName());
+     * }
+     * }</pre>
      */
     public IScriptFile createPath(String path);
 
     /**
      * Return the simple class name of the given value.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Class: " + mappet.getClassName(c.getWorld()));
+     * }
+     * }</pre>
      */
     public String getClassName(Object value);
 
     /**
      * Create a random unique identifier.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var id = mappet.createUniqueId();
+     *
+     *     c.send("Generated ID: " + id);
+     * }
+     * }</pre>
      */
     public String createUniqueId();
 
-    /** Get client option constants. */
+    /**
+     * Get client option constants.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var constants = mappet.getConstants();
+     *
+     *     c.send("Main hand: " + constants.MAIN + ", FOV option: " + constants.FOV);
+     * }
+     * }</pre>
+     */
     public Constants getConstants();
 
-    /** Get all Minecraft HUD element names. */
+    /**
+     * Get all Minecraft HUD element names.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     for each (var hud in mappet.getAllMinecraftHUDs())
+     *     {
+     *         c.send("HUD: " + hud);
+     *     }
+     * }
+     * }</pre>
+     */
     public java.util.Set<String> getAllMinecraftHUDs();
 
     /**
@@ -758,7 +1044,18 @@ public interface IScriptFactory
     /* Vector math */
 
     /**
-     * Create a ScriptVector.
+     * Create a ScriptVector with the given coordinates.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var offset = mappet.vector(0, 1, 0);
+     *     var above = pos.add(offset);
+     *
+     *     c.send("Above: " + above.x + ", " + above.y + ", " + above.z);
+     * }
+     * }</pre>
      */
     public default ScriptVector vector(double x, double y, double z)
     {
@@ -767,6 +1064,17 @@ public interface IScriptFactory
 
     /**
      * Create an empty (0, 0) 2D vector.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var v = mappet.vector2();
+     *
+     *     v.x = 3;
+     *     v.y = 4;
+     *     c.send("Length: " + v.length());
+     * }
+     * }</pre>
      */
     public default Vector2d vector2()
     {
@@ -815,6 +1123,16 @@ public interface IScriptFactory
 
     /**
      * Create an empty (0, 0, 0) 3D vector.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var v = mappet.vector3();
+     *
+     *     v.set(1, 2, 3);
+     *     c.send("Length: " + v.length());
+     * }
+     * }</pre>
      */
     public default Vector3d vector3()
     {
@@ -861,7 +1179,17 @@ public interface IScriptFactory
     }
 
     /**
-     * Create a 4D vector.
+     * Create an empty (0, 0, 0, 0) 4D vector.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var v = mappet.vector4();
+     *
+     *     v.set(1, 2, 3, 1);
+     *     c.send("W: " + v.w);
+     * }
+     * }</pre>
      */
     public default Vector4d vector4()
     {
@@ -869,7 +1197,16 @@ public interface IScriptFactory
     }
 
     /**
-     * Create a 4D vector.
+     * Create a 4D vector with the given coordinates.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var point = mappet.vector4(10, 64, -5, 1);
+     *
+     *     c.send("Point: " + point.x + ", " + point.y + ", " + point.z);
+     * }
+     * }</pre>
      */
     public default Vector4d vector4(double x, double y, double z, double w)
     {
@@ -878,6 +1215,17 @@ public interface IScriptFactory
 
     /**
      * Copy a 4D vector.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var original = mappet.vector4(1, 2, 3, 1);
+     *     var copy = mappet.vector4(original);
+     *
+     *     copy.x += 10;
+     *     c.send("Original x: " + original.x + ", copy x: " + copy.x);
+     * }
+     * }</pre>
      */
     public default Vector4d vector4(Vector4d v)
     {
@@ -908,6 +1256,20 @@ public interface IScriptFactory
 
     /**
      * Copy a 3x3 matrix.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var rotation = mappet.matrix3();
+     *     rotation.rotY(Math.PI / 2);
+     *
+     *     var copy = mappet.matrix3(rotation);
+     *     var v = mappet.vector3(1, 0, 0);
+     *
+     *     copy.transform(v);
+     *     c.send("Rotated: " + v.x + ", " + v.y + ", " + v.z);
+     * }
+     * }</pre>
      */
     public default Matrix3d matrix3(Matrix3d m)
     {
@@ -943,6 +1305,20 @@ public interface IScriptFactory
 
     /**
      * Copy a 4x4 matrix.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var matrix = mappet.matrix4();
+     *     matrix.setTranslation(mappet.vector3(10, 0, 0));
+     *
+     *     var copy = mappet.matrix4(matrix);
+     *     var v = mappet.vector4(0, 0, 0, 1);
+     *
+     *     copy.transform(v);
+     *     c.send("Translated: " + v.x + ", " + v.y + ", " + v.z);
+     * }
+     * }</pre>
      */
     public default Matrix4d matrix4(Matrix4d m)
     {
@@ -990,32 +1366,147 @@ public interface IScriptFactory
      */
     public boolean isPointInBounds(Object point, Object bound1, Object bound2);
 
-    /** Check whether a point is inside the given box. */
+    /**
+     * Check whether a point is inside the given box.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var arena = mappet.box(-50, 60, -50, 50, 100, 50);
+     *
+     *     if (mappet.isPointInBounds(pos, arena))
+     *     {
+     *         c.send("You are inside the arena!");
+     *     }
+     * }
+     * }</pre>
+     */
     public boolean isPointInBounds(ScriptVector point, ScriptBox box);
 
-    /** Create a normalized direction vector from pitch and yaw in degrees. */
+    /**
+     * Create a normalized direction vector from pitch and yaw in degrees.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var subject = c.getSubject();
+     *     var look = mappet.vectorFromRotation(subject.getPitch(), subject.getYaw());
+     *
+     *     c.send("Look direction: " + look.x + ", " + look.y + ", " + look.z);
+     * }
+     * }</pre>
+     */
     public ScriptVector vectorFromRotation(double pitch, double yaw);
 
-    /** Get IDs of all saved schematics. */
+    /**
+     * Get IDs of all saved schematics.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     for each (var name in mappet.getSchematicIds())
+     *     {
+     *         c.send("Schematic: " + name);
+     *     }
+     * }
+     * }</pre>
+     */
     public java.util.List<String> getSchematicIds();
 
-    /** Check whether a schematic with given name exists. */
+    /**
+     * Check whether a schematic with given name exists.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (mappet.schematicExists("arena"))
+     *     {
+     *         c.getWorld().createSchematic().loadFromFile("arena").place(0, 64, 0);
+     *     }
+     * }
+     * }</pre>
+     */
     public boolean schematicExists(String name);
 
-    /** Delete a schematic by name and return whether it was removed. */
+    /**
+     * Delete a schematic by name and return whether it was removed.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (mappet.deleteSchematic("old_arena"))
+     *     {
+     *         c.send("Schematic deleted");
+     *     }
+     * }
+     * }</pre>
+     */
     public boolean deleteSchematic(String name);
 
-    /** Get the world's server scripts directory. */
+    /**
+     * Get the world's server scripts directory.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var scripts = mappet.getScriptsDir();
+     *     var file = scripts.resolve("example.js");
+     *
+     *     if (file.exists())
+     *     {
+     *         c.send(file.read());
+     *     }
+     * }
+     * }</pre>
+     */
     public mchorse.mappet.api.scripts.user.util.IScriptFile getScriptsDir();
 
-    /** Get the Mappet configuration directory. */
+    /**
+     * Get the Mappet configuration directory.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var config = mappet.getConfigDir();
+     *     var recipes = config.resolve("recipes");
+     *
+     *     c.send("Recipe files: " + recipes.list().size());
+     * }
+     * }</pre>
+     */
     public mchorse.mappet.api.scripts.user.util.IScriptFile getConfigDir();
 
-    /** Get the world's schematics directory. */
+    /**
+     * Get the world's schematics directory.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var dir = mappet.getSchematicsDir();
+     *     var file = dir.resolve("arena.schematic");
+     *
+     *     c.send("Arena schematic exists: " + file.exists());
+     * }
+     * }</pre>
+     */
     public mchorse.mappet.api.scripts.user.util.IScriptFile getSchematicsDir();
 
     /**
      * Converts an object to an INBTCompound representation.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var morph = mappet.createMorph("{Name:\"blockbuster.alex\"}");
+     *     var tag = mappet.toNBT(morph);
+     *
+     *     if (tag !== null)
+     *     {
+     *         c.send(tag.stringify());
+     *     }
+     * }
+     * }</pre>
      *
      * @param object The object to convert to an INBTCompound.
      * @return The INBTCompound representation of the object or null if the object is not of the expected types.
@@ -1047,134 +1538,837 @@ public interface IScriptFactory
 
     /* Custom content */
 
-    /** Definition ids of all custom blocks from {@code config/mappet/blocks}. */
+    /**
+     * Definition ids of all custom blocks from {@code config/mappet/blocks}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     for each (var id in mappet.getCustomBlockIds())
+     *     {
+     *         c.send("Custom block: " + id);
+     *     }
+     * }
+     * }</pre>
+     */
     List<String> getCustomBlockIds();
 
-    /** Definition ids of all custom items from {@code config/mappet/items}. */
+    /**
+     * Definition ids of all custom items from {@code config/mappet/items}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     for each (var id in mappet.getCustomItemIds())
+     *     {
+     *         c.send("Custom item: " + id);
+     *     }
+     * }
+     * }</pre>
+     */
     List<String> getCustomItemIds();
 
-    /** Looks up a custom block by definition id (or registry slug), or null. */
+    /**
+     * Looks up a custom block by definition id (or registry slug), or null.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var block = mappet.getCustomBlock("demo_lamp");
+     *
+     *     if (block !== null)
+     *     {
+     *         c.send(block.getName() + " (" + block.getBlockId() + ")");
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptCustomBlock getCustomBlock(String id);
 
-    /** Looks up a custom item by definition id (or registry slug), or null. */
+    /**
+     * Looks up a custom item by definition id (or registry slug), or null.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var item = mappet.getCustomItem("demo_sword");
+     *
+     *     if (item !== null)
+     *     {
+     *         c.send("Custom item: " + item.getName());
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptCustomItem getCustomItem(String id);
 
-    /** Creates one stack of a custom item definition. */
+    /**
+     * Creates one stack of a custom item definition. Returns an empty item
+     * stack when the definition doesn't exist.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var stack = mappet.createCustomItem("demo_sword");
+     *
+     *     if (!stack.isEmpty())
+     *     {
+     *         c.getSubject().setMainItem(stack);
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptItemStack createCustomItem(String id);
 
-    /** Creates a stack of a custom item definition with the given count. */
+    /**
+     * Creates a stack of a custom item definition with the given count.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var stack = mappet.createCustomItem("demo_arrow", 16);
+     *
+     *     if (!stack.isEmpty())
+     *     {
+     *         c.getSubject().giveItem(stack);
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptItemStack createCustomItem(String id, int count);
 
-    /** Creates the default block state of a custom block definition. */
+    /**
+     * Creates the default block state of a custom block definition.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var state = mappet.createCustomBlockState("demo_lamp");
+     *
+     *     c.getWorld().setBlock(state, 10, 64, 10);
+     * }
+     * }</pre>
+     */
     IScriptBlockState createCustomBlockState(String id);
 
-    /** Creates a custom block state with properties applied. */
+    /**
+     * Creates a custom block state with properties applied.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var state = mappet.createCustomBlockState("demo_lamp", {lit: true, color: "green"});
+     *
+     *     c.getWorld().setBlock(state, 10, 64, 10);
+     * }
+     * }</pre>
+     */
     IScriptBlockState createCustomBlockState(String id, Map<String, Object> states);
 
-    /** Reloads custom blocks, items and recipes from disk and synchronizes clients. */
+    /**
+     * Reloads custom blocks, items and recipes from disk and synchronizes clients.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     mappet.reloadCustomContent();
+     *     c.send("Custom blocks, items and recipes reloaded");
+     * }
+     * }</pre>
+     */
     void reloadCustomContent();
 
+    /**
+     * Reloads custom block definitions from disk, activates any new custom
+     * blocks and synchronizes them with clients.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     mappet.reloadCustomBlocks();
+     *     c.send("Custom blocks reloaded");
+     * }
+     * }</pre>
+     */
     void reloadCustomBlocks();
 
+    /**
+     * Reloads custom item definitions from disk, activates any new custom items
+     * and refreshes existing custom item stacks.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     mappet.reloadCustomItems();
+     *     c.send("Custom items reloaded");
+     * }
+     * }</pre>
+     */
     void reloadCustomItems();
 
-    /** Fires a trigger of a custom block at the given position. */
+    /**
+     * Fires a trigger of a custom block at the given position.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getBlockPos();
+     *
+     *     if (pos !== null)
+     *     {
+     *         mappet.triggerCustomBlock(c.getWorld(), pos.x, pos.y, pos.z, "interact", c);
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return whether the block at the given position has a matching non-empty trigger.
+     */
     boolean triggerCustomBlock(IScriptWorld world, int x, int y, int z, String type, IScriptEvent event);
 
     /* Custom item stack helpers */
 
-    /** Definition id of the custom item behind the stack, or null. */
+    /**
+     * Definition id of the custom item behind the stack, or null.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var stack = c.getSubject().getMainItem();
+     *     var id = mappet.getCustomItemId(stack);
+     *
+     *     if (id !== null)
+     *     {
+     *         c.send("Holding custom item: " + id);
+     *     }
+     * }
+     * }</pre>
+     */
     String getCustomItemId(IScriptItemStack stack);
 
-    /** Current values of all state properties of a custom item stack. */
+    /**
+     * Current values of all state properties of a custom item stack.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var stack = c.getSubject().getMainItem();
+     *     var states = mappet.getItemStates(stack);
+     *
+     *     for each (var key in states.keySet())
+     *     {
+     *         c.send(key + " = " + states.get(key));
+     *     }
+     * }
+     * }</pre>
+     */
     Map<String, String> getItemStates(IScriptItemStack stack);
 
-    /** Whether the custom item behind the stack declares the given state property. */
+    /**
+     * Whether the custom item behind the stack declares the given state property.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var stack = c.getSubject().getMainItem();
+     *
+     *     if (mappet.hasItemState(stack, "energy"))
+     *     {
+     *         c.send("Energy: " + stack.getItemState("energy"));
+     *     }
+     * }
+     * }</pre>
+     */
     boolean hasItemState(IScriptItemStack stack, String property);
 
-    /** Removes an explicit state value so the property falls back to its default. */
+    /**
+     * Removes an explicit state value so the property falls back to its default.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var stack = c.getSubject().getMainItem();
+     *
+     *     mappet.resetItemState(stack, "energy");
+     *     c.send("Energy state reset to default");
+     * }
+     * }</pre>
+     */
     void resetItemState(IScriptItemStack stack, String property);
 
     /* Recipes */
 
+    /**
+     * Get IDs of all custom recipes from {@code config/mappet/recipes}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     for each (var id in mappet.getRecipeIds())
+     *     {
+     *         c.send("Recipe: " + id);
+     *     }
+     * }
+     * }</pre>
+     */
     List<String> getRecipeIds();
 
+    /**
+     * Get a custom recipe by its definition ID, or null when it doesn't exist.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var recipe = mappet.getRecipe("ruby_pickaxe");
+     *
+     *     if (recipe !== null)
+     *     {
+     *         c.send("Result: " + recipe.getResult());
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptRecipe getRecipe(String id);
 
+    /**
+     * Create a new unsaved custom recipe with the given ID, or null when the ID
+     * is empty or already exists. Call {@link IScriptRecipe#save()} to persist it.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var recipe = mappet.createRecipe("ruby_pickaxe");
+     *
+     *     if (recipe !== null)
+     *     {
+     *         recipe.setType("crafting");
+     *         recipe.setResult("minecraft:diamond_pickaxe");
+     *         recipe.setIngredient(0, "minecraft:diamond");
+     *         recipe.save();
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptRecipe createRecipe(String id);
 
+    /**
+     * Remove a custom recipe by its ID and synchronize the recipe list.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (mappet.removeRecipe("ruby_pickaxe"))
+     *     {
+     *         c.send("Recipe removed");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return whether the recipe existed and was removed.
+     */
     boolean removeRecipe(String id);
 
+    /**
+     * Get the custom recipe manager for listing, creating and removing recipes.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var recipes = mappet.getRecipes();
+     *
+     *     c.send("Recipes: " + recipes.getIds());
+     * }
+     * }</pre>
+     */
     IScriptRecipeManager getRecipes();
 
     /* Custom commands */
 
+    /**
+     * Get all configured custom server commands.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     for each (var command in mappet.getCustomCommands())
+     *     {
+     *         c.send(command.getName() + ": " + command.getUsage());
+     *     }
+     * }
+     * }</pre>
+     */
     List<IScriptCustomCommand> getCustomCommands();
 
+    /**
+     * Find a custom command by its main label or alias, or null when missing.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var command = mappet.getCustomCommand("heal");
+     *
+     *     if (command !== null)
+     *     {
+     *         c.send("Usage: " + command.getUsage());
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptCustomCommand getCustomCommand(String label);
 
+    /**
+     * Create a new custom command with the given main name, or null when it
+     * already exists. Call {@link #applyCustomCommands()} after making changes
+     * to persist them and rebuild the command tree.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var command = mappet.createCustomCommand("heal");
+     *
+     *     if (command !== null)
+     *     {
+     *         command.addArgument("target", "player").setOptional(true);
+     *         command.setPermissionLevel(2);
+     *         mappet.applyCustomCommands();
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptCustomCommand createCustomCommand(String name);
 
+    /**
+     * Remove a custom command by its main name or alias.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (mappet.removeCustomCommand("heal"))
+     *     {
+     *         mappet.applyCustomCommands();
+     *         c.send("Command removed");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return whether the command existed and was removed.
+     */
     boolean removeCustomCommand(String name);
 
+    /**
+     * Persists custom command changes, rebuilds the server command tree and
+     * synchronizes the updated command list.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var command = mappet.createCustomCommand("spawnvote");
+     *
+     *     if (command !== null)
+     *     {
+     *         command.setPermissionLevel(0);
+     *         command.setCooldown(600);
+     *         mappet.applyCustomCommands();
+     *     }
+     * }
+     * }</pre>
+     */
     void applyCustomCommands();
 
+    /**
+     * Get the custom command manager.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var commands = mappet.getCommands();
+     *
+     *     c.send("Argument types: " + commands.getArgumentTypes());
+     * }
+     * }</pre>
+     */
     IScriptCommandManager getCommands();
 
     /* Permissions */
 
+    /**
+     * Get operator and permission helpers, including console command execution.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var permissions = mappet.getPermissions();
+     *     var player = c.getPlayer();
+     *
+     *     if (player !== null && permissions.hasPermissionLevel(player, 2))
+     *     {
+     *         permissions.executeCommand("say Hello from console!");
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptPermissions getPermissions();
 
     /* Factions */
 
+    /**
+     * Get IDs of all saved faction definitions.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     for each (var id in mappet.getFactionIds())
+     *     {
+     *         c.send("Faction: " + id);
+     *     }
+     * }
+     * }</pre>
+     */
     List<String> getFactionIds();
 
+    /**
+     * Get a faction definition by its ID, or null when it doesn't exist.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var faction = mappet.getFaction("guards");
+     *
+     *     if (faction !== null)
+     *     {
+     *         c.send(faction.getTitle() + " default score: " + faction.getDefaultScore());
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptFaction getFaction(String id);
 
+    /**
+     * Get the faction manager for membership, scores and attitudes.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var factions = mappet.getFactions();
+     *     var target = c.getPlayer();
+     *
+     *     if (target !== null)
+     *     {
+     *         factions.addScore(target, "guards", 10);
+     *         c.send("Guards score: " + factions.getScore(target, "guards"));
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptFactions getFactions();
 
     /* Regions */
 
+    /**
+     * Get the region block entity at the given position in the given world, or
+     * null when there is no region there.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var region = mappet.getRegion(c.getWorld(), 100, 64, -50);
+     *
+     *     if (region !== null)
+     *     {
+     *         c.send("Region name: " + region.getName());
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptRegionTileEntity getRegion(IScriptWorld world, int x, int y, int z);
 
+    /**
+     * Get all region block entities in the given world.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var regions = mappet.getRegions(c.getWorld());
+     *
+     *     for each (var region in regions)
+     *     {
+     *         c.send("Region: " + region.getName() + " at " + region.getPosition());
+     *     }
+     * }
+     * }</pre>
+     */
     List<IScriptRegionTileEntity> getRegions(IScriptWorld world);
 
+    /**
+     * Get all region block entities in the given world with the given name.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var spawnRegions = mappet.getRegions(c.getWorld(), "spawn");
+     *
+     *     c.send("Found " + spawnRegions.size() + " spawn region(s)");
+     * }
+     * }</pre>
+     */
     List<IScriptRegionTileEntity> getRegions(IScriptWorld world, String regionName);
 
+    /**
+     * Wrap the given block entity as a region block entity, or null when it
+     * isn't a region block entity.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var tile = c.getWorld().getBlockEntity(100, 64, -50);
+     *
+     *     if (tile !== null)
+     *     {
+     *         var region = mappet.getRegion(tile);
+     *
+     *         if (region !== null)
+     *         {
+     *             c.send("Region name: " + region.getName());
+     *         }
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptRegionTileEntity getRegion(IScriptTileEntity tile);
 
     /* NPC templates */
 
+    /**
+     * Get IDs of all saved NPC templates, sorted alphabetically.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     for each (var id in mappet.getNpcIds())
+     *     {
+     *         c.send("NPC template: " + id);
+     *     }
+     * }
+     * }</pre>
+     */
     List<String> getNpcIds();
 
+    /**
+     * Check whether an NPC template with the given ID exists.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (mappet.hasNpc("merchant"))
+     *     {
+     *         c.send("Merchant template exists");
+     *     }
+     * }
+     * }</pre>
+     */
     boolean hasNpc(String id);
 
+    /**
+     * Load an NPC template by its ID, or null when it doesn't exist.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var npc = mappet.getNpc("merchant");
+     *
+     *     if (npc !== null)
+     *     {
+     *         c.send("States: " + npc.getStateIds());
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptNpcTemplate getNpc(String id);
 
+    /**
+     * Create and save a new NPC template with a default state, or null when the
+     * ID is invalid or already exists.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var npc = mappet.createNpc("quest_giver");
+     *
+     *     if (npc !== null)
+     *     {
+     *         var state = npc.createState("happy");
+     *
+     *         state.setStateName("Happy quest giver");
+     *         npc.save();
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptNpcTemplate createNpc(String id);
 
     /* Quests */
 
+    /**
+     * Get the quest manager for starting quests and tracking objectives.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var quests = mappet.getQuests();
+     *     var player = c.getPlayer();
+     *
+     *     if (player !== null)
+     *     {
+     *         quests.start(player, "intro");
+     *         c.send("Quest state: " + quests.getState(player, "intro"));
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptQuestManager getQuests();
 
+    /**
+     * Get a quest helper bound to the given target entity and quest ID.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var player = c.getPlayer();
+     *
+     *     if (player !== null)
+     *     {
+     *         var quest = mappet.getQuest(player, "intro");
+     *
+     *         quest.start();
+     *         quest.addProgress("wood", 1);
+     *         c.send("Wood collected: " + quest.getProgress("wood"));
+     *     }
+     * }
+     * }</pre>
+     */
     IScriptQuest getQuest(IScriptEntity target, String questId);
 
     /* Data save slots */
 
+    /**
+     * Get the data save slot manager.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var slots = mappet.getDataSlots();
+     *
+     *     c.send("Data slots: " + slots.getIds());
+     * }
+     * }</pre>
+     */
     IScriptDataSlots getDataSlots();
 
+    /**
+     * Save the given player's states and inventory into a data slot.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var player = c.getPlayer();
+     *
+     *     if (player !== null && mappet.saveDataSlot("checkpoint_1", player))
+     *     {
+     *         c.send("Game saved!");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return whether the slot was saved.
+     */
     boolean saveDataSlot(String id, IScriptPlayer player);
 
+    /**
+     * Load a data save slot into the given player, including global states.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var player = c.getPlayer();
+     *
+     *     if (player !== null && mappet.loadDataSlot("checkpoint_1", player))
+     *     {
+     *         c.send("Game loaded!");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return whether the slot existed and was loaded.
+     */
     default boolean loadDataSlot(String id, IScriptPlayer player)
     {
         return this.loadDataSlot(id, player, true);
     }
 
+    /**
+     * Load a data save slot into the given player. When {@code global} is true,
+     * global server states from the slot are restored as well.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var player = c.getPlayer();
+     *
+     *     if (player !== null && mappet.loadDataSlot("checkpoint_1", player, false))
+     *     {
+     *         c.send("Player data loaded without changing global states");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @param global whether to restore global server states from the slot.
+     * @return whether the slot existed and was loaded.
+     */
     boolean loadDataSlot(String id, IScriptPlayer player, boolean global);
 
+    /**
+     * Check whether a data save slot with the given ID exists.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (mappet.hasDataSlot("checkpoint_1"))
+     *     {
+     *         c.send("Checkpoint exists");
+     *     }
+     * }
+     * }</pre>
+     */
     boolean hasDataSlot(String id);
 
+    /**
+     * Get IDs of all existing data save slots.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     for each (var id in mappet.getDataSlotIds())
+     *     {
+     *         c.send("Save slot: " + id);
+     *     }
+     * }
+     * }</pre>
+     */
     List<String> getDataSlotIds();
 
+    /**
+     * Delete a data save slot by its ID.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (mappet.deleteDataSlot("checkpoint_1"))
+     *     {
+     *         c.send("Save slot deleted");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return whether the slot existed and was deleted.
+     */
     boolean deleteDataSlot(String id);
 }

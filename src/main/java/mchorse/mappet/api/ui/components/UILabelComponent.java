@@ -99,6 +99,37 @@ public class UILabelComponent extends UILabelBaseComponent
         return this;
     }
 
+    /**
+     * Creates the underlying McLib {@code GuiLabel} element for this component
+     * on the client using the given Minecraft client and UI context. Applies
+     * the label text, background color, text anchor and base component
+     * properties to the created element.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI().background();
+     *     var label = ui.label("Hello, " + c.getSubject().getName() + "!");
+     *
+     *     label.rxy(0.5, 0.5).wh(120, 20).anchor(0.5).background(0x88000000).labelAnchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI().background();
+     *     var label = ui.label("Hello, " + c.getPlayer().getName() + "!");
+     *
+     *     label.rxy(0.5, 0.5).wh(120, 20).anchor(0.5).background(0x88000000).labelAnchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     */
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -144,6 +175,22 @@ public class UILabelComponent extends UILabelBaseComponent
         }
     }
 
+    /**
+     * Serializes this label component's background color and text anchor
+     * values into the given NBT compound, along with all base UI component
+     * properties. Background is only written when it is set.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI().background();
+     *     var label = ui.label("Serialized label");
+     *
+     *     // Background and anchors are stored in the UI component's NBT data
+     *     label.background(0x88000000).labelAnchor(0.5, 0.5);
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     public void serializeNBT(NbtCompound tag)
@@ -159,6 +206,22 @@ public class UILabelComponent extends UILabelBaseComponent
         tag.putFloat("AnchorY", this.anchorY);
     }
 
+    /**
+     * Reads this label component's background color and text anchor values
+     * from the given NBT compound, along with base UI component properties.
+     * Missing keys leave the corresponding properties unchanged.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI().background();
+     *     var label = ui.label("Updated label");
+     *
+     *     // Deserialized properties update the label when the UI is shown
+     *     label.background(0x88000000).labelAnchor(0.25, 0.5);
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     public void deserializeNBT(NbtCompound tag)

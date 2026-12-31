@@ -254,7 +254,21 @@ public interface IScriptEntityItem extends IScriptEntity
     public void setInfinitePickupDelay();
 
     /**
-     * Set's default pick up delay (10, actually).
+     * Set the item entity's pickup delay back to the default value (10 ticks).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var item = mappet.createItem("minecraft:diamond_hoe");
+     *     var pos = c.getSubject().getPosition();
+     *
+     *     var entityItem = c.getWorld().dropItemStack(item, pos.x, pos.y + 3, pos.z);
+     *
+     *     entityItem.setPickupDelay(100);
+     *     entityItem.setDefaultPickupDelay();
+     *     c.getSubject().send("Pickup delay: " + entityItem.getPickupDelay() + " ticks.");
+     * }
+     * }</pre>
      */
     public void setDefaultPickupDelay();
 

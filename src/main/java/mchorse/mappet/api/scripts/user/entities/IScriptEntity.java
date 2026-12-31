@@ -189,16 +189,43 @@ public interface IScriptEntity
 
     /**
      * Get entity's pitch (vertical rotation).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pitch = c.getSubject().getPitch();
+     *
+     *     c.send("Pitch: " + pitch);
+     * }
+     * }</pre>
      */
     public float getPitch();
 
     /**
      * Get entity's yaw (horizontal rotation).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var yaw = c.getSubject().getYaw();
+     *
+     *     c.send("Yaw: " + yaw);
+     * }
+     * }</pre>
      */
     public float getYaw();
 
     /**
      * Get entity's head yaw.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var yawHead = c.getSubject().getYawHead();
+     *
+     *     c.send("Head yaw: " + yawHead);
+     * }
+     * }</pre>
      */
     public float getYawHead();
 
@@ -226,11 +253,25 @@ public interface IScriptEntity
 
     /**
      * Get entity's current hitbox width (and depth, it's the same number).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Hitbox width: " + c.getSubject().getWidth());
+     * }
+     * }</pre>
      */
     public float getWidth();
 
     /**
      * Get entity's current hitbox height.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Hitbox height: " + c.getSubject().getHeight());
+     * }
+     * }</pre>
      */
     public float getHeight();
 
@@ -340,22 +381,57 @@ public interface IScriptEntity
 
     /**
      * Get the remaining fire ticks on this entity.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ticks = c.getSubject().getFireTicks();
+     *
+     *     c.send("Remaining fire ticks: " + ticks);
+     * }
+     * }</pre>
      */
     public int getFireTicks();
 
     /**
      * Set the remaining fire ticks on this entity directly. Unlike
      * {@link #setBurning(int)}, this value is measured in ticks, not seconds.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     // Extinguish the entity by clearing its remaining fire ticks
+     *     c.getSubject().setFireTicks(0);
+     * }
+     * }</pre>
      */
     public void setFireTicks(int ticks);
 
     /**
      * Check whether this entity is currently invulnerable.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().isInvulnerable())
+     *     {
+     *         c.send("This entity ignores regular damage.");
+     *     }
+     * }
+     * }</pre>
      */
     public boolean isInvulnerable();
 
     /**
      * Set whether this entity ignores regular damage.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().setInvulnerable(true);
+     *     c.send("Invulnerable: " + c.getSubject().isInvulnerable());
+     * }
+     * }</pre>
      */
     public void setInvulnerable(boolean invulnerable);
 
@@ -389,6 +465,16 @@ public interface IScriptEntity
 
     /**
      * Is this entity on the ground.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().isOnGround())
+     *     {
+     *         c.send("The entity is standing on the ground.");
+     *     }
+     * }
+     * }</pre>
      */
     public boolean isOnGround();
 
@@ -397,12 +483,38 @@ public interface IScriptEntity
     /**
      * Ray trace from entity's looking direction (including any entity intersection).
      * Check {@link IScriptRayTrace} for an example.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var result = c.getSubject().rayTrace(32);
+     *
+     *     if (result.isEntity())
+     *     {
+     *         result.getEntity().setFireTicks(40);
+     *     }
+     * }
+     * }</pre>
      */
     public IScriptRayTrace rayTrace(double maxDistance);
 
     /**
      * Ray trace from entity's looking direction (excluding entities).
      * Check {@link IScriptRayTrace} for an example.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var result = c.getSubject().rayTraceBlock(64);
+     *
+     *     if (result.isBlock())
+     *     {
+     *         var pos = result.getBlock();
+     *
+     *         c.send("Hit block at " + pos.x + ", " + pos.y + ", " + pos.z);
+     *     }
+     * }
+     * }</pre>
      */
     public IScriptRayTrace rayTraceBlock(double maxDistance);
 
@@ -609,11 +721,31 @@ public interface IScriptEntity
 
     /**
      * Set entity's speed.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     // Give the entity a higher movement speed
+     *     c.getSubject().setSpeed(0.4);
+     * }
+     * }</pre>
      */
     public void setSpeed(float speed);
 
     /**
      * Get this entity's attack target.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var target = c.getSubject().getTarget();
+     *
+     *     if (target !== null)
+     *     {
+     *         c.send("Currently targeting " + target.getName());
+     *     }
+     * }
+     * }</pre>
      */
     public IScriptEntity getTarget();
 
@@ -638,11 +770,29 @@ public interface IScriptEntity
 
     /**
      * Check whether entity's AI is enabled.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (!c.getSubject().isAIEnabled())
+     *     {
+     *         c.send("This entity's AI is disabled.");
+     *     }
+     * }
+     * }</pre>
      */
     public boolean isAIEnabled();
 
     /**
      * Set entity's AI to be enabled or disabled (if it has it).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     // Freeze the entity in place by disabling its AI
+     *     c.getSubject().setAIEnabled(false);
+     * }
+     * }</pre>
      */
     public void setAIEnabled(boolean enabled);
 
@@ -667,11 +817,25 @@ public interface IScriptEntity
     /**
      * Get entity's resource location ID, like <code>minecraft:pig</code> or
      * <code>minecraft:zombie</code>.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Entity ID: " + c.getSubject().getEntityId());
+     * }
+     * }</pre>
      */
     public String getEntityId();
 
     /**
      * Get how many ticks did this entity existed.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Entity has existed for " + c.getSubject().getTicks() + " ticks.");
+     * }
+     * }</pre>
      */
     public int getTicks();
 
@@ -692,27 +856,72 @@ public interface IScriptEntity
 
     /**
      * Get entity name.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Entity name: " + c.getSubject().getName());
+     * }
+     * }</pre>
      */
     public String getName();
 
     /**
      * Set entity name.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var subject = c.getSubject();
+     *
+     *     subject.setName("Gatekeeper");
+     *     c.send("Renamed to " + subject.getName());
+     * }
+     * }</pre>
      */
     public void setName(String name);
 
     /**
      * Set entity to invisible.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().setInvisible(true);
+     * }
+     * }</pre>
      */
     public void setInvisible(boolean invisible);
 
     /**
      * Get entity's full (copy of its) NBT data.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var data = c.getSubject().getFullData();
+     *
+     *     c.send(data.stringify());
+     * }
+     * }</pre>
      */
     public INBTCompound getFullData();
 
     /**
      * Overwrite NBT data of this entity. <b>WARNING</b>: use it only if you know
      * what are you doing as this method can corrupt entities.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var data = c.getSubject().getFullData();
+     *
+     *     for each (var entity in c.getServer().getEntities("@e[type=cow,limit=1]"))
+     *     {
+     *         entity.setFullData(data);
+     *     }
+     * }
+     * }</pre>
      */
     public void setFullData(INBTCompound data);
 
@@ -723,37 +932,110 @@ public interface IScriptEntity
      * <p>There is no setter method as you can directly work with returned
      * NBT compound. Any changes to returned compound <b>will be reflected
      * upon entity's data</b>.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var data = c.getSubject().getEntityData();
+     *
+     *     // Changes made to the returned compound are reflected on the entity
+     *     data.setInt("quest_stage", 2);
+     * }
+     * }</pre>
      */
     public INBTCompound getEntityData();
 
     /**
      * Check whether this entity is a player.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().isPlayer())
+     *     {
+     *         c.send("This entity is a player.");
+     *     }
+     * }
+     * }</pre>
      */
     public boolean isPlayer();
 
     /**
      * Check whether this entity is an NPC.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().isNpc())
+     *     {
+     *         c.send("This entity is a Mappet NPC.");
+     *     }
+     * }
+     * }</pre>
      */
     @Deprecated
     public boolean isNpc();
 
     /**
      * Check whether this entity is an NPC.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().isNPC())
+     *     {
+     *         c.send("This entity is a Mappet NPC.");
+     *     }
+     * }
+     * }</pre>
      */
     public boolean isNPC();
 
     /**
      * Check whether this entity is an item.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().isItem())
+     *     {
+     *         c.send("This entity is a dropped item.");
+     *     }
+     * }
+     * }</pre>
      */
     public boolean isItem();
 
     /**
      * Check whether this entity is living base.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (!c.getSubject().isLivingBase())
+     *     {
+     *         c.send("This entity is not a living entity.");
+     *     }
+     * }
+     * }</pre>
      */
     public boolean isLivingBase();
 
     /**
      * Check whether this entity is same as given entity.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var subject = c.getSubject();
+     *     var result = subject.rayTrace(8);
+     *
+     *     if (result.isEntity() && subject.isSame(result.getEntity()))
+     *     {
+     *         c.send("The ray hit the same entity!");
+     *     }
+     * }
+     * }</pre>
      */
     public boolean isSame(IScriptEntity entity);
 
@@ -952,6 +1234,13 @@ public interface IScriptEntity
 
     /**
      * Get entity's fall distance.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Fall distance: " + c.getSubject().getFallDistance());
+     * }
+     * }</pre>
      */
     public float getFallDistance();
 
@@ -960,27 +1249,91 @@ public interface IScriptEntity
      *
      * <p>You can use this method, by calling it with <code>0</code>, to prevent fall
      * damage when teleporting an entity which was already falling.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var subject = c.getSubject();
+     *
+     *     // Prevent fall damage after teleporting a falling entity
+     *     subject.setPosition(0, 100, 0);
+     *     subject.setFallDistance(0);
+     * }
+     * }</pre>
      */
     public void setFallDistance(float distance);
 
     /* MappetExtras entity helpers */
 
-    /** Get the entity's age in ticks. */
+    /**
+     * Get the entity's age in ticks.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Age: " + c.getSubject().getAge() + " ticks");
+     * }
+     * }</pre>
+     */
     public int getAge();
 
-    /** Set whether this entity glows. */
+    /**
+     * Set whether this entity glows.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().setGlowing(true);
+     * }
+     * }</pre>
+     */
     public void setGlowing(boolean glowing);
 
-    /** Check whether this entity glows. */
+    /**
+     * Check whether this entity glows.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().isGlowing())
+     *     {
+     *         c.send("The entity is glowing.");
+     *     }
+     * }
+     * }</pre>
+     */
     public boolean isGlowing();
 
-    /** Check whether the given player is spectating this entity. */
+    /**
+     * Check whether the given player is spectating this entity.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var player = c.getPlayer();
+     *     var subject = c.getSubject();
+     *
+     *     if (player !== null && subject.isSpectated(player))
+     *     {
+     *         c.send(player.getName() + " is spectating this entity.");
+     *     }
+     * }
+     * }</pre>
+     */
     public boolean isSpectated(IScriptPlayer player);
 
     /**
      * Rotate this entity over time to the target rotation. Starting a new
      * rotation cancels any active rotation animation. Unknown interpolation
      * names fall back to linear interpolation.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     // Smoothly turn the entity to face south over one second
+     *     c.getSubject().rotateTo("quad_out", 20, 0, 180, 180);
+     * }
+     * }</pre>
      *
      * @param interpolation interpolation name (linear, quad, etc.)
      * @param durationTicks duration in ticks
@@ -993,53 +1346,207 @@ public interface IScriptEntity
     /**
      * Cancel the active scripted rotation animation, leaving the entity at its
      * current rotation.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var subject = c.getSubject();
+     *
+     *     subject.rotateTo("linear", 40, 0, 90, 90);
+     *     subject.cancelRotateTo();
+     * }
+     * }</pre>
      */
     public void cancelRotateTo();
 
     /**
      * Alias for {@link #cancelRotateTo()}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().stopRotating();
+     * }
+     * }</pre>
      */
     public void stopRotating();
 
-    /** Make this entity jump. */
+    /**
+     * Make this entity jump.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().jump();
+     * }
+     * }</pre>
+     */
     public void jump();
 
-    /** Check whether this entity is a child. */
+    /**
+     * Check whether this entity is a child.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().isChild())
+     *     {
+     *         c.send("This is a baby entity.");
+     *     }
+     * }
+     * }</pre>
+     */
     public boolean isChild();
 
-    /** Check whether this entity is dead. */
+    /**
+     * Check whether this entity is dead.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().isDead())
+     *     {
+     *         c.send("This entity is dead.");
+     *     }
+     * }
+     * }</pre>
+     */
     public boolean isDead();
 
-    /** Check whether this entity is silent. */
+    /**
+     * Check whether this entity is silent.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Silent: " + c.getSubject().isSilent());
+     * }
+     * }</pre>
+     */
     public boolean isSilent();
 
-    /** Set whether this entity is silent. */
+    /**
+     * Set whether this entity is silent.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().setSilent(true);
+     * }
+     * }</pre>
+     */
     public void setSilent(boolean silent);
 
-    /** Check whether this entity can be attacked. */
+    /**
+     * Check whether this entity can be attacked.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().isAttackable())
+     *     {
+     *         c.send("This entity can be attacked.");
+     *     }
+     * }
+     * }</pre>
+     */
     public boolean isAttackable();
 
-    /** Check whether this entity is alive. */
+    /**
+     * Check whether this entity is alive.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().isAlive())
+     *     {
+     *         c.send("The entity is alive.");
+     *     }
+     * }
+     * }</pre>
+     */
     public boolean isAlive();
 
-    /** Check whether this entity is undead. */
+    /**
+     * Check whether this entity is undead.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var subject = c.getSubject();
+     *
+     *     if (subject.isLivingBase() && subject.isUndead())
+     *     {
+     *         c.send("An undead creature stands before you!");
+     *     }
+     * }
+     * }</pre>
+     */
     public boolean isUndead();
 
-    /** Get this entity's AI movement speed. */
+    /**
+     * Get this entity's AI movement speed.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("AI move speed: " + c.getSubject().getAIMoveSpeed());
+     * }
+     * }</pre>
+     */
     public float getAIMoveSpeed();
 
-    /** Set this entity's AI movement speed. */
+    /**
+     * Set this entity's AI movement speed.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().setAIMoveSpeed(0.5);
+     * }
+     * }</pre>
+     */
     public void setAIMoveSpeed(float speed);
 
-    /** Set whether this entity can clip through blocks. */
+    /**
+     * Set whether this entity can clip through blocks.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().setNoClip(true);
+     * }
+     * }</pre>
+     */
     public void setNoClip(boolean clip);
 
-    /** Check whether this entity can clip through blocks. */
+    /**
+     * Check whether this entity can clip through blocks.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().getNoClip())
+     *     {
+     *         c.send("The entity ignores block collision.");
+     *     }
+     * }
+     * }</pre>
+     */
     public boolean getNoClip();
 
     /**
      * Damage this entity using the given vanilla 1.20.1 damage type, for example
      * {@code "in_fire"}, {@code "freeze"}, {@code "sonic_boom"} or {@code "generic_kill"}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var applied = c.getSubject().damage(4, "in_fire");
+     *
+     *     c.send("Damage applied: " + applied);
+     * }
+     * }</pre>
      *
      * @return whether the damage was applied.
      */
@@ -1047,6 +1554,19 @@ public interface IScriptEntity
 
     /**
      * Damage this entity with the given damage type and attribute it to an attacker.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var player = c.getPlayer();
+     *     var result = player.rayTrace(8);
+     *
+     *     if (result.isEntity())
+     *     {
+     *         result.getEntity().damage(6, "player_attack", player);
+     *     }
+     * }
+     * }</pre>
      *
      * @return whether the damage was applied.
      */
@@ -1056,51 +1576,167 @@ public interface IScriptEntity
      * Damage this entity with the given damage type, direct source (for example
      * an arrow) and attacker (for example the player who shot it).
      *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var target = c.getSubject();
+     *     var projectile = c.getProjectile();
+     *
+     *     if (target !== null && projectile !== null)
+     *     {
+     *         target.damage(8, "arrow", projectile, c.getPlayer());
+     *     }
+     * }
+     * }</pre>
+     *
      * @return whether the damage was applied.
      */
     public boolean damage(float amount, String damageType, IScriptEntity source, IScriptEntity attacker);
 
     /**
      * Get the last entity that attacked this entity, or null.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var attacker = c.getSubject().getAttacker();
+     *
+     *     if (attacker !== null)
+     *     {
+     *         c.send("Last attacked by " + attacker.getName());
+     *     }
+     * }
+     * }</pre>
      */
     public IScriptEntity getAttacker();
 
     /**
      * Set the entity that last attacked this entity.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var player = c.getPlayer();
+     *
+     *     if (player !== null)
+     *     {
+     *         c.getSubject().setAttacker(player);
+     *     }
+     * }
+     * }</pre>
      */
     public void setAttacker(IScriptEntity entity);
 
-    /** Set whether this entity is sprinting. */
+    /**
+     * Set whether this entity is sprinting.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().setSprinting(true);
+     * }
+     * }</pre>
+     */
     public void setSprinting(boolean sprinting);
 
-    /** Set whether this entity is sneaking. */
+    /**
+     * Set whether this entity is sneaking.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().setSneaking(true);
+     * }
+     * }</pre>
+     */
     public void setSneaking(boolean sneaking);
 
-    /** Get the direction this entity is facing. */
+    /**
+     * Get the direction this entity is facing.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Facing: " + c.getSubject().getFacing());
+     * }
+     * }</pre>
+     */
     public String getFacing();
 
-    /** Check whether this entity is walking. */
+    /**
+     * Check whether this entity is walking.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().isWalking())
+     *     {
+     *         c.send("The entity is walking.");
+     *     }
+     * }
+     * }</pre>
+     */
     public boolean isWalking();
 
-    /** Get the dimension/world ID of this entity. */
+    /**
+     * Get the dimension/world ID of this entity.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("World ID: " + c.getSubject().getEntityWorldId());
+     * }
+     * }</pre>
+     */
     public int getEntityWorldId();
 
-    /** Play a named Chameleon animation on this entity. */
+    /**
+     * Play a named Chameleon animation on this entity.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().playAnimation("wave");
+     * }
+     * }</pre>
+     */
     public void playAnimation(String animation);
 
     /**
      * Remove this entity from the server without any dead effects (essentially despawn).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     // Despawn the entity without death effects
+     *     c.getSubject().remove();
+     * }
+     * }</pre>
      */
     public void remove();
 
     /**
      * Kill this entity from the server by inflicting lots of damage
      * (similar to <code>/kill</code> command).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().kill();
+     * }
+     * }</pre>
      */
     public void kill();
 
     /**
      * Swing entity's main hand.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().swingArm();
+     * }
+     * }</pre>
      */
     public default void swingArm()
     {
@@ -1109,6 +1745,14 @@ public interface IScriptEntity
 
     /**
      * Swing entity's arm.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     // 1 = secondary (off-hand) arm
+     *     c.getSubject().swingArm(1);
+     * }
+     * }</pre>
      *
      * @param arm <code>0</code> is primary (main), <code>1</code> is secondary (off-hand).
      */
@@ -1204,17 +1848,41 @@ public interface IScriptEntity
     /**
      * Set the default scripted modifier of an attribute with an explicit operation:
      * {@code "add"}, {@code "multiply_base"} or {@code "multiply_total"}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().setModifier("generic.movement_speed", 0.1, "multiply_base");
+     * }
+     * }</pre>
      */
     public void setModifier(String attributeId, double value, String operation);
 
     /**
      * Set a named scripted modifier on an attribute. Multiple named modifiers can
      * coexist on the same attribute because each name gets its own deterministic UUID.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().setModifier("generic.max_health", "health_bonus", 10, "add");
+     * }
+     * }</pre>
      */
     public void setModifier(String attributeId, String modifierId, double value, String operation);
 
     /**
      * Set a modifier with an explicit UUID, display name, value and operation.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var UUID = Java.type("java.util.UUID");
+     *     var id = UUID.randomUUID();
+     *
+     *     c.getSubject().setModifier("generic.attack_damage", id, "Rage bonus", 4, "add");
+     * }
+     * }</pre>
      */
     public void setModifier(String attributeId, UUID uuid, String name, double value, String operation);
 
@@ -1222,6 +1890,14 @@ public interface IScriptEntity
      * Set a modifier with a UUID string or modifier ID, display name, value and
      * operation. If the given ID isn't a valid UUID, a deterministic UUID is
      * derived from it.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     // "bonus" is not a UUID, so a deterministic UUID is derived from it
+     *     c.getSubject().setModifier("generic.max_health", "bonus", "Bonus Health", 10, "add");
+     * }
+     * }</pre>
      */
     public void setModifier(String attributeId, String modifierId, String name, double value, String operation);
 
@@ -1255,28 +1931,65 @@ public interface IScriptEntity
     /**
      * Set an attribute's base value.
      *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var applied = c.getSubject().setAttributeBase("generic.max_health", 30);
+     *
+     *     c.send("Attribute updated: " + applied);
+     * }
+     * }</pre>
+     *
      * @return whether the attribute exists on this entity.
      */
     public boolean setAttributeBase(String attributeId, double value);
 
     /**
      * Get an attribute's base value, or 0 if the attribute is not present.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Base max health: " + c.getSubject().getAttributeBase("generic.max_health"));
+     * }
+     * }</pre>
      */
     public double getAttributeBase(String attributeId);
 
     /**
      * Get an attribute's final value (base plus all modifiers), or 0 if the
      * attribute is not present.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Final max health: " + c.getSubject().getAttributeValue("generic.max_health"));
+     * }
+     * }</pre>
      */
     public double getAttributeValue(String attributeId);
 
     /**
      * Alias for {@link #setAttributeBase(String, double)}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().setBaseValue("generic.movement_speed", 0.15);
+     * }
+     * }</pre>
      */
     public boolean setBaseValue(String attributeId, double value);
 
     /**
      * Alias for {@link #getAttributeBase(String)}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Base speed: " + c.getSubject().getBaseValue("generic.movement_speed"));
+     * }
+     * }</pre>
      */
     public double getBaseValue(String attributeId);
 
@@ -1284,17 +1997,45 @@ public interface IScriptEntity
      * Add or replace a named modifier on an attribute. Operation names are
      * {@code "add"}, {@code "multiply_base"} and {@code "multiply_total"}.
      *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var added = c.getSubject().addAttributeModifier("generic.max_health", "armor_bonus", 4, "add");
+     *
+     *     c.send("Modifier added: " + added);
+     * }
+     * }</pre>
+     *
      * @return whether the modifier was applied.
      */
     public boolean addAttributeModifier(String attributeId, String modifierId, double value, String operation);
 
     /**
      * Check whether a named modifier exists on an attribute.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().hasAttributeModifier("generic.max_health", "armor_bonus"))
+     *     {
+     *         c.send("The armor bonus modifier is active.");
+     *     }
+     * }
+     * }</pre>
      */
     public boolean hasAttributeModifier(String attributeId, String modifierId);
 
     /**
      * Remove a named modifier from an attribute.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var removed = c.getSubject().removeAttributeModifier("generic.max_health", "armor_bonus");
+     *
+     *     c.send("Modifier removed: " + removed);
+     * }
+     * }</pre>
      *
      * @return whether the modifier was present and removed.
      */
@@ -1302,11 +2043,30 @@ public interface IScriptEntity
 
     /**
      * Remove all modifiers from the given attribute.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().clearAttributeModifiers("generic.max_health");
+     * }
+     * }</pre>
      */
     public void clearAttributeModifiers(String attributeId);
 
     /**
      * Get all modifiers currently present on an attribute.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var modifiers = c.getSubject().getAttributeModifiers("generic.max_health");
+     *
+     *     for each (var modifier in modifiers)
+     *     {
+     *         c.send(modifier.getName() + ": " + modifier.getValue() + " (" + modifier.getOperation() + ")");
+     *     }
+     * }
+     * }</pre>
      */
     public List<IScriptAttributeModifier> getAttributeModifiers(String attributeId);
 
@@ -1338,6 +2098,19 @@ public interface IScriptEntity
     /**
      * Apply a potion effect with control over ambient, particles and icon flags.
      *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var speed = mappet.getPotion("speed");
+     *     var subject = c.getSubject();
+     *
+     *     if (subject.isLivingBase())
+     *     {
+     *         subject.applyPotion(speed, 200, 1, false, true, true);
+     *     }
+     * }
+     * }</pre>
+     *
      * @return whether the effect was added.
      */
     public boolean applyPotion(StatusEffect potion, int duration, int amplifier, boolean ambient, boolean particles, boolean showIcon);
@@ -1364,31 +2137,91 @@ public interface IScriptEntity
     /**
      * Check whether a potion effect with the given registry ID is present, for
      * example {@code "minecraft:speed"}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().hasPotion("minecraft:speed"))
+     *     {
+     *         c.send("The entity is affected by speed.");
+     *     }
+     * }
+     * }</pre>
      */
     public boolean hasPotion(String potionId);
 
     /**
      * Get remaining duration of a potion effect in ticks, or 0 if absent.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var speed = mappet.getPotion("speed");
+     *     var duration = c.getSubject().getPotionDuration(speed);
+     *
+     *     c.send("Speed lasts for " + duration + " ticks.");
+     * }
+     * }</pre>
      */
     public int getPotionDuration(StatusEffect potion);
 
     /**
      * Get remaining duration of a potion effect by registry ID in ticks, or 0 if absent.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ticks = c.getSubject().getPotionDuration("minecraft:speed");
+     *
+     *     c.send("Speed lasts for " + ticks + " ticks.");
+     * }
+     * }</pre>
      */
     public int getPotionDuration(String potionId);
 
     /**
      * Get amplifier of a potion effect, or 0 if absent.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var speed = mappet.getPotion("speed");
+     *     var amplifier = c.getSubject().getPotionAmplifier(speed);
+     *
+     *     c.send("Amplifier: " + amplifier);
+     * }
+     * }</pre>
      */
     public int getPotionAmplifier(StatusEffect potion);
 
     /**
      * Get amplifier of a potion effect by registry ID, or 0 if absent.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var level = c.getSubject().getPotionAmplifier("minecraft:speed") + 1;
+     *
+     *     c.send("Speed level: " + level);
+     * }
+     * }</pre>
      */
     public int getPotionAmplifier(String potionId);
 
     /**
      * Get all active potion effects on this entity as read-only snapshots.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var effects = c.getSubject().getActivePotions();
+     *
+     *     for each (var effect in effects)
+     *     {
+     *         c.send(effect.getId() + " (" + effect.getAmplifier() + ") for " + effect.getDuration() + " ticks");
+     *     }
+     * }
+     * }</pre>
      */
     public List<IScriptPotionEffect> getActivePotions();
 
@@ -1416,6 +2249,15 @@ public interface IScriptEntity
 
     /**
      * Remove a potion effect by registry ID, for example {@code "minecraft:speed"}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var removed = c.getSubject().removePotion("minecraft:slowness");
+     *
+     *     c.send("Potion removed: " + removed);
+     * }
+     * }</pre>
      *
      * @return whether the effect was present and removed.
      */
@@ -1765,11 +2607,29 @@ public interface IScriptEntity
     /**
      * Cancel the active scripted movement animation. The entity stays at its
      * current position and AI disabled by the animation is restored.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var subject = c.getSubject();
+     *     var pos = subject.getPosition();
+     *
+     *     subject.moveTo("linear", 60, pos.x + 10, pos.y, pos.z, true);
+     *     subject.cancelMoveTo();
+     * }
+     * }</pre>
      */
     public void cancelMoveTo();
 
     /**
      * Alias for {@link #cancelMoveTo()}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().stopMoving();
+     * }
+     * }</pre>
      */
     public void stopMoving();
 
@@ -1789,11 +2649,30 @@ public interface IScriptEntity
     /**
      * Get the entity this entity is currently observing, or null if it isn't
      * observing anyone.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var observed = c.getSubject().getObservedEntity();
+     *
+     *     if (observed !== null)
+     *     {
+     *         c.send("Observing " + observed.getName());
+     *     }
+     * }
+     * }</pre>
      */
     public IScriptEntity getObservedEntity();
 
     /**
      * Stop observing the current entity and clear the custom look-at goal.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().clearObservedEntity();
+     * }
+     * }</pre>
      */
     public void clearObservedEntity();
 
@@ -1827,11 +2706,30 @@ public interface IScriptEntity
     /**
      * Get all patrol points of this entity. Each point is returned as the
      * block position vector where the entity should walk.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var points = c.getSubject().getEntityPatrolPoints();
+     *
+     *     for each (var point in points)
+     *     {
+     *         c.send("Patrol point: " + point.x + ", " + point.y + ", " + point.z);
+     *     }
+     * }
+     * }</pre>
      */
     public List<ScriptVector> getEntityPatrolPoints();
 
     /**
      * Remove a patrol point at the given index.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().removeEntityPatrolPoint(0);
+     * }
+     * }</pre>
      */
     public void removeEntityPatrolPoint(int index);
 
@@ -1881,44 +2779,188 @@ public interface IScriptEntity
 
     /**
      * Get all repeating commands currently attached to this entity.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var commands = c.getSubject().getRepeatingCommands();
+     *
+     *     for each (var command in commands)
+     *     {
+     *         c.send(command);
+     *     }
+     * }
+     * }</pre>
      */
     public List<String> getRepeatingCommands();
 
     /**
      * Check whether this entity has the given repeating command.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getSubject().hasRepeatingCommand("/tp @s ~ ~2 ~"))
+     *     {
+     *         c.send("The repeating command is active.");
+     *     }
+     * }
+     * }</pre>
      */
     public boolean hasRepeatingCommand(String command);
 
-    /** Get the registry key of the dimension this entity is in, e.g. "minecraft:overworld". */
+    /**
+     * Get the registry key of the dimension this entity is in, e.g. "minecraft:overworld".
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Dimension: " + c.getSubject().getDimensionKey());
+     * }
+     * }</pre>
+     */
     public String getDimensionKey();
 
-    /** Teleport this entity to another dimension by its registry key. */
+    /**
+     * Teleport this entity to another dimension by its registry key.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var success = c.getSubject().setDimension("minecraft:the_nether");
+     *
+     *     c.send("Teleported: " + success);
+     * }
+     * }</pre>
+     */
     public boolean setDimension(String dimensionKey);
 
-    /** Teleport this entity to a position in the given world and dimension. */
+    /**
+     * Teleport this entity to a position in the given world and dimension.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var world = c.getServer().getWorld("minecraft:the_nether");
+     *
+     *     if (world !== null)
+     *     {
+     *         c.getSubject().teleport(world, 0, 64, 0, 0, 0);
+     *     }
+     * }
+     * }</pre>
+     */
     public void teleport(IScriptWorld world, double x, double y, double z, float yaw, float pitch);
 
-    /** Get entities in this entity's world matching a command selector. */
+    /**
+     * Get entities in this entity's world matching a command selector.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var nearby = c.getSubject().getEntities("@e[type=zombie,distance=..10]");
+     *
+     *     c.send("Zombies nearby: " + nearby.size());
+     * }
+     * }</pre>
+     */
     public List<IScriptEntity> getEntities(String selector);
 
-    /** Get entities matching a command selector with coordinates relative to the given position. */
+    /**
+     * Get entities matching a command selector with coordinates relative to the given position.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var zombies = c.getSubject().getEntities("@e[type=zombie,distance=..16]", 100, 64, 100);
+     *
+     *     c.send("Zombies around spawn: " + zombies.size());
+     * }
+     * }</pre>
+     */
     public List<IScriptEntity> getEntities(String selector, double x, double y, double z);
 
-    /** Schedule a script function to run after the given delay ticks. */
+    /**
+     * Schedule a script function to run after the given delay ticks.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().scheduleScript("example_script.js", "onTimer", 20);
+     * }
+     * }</pre>
+     */
     public void scheduleScript(String script, String function, int delayTicks);
 
-    /** Schedule a script function with arguments to run after the given delay ticks. */
+    /**
+     * Schedule a script function with arguments to run after the given delay ticks.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().scheduleScript("example_script.js", "onTimer", 20, "hello", 42);
+     * }
+     * }</pre>
+     */
     public void scheduleScript(String script, String function, int delayTicks, Object... args);
 
-    /** Ray trace from this entity's eyes with explicit entity and fluid toggles. */
+    /**
+     * Ray trace from this entity's eyes with explicit entity and fluid toggles.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var result = c.getSubject().rayTrace(32, true, true);
+     *
+     *     if (result.isBlock())
+     *     {
+     *         c.send("Block hit: " + result.getBlockState().getId());
+     *     }
+     * }
+     * }</pre>
+     */
     public IScriptRayTrace rayTrace(double maxDistance, boolean hitEntities, boolean hitFluids);
 
-    /** Ray trace from this entity's eyes ignoring the listed entities (itself is always ignored). */
+    /**
+     * Ray trace from this entity's eyes ignoring the listed entities (itself is always ignored).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var subject = c.getSubject();
+     *     var other = c.getObject();
+     *     var result = subject.rayTrace(32, other);
+     *
+     *     if (result.isEntity())
+     *     {
+     *         c.send("Hit " + result.getEntity().getName());
+     *     }
+     * }
+     * }</pre>
+     */
     public IScriptRayTrace rayTrace(double maxDistance, IScriptEntity... ignore);
 
-    /** Play a sound at this entity's position. */
+    /**
+     * Play a sound at this entity's position.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().playSound("entity.experience_orb.pickup", 1, 1);
+     * }
+     * }</pre>
+     */
     public void playSound(String event, float volume, float pitch);
 
-    /** Play a sound with category at this entity's position. */
+    /**
+     * Play a sound with category at this entity's position.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().playSound("entity.experience_orb.pickup", "player", 1, 1);
+     * }
+     * }</pre>
+     */
     public void playSound(String event, String category, float volume, float pitch);
 }

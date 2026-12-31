@@ -22,6 +22,41 @@ public class UIImageComponent extends UIComponent
     public int textureWidth = 256;
     public int textureHeight = 256;
 
+    /**
+     * Set the resource location of the texture drawn by this component, for
+     * example {@code "minecraft:textures/item/diamond.png"}. Passing
+     * {@code null} clears the texture. Returns this component for chaining.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var image = ui.image("minecraft:textures/item/diamond.png");
+     *
+     *     image.texture("minecraft:textures/item/gold_ingot.png").id("icon");
+     *     image.rxy(0.5, 0.5).wh(32, 32).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var image = ui.image("minecraft:textures/item/diamond.png");
+     *
+     *     image.texture("minecraft:textures/item/gold_ingot.png").id("icon");
+     *     image.rxy(0.5, 0.5).wh(32, 32).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param texture texture resource location, or {@code null} to clear it
+     * @return this component
+     */
     public UIImageComponent texture(String texture)
     {
         this.change("Texture");
@@ -31,6 +66,39 @@ public class UIImageComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set the tint color applied to the texture as an ARGB integer
+     * ({@code 0xAARRGGBB}). The default is white ({@code 0xffffffff}), which
+     * leaves the texture unchanged. Returns this component for chaining.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var image = ui.image("minecraft:textures/item/diamond.png").color(0x80ffffff).id("icon");
+     *
+     *     image.rxy(0.5, 0.5).wh(32, 32).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var image = ui.image("minecraft:textures/item/diamond.png").color(0x80ffffff).id("icon");
+     *
+     *     image.rxy(0.5, 0.5).wh(32, 32).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param color ARGB tint color
+     * @return this component
+     */
     public UIImageComponent color(int color)
     {
         this.change("Color");
@@ -40,6 +108,40 @@ public class UIImageComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set the source texture dimensions in pixels used when scaling the texture
+     * to the component's frame. Width and height are clamped to at least 1 and
+     * both default to 256. Returns this component for chaining.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var image = ui.image("minecraft:textures/gui/container/inventory.png").textureSize(176, 166).id("panel");
+     *
+     *     image.rxy(0.5, 0.5).wh(176, 166).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var image = ui.image("minecraft:textures/gui/container/inventory.png").textureSize(176, 166).id("panel");
+     *
+     *     image.rxy(0.5, 0.5).wh(176, 166).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param width texture width in pixels
+     * @param height texture height in pixels
+     * @return this component
+     */
     public UIImageComponent textureSize(int width, int height)
     {
         this.change("TextureSize");
@@ -50,6 +152,37 @@ public class UIImageComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Create the underlying client-side image GUI element for the given
+     * Minecraft client and UI context. This internal client method is called
+     * when the UI screen is built and returns the image element configured
+     * with this component's texture, tint, texture size and layout properties.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var image = ui.image("minecraft:textures/item/diamond.png").id("icon");
+     *
+     *     image.rxy(0.5, 0.5).wh(32, 32).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var image = ui.image("minecraft:textures/item/diamond.png").id("icon");
+     *
+     *     image.rxy(0.5, 0.5).wh(32, 32).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     */
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -85,6 +218,25 @@ public class UIImageComponent extends UIComponent
         }
     }
 
+    /**
+     * Serialize this component and its image settings into the given NBT
+     * compound under the keys {@code Texture}, {@code Color},
+     * {@code TextureWidth} and {@code TextureHeight}, in addition to the base
+     * component fields.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler");
+     *     var image = ui.image("minecraft:textures/item/diamond.png").id("icon");
+     *     var tag = mappet.createCompound();
+     *
+     *     image.color(0x80ffffff).textureSize(16, 16);
+     *     image.serializeNBT(tag.getNbtCompound());
+     *     c.send(tag.stringify());
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     public void serializeNBT(NbtCompound tag)
@@ -97,6 +249,26 @@ public class UIImageComponent extends UIComponent
         tag.putInt("TextureHeight", this.textureHeight);
     }
 
+    /**
+     * Load this component's texture, tint color and texture dimensions from the
+     * given NBT compound when the {@code Texture}, {@code Color},
+     * {@code TextureWidth} and {@code TextureHeight} fields are present.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var image = mappet.createUI(c, "handler").image("minecraft:textures/item/diamond.png").id("icon");
+     *     var tag = mappet.createCompound();
+     *
+     *     tag.setString("Texture", "minecraft:textures/item/gold_ingot.png");
+     *     tag.setInt("Color", 0xffffffff);
+     *     tag.setInt("TextureWidth", 16);
+     *     tag.setInt("TextureHeight", 16);
+     *     image.deserializeNBT(tag.getNbtCompound());
+     *     c.send("Texture: " + image.texture);
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     public void deserializeNBT(NbtCompound tag)

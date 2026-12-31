@@ -140,6 +140,41 @@ public class UIIconButtonComponent extends UIComponent
         }
     }
 
+    /**
+     * Create the underlying client-side icon button widget for the given
+     * Minecraft client and UI context. This is an internal client method called
+     * by the UI framework when the screen is built; it returns the GUI element
+     * configured with this component's icon and layout properties.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var button = ui.icon("more").id("icon");
+     *
+     *     button.rxy(0.5, 0.5).wh(20, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var button = ui.icon("more").id("icon");
+     *
+     *     button.rxy(0.5, 0.5).wh(20, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param client Minecraft client instance
+     * @param context UI context used to apply this component's properties
+     * @return created GUI element
+     */
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -172,6 +207,25 @@ public class UIIconButtonComponent extends UIComponent
         return icon;
     }
 
+    /**
+     * Write this icon button's click count into the given NBT compound under
+     * the component's ID. Each call increments the counter stored under that ID
+     * by one, and nothing is written when the component has no ID.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var button = mappet.createUI(c, "handler").icon("more");
+     *     var tag = mappet.createCompound();
+     *
+     *     button.id("icon");
+     *     button.populateData(tag.getNbtCompound());
+     *     c.send("Presses: " + tag.getInt("icon"));
+     * }
+     * }</pre>
+     *
+     * @param tag NBT compound to write this component's data into
+     */
     @Override
     @DiscardMethod
     public void populateData(NbtCompound tag)
@@ -184,6 +238,24 @@ public class UIIconButtonComponent extends UIComponent
         }
     }
 
+    /**
+     * Serialize this icon button's properties into the given NBT compound,
+     * writing its icon ID under the {@code "Icon"} key. Used internally when
+     * the UI is sent between the server and client or stored in NBT.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var button = mappet.createUI(c, "handler").icon("more");
+     *     var tag = mappet.createCompound();
+     *
+     *     button.serializeNBT(tag.getNbtCompound());
+     *     c.send("Serialized: " + tag.stringify());
+     * }
+     * }</pre>
+     *
+     * @param tag NBT compound to write this component's data into
+     */
     @Override
     @DiscardMethod
     public void serializeNBT(NbtCompound tag)
@@ -193,6 +265,24 @@ public class UIIconButtonComponent extends UIComponent
         tag.putString("Icon", this.icon);
     }
 
+    /**
+     * Load this icon button's icon from the given NBT compound when the
+     * {@code "Icon"} key is present.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var button = mappet.createUI(c, "handler").icon("more");
+     *     var tag = mappet.createCompound();
+     *
+     *     tag.setString("Icon", "gear");
+     *     button.deserializeNBT(tag.getNbtCompound());
+     *     c.send("Loaded icon: " + button.icon);
+     * }
+     * }</pre>
+     *
+     * @param tag NBT compound to read this component's data from
+     */
     @Override
     @DiscardMethod
     public void deserializeNBT(NbtCompound tag)

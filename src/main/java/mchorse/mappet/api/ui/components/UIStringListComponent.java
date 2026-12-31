@@ -212,6 +212,31 @@ public class UIStringListComponent extends UIComponent
         }
     }
 
+    /**
+     * Create the underlying client-side string list GUI element for the given Minecraft client and UI context. This is an internal client method called when the UI screen is built, and selection changes are written to the UI context data as the selected string plus its index.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var list = ui.stringList(["Apple", "Orange", "Pineapple"]).id("fruit");
+     *
+     *     list.rxy(0.5, 0.5).wh(140, 120).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     *
+     * function handler(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *     var data = uiContext.getData();
+     *
+     *     if (uiContext.getLast() === "fruit")
+     *     {
+     *         c.send("Picked: " + data.getString("fruit"));
+     *     }
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -245,6 +270,22 @@ public class UIStringListComponent extends UIComponent
         return this.apply(element, context);
     }
 
+    /**
+     * Write the currently selected string and its index into the given NBT compound under the component's ID ({@code id} and {@code id + ".index"}).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var list = mappet.createUI(c, "handler").stringList(["Apple", "Orange", "Pineapple"]);
+     *     var tag = mappet.createCompound();
+     *
+     *     list.id("fruit");
+     *     list.selected(1);
+     *     list.populateData(tag.getNbtCompound());
+     *     c.send(tag.stringify());
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     public void populateData(NbtCompound tag)
@@ -267,6 +308,23 @@ public class UIStringListComponent extends UIComponent
         }
     }
 
+    /**
+     * Serialize this component's state, including its values, selected index and optional background color, into the given NBT compound.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var list = mappet.createUI(c, "handler").stringList(["Apple", "Orange"]);
+     *     var tag = mappet.createCompound();
+     *
+     *     list.id("fruit");
+     *     list.selected(0);
+     *     list.background(0x88000000);
+     *     list.serializeNBT(tag.getNbtCompound());
+     *     c.send(tag.stringify());
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     public void serializeNBT(NbtCompound tag)
@@ -296,6 +354,27 @@ public class UIStringListComponent extends UIComponent
         }
     }
 
+    /**
+     * Replace this component's values, selected index and background color from the given NBT compound when those fields are present.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var list = mappet.createUI(c, "handler").stringList(["Apple", "Orange"]);
+     *     var tag = mappet.createCompound();
+     *     var values = tag.getOrCreateList("Values");
+     *
+     *     values.addString("Tomato");
+     *     values.addString("Cucumber");
+     *     tag.setInt("Selected", 1);
+     *     tag.setInt("Background", 0x88000000);
+     *
+     *     list.id("vegetables");
+     *     list.deserializeNBT(tag.getNbtCompound());
+     *     c.send("Loaded values: " + list.getValues());
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     public void deserializeNBT(NbtCompound tag)

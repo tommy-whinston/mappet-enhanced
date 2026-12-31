@@ -7,31 +7,119 @@ public interface IScriptPotionEffect
 {
     /**
      * Get the status effect registry ID, for example {@code "minecraft:speed"}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var effects = c.getSubject().getActivePotions();
+     *
+     *     for (var i = 0; i < effects.size(); i++)
+     *     {
+     *         if (effects.get(i).getId() === "minecraft:speed")
+     *         {
+     *             c.send("The entity has the Speed effect!");
+     *         }
+     *     }
+     * }
+     * }</pre>
      */
     public String getId();
 
     /**
      * Get the remaining duration of this effect in ticks.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var effects = c.getSubject().getActivePotions();
+     *
+     *     for (var i = 0; i < effects.size(); i++)
+     *     {
+     *         var effect = effects.get(i);
+     *
+     *         c.send(effect.getId() + " lasts " + effect.getDuration() + " more ticks");
+     *     }
+     * }
+     * }</pre>
      */
     public int getDuration();
 
     /**
      * Get the amplifier (level) of this effect. Level I is {@code 0}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var effects = c.getSubject().getActivePotions();
+     *
+     *     for (var i = 0; i < effects.size(); i++)
+     *     {
+     *         var effect = effects.get(i);
+     *
+     *         c.send(effect.getId() + " level: " + (effect.getAmplifier() + 1));
+     *     }
+     * }
+     * }</pre>
      */
     public int getAmplifier();
 
     /**
      * Whether this effect is ambient (beacon/conduit style, less intrusive).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var effects = c.getSubject().getActivePotions();
+     *
+     *     for (var i = 0; i < effects.size(); i++)
+     *     {
+     *         var effect = effects.get(i);
+     *
+     *         if (effect.isAmbient())
+     *         {
+     *             c.send(effect.getId() + " is ambient");
+     *         }
+     *     }
+     * }
+     * }</pre>
      */
     public boolean isAmbient();
 
     /**
      * Whether this effect emits particles.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var effects = c.getSubject().getActivePotions();
+     *
+     *     for (var i = 0; i < effects.size(); i++)
+     *     {
+     *         var effect = effects.get(i);
+     *
+     *         c.send(effect.getId() + " shows particles: " + effect.isShowParticles());
+     *     }
+     * }
+     * }</pre>
      */
     public boolean isShowParticles();
 
     /**
      * Whether this effect displays its icon in the player's HUD.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var effects = c.getSubject().getActivePotions();
+     *
+     *     for (var i = 0; i < effects.size(); i++)
+     *     {
+     *         var effect = effects.get(i);
+     *
+     *         c.send(effect.getId() + " shows icon: " + effect.isShowIcon());
+     *     }
+     * }
+     * }</pre>
      */
     public boolean isShowIcon();
 }

@@ -95,6 +95,18 @@ public interface IScriptWorld
      * (1 = notify neighbors, 2 = notify listeners, 16 = no neighbor drops,
      * 32 = no neighbor drops, etc.).
      *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var stone = mappet.createBlockState("minecraft:stone");
+     *
+     *     // Flags 3 notify neighbors and listeners
+     *     var changed = c.getWorld().setBlock(stone, 10, 64, 10, 3);
+     *
+     *     c.send("Block changed: " + changed);
+     * }
+     * }</pre>
+     *
      * @return whether the block was changed
      */
     public boolean setBlock(IScriptBlockState state, int x, int y, int z, int flags);
@@ -103,12 +115,35 @@ public interface IScriptWorld
      * Set a block at XYZ, optionally notifying neighboring blocks (physics,
      * redstone, sand falling, etc.). Uses flags 3 when true and 2 when false.
      *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var glass = mappet.createBlockState("minecraft:glass");
+     *
+     *     // Notify neighboring blocks so sand above can fall
+     *     var changed = c.getWorld().setBlock(glass, 10, 64, 10, true);
+     *
+     *     c.send("Block changed: " + changed);
+     * }
+     * }</pre>
+     *
      * @return whether the block was changed
      */
     public boolean setBlock(IScriptBlockState state, int x, int y, int z, boolean notifyNeighbors);
 
     /**
      * Set a block at XYZ and notify neighbors (flags = 3).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var gold = mappet.createBlockState("minecraft:gold_block");
+     *     var pos = c.getSubject().getPosition();
+     *     var changed = c.getWorld().setBlockAndUpdate(gold, Math.floor(pos.x), Math.floor(pos.y), Math.floor(pos.z));
+     *
+     *     c.send("Placed block: " + changed);
+     * }
+     * }</pre>
      *
      * @return whether the block was changed
      */
@@ -118,11 +153,37 @@ public interface IScriptWorld
      * Break a block at XYZ, optionally dropping its items and attributing the
      * break to the given entity.
      *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var broke = c.getWorld().breakBlock(10, 64, 10, true, c.getSubject());
+     *
+     *     if (broke)
+     *     {
+     *         c.send("Block broken and its drops were spawned");
+     *     }
+     * }
+     * }</pre>
+     *
      * @return whether the block was broken
      */
     public boolean breakBlock(int x, int y, int z, boolean dropItems, IScriptEntity breaker);
 
-    /** Break a block at XYZ without dropping items. */
+    /**
+     * Break a block at XYZ without dropping items.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getWorld().breakBlock(10, 64, 10))
+     *     {
+     *         c.send("Block removed without drops");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return whether the block was broken
+     */
     public default boolean breakBlock(int x, int y, int z)
     {
         return this.breakBlock(x, y, z, false, null);
@@ -187,7 +248,19 @@ public interface IScriptWorld
      */
     public boolean hasBlockEntity(int x, int y, int z);
 
-    /** Legacy 1.12 API name retained so existing scripts keep working. */
+    /**
+     * Legacy 1.12 API name retained so existing scripts keep working.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getWorld().hasTileEntity(10, 64, 10))
+     *     {
+     *         c.send("There is a block entity at (10, 64, 10)");
+     *     }
+     * }
+     * }</pre>
+     */
     @Deprecated
     public default boolean hasTileEntity(int x, int y, int z)
     {
@@ -212,12 +285,53 @@ public interface IScriptWorld
      * Replace blocks in the area between two corner vectors, returning the
      * number of replaced blocks. The operation is limited to 32768 blocks and
      * skips unloaded chunks.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var count = c.getWorld().replaceBlocks(
+     *         mappet.createBlockState("minecraft:stone"),
+     *         mappet.createBlockState("minecraft:diamond_block"),
+     *         mappet.vector(0, 60, 0),
+     *         mappet.vector(15, 70, 15)
+     *     );
+     *
+     *     c.send("Replaced blocks: " + count);
+     * }
+     * }</pre>
+     *
+     * @param blockToBeReplaced block state that should be replaced
+     * @param newBlock block state to place in its place
+     * @param pos1 first corner of the area
+     * @param pos2 opposite corner of the area
+     * @return number of replaced blocks
      */
     public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, ScriptVector pos1, ScriptVector pos2);
 
     /**
      * Replace blocks within a spherical radius around the center vector,
      * returning the number of replaced blocks.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var count = c.getWorld().replaceBlocks(
+     *         mappet.createBlockState("minecraft:dirt"),
+     *         mappet.createBlockState("minecraft:grass_block"),
+     *         mappet.vector(pos.x, pos.y, pos.z),
+     *         5
+     *     );
+     *
+     *     c.send("Replaced blocks: " + count);
+     * }
+     * }</pre>
+     *
+     * @param blockToBeReplaced block state that should be replaced
+     * @param newBlock block state to place in its place
+     * @param center center of the sphere
+     * @param radius radius in blocks
+     * @return number of replaced blocks
      */
     public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, ScriptVector center, int radius);
 
@@ -240,12 +354,59 @@ public interface IScriptWorld
      * Replace blocks in the area between two corner vectors and write the
      * given tile entity data into each replaced block, returning the number of
      * replaced blocks.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var loot = mappet.createCompound('{LootTable:"minecraft:chests/simple_dungeon"}');
+     *     var count = c.getWorld().replaceBlocks(
+     *         mappet.createBlockState("minecraft:dirt"),
+     *         mappet.createBlockState("minecraft:chest[facing=north]"),
+     *         loot,
+     *         mappet.vector(0, 60, 0),
+     *         mappet.vector(4, 62, 4)
+     *     );
+     *
+     *     c.send("Placed chests: " + count);
+     * }
+     * }</pre>
+     *
+     * @param blockToBeReplaced block state that should be replaced
+     * @param newBlock block state to place in its place
+     * @param tileData tile entity NBT data written into every replaced block
+     * @param pos1 first corner of the area
+     * @param pos2 opposite corner of the area
+     * @return number of replaced blocks
      */
     public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, INBTCompound tileData, ScriptVector pos1, ScriptVector pos2);
 
     /**
      * Replace blocks within a spherical radius around the center vector and
      * write the given tile entity data into each replaced block.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var loot = mappet.createCompound('{LootTable:"minecraft:chests/simple_dungeon"}');
+     *     var count = c.getWorld().replaceBlocks(
+     *         mappet.createBlockState("minecraft:stone"),
+     *         mappet.createBlockState("minecraft:chest"),
+     *         loot,
+     *         mappet.vector(pos.x, pos.y, pos.z),
+     *         3
+     *     );
+     *
+     *     c.send("Placed chests: " + count);
+     * }
+     * }</pre>
+     *
+     * @param blockToBeReplaced block state that should be replaced
+     * @param newBlock block state to place in its place
+     * @param tileData tile entity NBT data written into every replaced block
+     * @param center center of the sphere
+     * @param radius radius in blocks
+     * @return number of replaced blocks
      */
     public int replaceBlocks(IScriptBlockState blockToBeReplaced, IScriptBlockState newBlock, INBTCompound tileData, ScriptVector center, int radius);
 
@@ -267,10 +428,42 @@ public interface IScriptWorld
      */
     public IScriptTileEntity getBlockEntity(int x, int y, int z);
 
-    /** Get block entity at the given position (rounded down to block coordinates). */
+    /**
+     * Get block entity at the given position (rounded down to block coordinates).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var tile = c.getWorld().getBlockEntity(mappet.vector(pos.x, pos.y - 1, pos.z));
+     *
+     *     if (tile !== null)
+     *     {
+     *         c.send("Block entity below player: " + tile.getId());
+     *     }
+     * }
+     * }</pre>
+     *
+     * @param pos position of the block entity
+     * @return block entity at the given position, or {@code null}
+     */
     public IScriptTileEntity getBlockEntity(ScriptVector pos);
 
-    /** Legacy 1.12 API name retained so existing scripts keep working. */
+    /**
+     * Legacy 1.12 API name retained so existing scripts keep working.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var tile = c.getWorld().getTileEntity(10, 64, 10);
+     *
+     *     if (tile !== null)
+     *     {
+     *         c.send("Tile entity: " + tile.getId());
+     *     }
+     * }
+     * }</pre>
+     */
     @Deprecated
     public default IScriptTileEntity getTileEntity(int x, int y, int z)
     {
@@ -279,82 +472,357 @@ public interface IScriptWorld
 
     /**
      * Get the biome ID at the given block coordinates.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var biome = c.getWorld().getBiome(10, 64, 10);
+     *
+     *     c.send("Biome ID: " + biome);
+     * }
+     * }</pre>
+     *
+     * @return biome registry ID, or an empty string when the chunk isn't loaded
      */
     public String getBiome(int x, int y, int z);
 
     /**
      * Get the biome ID at the given position.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var biome = c.getWorld().getBiome(mappet.vector(pos.x, pos.y, pos.z));
+     *
+     *     c.send("Current biome: " + biome);
+     * }
+     * }</pre>
+     *
+     * @param pos position to check
+     * @return biome registry ID, or an empty string when the chunk isn't loaded
      */
     public String getBiome(ScriptVector pos);
 
     /**
      * Get the combined light level at the given block coordinates.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var light = c.getWorld().getLight(10, 64, 10);
+     *
+     *     c.send("Combined light level: " + light);
+     * }
+     * }</pre>
+     *
+     * @return combined light level (0-15)
      */
     public int getLight(int x, int y, int z);
 
     /**
      * Get the combined light level at the given position.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var light = c.getWorld().getLight(mappet.vector(pos.x, pos.y + 1, pos.z));
+     *
+     *     c.send("Light at head: " + light);
+     * }
+     * }</pre>
+     *
+     * @param pos position to check
+     * @return combined light level (0-15)
      */
     public int getLight(ScriptVector pos);
 
     /**
      * Get the combined light level at the given block coordinates.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var light = c.getWorld().getLight(10, 64, 10, true);
+     *
+     *     c.send("Light including neighbors: " + light);
+     * }
+     * }</pre>
+     *
+     * @param checkNeighbors whether to also check neighboring block light levels and pick the brightest one
+     * @return combined light level (0-15)
      */
     public int getLight(int x, int y, int z, boolean checkNeighbors);
 
     /**
      * Get the combined light level at the given position.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var light = c.getWorld().getLight(mappet.vector(pos.x, pos.y + 1, pos.z), true);
+     *
+     *     c.send("Light at head: " + light);
+     * }
+     * }</pre>
+     *
+     * @param pos position to check
+     * @param checkNeighbors kept for symmetry with the coordinate overload; this overload currently ignores it
+     * @return combined light level (0-15)
      */
     public int getLight(ScriptVector pos, boolean checkNeighbors);
 
-    /** Get the block light level at the given coordinates (0 when the chunk isn't loaded). */
+    /**
+     * Get the block light level at the given coordinates (0 when the chunk isn't loaded).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var blockLight = c.getWorld().getBlockLight(10, 64, 10);
+     *
+     *     c.send("Block light: " + blockLight);
+     * }
+     * }</pre>
+     *
+     * @return block light level (0-15)
+     */
     public int getBlockLight(int x, int y, int z);
 
-    /** Get the sky light level at the given coordinates (0 when the chunk isn't loaded). */
+    /**
+     * Get the sky light level at the given coordinates (0 when the chunk isn't loaded).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var skyLight = c.getWorld().getSkyLight(10, 64, 10);
+     *
+     *     c.send("Sky light: " + skyLight);
+     * }
+     * }</pre>
+     *
+     * @return sky light level (0-15)
+     */
     public int getSkyLight(int x, int y, int z);
 
-    /** Get the top solid/motion-blocking Y coordinate at the given X and Z. */
+    /**
+     * Get the top solid/motion-blocking Y coordinate at the given X and Z.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var topY = c.getWorld().getTopY(Math.floor(pos.x), Math.floor(pos.z));
+     *
+     *     c.send("Highest motion-blocking block Y: " + topY);
+     * }
+     * }</pre>
+     *
+     * @return Y coordinate of the highest motion-blocking block
+     */
     public int getTopY(int x, int z);
 
-    /** Whether the block position's chunk is loaded. */
+    /**
+     * Whether the block position's chunk is loaded.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var loaded = c.getWorld().isBlockLoaded(Math.floor(pos.x), Math.floor(pos.y), Math.floor(pos.z));
+     *
+     *     c.send("Player's block is loaded: " + loaded);
+     * }
+     * }</pre>
+     *
+     * @return whether the chunk at the given block position is loaded
+     */
     public boolean isBlockLoaded(int x, int y, int z);
 
-    /** Get the world's spawn point. */
+    /**
+     * Get the world's spawn point.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var spawn = c.getWorld().getSpawnPoint();
+     *
+     *     c.send("Spawn point: " + spawn.x + ", " + spawn.y + ", " + spawn.z);
+     * }
+     * }</pre>
+     *
+     * @return spawn point coordinates
+     */
     public ScriptVector getSpawnPoint();
 
-    /** Set the world's spawn point with the given angle. */
+    /**
+     * Set the world's spawn point with the given angle.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     // Set spawn at x=0, y=70, z=0 facing south
+     *     c.getWorld().setSpawnPoint(0.5, 70, 0.5, 90);
+     *
+     *     c.send("Spawn point updated");
+     * }
+     * }</pre>
+     *
+     * @param x X coordinate of the new spawn point
+     * @param y Y coordinate of the new spawn point
+     * @param z Z coordinate of the new spawn point
+     * @param angle spawn yaw angle in degrees
+     */
     public void setSpawnPoint(double x, double y, double z, float angle);
 
-    /** Whether it is daytime in this world. */
+    /**
+     * Whether it is daytime in this world.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getWorld().isDay())
+     *     {
+     *         c.send("It is daytime");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return whether it is daytime
+     */
     public boolean isDay();
 
-    /** Whether it is nighttime in this world. */
+    /**
+     * Whether it is nighttime in this world.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getWorld().isNight())
+     *     {
+     *         c.send("It is nighttime");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return whether it is nighttime
+     */
     public boolean isNight();
 
-    /** Get all players currently in this world. */
+    /**
+     * Get all players currently in this world.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var players = c.getWorld().getPlayers();
+     *
+     *     c.send("Players in this world: " + players.size());
+     *
+     *     for each (var player in players)
+     *     {
+     *         c.send(player.getName() + " at " + player.getPosition());
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return list of players in this world
+     */
     public List<IScriptPlayer> getPlayers();
 
     /**
      * Get the closest player to the given point within the maximum distance,
      * or null when no player is close enough.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var player = c.getWorld().getClosestPlayer(pos.x, pos.y, pos.z, 10);
+     *
+     *     if (player !== null)
+     *     {
+     *         c.send("Closest player: " + player.getName());
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return closest player within the given distance, or {@code null}
      */
     public IScriptPlayer getClosestPlayer(double x, double y, double z, double maxDistance);
 
-    /** Get the dimension key like {@code "minecraft:overworld"} or {@code "mod:custom"}. */
+    /**
+     * Get the dimension key like {@code "minecraft:overworld"} or {@code "mod:custom"}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.send("Current dimension: " + c.getWorld().getDimensionKey());
+     * }
+     * }</pre>
+     *
+     * @return dimension registry key
+     */
     public String getDimensionKey();
 
     /**
      * Check whether the chunk with the given block coordinates is loaded.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *
+     *     if (!c.getWorld().isChunkLoaded(Math.floor(pos.x), Math.floor(pos.z)))
+     *     {
+     *         c.send("This chunk is not loaded");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @param x block X coordinate
+     * @param z block Z coordinate
+     * @return whether the chunk containing the given block coordinates is loaded
      */
     public boolean isChunkLoaded(int x, int z);
 
     /**
      * Load the chunk with the given block coordinates.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var x = Math.floor(pos.x) + 64;
+     *     var z = Math.floor(pos.z);
+     *
+     *     c.getWorld().loadChunk(x, z);
+     *     c.send("Requested chunk at " + x + ", " + z);
+     * }
+     * }</pre>
+     *
+     * @param x block X coordinate
+     * @param z block Z coordinate
      */
     public void loadChunk(int x, int z);
 
     /**
-     * Delete a custom dimension. Vanilla dimensions cannot be deleted.
+     * Delete a custom dimension. Vanilla dimensions cannot be deleted and
+     * throw {@link UnsupportedOperationException}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var world = c.getServer().getWorld("mymod:custom");
+     *
+     *     if (world !== null)
+     *     {
+     *         world.delete();
+     *         c.send("Custom dimension deleted");
+     *     }
+     * }
+     * }</pre>
      */
     public void delete();
 
@@ -400,6 +868,90 @@ public interface IScriptWorld
     public IScriptInventory getInventory(int x, int y, int z);
 
     /**
+     * Trigger a custom block trigger by its type at given position.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getBlockPos();
+     *
+     *     if (pos !== null)
+     *     {
+     *         var triggered = c.getWorld().triggerCustomBlock(pos.x, pos.y, pos.z, "interact", c);
+     *
+     *         c.send("Triggered: " + triggered);
+     *     }
+     * }
+     * }</pre>
+     *
+     * @param x X coordinate of the custom block
+     * @param y Y coordinate of the custom block
+     * @param z Z coordinate of the custom block
+     * @param type trigger type name (for example {@code "interact"}, {@code "break"} or {@code "place"})
+     * @param event event used as trigger context
+     * @return whether the custom block has a matching non-empty trigger
+     */
+    public boolean triggerCustomBlock(int x, int y, int z, String type, mchorse.mappet.api.scripts.user.IScriptEvent event);
+
+    /**
+     * Get typed region block entity at given position, or null.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var region = c.getWorld().getRegion(100, 64, -50);
+     *
+     *     if (region !== null)
+     *     {
+     *         c.send("Region name: " + region.getName());
+     *     }
+     * }
+     * }</pre>
+     *
+     * @param x X coordinate of the region block
+     * @param y Y coordinate of the region block
+     * @param z Z coordinate of the region block
+     * @return region block entity at the given position, or {@code null}
+     */
+    public mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity getRegion(int x, int y, int z);
+
+    /**
+     * Get all typed region block entities in this world.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var regions = c.getWorld().getRegions();
+     *
+     *     for each (var region in regions)
+     *     {
+     *         c.send("Region: " + region.getName() + " at " + region.getPosition());
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return list of all region block entities in this world
+     */
+    public java.util.List<mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity> getRegions();
+
+    /**
+     * Get all typed region block entities in this world with given name.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var spawnRegions = c.getWorld().getRegions("spawn");
+     *
+     *     c.send("Found " + spawnRegions.size() + " spawn region(s)");
+     * }
+     * }</pre>
+     *
+     * @param name region name to filter by
+     * @return list of matching region block entities
+     */
+    public java.util.List<mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity> getRegions(String name);
+
+    /**
      * Check whether it's raining in the world.
      *
      * <pre>{@code
@@ -417,19 +969,9 @@ public interface IScriptWorld
      *        world.dropItemStack(mappet.createItem("minecraft:dirt"), pos.x, pos.y + 3, pos.z);
      *    }
      * }</pre>
+     *
+     * @return whether it is currently raining in this world
      */
-    /** Trigger a custom block trigger by its type at given position. */
-    public boolean triggerCustomBlock(int x, int y, int z, String type, mchorse.mappet.api.scripts.user.IScriptEvent event);
-
-    /** Get typed region block entity at given position, or null. */
-    public mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity getRegion(int x, int y, int z);
-
-    /** Get all typed region block entities in this world. */
-    public java.util.List<mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity> getRegions();
-
-    /** Get all typed region block entities in this world with given name. */
-    public java.util.List<mchorse.mappet.api.scripts.user.content.IScriptRegionTileEntity> getRegions(String name);
-
     public boolean isRaining();
 
     /**
@@ -442,14 +984,49 @@ public interface IScriptWorld
      */
     public void setRaining(boolean raining);
 
-    /** Get whether it's currently thundering in the world. */
+    /**
+     * Get whether it's currently thundering in the world.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getWorld().isThundering())
+     *     {
+     *         c.send("A thunderstorm is raging");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return whether it is currently thundering
+     */
     public boolean isThundering();
 
-    /** Set thundering state (without changing the current raining state). */
+    /**
+     * Set thundering state (without changing the current raining state).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getWorld().setThundering(true);
+     *     c.send("Thunderstorm started");
+     * }
+     * }</pre>
+     *
+     * @param thundering whether it should thunder
+     */
     public void setThundering(boolean thundering);
 
     /**
      * Configure weather with explicit durations.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     // Clear weather for 6000 ticks, then rain with thunder for 12000 ticks
+     *     c.getWorld().setWeather(6000, 12000, true, true);
+     *     c.send("Weather changed");
+     * }
+     * }</pre>
      *
      * @param clearTicks ticks until weather becomes clear
      * @param rainTicks ticks the weather event lasts
@@ -458,10 +1035,38 @@ public interface IScriptWorld
      */
     public void setWeather(int clearTicks, int rainTicks, boolean raining, boolean thundering);
 
-    /** Get current rain gradient (0..1). */
+    /**
+     * Get current rain gradient (0..1).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var gradient = c.getWorld().getRainGradient(1.0);
+     *
+     *     c.send("Rain gradient: " + gradient);
+     * }
+     * }</pre>
+     *
+     * @param delta partial tick time
+     * @return rain gradient in the 0..1 range
+     */
     public float getRainGradient(float delta);
 
-    /** Get current thunder gradient (0..1). */
+    /**
+     * Get current thunder gradient (0..1).
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var gradient = c.getWorld().getThunderGradient(1.0);
+     *
+     *     c.send("Thunder gradient: " + gradient);
+     * }
+     * }</pre>
+     *
+     * @param delta partial tick time
+     * @return thunder gradient in the 0..1 range
+     */
     public float getThunderGradient(float delta);
 
     /**
@@ -576,28 +1181,242 @@ public interface IScriptWorld
      */
     public void spawnParticles(IScriptPlayer player, ParticleType type, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed, int... args);
 
-    /** Spawn an already constructed particle effect. */
+    /**
+     * Spawn an already constructed particle effect.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var flame = mappet.getParticleType("flame");
+     *     var pos = c.getSubject().getPosition();
+     *
+     *     c.getWorld().spawnParticles(flame, false, pos.x, pos.y + 1, pos.z, 20, 0.2, 0.2, 0.2, 0.01);
+     * }
+     * }</pre>
+     *
+     * @param effect particle effect to spawn
+     * @param longDistance whether particles should be spawned regardless of the distance
+     * @param x X coordinate where particles should be spawned
+     * @param y Y coordinate where particles should be spawned
+     * @param z Z coordinate where particles should be spawned
+     * @param n how many particles should be spawned
+     * @param dx X random offset
+     * @param dy Y random offset
+     * @param dz Z random offset
+     * @param speed particle speed
+     */
     public void spawnParticles(ParticleEffect effect, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
 
-    /** Spawn an already constructed particle effect only for a specific player. */
+    /**
+     * Spawn an already constructed particle effect only for a specific player.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var player = c.getPlayer();
+     *
+     *     if (player !== null)
+     *     {
+     *         var flame = mappet.getParticleType("flame");
+     *         var pos = player.getPosition();
+     *
+     *         c.getWorld().spawnParticles(player, flame, false, pos.x, pos.y + 1, pos.z, 20, 0.2, 0.2, 0.2, 0.01);
+     *     }
+     * }
+     * }</pre>
+     *
+     * @param player the player that should see the particles
+     * @param effect particle effect to spawn
+     * @param longDistance whether particles should be spawned regardless of the distance
+     * @param x X coordinate where particles should be spawned
+     * @param y Y coordinate where particles should be spawned
+     * @param z Z coordinate where particles should be spawned
+     * @param n how many particles should be spawned
+     * @param dx X random offset
+     * @param dy Y random offset
+     * @param dz Z random offset
+     * @param speed particle speed
+     */
     public void spawnParticles(IScriptPlayer player, ParticleEffect effect, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
 
-    /** Spawn dust particles with the given RGB color and scale. */
+    /**
+     * Spawn dust particles with the given RGB color and scale.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *
+     *     // Orange dust cloud around the player
+     *     c.getWorld().spawnDustParticles(255, 80, 0, 1.0, false, pos.x, pos.y + 1, pos.z, 20, 0.3, 0.3, 0.3, 0.0);
+     * }
+     * }</pre>
+     *
+     * @param red red color component (0-255)
+     * @param green green color component (0-255)
+     * @param blue blue color component (0-255)
+     * @param scale particle size
+     * @param longDistance whether particles should be spawned regardless of the distance
+     * @param x X coordinate where particles should be spawned
+     * @param y Y coordinate where particles should be spawned
+     * @param z Z coordinate where particles should be spawned
+     * @param n how many particles should be spawned
+     * @param dx X random offset
+     * @param dy Y random offset
+     * @param dz Z random offset
+     * @param speed particle speed
+     */
     public void spawnDustParticles(int red, int green, int blue, float scale, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
 
-    /** Spawn dust particles only for a specific player. */
+    /**
+     * Spawn dust particles only for a specific player.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var player = c.getPlayer();
+     *
+     *     if (player !== null)
+     *     {
+     *         var pos = player.getPosition();
+     *
+     *         // Blue dust cloud visible only to the player
+     *         c.getWorld().spawnDustParticles(player, 0, 120, 255, 1.0, false, pos.x, pos.y + 1, pos.z, 20, 0.3, 0.3, 0.3, 0.0);
+     *     }
+     * }
+     * }</pre>
+     *
+     * @param player the player that should see the particles
+     * @param red red color component (0-255)
+     * @param green green color component (0-255)
+     * @param blue blue color component (0-255)
+     * @param scale particle size
+     * @param longDistance whether particles should be spawned regardless of the distance
+     * @param x X coordinate where particles should be spawned
+     * @param y Y coordinate where particles should be spawned
+     * @param z Z coordinate where particles should be spawned
+     * @param n how many particles should be spawned
+     * @param dx X random offset
+     * @param dy Y random offset
+     * @param dz Z random offset
+     * @param speed particle speed
+     */
     public void spawnDustParticles(IScriptPlayer player, int red, int green, int blue, float scale, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
 
-    /** Spawn block particles for the given block state. */
+    /**
+     * Spawn block particles for the given block state.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var state = mappet.createBlockState("minecraft:stone");
+     *     var pos = c.getSubject().getPosition();
+     *
+     *     c.getWorld().spawnBlockParticles(state, false, pos.x, pos.y + 1, pos.z, 20, 0.3, 0.3, 0.3, 0.0);
+     * }
+     * }</pre>
+     *
+     * @param state block state whose break particles should be spawned
+     * @param longDistance whether particles should be spawned regardless of the distance
+     * @param x X coordinate where particles should be spawned
+     * @param y Y coordinate where particles should be spawned
+     * @param z Z coordinate where particles should be spawned
+     * @param n how many particles should be spawned
+     * @param dx X random offset
+     * @param dy Y random offset
+     * @param dz Z random offset
+     * @param speed particle speed
+     */
     public void spawnBlockParticles(IScriptBlockState state, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
 
-    /** Spawn block particles only for a specific player. */
+    /**
+     * Spawn block particles only for a specific player.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var player = c.getPlayer();
+     *
+     *     if (player !== null)
+     *     {
+     *         var state = mappet.createBlockState("minecraft:oak_planks");
+     *         var pos = player.getPosition();
+     *
+     *         c.getWorld().spawnBlockParticles(player, state, false, pos.x, pos.y + 1, pos.z, 20, 0.3, 0.3, 0.3, 0.0);
+     *     }
+     * }
+     * }</pre>
+     *
+     * @param player the player that should see the particles
+     * @param state block state whose break particles should be spawned
+     * @param longDistance whether particles should be spawned regardless of the distance
+     * @param x X coordinate where particles should be spawned
+     * @param y Y coordinate where particles should be spawned
+     * @param z Z coordinate where particles should be spawned
+     * @param n how many particles should be spawned
+     * @param dx X random offset
+     * @param dy Y random offset
+     * @param dz Z random offset
+     * @param speed particle speed
+     */
     public void spawnBlockParticles(IScriptPlayer player, IScriptBlockState state, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
 
-    /** Spawn item particles for the given item stack. */
+    /**
+     * Spawn item particles for the given item stack.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var stack = mappet.createItem("minecraft:diamond");
+     *     var pos = c.getSubject().getPosition();
+     *
+     *     c.getWorld().spawnItemParticles(stack, false, pos.x, pos.y + 1, pos.z, 20, 0.3, 0.3, 0.3, 0.0);
+     * }
+     * }</pre>
+     *
+     * @param stack item stack whose particle should be spawned
+     * @param longDistance whether particles should be spawned regardless of the distance
+     * @param x X coordinate where particles should be spawned
+     * @param y Y coordinate where particles should be spawned
+     * @param z Z coordinate where particles should be spawned
+     * @param n how many particles should be spawned
+     * @param dx X random offset
+     * @param dy Y random offset
+     * @param dz Z random offset
+     * @param speed particle speed
+     */
     public void spawnItemParticles(IScriptItemStack stack, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
 
-    /** Spawn item particles only for a specific player. */
+    /**
+     * Spawn item particles only for a specific player.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var player = c.getPlayer();
+     *
+     *     if (player !== null)
+     *     {
+     *         var stack = mappet.createItem("minecraft:diamond");
+     *         var pos = player.getPosition();
+     *
+     *         c.getWorld().spawnItemParticles(player, stack, false, pos.x, pos.y + 1, pos.z, 20, 0.3, 0.3, 0.3, 0.0);
+     *     }
+     * }
+     * }</pre>
+     *
+     * @param player the player that should see the particles
+     * @param stack item stack whose particle should be spawned
+     * @param longDistance whether particles should be spawned regardless of the distance
+     * @param x X coordinate where particles should be spawned
+     * @param y Y coordinate where particles should be spawned
+     * @param z Z coordinate where particles should be spawned
+     * @param n how many particles should be spawned
+     * @param dx X random offset
+     * @param dy Y random offset
+     * @param dz Z random offset
+     * @param speed particle speed
+     */
     public void spawnItemParticles(IScriptPlayer player, IScriptItemStack stack, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed);
 
     /**
@@ -763,19 +1582,62 @@ public interface IScriptWorld
     /**
      * Play a sound event in the world with a sound category.
      *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *
+     *     c.getWorld().playSound("minecraft:entity.pig.ambient", "neutral", pos.x, pos.y, pos.z, 1.0, 1.0);
+     * }
+     * }</pre>
+     *
      * @param event sound event ID, e.g. {@code "minecraft:entity.pig.ambient"}
-     * @param category sound category name, e.g. {@code "master"}, {@code "blocks"},
-     *                 {@code "music"}, {@code "ambient"} (invalid names fall back to master)
+     * @param category sound category name, e.g. {@code "master"}, {@code "block"},
+     *                 {@code "music"}, {@code "neutral"} (invalid names fall back to master)
+     * @param x X coordinate of the sound
+     * @param y Y coordinate of the sound
+     * @param z Z coordinate of the sound
+     * @param volume volume of the sound
+     * @param pitch pitch of the sound
      */
     public void playSound(String event, String category, double x, double y, double z, float volume, float pitch);
 
     /**
      * Play a sound event at the given entity's position with a category.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getWorld().playSound(c.getSubject(), "minecraft:entity.player.levelup", "player", 1.0, 1.2);
+     * }
+     * }</pre>
+     *
+     * @param source entity at whose position the sound should be played
+     * @param event sound event ID
+     * @param category sound category name
+     * @param volume volume of the sound
+     * @param pitch pitch of the sound
      */
     public void playSound(IScriptEntity source, String event, String category, float volume, float pitch);
 
     /**
      * Stop a sound event only for the given player.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var player = c.getPlayer();
+     *
+     *     if (player !== null)
+     *     {
+     *         c.getWorld().stopSound(player, "minecraft:entity.pig.ambient", "neutral");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @param player player who should stop hearing the sound
+     * @param event sound event ID to stop, or an empty string for all sounds
+     * @param category sound category name, or an empty string for all categories
      */
     public void stopSound(IScriptPlayer player, String event, String category);
 
@@ -910,6 +1772,22 @@ public interface IScriptWorld
     /**
      * Make an explosion with an explicit destruction mode.
      *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *
+     *     // Create an explosion that breaks blocks without dropping items
+     *     c.getWorld().explode(c.getSubject(), pos.x, pos.y, pos.z, 4.0, false, "mob");
+     * }
+     * }</pre>
+     *
+     * @param exploder entity that caused the explosion and won't be damaged by it, or {@code null}
+     * @param x X coordinate of the explosion
+     * @param y Y coordinate of the explosion
+     * @param z Z coordinate of the explosion
+     * @param power explosion radius in blocks
+     * @param createFire whether fire should be placed
      * @param mode {@code "none"} (no blocks), {@code "tnt"} (partial drops),
      *             {@code "block"} (all blocks drop) or {@code "mob"} (no drops)
      */
@@ -919,18 +1797,23 @@ public interface IScriptWorld
      * Ray trace in this world, between two given points (including any entity intersection).
      * Check {@link IScriptRayTrace} for an example.
      *
-     * @param x1 X coordinate of the first point.
-     * @param y1 Y coordinate of the first point.
-     * @param z1 Z coordinate of the first point.
-     * @param x2 X coordinate of the second point.
-     * @param y2 Y coordinate of the second point.
-     * @param z2 Z coordinate of the second point.
-     */
-    public IScriptRayTrace rayTrace(double x1, double y1, double z1, double x2, double y2, double z2);
-
-    /**
-     * Ray trace in this world, between two given points (excluding entities).
-     * Check {@link IScriptRayTrace} for an example.
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var from = c.getSubject().getPosition();
+     *     var to = mappet.vector(from.x + 10, from.y, from.z);
+     *     var trace = c.getWorld().rayTrace(from.x, from.y + 1, from.z, to.x, to.y, to.z);
+     *
+     *     if (trace.isBlock())
+     *     {
+     *         c.send("Hit block at " + trace.getBlock());
+     *     }
+     *     else if (trace.isEntity())
+     *     {
+     *         c.send("Hit entity " + trace.getEntity().getName());
+     *     }
+     * }
+     * }</pre>
      *
      * @param x1 X coordinate of the first point.
      * @param y1 Y coordinate of the first point.
@@ -938,16 +1821,94 @@ public interface IScriptWorld
      * @param x2 X coordinate of the second point.
      * @param y2 Y coordinate of the second point.
      * @param z2 Z coordinate of the second point.
+     * @return ray trace result
+     */
+    public IScriptRayTrace rayTrace(double x1, double y1, double z1, double x2, double y2, double z2);
+
+    /**
+     * Ray trace in this world, between two given points (excluding entities).
+     * Check {@link IScriptRayTrace} for an example.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var trace = c.getWorld().rayTraceBlock(pos.x, pos.y + 1.6, pos.z, pos.x, pos.y - 5, pos.z);
+     *
+     *     if (trace.isBlock())
+     *     {
+     *         var hit = trace.getBlock();
+     *
+     *         c.send("Block below: " + hit.x + ", " + hit.y + ", " + hit.z);
+     *     }
+     * }
+     * }</pre>
+     *
+     * @param x1 X coordinate of the first point.
+     * @param y1 Y coordinate of the first point.
+     * @param z1 Z coordinate of the first point.
+     * @param x2 X coordinate of the second point.
+     * @param y2 Y coordinate of the second point.
+     * @param z2 Z coordinate of the second point.
+     * @return ray trace result
      */
     public IScriptRayTrace rayTraceBlock(double x1, double y1, double z1, double x2, double y2, double z2);
 
     /**
      * Ray trace between two points with optional entity and fluid intersection.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var trace = c.getWorld().rayTrace(pos.x, pos.y + 1, pos.z, pos.x + 5, pos.y + 1, pos.z, true, true);
+     *
+     *     c.send("Hit something: " + !trace.isMissed());
+     * }
+     * }</pre>
+     *
+     * @param x1 X coordinate of the first point
+     * @param y1 Y coordinate of the first point
+     * @param z1 Z coordinate of the first point
+     * @param x2 X coordinate of the second point
+     * @param y2 Y coordinate of the second point
+     * @param z2 Z coordinate of the second point
+     * @param hitEntities whether entities can be hit
+     * @param hitFluids whether fluid source blocks can be hit
+     * @return ray trace result
      */
     public IScriptRayTrace rayTrace(double x1, double y1, double z1, double x2, double y2, double z2, boolean hitEntities, boolean hitFluids);
 
     /**
      * Ray trace from origin along a direction vector for the given maximum distance.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var subject = c.getSubject();
+     *     var origin = subject.getPosition();
+     *     var look = subject.getLook();
+     *     var trace = c.getWorld().rayTrace(
+     *         mappet.vector(origin.x, origin.y + subject.getEyeHeight(), origin.z),
+     *         mappet.vector(look.x, look.y, look.z),
+     *         32,
+     *         true,
+     *         false
+     *     );
+     *
+     *     if (trace.isBlock())
+     *     {
+     *         c.send("Looking at block: " + trace.getBlock());
+     *     }
+     * }
+     * }</pre>
+     *
+     * @param origin starting point of the ray
+     * @param direction direction vector of the ray
+     * @param maxDistance maximum ray length in blocks
+     * @param hitEntities whether entities can be hit
+     * @param hitFluids whether fluid source blocks can be hit
+     * @return ray trace result
      */
     public IScriptRayTrace rayTrace(ScriptVector origin, ScriptVector direction, double maxDistance, boolean hitEntities, boolean hitFluids);
 
@@ -1000,11 +1961,51 @@ public interface IScriptWorld
 
     /**
      * Fill a 3D area with a block, optionally notifying neighbors.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var stone = mappet.createBlockState("minecraft:stone");
+     *     var count = c.getWorld().fill(stone, -2, 64, -2, 2, 64, 2, false);
+     *
+     *     c.send("Filled blocks: " + count);
+     * }
+     * }</pre>
+     *
+     * @param state block to fill the area with
+     * @param x1 first X coordinate
+     * @param y1 first Y coordinate
+     * @param z1 first Z coordinate
+     * @param x2 second X coordinate
+     * @param y2 second Y coordinate
+     * @param z2 second Z coordinate
+     * @param notifyNeighbors whether neighboring blocks should be notified
+     * @return number of changed blocks (0 when the area exceeds the 32768 block limit)
      */
     public int fill(IScriptBlockState state, int x1, int y1, int z1, int x2, int y2, int z2, boolean notifyNeighbors);
 
     /**
      * Fill an area between two corner vectors with a block.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var stone = mappet.createBlockState("minecraft:stone");
+     *     var pos = c.getSubject().getPosition();
+     *     var count = c.getWorld().fill(
+     *         stone,
+     *         mappet.vector(pos.x - 2, pos.y, pos.z - 2),
+     *         mappet.vector(pos.x + 2, pos.y - 3, pos.z + 2)
+     *     );
+     *
+     *     c.send("Filled blocks: " + count);
+     * }
+     * }</pre>
+     *
+     * @param state block to fill the area with
+     * @param pos1 first corner of the area
+     * @param pos2 opposite corner of the area
+     * @return number of changed blocks (0 when the area exceeds the 32768 block limit)
      */
     public int fill(IScriptBlockState state, ScriptVector pos1, ScriptVector pos2);
 
@@ -1047,7 +2048,21 @@ public interface IScriptWorld
      */
     public boolean setBlockEntity(int x, int y, int z, IScriptBlockState blockState, INBTCompound tileData);
 
-    /** Legacy 1.12 API name retained so existing scripts keep working. */
+    /**
+     * Legacy 1.12 API name retained so existing scripts keep working.
+     * Use {@link #setBlockEntity(int, int, int, IScriptBlockState, INBTCompound)} instead.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getWorld().setTileEntity(
+     *         10, 64, 10,
+     *         mappet.createBlockState("minecraft:chest"),
+     *         mappet.createCompound('{LootTable:"minecraft:chests/simple_dungeon"}')
+     *     );
+     * }
+     * }</pre>
+     */
     @Deprecated
     public default void setTileEntity(int x, int y, int z, IScriptBlockState blockState, INBTCompound tileData)
     {
@@ -1136,6 +2151,15 @@ public interface IScriptWorld
     /**
      * Execute a command as the server console at the world's spawn position.
      *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var result = c.getWorld().executeCommand("time set day");
+     *
+     *     c.send("Commands executed: " + result);
+     * }
+     * }</pre>
+     *
      * @return number of successful command executions
      */
     public int executeCommand(String command);
@@ -1143,32 +2167,114 @@ public interface IScriptWorld
     /**
      * Execute a command in this world at the given coordinates (permission level 4).
      *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var result = c.getWorld().executeCommand(pos.x, pos.y, pos.z, "summon lightning_bolt ~ ~ ~");
+     *
+     *     c.send("Commands executed: " + result);
+     * }
+     * }</pre>
+     *
+     * @param x X coordinate of the command source
+     * @param y Y coordinate of the command source
+     * @param z Z coordinate of the command source
+     * @param command command to execute
      * @return number of successful command executions
      */
     public int executeCommand(double x, double y, double z, String command);
 
     /**
      * Get entities matching a target selector with this world bound as context.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var zombies = c.getWorld().getEntities("@e[type=minecraft:zombie]");
+     *
+     *     c.send("Zombies in this world: " + zombies.size());
+     * }
+     * }</pre>
+     *
+     * @param targetSelector Minecraft target selector, e.g. {@code "@e[type=minecraft:zombie]"}
+     * @return list of matching entities
      */
     public List<IScriptEntity> getEntities(String targetSelector);
 
     /**
      * Get entities matching a target selector with this world and position as context.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var pos = c.getSubject().getPosition();
+     *     var players = c.getWorld().getEntities("@a[distance=..10]", pos.x, pos.y, pos.z);
+     *
+     *     c.send("Players nearby: " + players.size());
+     * }
+     * }</pre>
+     *
+     * @param targetSelector Minecraft target selector, e.g. {@code "@a[distance=..10]"}
+     * @param x X coordinate of the selector context position
+     * @param y Y coordinate of the selector context position
+     * @param z Z coordinate of the selector context position
+     * @return list of matching entities
      */
     public List<IScriptEntity> getEntities(String targetSelector, double x, double y, double z);
 
     /**
      * Schedule a script function to be executed after the given delay in ticks
      * with a server/world data context.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     // Run main() of later.js one second later
+     *     c.getWorld().scheduleScript("later.js", "main", 20);
+     * }
+     * }</pre>
+     *
+     * @param script script ID/filename
+     * @param function function name to call
+     * @param delayTicks delay in ticks before the script is executed
      */
     public void scheduleScript(String script, String function, int delayTicks);
 
     /**
      * Schedule a script function with arguments after the given delay in ticks.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     // In effects.js: function spawnRing(c, x, y, z, radius) { ... }
+     *     c.getWorld().scheduleScript("effects.js", "spawnRing", 40, 10, 64, 10, 3);
+     * }
+     * }</pre>
+     *
+     * @param script script ID/filename
+     * @param function function name to call
+     * @param delayTicks delay in ticks before the script is executed
+     * @param args arguments passed to the called function
      */
     public void scheduleScript(String script, String function, int delayTicks, Object... args);
 
-    /** Get the server scoreboard wrapper. */
+    /**
+     * Get the server scoreboard wrapper.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var scoreboard = c.getWorld().getScoreboard();
+     *
+     *     scoreboard.createObjective("kills", "dummy", "Kills");
+     *     scoreboard.setScore("kills", "Steve", 10);
+     *     scoreboard.displaySidebar("kills");
+     * }
+     * }</pre>
+     *
+     * @return server scoreboard wrapper, or {@code null} when there is no server
+     */
     public IScriptScoreboard getScoreboard();
 
     /**

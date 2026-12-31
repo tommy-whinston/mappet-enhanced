@@ -5,19 +5,89 @@ package mchorse.mappet.api.scripts.client.user;
  */
 public interface IScriptServer
 {
-    /** Server address from the current connection/server entry. */
+    /**
+     * Get the server address from the current connection or server list entry.
+     * Returns an empty string when no address is available.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var server = c.getServer();
+     *
+     *     c.send("Connected to: " + server.getAddress());
+     * }
+     * }</pre>
+     *
+     * @return server address, or an empty string
+     */
     String getAddress();
 
-    /** Display name from the server list entry. */
+    /**
+     * Get the display name from the server list entry. Returns
+     * {@code "Singleplayer"} when playing in a local world.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var server = c.getServer();
+     *
+     *     c.send("Server name: " + server.getName());
+     * }
+     * }</pre>
+     *
+     * @return server display name
+     */
     String getName();
 
-    /** Server version string from the server list entry. */
+    /**
+     * Get the server version string from the server list entry. Falls back to
+     * the client's game version when the server entry has no version.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var server = c.getServer();
+     *
+     *     c.send("Server version: " + server.getVersion());
+     * }
+     * }</pre>
+     *
+     * @return server version string
+     */
     String getVersion();
 
-    /** Number of players currently known by the client. */
+    /**
+     * Get the number of players currently known by the client (the tab player
+     * list), or 0/1 in singleplayer when no network handler is available.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var server = c.getServer();
+     *
+     *     c.send("Players online: " + server.getPlayerCount() + "/" + server.getMaxPlayers());
+     * }
+     * }</pre>
+     *
+     * @return number of known online players
+     */
     int getPlayerCount();
 
-    /** Maximum player count advertised by the server, or 0 if unavailable. */
+    /**
+     * Get the maximum player count advertised by the server list entry, or 0
+     * when that information is unavailable.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var server = c.getServer();
+     *
+     *     c.send("Max players: " + server.getMaxPlayers());
+     * }
+     * }</pre>
+     *
+     * @return maximum player count, or 0
+     */
     int getMaxPlayers();
 
     /**
@@ -35,8 +105,34 @@ public interface IScriptServer
     /**
      * Sends data with a channel. The server trigger {@code client_data} sees
      * it as {@code c.getValue("channel")}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getServer().sendToServer("shop:buy", {item: "minecraft:diamond", count: 1});
+     * }
+     * }</pre>
+     *
+     * @param channel channel name passed to the server trigger
+     * @param data NBT compound or plain JS object to send
      */
     void sendToServer(String channel, Object data);
 
+    /**
+     * Return whether the client is currently running a singleplayer world.
+     * Returns {@code false} when connected to a remote server.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     if (c.getServer().isSingleplayer())
+     *     {
+     *         c.send("Playing in singleplayer");
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return true if playing in singleplayer
+     */
     boolean isSingleplayer();
 }

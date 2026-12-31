@@ -9,10 +9,60 @@ import mchorse.mappet.compat.Constants;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Base class for UI components that can contain child components.
+ *
+ * <p>Parent components (such as {@link UILayoutComponent}) keep their children
+ * in {@link #children}, serialize them into a {@code "Components"} NBT list,
+ * and recreate them from that list during deserialization. Scripts can access
+ * the live list through {@link #getChildComponents()}.</p>
+ */
 public abstract class UIParentComponent extends UIComponent
 {
     public List<UIComponent> children = new ArrayList<UIComponent>();
 
+    /**
+     * Get the mutable list of child components contained in this parent
+     * component. Changes to the returned list directly affect the component's
+     * children.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var column = ui.column(4, 10);
+     *
+     *     column.label("First");
+     *     column.label("Second");
+     *
+     *     var children = column.getCurrent().getChildComponents();
+     *
+     *     c.send("Column has " + children.size() + " child component(s)");
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var column = ui.column(4, 10);
+     *
+     *     column.label("First");
+     *     column.label("Second");
+     *
+     *     var children = column.getCurrent().getChildComponents();
+     *
+     *     c.send("Column has " + children.size() + " child component(s)");
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @return live list of child components
+     */
     @Override
     @DiscardMethod
     public List<UIComponent> getChildComponents()
@@ -20,6 +70,27 @@ public abstract class UIParentComponent extends UIComponent
         return this.children;
     }
 
+    /**
+     * Serialize this parent component and all of its child components into the
+     * given NBT compound. Child components are written as a {@code "Components"}
+     * list, with each child's type stored under its {@code "Type"} key.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var column = ui.column(4, 10);
+     *     var tag = mappet.createCompound();
+     *
+     *     column.label("First");
+     *     column.label("Second");
+     *     column.getCurrent().serializeNBT(tag.getNbtCompound());
+     *     c.send(tag.stringify());
+     * }
+     * }</pre>
+     *
+     * @param tag NBT compound to write this component's data into
+     */
     @Override
     @DiscardMethod
     public void serializeNBT(NbtCompound tag)
@@ -39,6 +110,31 @@ public abstract class UIParentComponent extends UIComponent
         tag.put("Components", list);
     }
 
+    /**
+     * Deserialize this parent component and its child components from the given
+     * NBT compound. Children are recreated from the {@code "Components"} list
+     * and appended to this component's child list.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var source = mappet.createUI(c, "handler").column(4, 10);
+     *     var tag = mappet.createCompound();
+     *
+     *     source.label("First");
+     *     source.label("Second");
+     *     source.getCurrent().serializeNBT(tag.getNbtCompound());
+     *
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var column = ui.column(4, 10);
+     *
+     *     column.getCurrent().deserializeNBT(tag.getNbtCompound());
+     *     c.send("Restored children: " + column.getCurrent().getChildComponents().size());
+     * }
+     * }</pre>
+     *
+     * @param tag NBT compound to read this component's data from
+     */
     @Override
     @DiscardMethod
     public void deserializeNBT(NbtCompound tag)

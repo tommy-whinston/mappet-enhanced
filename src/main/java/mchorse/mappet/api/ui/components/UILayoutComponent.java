@@ -160,6 +160,25 @@ public class UILayoutComponent extends UIParentComponent
     /**
      * Enables horizontal mode. This usable when {@link UILayoutComponent#scroll()}
      * is enabled.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var ui = mappet.createUI().background();
+     *        var column = ui.column(4, 10);
+     *
+     *        column.getCurrent().scroll().horizontal().rxy(0.5, 0.5).wh(200, 80).anchor(0.5);
+     *
+     *        for (var i = 0; i < 5; i++)
+     *        {
+     *            column.button("Button " + (i + 1)).wh(80, 20);
+     *        }
+     *
+     *        c.getSubject().openUI(ui);
+     *    }
+     * }</pre>
+     *
+     * @return this layout component for chaining
      */
     public UILayoutComponent horizontal()
     {
@@ -174,6 +193,26 @@ public class UILayoutComponent extends UIParentComponent
      * Per component width (in pixels) that should be sustained within
      * {@link IMappetUIBuilder#grid(int)} layout type. This doesn't work with any other
      * component than grid.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var ui = mappet.createUI().background();
+     *        var grid = ui.grid(4, 8);
+     *
+     *        grid.getCurrent().width(80).items(2).rxy(0.5, 0.5).wh(180, 120).anchor(0.5);
+     *
+     *        for (var i = 0; i < 6; i++)
+     *        {
+     *            grid.button("Item " + (i + 1)).h(20);
+     *        }
+     *
+     *        c.getSubject().openUI(ui);
+     *    }
+     * }</pre>
+     *
+     * @param width width of each grid cell in pixels
+     * @return this layout component for chaining
      */
     public UILayoutComponent width(int width)
     {
@@ -188,6 +227,26 @@ public class UILayoutComponent extends UIParentComponent
      * How many components per row that should be placed within
      * {@link IMappetUIBuilder#grid(int)} layout type. This option doesn't work with
      * any other component than grid.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var ui = mappet.createUI().background();
+     *        var grid = ui.grid(4, 8);
+     *
+     *        grid.getCurrent().width(80).items(3).rxy(0.5, 0.5).wh(280, 120).anchor(0.5);
+     *
+     *        for (var i = 0; i < 6; i++)
+     *        {
+     *            grid.button("Item " + (i + 1)).h(20);
+     *        }
+     *
+     *        c.getSubject().openUI(ui);
+     *    }
+     * }</pre>
+     *
+     * @param items number of components per grid row
+     * @return this layout component for chaining
      */
     public UILayoutComponent items(int items)
     {
@@ -198,6 +257,33 @@ public class UILayoutComponent extends UIParentComponent
         return this;
     }
 
+    /**
+     * Creates the Minecraft GUI element for this layout component using the given
+     * client instance and UI context. Child components are created recursively and
+     * arranged according to the configured layout type (column, row or grid).
+     *
+     * <p>This is an internal client-side rendering method invoked automatically when
+     * a Mappet UI containing this component is opened.</p>
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var ui = mappet.createUI().background();
+     *        var column = ui.column(4, 10);
+     *
+     *        column.getCurrent().scroll().rxy(0.5, 0.5).w(200).rh(0.8).anchor(0.5);
+     *        column.label("Name").h(8);
+     *        column.textbox().id("name").h(20);
+     *        column.button("Submit").id("submit").h(20);
+     *
+     *        c.getSubject().openUI(ui);
+     *    }
+     * }</pre>
+     *
+     * @param client Minecraft client instance
+     * @param context UI context used to build the components
+     * @return root GUI element of this layout component
+     */
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -318,6 +404,28 @@ public class UILayoutComponent extends UIParentComponent
         }
     }
 
+    /**
+     * Serializes this layout component's scrolling, layout type, padding, width
+     * and items per row settings into the given NBT compound. Child components are
+     * serialized as well.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var ui = mappet.createUI().background();
+     *        var grid = ui.grid(4, 8);
+     *
+     *        grid.getCurrent().width(80).items(2);
+     *
+     *        var tag = mappet.createCompound().getNbtCompound();
+     *
+     *        grid.getCurrent().serializeNBT(tag);
+     *        c.send("Serialized layout: " + tag);
+     *    }
+     * }</pre>
+     *
+     * @param tag NBT compound to write this component's data into
+     */
     @Override
     @DiscardMethod
     public void serializeNBT(NbtCompound tag)
@@ -352,6 +460,25 @@ public class UILayoutComponent extends UIParentComponent
         }
     }
 
+    /**
+     * Loads this layout component's scrolling, layout type, padding, width and items
+     * per row settings from the given NBT compound, replacing its current layout
+     * configuration and child components.
+     *
+     * <pre>{@code
+     *    function main(c)
+     *    {
+     *        var ui = mappet.createUI().background();
+     *        var grid = ui.grid(4, 8);
+     *        var tag = mappet.createCompound('{Scroll:1b,Horizontal:0b,LayoutType:2,Width:80,Items:2,Margin:4,Padding:8}').getNbtCompound();
+     *
+     *        grid.getCurrent().deserializeNBT(tag);
+     *        c.getSubject().openUI(ui);
+     *    }
+     * }</pre>
+     *
+     * @param tag NBT compound containing serialized layout component data
+     */
     @Override
     @DiscardMethod
     public void deserializeNBT(NbtCompound tag)

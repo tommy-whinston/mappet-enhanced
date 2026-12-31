@@ -22,6 +22,20 @@ public class UIKeybindComponent extends UIComponent
     public int keyCode;
     public boolean allowModifiers = true;
 
+    /**
+     * Set the initial key code displayed by this keybind component (for example, {@code 30} for the A key). Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var keybind = ui.keybind().key(30).id("key");
+     *
+     *     keybind.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     */
     public UIKeybindComponent key(int keyCode)
     {
         this.change("KeyCode");
@@ -31,6 +45,20 @@ public class UIKeybindComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set whether this keybind component accepts modifier keys (Ctrl, Shift, Alt) as part of the captured key combination. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var keybind = ui.keybind(30).allowModifiers(false).id("key");
+     *
+     *     keybind.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     */
     public UIKeybindComponent allowModifiers(boolean allow)
     {
         this.change("AllowModifiers");
@@ -40,6 +68,27 @@ public class UIKeybindComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Create the underlying client-side keybind GUI element for the given Minecraft client and UI context. This is an internal client method called when the UI screen is built, and it returns the element configured by this component's layout properties.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var keybind = ui.keybind(30).id("key");
+     *
+     *     keybind.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     *
+     * function handler(c)
+     * {
+     *     var data = c.getSubject().getUIContext().getData();
+     *
+     *     c.send("Key code: " + data.getInt("key"));
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -93,6 +142,22 @@ public class UIKeybindComponent extends UIComponent
         }
     }
 
+    /**
+     * Write the current key code of this component into the given NBT compound under the component's ID. Used to populate the initial UI context data when the screen is opened.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler");
+     *     var keybind = ui.keybind(30);
+     *     var tag = mappet.createCompound();
+     *
+     *     keybind.id("key");
+     *     keybind.populateData(tag.getNbtCompound());
+     *     c.send(tag.stringify());
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     public void populateData(NbtCompound tag)
@@ -105,6 +170,23 @@ public class UIKeybindComponent extends UIComponent
         }
     }
 
+    /**
+     * Serialize this component and its keybind settings (key code and modifier flag) into the given NBT compound.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler");
+     *     var keybind = ui.keybind(30);
+     *     var tag = mappet.createCompound();
+     *
+     *     keybind.allowModifiers(false);
+     *     keybind.id("key");
+     *     keybind.serializeNBT(tag.getNbtCompound());
+     *     c.send(tag.stringify());
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     public void serializeNBT(NbtCompound tag)
@@ -115,6 +197,23 @@ public class UIKeybindComponent extends UIComponent
         tag.putBoolean("AllowModifiers", this.allowModifiers);
     }
 
+    /**
+     * Load this component's key code and modifier setting from the given NBT compound when those fields are present.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler");
+     *     var keybind = ui.keybind();
+     *     var tag = mappet.createCompound();
+     *
+     *     tag.setInt("KeyCode", 30);
+     *     tag.setBoolean("AllowModifiers", false);
+     *     keybind.deserializeNBT(tag.getNbtCompound());
+     *     c.send("Loaded key code: " + keybind.keyCode);
+     * }
+     * }</pre>
+     */
     @Override
     @DiscardMethod
     public void deserializeNBT(NbtCompound tag)

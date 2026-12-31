@@ -74,31 +74,261 @@ public interface IMappetUIContext
 
     /**
      * Returns the UI data converted into a real JavaScript object.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *     var data = uiContext.getDataJS();
+     *
+     *     c.send("Name: " + data.name);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *     var data = uiContext.getDataJS();
+     *
+     *     c.send("Name: " + data.name);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @return UI data as a JavaScript object
      */
     public Object getDataJS();
 
     /**
      * Returns the current value of the given UI data ID converted to a JS
      * value, or the fallback when the ID is missing.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *     var name = uiContext.getValue("name", "Player");
+     *
+     *     c.send("Hello, " + name + "!");
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *     var name = uiContext.getValue("name", "Player");
+     *
+     *     c.send("Hello, " + name + "!");
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param id UI data ID
+     * @param fallback value returned when the ID is missing
+     * @return value converted to JS, or the fallback
      */
     public Object getValue(String id, Object fallback);
 
-    /** Sets a UI data value (accepts JS values, NBT values and primitives). */
+    /**
+     * Sets a UI data value (accepts JS values, NBT values and primitives).
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *
+     *     uiContext.setValue("score", 42);
+     *     uiContext.setValue("title", "Welcome");
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *
+     *     uiContext.setValue("score", 42);
+     *     uiContext.setValue("title", "Welcome");
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param id UI data ID
+     * @param value value to store; {@code null} removes the entry
+     */
     public void setValue(String id, Object value);
 
-    /** Whether UI data contains the given ID. */
+    /**
+     * Whether UI data contains the given ID.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *
+     *     if (uiContext.has("name"))
+     *     {
+     *         c.send("Name is present: " + uiContext.getValue("name", ""));
+     *     }
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *
+     *     if (uiContext.has("name"))
+     *     {
+     *         c.send("Name is present: " + uiContext.getValue("name", ""));
+     *     }
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param id UI data ID
+     * @return whether the data contains the given ID
+     */
     public boolean has(String id);
 
-    /** IDs present in current UI data. */
+    /**
+     * IDs present in current UI data.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *     var ids = uiContext.getIds();
+     *
+     *     for (var i = 0; i < ids.size(); i++)
+     *     {
+     *         c.send("UI field: " + ids.get(i));
+     *     }
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *     var ids = uiContext.getIds();
+     *
+     *     for (var i = 0; i < ids.size(); i++)
+     *     {
+     *         c.send("UI field: " + ids.get(i));
+     *     }
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @return list of IDs present in UI data
+     */
     public List<String> getIds();
 
-    /** Clears all UI data. */
+    /**
+     * Clears all UI data.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *
+     *     uiContext.resetData();
+     *     c.send("Remaining fields: " + uiContext.getIds().size());
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *
+     *     uiContext.resetData();
+     *     c.send("Remaining fields: " + uiContext.getIds().size());
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     */
     public void resetData();
 
-    /** Whether the UI is still open (not closed). */
+    /**
+     * Whether the UI is still open (not closed).
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *
+     *     if (uiContext.isOpen())
+     *     {
+     *         c.send("The UI is still open");
+     *     }
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *
+     *     if (uiContext.isOpen())
+     *     {
+     *         c.send("The UI is still open");
+     *     }
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @return whether the UI is still open
+     */
     public boolean isOpen();
 
-    /** Closes the UI. */
+    /**
+     * Closes the UI.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *
+     *     if (uiContext.isOpen())
+     *     {
+     *         uiContext.close();
+     *     }
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *
+     *     if (uiContext.isOpen())
+     *     {
+     *         uiContext.close();
+     *     }
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     */
     public void close();
 
     /**
@@ -181,6 +411,35 @@ public interface IMappetUIContext
      * <p>If no keybind was pressed, it will be an empty string (<code>""</code>).
      * See {@link UIComponent#keybind(int, String, String, boolean, boolean, boolean)} method
      * for an example.</p>
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var hotkey = c.getSubject().getUIContext().getHotkey();
+     *
+     *     if (hotkey !== "")
+     *     {
+     *         c.send("Pressed hotkey: " + hotkey);
+     *     }
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var hotkey = c.getClient().getUIContext().getHotkey();
+     *
+     *     if (hotkey !== "")
+     *     {
+     *         c.send("Pressed hotkey: " + hotkey);
+     *     }
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @return ID of the last pressed hotkey, or an empty string
      */
     public String getHotkey();
 
@@ -189,10 +448,72 @@ public interface IMappetUIContext
      *
      * <p>If no context menu was activated, it will be an empty string (<code>""</code>).
      * See {@link UIComponent#context(String, String, String, int)} method for an example.</p>
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *     var action = uiContext.getContext();
+     *
+     *     if (action !== "")
+     *     {
+     *         c.send("Context menu action: " + action);
+     *     }
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *     var action = uiContext.getContext();
+     *
+     *     if (action !== "")
+     *     {
+     *         c.send("Context menu action: " + action);
+     *     }
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @return ID of the last context menu action, or an empty string
      */
     public String getContext();
 
-    /** Handle callbacks registered on UI components. */
+    /**
+     * Handle callbacks registered on UI components.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *
+     *     if (uiContext != null)
+     *     {
+     *         uiContext.handleCallbacks(c);
+     *     }
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *
+     *     if (uiContext != null)
+     *     {
+     *         uiContext.handleCallbacks(c);
+     *     }
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param event script event passed to the registered callbacks
+     */
     public void handleCallbacks(IScriptEvent event);
 
     /* Server side modification */
