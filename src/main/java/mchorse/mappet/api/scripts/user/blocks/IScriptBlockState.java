@@ -111,6 +111,37 @@ public interface IScriptBlockState
     public IScriptBlockState withStates(Map<String, Object> states);
 
     /**
+     * Get the block's facing direction, or null when the block has no facing
+     * property. Facing blocks with properties (stairs, doors, custom blocks
+     * with player rotation, etc.) return "north", "south", "east", "west",
+     * or "up"/"down" for full 3D facing.
+     *
+     * <pre>{@code
+     *    var facing = c.getBlockState().getFacing();
+     *
+     *    if (facing !== null)
+     *    {
+     *        c.send("Block faces " + facing);
+     *    }
+     * }</pre>
+     */
+    public String getFacing();
+
+    /**
+     * Create a copy of this block state with the facing direction changed.
+     * Returns this state unchanged when the block has no facing property or
+     * the direction is invalid.
+     *
+     * <pre>{@code
+     *    var leaves = mappet.createBlockState("mod:birch_big_stick")
+     *        .setFacing(c.getBlockState().getFacing());
+     *
+     *    c.getWorld().setBlock(leaves, pos.x, pos.y + 1, pos.z);
+     * }</pre>
+     */
+    public IScriptBlockState setFacing(String facing);
+
+    /**
      * Get value of a state property by name, or null when the property is missing.
      *
      * <pre>{@code

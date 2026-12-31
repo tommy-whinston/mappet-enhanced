@@ -30,6 +30,12 @@ public interface IScriptBlockState
     /** Copy of this state with several properties changed; invalid entries are ignored. */
     IScriptBlockState withStates(Map<String, Object> states);
 
+    /** Block facing direction ("north", "east", "south", "west", "up", "down"), or null when the block has no facing property. */
+    String getFacing();
+
+    /** Copy of this state with the facing direction changed; returns this state when invalid. */
+    IScriptBlockState setFacing(String facing);
+
     /** Value of the given property, or null when the property is missing. */
     String getState(String property);
 

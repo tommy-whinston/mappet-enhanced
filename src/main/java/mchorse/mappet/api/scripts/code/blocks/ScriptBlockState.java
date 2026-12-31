@@ -115,6 +115,18 @@ public class ScriptBlockState implements IScriptBlockState
     }
 
     @Override
+    public String getFacing()
+    {
+        return this.getState("facing");
+    }
+
+    @Override
+    public IScriptBlockState setFacing(String facing)
+    {
+        return facing == null ? this : this.withState("facing", facing);
+    }
+
+    @Override
     public String getState(String property)
     {
         if (this.state == null || property == null)
