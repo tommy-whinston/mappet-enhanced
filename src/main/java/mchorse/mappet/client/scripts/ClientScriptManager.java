@@ -916,6 +916,7 @@ public final class ClientScriptManager
     private void clear()
     {
         ClientScriptFactory.clearObjects();
+        ClientRenderState.reset();
         this.states = null;
         this.statesLoaded = false;
         this.statesDirty = false;

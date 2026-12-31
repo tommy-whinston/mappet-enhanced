@@ -106,6 +106,11 @@ public class ScriptTrigger implements IScriptTrigger
             return new ScriptCommandTriggerBlock((CommandTriggerBlock) block);
         }
 
+        if (block instanceof mchorse.mappet.api.triggers.blocks.ClientScriptTriggerBlock)
+        {
+            return new ScriptScriptTriggerBlock((ScriptTriggerBlock) block);
+        }
+
         if (block instanceof ScriptTriggerBlock)
         {
             return new ScriptScriptTriggerBlock((ScriptTriggerBlock) block);

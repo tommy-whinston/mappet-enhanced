@@ -113,5 +113,6 @@ public class MinecraftCameraShake implements IMinecraftCameraShake
         this.setRotation(0);
         this.setZoom(0);
         this.setSpeed(0);
+        this.setActive(false);
     }
 }

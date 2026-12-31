@@ -25,28 +25,51 @@ public class ScriptMath implements IScriptMath
     @Override
     public double factorial(double number)
     {
-        if (number <= 1)
+        if (Double.isNaN(number) || Double.isInfinite(number) || number < 0 || number != Math.rint(number))
         {
-            return 1;
+            return Double.NaN;
         }
 
-        return number * this.factorial(number - 1);
+        if (number > 170)
+        {
+            return Double.POSITIVE_INFINITY;
+        }
+
+        double result = 1;
+
+        for (int i = 2; i <= (int) number; i++)
+        {
+            result *= i;
+        }
+
+        return result;
     }
 
     @Override
     public double gcd(double a, double b)
     {
-        if (b == 0)
+        a = Math.abs(a);
+        b = Math.abs(b);
+
+        while (b != 0)
         {
-            return a;
+            double remainder = a % b;
+
+            a = b;
+            b = remainder;
         }
 
-        return this.gcd(b, a % b);
+        return a;
     }
 
     @Override
     public double lcm(double a, double b)
     {
-        return a * b / this.gcd(a, b);
+        if (a == 0 || b == 0)
+        {
+            return 0;
+        }
+
+        return Math.abs(a * b) / this.gcd(a, b);
     }
 }

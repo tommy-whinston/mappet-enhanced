@@ -14,6 +14,7 @@ import mchorse.mappet.api.scripts.user.factory.IScriptFactory;
 import mchorse.mappet.api.scripts.user.IScriptServer;
 import mchorse.mappet.api.scripts.user.IScriptWorld;
 import mchorse.mappet.api.scripts.user.blocks.IScriptBlockState;
+import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.util.IScriptFile;
 import mchorse.mappet.api.scripts.user.util.IScriptMath;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
@@ -50,6 +51,7 @@ import javax.vecmath.Vector4d;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.Map;
@@ -209,21 +211,102 @@ public class ScriptFactory implements IScriptFactory
 
     private static NbtElement convertToNBT(Object object)
     {
-        if (object instanceof String)
+        if (object == null)
+        {
+            return null;
+        }
+        else if (object instanceof NbtElement)
+        {
+            return ((NbtElement) object).copy();
+        }
+        else if (object instanceof INBTCompound)
+        {
+            return ((INBTCompound) object).getNbtCompound().copy();
+        }
+        else if (object instanceof INBTList)
+        {
+            return ((INBTList) object).getNbtList().copy();
+        }
+        else if (object instanceof String)
         {
             return NbtString.of((String) object);
         }
-        else if (object instanceof Double)
+        else if (object instanceof Boolean)
         {
-            return NbtDouble.of((Double) object);
+            return NbtByte.of((Boolean) object ? (byte) 1 : (byte) 0);
+        }
+        else if (object instanceof Byte)
+        {
+            return NbtByte.of((Byte) object);
+        }
+        else if (object instanceof Short)
+        {
+            return net.minecraft.nbt.NbtShort.of((Short) object);
         }
         else if (object instanceof Integer)
         {
             return NbtInt.of((Integer) object);
         }
-        else if (object instanceof Boolean)
+        else if (object instanceof Long)
         {
-            return NbtByte.of((Boolean) object ? Byte.valueOf("1") : Byte.valueOf("0"));
+            return net.minecraft.nbt.NbtLong.of((Long) object);
+        }
+        else if (object instanceof Float)
+        {
+            return net.minecraft.nbt.NbtFloat.of((Float) object);
+        }
+        else if (object instanceof Double)
+        {
+            return NbtDouble.of((Double) object);
+        }
+        else if (object instanceof Map && !(object instanceof ScriptObjectMirror))
+        {
+            NbtCompound tag = new NbtCompound();
+
+            for (Map.Entry<?, ?> entry : ((Map<?, ?>) object).entrySet())
+            {
+                NbtElement base = convertToNBT(entry.getValue());
+
+                if (base != null)
+                {
+                    tag.put(String.valueOf(entry.getKey()), base);
+                }
+            }
+
+            return tag;
+        }
+        else if ((object instanceof Iterable && !(object instanceof ScriptObjectMirror)) || object.getClass().isArray())
+        {
+            java.util.List<NbtElement> elements = new java.util.ArrayList<NbtElement>();
+
+            if (object instanceof Iterable)
+            {
+                for (Object item : (Iterable<?>) object)
+                {
+                    NbtElement base = convertToNBT(item);
+
+                    if (base != null)
+                    {
+                        elements.add(base);
+                    }
+                }
+            }
+            else
+            {
+                int length = java.lang.reflect.Array.getLength(object);
+
+                for (int i = 0; i < length; i++)
+                {
+                    NbtElement base = convertToNBT(java.lang.reflect.Array.get(object, i));
+
+                    if (base != null)
+                    {
+                        elements.add(base);
+                    }
+                }
+            }
+
+            return toNbtList(elements);
         }
         else if (object instanceof ScriptObjectMirror)
         {
@@ -231,7 +314,7 @@ public class ScriptFactory implements IScriptFactory
 
             if (mirror.isArray())
             {
-                NbtList list = new NbtList();
+                java.util.List<NbtElement> elements = new java.util.ArrayList<NbtElement>();
 
                 for (int i = 0, c = mirror.size(); i < c; i++)
                 {
@@ -239,11 +322,11 @@ public class ScriptFactory implements IScriptFactory
 
                     if (base != null)
                     {
-                        list.add(base);
+                        elements.add(base);
                     }
                 }
 
-                return list;
+                return toNbtList(elements);
             }
             else
             {
@@ -264,6 +347,92 @@ public class ScriptFactory implements IScriptFactory
         }
 
         return null;
+    }
+
+    /**
+     * Builds a homogeneous NBT list following the documented conversion rules:
+     * the first element determines the list type, all following numeric values
+     * are promoted to the widest numeric type (or to double when necessary),
+     * values of other types are skipped.
+     */
+    private static NbtList toNbtList(java.util.List<NbtElement> elements)
+    {
+        NbtList list = new NbtList();
+
+        if (elements.isEmpty())
+        {
+            return list;
+        }
+
+        NbtElement first = elements.get(0);
+        int firstType = first.getType();
+        boolean numeric = firstType >= 1 && firstType <= 6;
+        int targetType = firstType;
+
+        if (numeric)
+        {
+            for (NbtElement element : elements)
+            {
+                int type = element.getType();
+
+                if (type == 5 || type == 6 || type == 0)
+                {
+                    targetType = 6;
+                    break;
+                }
+                else if (type == 4 && targetType != 6)
+                {
+                    targetType = 4;
+                }
+            }
+        }
+
+        for (NbtElement element : elements)
+        {
+            if (numeric)
+            {
+                if (element.getType() < 1 || element.getType() > 6)
+                {
+                    continue;
+                }
+
+                list.add(convertNumberElement(element, targetType));
+            }
+            else if (element.getType() == firstType)
+            {
+                list.add(element.copy());
+            }
+        }
+
+        return list;
+    }
+
+    private static NbtElement convertNumberElement(NbtElement element, int type)
+    {
+        net.minecraft.nbt.AbstractNbtNumber number = (net.minecraft.nbt.AbstractNbtNumber) element;
+
+        if (type == 6)
+        {
+            return NbtDouble.of(number.doubleValue());
+        }
+        else if (type == 4)
+        {
+            return net.minecraft.nbt.NbtLong.of(number.longValue());
+        }
+        else if (type == 3)
+        {
+            return NbtInt.of(number.intValue());
+        }
+        else if (type == 2)
+        {
+            return net.minecraft.nbt.NbtShort.of(number.shortValue());
+        }
+        else if (type == 5)
+        {
+            return net.minecraft.nbt.NbtFloat.of(number.floatValue());
+        }
+
+        return NbtByte.of(number.byteValue());
     }
 
     @Override
@@ -497,7 +666,22 @@ public class ScriptFactory implements IScriptFactory
     @Override
     public boolean isPointInBounds(Object point, Object bound1, Object bound2)
     {
-        if (point instanceof Vector2d)
+        if (point instanceof ScriptVector)
+        {
+            if (!(bound1 instanceof ScriptVector) || !(bound2 instanceof ScriptVector))
+            {
+                throw new IllegalArgumentException("Bounds must be ScriptVector instances");
+            }
+
+            ScriptVector p = (ScriptVector) point;
+            ScriptVector a = (ScriptVector) bound1;
+            ScriptVector b = (ScriptVector) bound2;
+
+            return p.x >= Math.min(a.x, b.x) && p.x <= Math.max(a.x, b.x)
+                && p.y >= Math.min(a.y, b.y) && p.y <= Math.max(a.y, b.y)
+                && p.z >= Math.min(a.z, b.z) && p.z <= Math.max(a.z, b.z);
+        }
+        else if (point instanceof Vector2d)
         {
             return this.isPointInBounds2D((Vector2d) point, (Vector2d) bound1, (Vector2d) bound2);
         }
@@ -511,7 +695,7 @@ public class ScriptFactory implements IScriptFactory
         }
         else
         {
-            throw new IllegalArgumentException("Invalid vector type: " + point.getClass().getName());
+            throw new IllegalArgumentException("Invalid vector type: " + (point == null ? "null" : point.getClass().getName()));
         }
     }
 
@@ -554,7 +738,9 @@ public class ScriptFactory implements IScriptFactory
             return new ScriptNBTCompound(((AbstractMorph) object).toNBT());
         }
 
-        return null;
+        NbtElement element = convertToNBT(object);
+
+        return element instanceof NbtCompound ? new ScriptNBTCompound((NbtCompound) element) : null;
     }
 
     public MappetLogger getLogger()
@@ -618,7 +804,7 @@ public class ScriptFactory implements IScriptFactory
             return new ScriptFile(Mappet.server.getSavePath(WorldSavePath.ROOT));
         }
 
-        return new ScriptFile(Paths.get("."));
+        throw new IllegalStateException("World directory is not available on the client");
     }
 
     @Override
@@ -630,7 +816,27 @@ public class ScriptFactory implements IScriptFactory
     @Override
     public IScriptFile createPath(String path)
     {
-        return new ScriptFile(Paths.get(path));
+        if (path == null)
+        {
+            throw new IllegalArgumentException("Path cannot be null");
+        }
+
+        Path base = Paths.get(".").toAbsolutePath().normalize();
+        Path raw = Paths.get(path);
+
+        if (raw.isAbsolute())
+        {
+            throw new IllegalArgumentException("Absolute paths are not allowed: " + path);
+        }
+
+        Path target = base.resolve(raw).normalize();
+
+        if (!target.startsWith(base))
+        {
+            throw new IllegalArgumentException("Path escapes the game directory: " + path);
+        }
+
+        return new ScriptFile(target);
     }
 
     @Override

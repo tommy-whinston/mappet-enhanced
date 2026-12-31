@@ -114,16 +114,55 @@ public class ScriptBlockState implements IScriptBlockState
         return result;
     }
 
+    private String getFacingProperty()
+    {
+        if (this.state == null)
+        {
+            return null;
+        }
+
+        for (String name : new String[] {"facing", "horizontal_facing"})
+        {
+            Property<?> property = this.state.getBlock().getStateManager().getProperty(name);
+
+            if (property != null && this.state.contains(property))
+            {
+                return name;
+            }
+        }
+
+        return null;
+    }
+
     @Override
     public String getFacing()
     {
-        return this.getState("facing");
+        String property = this.getFacingProperty();
+
+        return property == null ? null : this.getState(property);
     }
 
     @Override
     public IScriptBlockState setFacing(String facing)
     {
-        return facing == null ? this : this.withState("facing", facing);
+        if (facing == null)
+        {
+            return this;
+        }
+
+        String property = this.getFacingProperty();
+
+        if (property == null)
+        {
+            return this;
+        }
+
+        if (this.getState(property) != null && facing.equalsIgnoreCase(this.getState(property)))
+        {
+            return this;
+        }
+
+        return this.withState(property, facing);
     }
 
     @Override
@@ -311,7 +350,11 @@ public class ScriptBlockState implements IScriptBlockState
     @Override
     public boolean isSame(IScriptBlockState state)
     {
-        ScriptBlockState otherState = (ScriptBlockState) state;
+        if (!(state instanceof ScriptBlockState otherState))
+        {
+            return false;
+        }
+
         return this.state == otherState.state ||
                 (this.state.getBlock() == otherState.state.getBlock() && this.meta == otherState.meta);
     }
@@ -319,7 +362,7 @@ public class ScriptBlockState implements IScriptBlockState
     @Override
     public boolean isSameBlock(IScriptBlockState state)
     {
-        return this.state.getBlock() == ((ScriptBlockState) state).state.getBlock();
+        return state instanceof ScriptBlockState otherState && this.state.getBlock() == otherState.state.getBlock();
     }
 
     @Override

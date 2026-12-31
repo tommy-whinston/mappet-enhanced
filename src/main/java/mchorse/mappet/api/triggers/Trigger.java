@@ -48,6 +48,11 @@ public class Trigger implements INBTSerializable<NbtCompound>
             String type = CommonProxy.getTriggerBlocks().getType(block);
             AbstractTriggerBlock newBlock = CommonProxy.getTriggerBlocks().create(type);
 
+            if (newBlock == null)
+            {
+                continue;
+            }
+
             newBlock.deserializeNBT(block.serializeNBT());
 
             this.blocks.add(newBlock);

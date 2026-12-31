@@ -1,8 +1,16 @@
 package mchorse.mappet.api.scripts.code.nbt;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import mchorse.mappet.api.scripts.user.nbt.INBT;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.scripts.user.nbt.INBTList;
+import net.minecraft.nbt.AbstractNbtNumber;
+import net.minecraft.nbt.NbtByteArray;
+import net.minecraft.nbt.NbtIntArray;
+import net.minecraft.nbt.NbtLongArray;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtByte;
@@ -16,8 +24,6 @@ import net.minecraft.nbt.NbtShort;
 import net.minecraft.nbt.NbtString;
 
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class ScriptNBTCompound implements INBTCompound
 {
@@ -76,18 +82,18 @@ public class ScriptNBTCompound implements INBTCompound
     @Override
     public void combine(INBT nbt)
     {
-        if (nbt instanceof ScriptNBTCompound)
+        if (nbt instanceof INBTCompound)
         {
-            this.tag.copyFrom(((ScriptNBTCompound) nbt).tag);
+            this.tag.copyFrom(((INBTCompound) nbt).getNbtCompound());
         }
     }
 
     @Override
     public boolean isSame(INBT nbt)
     {
-        if (nbt instanceof ScriptNBTCompound)
+        if (nbt instanceof INBTCompound)
         {
-            return this.tag.equals(((ScriptNBTCompound) nbt).tag);
+            return this.tag.equals(((INBTCompound) nbt).getNbtCompound());
         }
 
         return false;
@@ -224,7 +230,10 @@ public class ScriptNBTCompound implements INBTCompound
     @Override
     public void setCompound(String key, INBTCompound value)
     {
-        this.tag.put(key, ((ScriptNBTCompound) value).tag);
+        if (value != null)
+        {
+            this.tag.put(key, value.getNbtCompound());
+        }
     }
 
     @Override
@@ -319,30 +328,94 @@ public class ScriptNBTCompound implements INBTCompound
     @Override
     public String dumpJSON()
     {
-        String result = stringify().replaceAll("([a-zA-Z0-9_]+):", "\"$1\":");
+        return toJsonElement(this.tag).toString();
+    }
 
-        Pattern pattern = Pattern.compile("([0-9]+[bLsdf])|0b|1b");
-        Matcher matcher = pattern.matcher(result);
-        StringBuffer sb = new StringBuffer();
-
-        while (matcher.find())
+    private static JsonElement toJsonElement(NbtElement element)
+    {
+        if (element instanceof NbtCompound)
         {
-            if (matcher.group(0).equals("0b"))
+            NbtCompound compound = (NbtCompound) element;
+            JsonObject object = new JsonObject();
+
+            for (String key : compound.getKeys())
             {
-                matcher.appendReplacement(sb, "false");
+                object.add(key, toJsonElement(compound.get(key)));
             }
-            else if (matcher.group(0).equals("1b"))
+
+            return object;
+        }
+        else if (element instanceof NbtList)
+        {
+            NbtList list = (NbtList) element;
+            JsonArray array = new JsonArray();
+
+            for (int i = 0; i < list.size(); i++)
             {
-                matcher.appendReplacement(sb, "true");
+                array.add(toJsonElement(list.get(i)));
             }
-            else
+
+            return array;
+        }
+        else if (element instanceof NbtByteArray)
+        {
+            JsonArray array = new JsonArray();
+
+            for (byte value : ((NbtByteArray) element).getByteArray())
             {
-                matcher.appendReplacement(sb, matcher.group(1).substring(0, matcher.group(1).length() - 1));
+                array.add(new JsonPrimitive(value));
             }
+
+            return array;
+        }
+        else if (element instanceof NbtIntArray)
+        {
+            JsonArray array = new JsonArray();
+
+            for (int value : ((NbtIntArray) element).getIntArray())
+            {
+                array.add(new JsonPrimitive(value));
+            }
+
+            return array;
+        }
+        else if (element instanceof NbtLongArray)
+        {
+            JsonArray array = new JsonArray();
+
+            for (long value : ((NbtLongArray) element).getLongArray())
+            {
+                array.add(new JsonPrimitive(value));
+            }
+
+            return array;
+        }
+        else if (element instanceof NbtByte)
+        {
+            byte value = ((NbtByte) element).byteValue();
+
+            if (value == 0 || value == 1)
+            {
+                return new JsonPrimitive(value == 1);
+            }
+
+            return new JsonPrimitive(value);
+        }
+        else if (element instanceof AbstractNbtNumber)
+        {
+            Number value = ((AbstractNbtNumber) element).numberValue();
+
+            return new JsonPrimitive(value);
+        }
+        else if (element instanceof NbtString)
+        {
+            return new JsonPrimitive(((NbtString) element).asString());
+        }
+        else if (element == null)
+        {
+            return com.google.gson.JsonNull.INSTANCE;
         }
 
-        matcher.appendTail(sb);
-
-        return sb.toString();
+        return new JsonPrimitive(element.asString());
     }
 }

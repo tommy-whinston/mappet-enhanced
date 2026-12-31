@@ -20,15 +20,38 @@ public class ScriptInventory implements IScriptInventory
     @Override public Inventory getMinecraftInventory() { return this.inventory; }
     @Override public boolean isEmpty() { return this.inventory.isEmpty(); }
     @Override public int size() { return this.inventory.size(); }
-    @Override public IScriptItemStack getStack(int index) { return ScriptItemStack.create(this.inventory.getStack(index)); }
-    @Override public IScriptItemStack removeStack(int index) { return ScriptItemStack.create(this.inventory.removeStack(index)); }
+    @Override
+    public IScriptItemStack getStack(int index)
+    {
+        if (index < 0 || index >= this.size())
+        {
+            return ScriptItemStack.EMPTY;
+        }
+
+        ItemStack stack = this.inventory.getStack(index);
+
+        return stack.isEmpty() ? ScriptItemStack.EMPTY : ScriptItemStack.create(stack.copy());
+    }
+
+    @Override
+    public IScriptItemStack removeStack(int index)
+    {
+        if (index < 0 || index >= this.size())
+        {
+            return ScriptItemStack.EMPTY;
+        }
+
+        return ScriptItemStack.create(this.inventory.removeStack(index));
+    }
 
     @Override
     public void setStack(int index, IScriptItemStack stack)
     {
         if (index >= 0 && index < this.size())
         {
-            this.inventory.setStack(index, stack == null ? ItemStack.EMPTY : stack.getMinecraftItemStack());
+            ItemStack itemStack = stack == null ? ItemStack.EMPTY : stack.getMinecraftItemStack().copy();
+
+            this.inventory.setStack(index, itemStack);
             this.inventory.markDirty();
         }
     }

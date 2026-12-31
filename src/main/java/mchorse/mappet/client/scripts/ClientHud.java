@@ -3,6 +3,7 @@ package mchorse.mappet.client.scripts;
 import mchorse.mappet.api.scripts.user.client.IMinecraftHUD;
 import mchorse.mappet.api.scripts.user.data.ScriptVector;
 import mchorse.mappet.api.scripts.user.data.ScriptVectorAngle;
+import mchorse.mappet.utils.InterpolationUtils;
 import mchorse.mclib.utils.Interpolation;
 import net.minecraft.nbt.NbtCompound;
 
@@ -96,13 +97,19 @@ public class ClientHud implements IMinecraftHUD
     {
         ScriptVectorAngle rotate = this.getRotate();
 
-        return new ScriptVector(Math.atan2(rotate.y, rotate.z), Math.atan2(rotate.x, rotate.z), rotate.angle);
+        double y = Math.max(-1, Math.min(1, rotate.y));
+
+        return new ScriptVector(
+            Math.toDegrees(Math.asin(y)),
+            Math.toDegrees(Math.atan2(rotate.z, rotate.x)),
+            rotate.angle
+        );
     }
 
     @Override
     public void moveTo(String interpolation, int durationTicks, double x, double y)
     {
-        Interpolation interp = Interpolation.valueOf(interpolation.toUpperCase());
+        Interpolation interp = InterpolationUtils.parse(interpolation);
         ScriptVector start = this.getPosition();
 
         if (durationTicks <= 0)
@@ -125,7 +132,7 @@ public class ClientHud implements IMinecraftHUD
     @Override
     public void rotateTo(String interpolation, int durationTicks, double angle, double x, double y, double z)
     {
-        Interpolation interp = Interpolation.valueOf(interpolation.toUpperCase());
+        Interpolation interp = InterpolationUtils.parse(interpolation);
         ScriptVectorAngle start = this.getRotate();
 
         if (durationTicks <= 0)

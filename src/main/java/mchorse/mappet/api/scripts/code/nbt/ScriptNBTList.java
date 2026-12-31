@@ -78,18 +78,114 @@ public class ScriptNBTList implements INBTList
     @Override
     public void combine(INBT nbt)
     {
-        if (nbt instanceof INBTList)
+        if (!(nbt instanceof INBTList))
         {
-            NbtList list = ((INBTList) nbt).getNbtList();
+            return;
+        }
 
-            if (this.list.getHeldType() == list.getHeldType())
+        NbtList list = ((INBTList) nbt).getNbtList();
+
+        if (list.isEmpty() || list == this.list)
+        {
+            return;
+        }
+
+        if (this.list.isEmpty())
+        {
+            for (int i = 0; i < list.size(); i++)
             {
-                for (int i = 0; i < list.size(); i++)
-                {
-                    this.list.add(list.get(i).copy());
-                }
+                this.list.add(list.get(i).copy());
+            }
+
+            return;
+        }
+
+        if (this.list.getHeldType() == list.getHeldType())
+        {
+            for (int i = 0; i < list.size(); i++)
+            {
+                this.list.add(list.get(i).copy());
+            }
+
+            return;
+        }
+
+        if (isNumeric(this.list.getHeldType()) && isNumeric(list.getHeldType()))
+        {
+            int target = numericTarget(this.list.getHeldType(), list.getHeldType());
+            NbtList merged = new NbtList();
+
+            for (int i = 0; i < this.list.size(); i++)
+            {
+                merged.add(convertNumber(this.list.get(i), target));
+            }
+
+            for (int i = 0; i < list.size(); i++)
+            {
+                merged.add(convertNumber(list.get(i), target));
+            }
+
+            this.list.clear();
+
+            for (int i = 0; i < merged.size(); i++)
+            {
+                this.list.add(merged.get(i));
             }
         }
+    }
+
+    private static boolean isNumeric(int type)
+    {
+        return type >= Constants.NBT.TAG_BYTE && type <= Constants.NBT.TAG_DOUBLE;
+    }
+
+    private static int numericTarget(int a, int b)
+    {
+        if (a == Constants.NBT.TAG_DOUBLE || b == Constants.NBT.TAG_DOUBLE || a == Constants.NBT.TAG_FLOAT || b == Constants.NBT.TAG_FLOAT)
+        {
+            return Constants.NBT.TAG_DOUBLE;
+        }
+
+        if (a == Constants.NBT.TAG_LONG || b == Constants.NBT.TAG_LONG)
+        {
+            return Constants.NBT.TAG_LONG;
+        }
+
+        if (a == Constants.NBT.TAG_INT || b == Constants.NBT.TAG_INT)
+        {
+            return Constants.NBT.TAG_INT;
+        }
+
+        return Constants.NBT.TAG_SHORT;
+    }
+
+    private static NbtElement convertNumber(NbtElement element, int type)
+    {
+        if (!(element instanceof AbstractNbtNumber))
+        {
+            return element.copy();
+        }
+
+        AbstractNbtNumber number = (AbstractNbtNumber) element;
+
+        if (type == Constants.NBT.TAG_DOUBLE)
+        {
+            return NbtDouble.of(number.doubleValue());
+        }
+        else if (type == Constants.NBT.TAG_LONG)
+        {
+            return NbtLong.of(number.longValue());
+        }
+        else if (type == Constants.NBT.TAG_INT)
+        {
+            return NbtInt.of(number.intValue());
+        }
+        else if (type == Constants.NBT.TAG_SHORT)
+        {
+            return NbtShort.of(number.shortValue());
+        }
+
+        return NbtByte.of(number.byteValue());
     }
 
     @Override
@@ -322,9 +418,37 @@ public class ScriptNBTList implements INBTList
 
         for (int i = 0; i < this.list.size(); i++)
         {
-            array[i] = this.list.get(i);
+            array[i] = toJavaValue(this.list.get(i));
         }
 
         return array;
+    }
+
+    private static Object toJavaValue(NbtElement element)
+    {
+        if (element instanceof NbtString)
+        {
+            return ((NbtString) element).asString();
+        }
+        else if (element instanceof NbtByte)
+        {
+            byte value = ((NbtByte) element).byteValue();
+
+            return value == 0 ? Boolean.FALSE : (value == 1 ? Boolean.TRUE : (double) value);
+        }
+        else if (element instanceof AbstractNbtNumber)
+        {
+            return ((AbstractNbtNumber) element).doubleValue();
+        }
+        else if (element instanceof net.minecraft.nbt.NbtCompound)
+        {
+            return new ScriptNBTCompound((net.minecraft.nbt.NbtCompound) element);
+        }
+        else if (element instanceof NbtList)
+        {
+            return new ScriptNBTList((NbtList) element);
+        }
+
+        return element;
     }
 }

@@ -94,14 +94,22 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
         if (state != null)
         {
             this.entity.setNpc(npc, state);
-
-            if (!npc.serializeNBT().getString("StateName").equals("default"))
-            {
-                this.entity.setStringInData("StateName", stateId);
-            }
+            this.entity.setStringInData("StateName", stateId);
         }
 
         this.entity.sendNpcStateChangePacket();
+    }
+
+    @Override
+    public void setMaxHp(float hp)
+    {
+        if (hp > 0)
+        {
+            NpcState state = this.entity.getState();
+
+            state.maxHealth.set(hp);
+            this.entity.setState(state, false);
+        }
     }
 
     @Override
@@ -143,12 +151,14 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     @Override
     public void setSteeringOffset(int index, float x, float y, float z) {
         NpcState state = this.entity.getState();
-        if (index >= 0 && index < state.steeringOffset.size()) {
-            state.steeringOffset.set(index, BlockPos.ofFloored(x, y, z));
-        } else {
+        if (index < 0) {
             throw new IndexOutOfBoundsException("Invalid index: " + index);
         }
-        this.entity.sendNpcStateChangePacket();
+        while (state.steeringOffset.size() <= index) {
+            state.steeringOffset.add(BlockPos.ORIGIN);
+        }
+        state.steeringOffset.set(index, BlockPos.ofFloored(x, y, z));
+        this.entity.setState(state, false);
     }
 
     @Override
@@ -174,7 +184,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     {
         NpcState state = this.entity.getState();
         state.speed.set(speed);
-        this.entity.sendNpcStateChangePacket();
+        this.entity.setState(state, false);
     }
 
     @Override
@@ -216,7 +226,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     {
         NpcState state = this.entity.getState();
         state.canSwim.set(canSwim);
-        this.entity.sendNpcStateChangePacket();
+        this.entity.setState(state, false);
     }
 
     @Override
@@ -280,7 +290,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     {
         NpcState state = this.entity.getState();
         state.pathDistance.set(sightRadius);
-        this.entity.sendNpcStateChangePacket();
+        this.entity.setState(state, false);
     }
 
     @Override
@@ -288,7 +298,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     {
         NpcState state = this.entity.getState();
         state.sightDistance.set(sightDistance);
-        this.entity.sendNpcStateChangePacket();
+        this.entity.setState(state, false);
     }
 
     @Override
@@ -364,7 +374,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     {
         NpcState state = this.entity.getState();
         state.damageDelay.set(damageDelay);
-        this.entity.sendNpcStateChangePacket();
+        this.entity.setState(state, false);
     }
 
     @Override
@@ -378,7 +388,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     {
         NpcState state = this.entity.getState();
         state.wander.set(wander);
-        this.entity.sendNpcStateChangePacket();
+        this.entity.setState(state, false);
     }
 
     @Override
@@ -392,7 +402,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     {
         NpcState state = this.entity.getState();
         state.lookAround.set(lookAround);
-        this.entity.sendNpcStateChangePacket();
+        this.entity.setState(state, false);
     }
 
     @Override
@@ -406,7 +416,7 @@ public class ScriptNpc extends ScriptEntity<EntityNpc> implements IScriptNpc
     {
         NpcState state = this.entity.getState();
         state.lookAtPlayer.set(lookAtPlayer);
-        this.entity.sendNpcStateChangePacket();
+        this.entity.setState(state, false);
     }
 
     /* Triggers */

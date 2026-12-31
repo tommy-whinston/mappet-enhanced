@@ -63,6 +63,11 @@ public class Checker implements INBTSerializable<NbtElement>
         return this.expression.isEmpty();
     }
 
+    public void resetExpressionCache()
+    {
+        this.value = null;
+    }
+
     public NbtCompound toNBT()
     {
         return (NbtCompound) this.serializeNBT();

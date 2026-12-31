@@ -289,7 +289,7 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
      */
     public Graphic anchor(float anchor)
     {
-        return this.anchor(anchor, anchorY);
+        return this.anchor(anchor, anchor);
     }
 
     /**

@@ -5,6 +5,7 @@ import mchorse.mappet.api.scripts.user.mappet.IMappetStates;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.utils.ScriptUtils;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -135,6 +136,6 @@ public class MappetStates implements IMappetStates
     @Override
     public Set<String> keys()
     {
-        return this.states.values.keySet();
+        return new LinkedHashSet<String>(this.states.values.keySet());
     }
 }

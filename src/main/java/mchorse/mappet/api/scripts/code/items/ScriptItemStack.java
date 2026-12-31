@@ -90,7 +90,7 @@ public class ScriptItemStack implements IScriptItemStack
     @Override
     public void setCount(int count)
     {
-        this.stack.setCount(count);
+        this.stack.setCount(Math.max(0, Math.min(count, this.stack.getMaxCount())));
     }
 
     @Override
@@ -102,7 +102,10 @@ public class ScriptItemStack implements IScriptItemStack
     @Override
     public void setMeta(int meta)
     {
-        this.stack.setDamage(meta);
+        if (this.stack.isDamageable())
+        {
+            this.stack.setDamage(meta);
+        }
     }
 
     @Override
@@ -114,13 +117,13 @@ public class ScriptItemStack implements IScriptItemStack
     @Override
     public INBTCompound getData()
     {
-        return new ScriptNBTCompound(this.stack.getNbt());
+        return new ScriptNBTCompound(this.stack.getOrCreateNbt());
     }
 
     @Override
     public void setData(INBTCompound tag)
     {
-        this.stack.setNbt(tag.getNbtCompound());
+        this.stack.setNbt(tag == null ? null : tag.getNbtCompound());
     }
 
     @Override
@@ -141,9 +144,9 @@ public class ScriptItemStack implements IScriptItemStack
         this.stack.setCustomName(MappetText.literal(name));
     }
 
-    private NbtList getLoreNBTList()
+    private NbtList getLoreNBTList(boolean create)
     {
-        NbtCompound tag = this.stack.getNbt();
+        NbtCompound tag = create ? this.stack.getOrCreateNbt() : this.stack.getNbt();
 
         if (tag == null)
         {
@@ -152,6 +155,11 @@ public class ScriptItemStack implements IScriptItemStack
 
         if (!tag.contains("display", Constants.NBT.TAG_COMPOUND))
         {
+            if (!create)
+            {
+                return null;
+            }
+
             tag.put("display", new NbtCompound());
         }
 
@@ -159,6 +167,11 @@ public class ScriptItemStack implements IScriptItemStack
 
         if (!display.contains("Lore", Constants.NBT.TAG_LIST))
         {
+            if (!create)
+            {
+                return null;
+            }
+
             display.put("Lore", new NbtList());
         }
 
@@ -187,9 +200,9 @@ public class ScriptItemStack implements IScriptItemStack
     @Override
     public String getLore(int index)
     {
-        NbtList list = this.getLoreNBTList();
+        NbtList list = this.getLoreNBTList(false);
 
-        if (list != null && index < list.size())
+        if (list != null && index >= 0 && index < list.size())
         {
             return decodeLore(list.getString(index));
         }
@@ -200,7 +213,7 @@ public class ScriptItemStack implements IScriptItemStack
     @Override
     public List<String> getLoreList()
     {
-        NbtList lore = this.getLoreNBTList();
+        NbtList lore = this.getLoreNBTList(false);
 
         if (lore == null)
         {
@@ -220,33 +233,32 @@ public class ScriptItemStack implements IScriptItemStack
     @Override
     public void setLore(int index, String string)
     {
-        NbtList lore = this.getLoreNBTList();
+        NbtList lore = this.getLoreNBTList(true);
 
-        if (lore != null && index >= 0 && index < lore.size())
+        if (index >= 0 && index < lore.size())
         {
             lore.set(index, NbtString.of(encodeLore(string)));
         }
+        else if (index == lore.size())
+        {
+            lore.add(NbtString.of(encodeLore(string)));
+        }
         else
         {
-            throw new IllegalStateException("Lore index out of bounds, or no lore exists.");
+            throw new IllegalStateException("Lore index out of bounds.");
         }
     }
 
     @Override
     public void addLore(String string)
     {
-        NbtList lore = this.getLoreNBTList();
-
-        if (lore != null)
-        {
-            lore.add(NbtString.of(encodeLore(string)));
-        }
+        this.getLoreNBTList(true).add(NbtString.of(encodeLore(string)));
     }
 
     @Override
     public void clearAllLores()
     {
-        NbtList lore = this.getLoreNBTList();
+        NbtList lore = this.getLoreNBTList(false);
 
         if (lore != null)
         {
@@ -260,7 +272,7 @@ public class ScriptItemStack implements IScriptItemStack
     @Override
     public void clearLore(int index)
     {
-        NbtList lore = this.getLoreNBTList();
+        NbtList lore = this.getLoreNBTList(false);
 
         if (lore != null && index >= 0 && index < lore.size())
         {
@@ -280,6 +292,8 @@ public class ScriptItemStack implements IScriptItemStack
         if (tag != null)
         {
             tag.remove("ench");
+            tag.remove("Enchantments");
+            tag.remove("StoredEnchantments");
         }
     }
 
@@ -353,20 +367,27 @@ public class ScriptItemStack implements IScriptItemStack
     {
         NbtCompound tag = this.stack.getNbt();
 
-        if (tag != null)
+        if (tag != null && tag.contains(CAN_DESTROY, Constants.NBT.TAG_LIST))
         {
-            NbtList canPlaceOn = tag.getList(CAN_DESTROY, Constants.NBT.TAG_STRING);
-            NbtList newCanPlaceOn = new NbtList();
+            NbtList canDestroy = tag.getList(CAN_DESTROY, Constants.NBT.TAG_STRING);
+            NbtList newCanDestroy = new NbtList();
 
-            for (int i = 0; i < canPlaceOn.size(); i++)
+            for (int i = 0; i < canDestroy.size(); i++)
             {
-                if (!canPlaceOn.getString(i).equals(block))
+                if (!canDestroy.getString(i).equals(block))
                 {
-                    newCanPlaceOn.add(canPlaceOn.get(i));
+                    newCanDestroy.add(canDestroy.get(i));
                 }
             }
 
-            tag.put(CAN_DESTROY, newCanPlaceOn);
+            if (newCanDestroy.isEmpty())
+            {
+                tag.remove(CAN_DESTROY);
+            }
+            else
+            {
+                tag.put(CAN_DESTROY, newCanDestroy);
+            }
         }
     }
 
@@ -394,19 +415,28 @@ public class ScriptItemStack implements IScriptItemStack
     @Override
     public void addCanPlaceOnBlock(String block)
     {
-        NbtCompound tag = this.stack.getNbt();
-
-        if (tag == null)
-        {
-            this.stack.setNbt(new NbtCompound());
-        }
+        NbtCompound tag = this.stack.getOrCreateNbt();
+        NbtList list;
 
         if (!tag.contains(CAN_PLACE_ON, Constants.NBT.TAG_LIST))
         {
-            tag.put(CAN_PLACE_ON, new NbtList());
+            list = new NbtList();
+            tag.put(CAN_PLACE_ON, list);
+        }
+        else
+        {
+            list = tag.getList(CAN_PLACE_ON, Constants.NBT.TAG_STRING);
         }
 
-        tag.getList(CAN_PLACE_ON, Constants.NBT.TAG_STRING).add(NbtString.of(block));
+        for (int i = 0; i < list.size(); i++)
+        {
+            if (list.getString(i).equals(block))
+            {
+                return;
+            }
+        }
+
+        list.add(NbtString.of(block));
     }
 
     @Override
@@ -425,7 +455,7 @@ public class ScriptItemStack implements IScriptItemStack
     {
         NbtCompound tag = this.stack.getNbt();
 
-        if (tag != null)
+        if (tag != null && tag.contains(CAN_PLACE_ON, Constants.NBT.TAG_LIST))
         {
             NbtList canPlaceOn = tag.getList(CAN_PLACE_ON, Constants.NBT.TAG_STRING);
             NbtList newCanPlaceOn = new NbtList();
@@ -438,7 +468,14 @@ public class ScriptItemStack implements IScriptItemStack
                 }
             }
 
-            tag.put(CAN_PLACE_ON, newCanPlaceOn);
+            if (newCanPlaceOn.isEmpty())
+            {
+                tag.remove(CAN_PLACE_ON);
+            }
+            else
+            {
+                tag.put(CAN_PLACE_ON, newCanPlaceOn);
+            }
         }
     }
 
@@ -457,24 +494,38 @@ public class ScriptItemStack implements IScriptItemStack
     @Override
     public boolean isUnbreakable()
     {
-        return !this.stack.isDamageable();
+        NbtCompound tag = this.stack.getNbt();
+
+        return tag != null && tag.getBoolean("Unbreakable");
     }
 
     @Override
     public void setUnbreakable(boolean unbreakable)
     {
-        NbtCompound tag = this.stack.getNbt();
-
-        if (tag != null)
+        if (unbreakable)
         {
-            tag.putBoolean("Unbreakable", unbreakable);
+            this.stack.getOrCreateNbt().putBoolean("Unbreakable", true);
+        }
+        else
+        {
+            NbtCompound tag = this.stack.getNbt();
+
+            if (tag != null)
+            {
+                tag.remove("Unbreakable");
+            }
         }
     }
 
     @Override
     public void add(int amount)
     {
-        int newCount = this.stack.getCount() + amount;
+        if (amount == 0)
+        {
+            return;
+        }
+
+        long newCount = (long) this.stack.getCount() + amount;
 
         if (newCount <= 0)
         {
@@ -482,14 +533,14 @@ public class ScriptItemStack implements IScriptItemStack
         }
         else
         {
-            this.stack.setCount(newCount);
+            this.stack.setCount((int) Math.min(newCount, this.stack.getMaxCount()));
         }
     }
 
     @Override
     public boolean equals(ScriptItemStack other)
     {
-        return ItemStack.canCombine(this.stack, other.stack);
+        return other != null && ItemStack.canCombine(this.stack, other.stack);
     }
 
     @Override
@@ -517,7 +568,22 @@ public class ScriptItemStack implements IScriptItemStack
             return false;
         }
 
-        String canonical = canonicalStateValue(prop, String.valueOf(value));
+        String raw;
+
+        if ("integer".equals(prop.type) && value instanceof Number)
+        {
+            raw = String.valueOf((int) ((Number) value).doubleValue());
+        }
+        else if ("logic".equals(prop.type) && value instanceof Number)
+        {
+            raw = ((Number) value).doubleValue() != 0 ? "true" : "false";
+        }
+        else
+        {
+            raw = String.valueOf(value);
+        }
+
+        String canonical = canonicalStateValue(prop, raw);
 
         if (canonical == null)
         {

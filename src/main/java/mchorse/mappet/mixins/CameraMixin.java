@@ -67,11 +67,19 @@ public abstract class CameraMixin
 
         if (shake.getBoolean("active"))
         {
-            double speed = shake.getDouble("plus");
+            double minus = shake.getDouble("minus");
+            double plus = shake.getDouble("plus");
+            double speed = (Math.abs(minus) + Math.abs(plus)) / 2.0;
+
+            if (speed == 0)
+            {
+                speed = 0.1;
+            }
+
             double rotation = shake.getDouble("rotation");
             double angle = shake.getDouble("angle");
             double time = (System.currentTimeMillis() % 1_000_000L) / 1000.0;
-            double amount = Math.sin(time * Math.max(speed, 0.1)) * (rotation - angle);
+            double amount = Math.sin(time * speed) * (rotation - angle);
 
             if (amount != 0)
             {

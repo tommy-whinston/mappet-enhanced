@@ -44,6 +44,7 @@ public class ClientUIContext extends UIContext
         this.applyChanges();
         this.clearChanges();
         this.hotkey = "";
+        this.context = "";
     }
 
     @Override

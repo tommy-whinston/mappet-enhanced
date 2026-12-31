@@ -55,7 +55,20 @@ public class ScriptFile implements IScriptFile
     @Override
     public IScriptFile resolve(String path)
     {
-        return new ScriptFile(this.path.resolve(path));
+        if (path == null || path.isEmpty())
+        {
+            return this;
+        }
+
+        Path base = this.path.toAbsolutePath().normalize();
+        Path target = base.resolve(path).normalize();
+
+        if (!target.startsWith(base))
+        {
+            throw new IllegalArgumentException("Path escapes the base directory: " + path);
+        }
+
+        return new ScriptFile(this.path.resolve(path).normalize());
     }
 
     @Override
@@ -219,6 +232,11 @@ public class ScriptFile implements IScriptFile
     public List<IScriptFile> list()
     {
         List<IScriptFile> files = new ArrayList<IScriptFile>();
+
+        if (!Files.isDirectory(this.path))
+        {
+            return files;
+        }
 
         try (Stream<Path> stream = Files.list(this.path))
         {

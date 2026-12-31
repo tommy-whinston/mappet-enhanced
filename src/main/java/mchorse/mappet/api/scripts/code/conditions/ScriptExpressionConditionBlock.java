@@ -20,5 +20,6 @@ public class ScriptExpressionConditionBlock extends ScriptConditionBlock<Express
     public void setExpression(String expression)
     {
         this.conditionBlock.expression = expression == null ? "" : expression;
+        this.conditionBlock.resetCompiled();
     }
 }

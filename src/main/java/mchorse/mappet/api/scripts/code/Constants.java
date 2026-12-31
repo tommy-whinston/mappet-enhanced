@@ -78,7 +78,7 @@ public class Constants
     public Set<String> getHuds()
     {
         return new LinkedHashSet<String>(Arrays.asList(
-            "ALL", "HELMET", "PORTAL", "CROSSHAIRS", "BOSSHEALTH", "BOSSINFO",
+            "ALL", "PORTAL", "CROSSHAIRS", "BOSSHEALTH", "BOSSINFO",
             "ARMOR", "HEALTH", "FOOD", "AIR", "HOTBAR", "EXPERIENCE",
             "TEXT", "HEALTHMOUNT", "JUMPBAR", "CHAT", "PLAYER_LIST",
             "DEBUG", "POTION_ICONS", "SUBTITLES", "FPS_GRAPH", "VIGNETTE"

@@ -46,6 +46,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.ai.goal.PrioritizedGoal;
 import net.minecraft.entity.ai.goal.LookAtEntityGoal;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
@@ -517,7 +518,7 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
             return ScriptItemStack.create(((LivingEntity) this.entity).getEquippedStack(EquipmentSlot.HEAD).copy());
         }
 
-        return null;
+        return ScriptItemStack.EMPTY;
     }
 
     @Override
@@ -528,7 +529,7 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
             return ScriptItemStack.create(((LivingEntity) this.entity).getEquippedStack(EquipmentSlot.CHEST).copy());
         }
 
-        return null;
+        return ScriptItemStack.EMPTY;
     }
 
     @Override
@@ -539,7 +540,7 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
             return ScriptItemStack.create(((LivingEntity) this.entity).getEquippedStack(EquipmentSlot.LEGS).copy());
         }
 
-        return null;
+        return ScriptItemStack.EMPTY;
     }
 
     @Override
@@ -550,31 +551,31 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
             return ScriptItemStack.create(((LivingEntity) this.entity).getEquippedStack(EquipmentSlot.FEET).copy());
         }
 
-        return null;
+        return ScriptItemStack.EMPTY;
     }
 
     @Override
     public void setHelmet(IScriptItemStack itemStack)
     {
-        this.entity.equipStack(EquipmentSlot.HEAD, itemStack.getMinecraftItemStack());
+        this.entity.equipStack(EquipmentSlot.HEAD, itemStack == null ? ItemStack.EMPTY : itemStack.getMinecraftItemStack().copy());
     }
 
     @Override
     public void setChestplate(IScriptItemStack itemStack)
     {
-        this.entity.equipStack(EquipmentSlot.CHEST, itemStack.getMinecraftItemStack());
+        this.entity.equipStack(EquipmentSlot.CHEST, itemStack == null ? ItemStack.EMPTY : itemStack.getMinecraftItemStack().copy());
     }
 
     @Override
     public void setLeggings(IScriptItemStack itemStack)
     {
-        this.entity.equipStack(EquipmentSlot.LEGS, itemStack.getMinecraftItemStack());
+        this.entity.equipStack(EquipmentSlot.LEGS, itemStack == null ? ItemStack.EMPTY : itemStack.getMinecraftItemStack().copy());
     }
 
     @Override
     public void setBoots(IScriptItemStack itemStack)
     {
-        this.entity.equipStack(EquipmentSlot.FEET, itemStack.getMinecraftItemStack());
+        this.entity.equipStack(EquipmentSlot.FEET, itemStack == null ? ItemStack.EMPTY : itemStack.getMinecraftItemStack().copy());
     }
 
     /* Entity meta */
@@ -635,7 +636,7 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
             livingBase.setAttacker((LivingEntity) targetCanceller.getMinecraftEntity());
             targetCanceller.remove();
         }
-        else if (this.entity instanceof MobEntity && entity.isLivingBase())
+        else if (this.entity instanceof MobEntity && entity != null && entity.isLivingBase())
         {
             MobEntity livingBase = (MobEntity) this.entity;
 
@@ -646,7 +647,7 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     @Override
     public boolean isAIEnabled()
     {
-        if (this.isLivingBase())
+        if (this.entity instanceof MobEntity)
         {
             return !((MobEntity) this.entity).isAiDisabled();
         }
@@ -657,7 +658,7 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     @Override
     public void setAIEnabled(boolean enabled)
     {
-        if (this.isLivingBase())
+        if (this.entity instanceof MobEntity)
         {
             ((MobEntity) this.entity).setAiDisabled(!enabled);
         }
@@ -966,7 +967,7 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     @Override
     public void rotateTo(String interpolation, int durationTicks, float pitch, float yaw, float yawHead)
     {
-        Interpolation interp = Interpolation.valueOf(interpolation.toUpperCase());
+        Interpolation interp = parseInterpolation(interpolation);
         float startPitch = this.entity.getPitch();
         float startYaw = this.entity.getYaw();
         float startYawHead = this.entity.getHeadYaw();
@@ -1007,7 +1008,7 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     @Override
     public boolean isDead()
     {
-        return this.entity.isRemoved();
+        return this.entity instanceof LivingEntity living ? !living.isAlive() : this.entity.isRemoved();
     }
 
     @Override
@@ -1195,16 +1196,16 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
 
     @Override
     public boolean setLeashHolder(IScriptEntity leashHolder) {
-        if (!(this.entity instanceof MobEntity)) {
+        if (!(this.entity instanceof MobEntity) || leashHolder == null || leashHolder.getMinecraftEntity() == null) {
             return false;
         }
 
         MobEntity leashedEntity = (MobEntity) this.entity;
-        boolean wasLeashed = leashedEntity.isLeashed();
-        leashedEntity.attachLeash(leashHolder.getMinecraftEntity(), true);
+        Entity holder = leashHolder.getMinecraftEntity();
 
-        // If the entity was not leashed before and is leashed now, the operation was successful.
-        return !wasLeashed && leashedEntity.isLeashed();
+        leashedEntity.attachLeash(holder, true);
+
+        return leashedEntity.isLeashed() && leashedEntity.getHoldingEntity() == holder;
     }
 
     @Override
@@ -1619,26 +1620,25 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
     @Override
     public void moveTo(String interpolation, int durationTicks, double x, double y, double z, boolean disableAI)
     {
-        if (disableAI)
+        if (durationTicks <= 0)
         {
-            this.setAIEnabled(false);
-            this.moveTo(interpolation, durationTicks, x, y, z);
-            CommonProxy.eventHandler.addExecutable(new RunnableExecutionFork(durationTicks, () -> this.setAIEnabled(true)));
-        }
-        else
-        {
-            this.moveTo(interpolation, durationTicks, x, y, z);
-        }
-    }
+            this.setPosition(x, y, z);
 
-    private void moveTo(String interpolation, int durationTicks, double x, double y, double z)
-    {
-        Interpolation interp = Interpolation.valueOf(interpolation.toUpperCase());
+            return;
+        }
+
+        Interpolation interp = parseInterpolation(interpolation);
         double startX = this.entity.getX();
         double startY = this.entity.getY();
         double startZ = this.entity.getZ();
+        boolean wasAIEnabled = this.isAIEnabled();
 
-        for (int i = 0; i < durationTicks; i++)
+        if (disableAI)
+        {
+            this.setAIEnabled(false);
+        }
+
+        for (int i = 0; i <= durationTicks; i++)
         {
             double progress = (double) i / (double) durationTicks;
             double interpX = interp.interpolate(startX, x, progress);
@@ -1646,6 +1646,28 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
             double interpZ = interp.interpolate(startZ, z, progress);
 
             CommonProxy.eventHandler.addExecutable(new RunnableExecutionFork(i, () -> this.setPosition(interpX, interpY, interpZ)));
+        }
+
+        if (disableAI)
+        {
+            CommonProxy.eventHandler.addExecutable(new RunnableExecutionFork(durationTicks, () -> this.setAIEnabled(wasAIEnabled)));
+        }
+    }
+
+    private static Interpolation parseInterpolation(String name)
+    {
+        if (name == null)
+        {
+            return Interpolation.LINEAR;
+        }
+
+        try
+        {
+            return Interpolation.valueOf(name.trim().toUpperCase(java.util.Locale.ROOT));
+        }
+        catch (IllegalArgumentException ignored)
+        {
+            return Interpolation.LINEAR;
         }
     }
 
@@ -1658,28 +1680,30 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
         {
             MobEntity entityLiving = (MobEntity) this.entity;
 
-            if (entity == null)
-            {
-                PrioritizedGoal taskToRemove = null;
+            this.removeLookAtGoals(entityLiving);
 
-                for (PrioritizedGoal task : mchorse.mappet.compat.EntityGoals.goals(entityLiving).getGoals())
-                {
-                    if (task.getGoal() instanceof EntityAILookAtTarget)
-                    {
-                        taskToRemove = task;
-                        break;
-                    }
-                }
-
-                if (taskToRemove != null)
-                {
-                    mchorse.mappet.compat.EntityGoals.goals(entityLiving).remove(taskToRemove.getGoal());
-                }
-            }
-            else
+            if (entity != null)
             {
                 mchorse.mappet.compat.EntityGoals.goals(entityLiving).add(8, new EntityAILookAtTarget(entityLiving, entity.getMinecraftEntity(), 1.0F));
             }
+        }
+    }
+
+    private void removeLookAtGoals(MobEntity entityLiving)
+    {
+        List<Goal> toRemove = new ArrayList<Goal>();
+
+        for (PrioritizedGoal task : mchorse.mappet.compat.EntityGoals.goals(entityLiving).getGoals())
+        {
+            if (task.getGoal() instanceof EntityAILookAtTarget)
+            {
+                toRemove.add(task.getGoal());
+            }
+        }
+
+        for (Goal goal : toRemove)
+        {
+            mchorse.mappet.compat.EntityGoals.goals(entityLiving).remove(goal);
         }
     }
 
@@ -1859,8 +1883,14 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
         if (this.entity instanceof MobEntity)
         {
             MobEntity entityLiving = (MobEntity) this.entity;
+
+            removeSpecificRepeatingCommandTaskIfExists(entityLiving, command);
+
+            RepeatingCommandDataStorage storage = RepeatingCommandDataStorage.getRepeatingCommandDataStorage(entity.getWorld());
+
+            storage.removeSpecificRepeatingCommandData(entityLiving.getUuid(), command);
+            storage.addRepeatingCommandData(entityLiving.getUuid(), command, frequency);
             mchorse.mappet.compat.EntityGoals.goals(entityLiving).add(10, new EntityAIRepeatingCommand(entityLiving, command, frequency));
-            RepeatingCommandDataStorage.getRepeatingCommandDataStorage(entity.getWorld()).addRepeatingCommandData(entityLiving.getUuid(), command, frequency);
         }
     }
 
@@ -1870,8 +1900,21 @@ public class ScriptEntity <T extends Entity> implements IScriptEntity
         if (this.entity instanceof MobEntity)
         {
             MobEntity entityLiving = (MobEntity) this.entity;
+            List<Goal> toRemove = new ArrayList<Goal>();
 
-            removeTaskIfExists(entityLiving, EntityAIRepeatingCommand.class);
+            for (PrioritizedGoal task : mchorse.mappet.compat.EntityGoals.goals(entityLiving).getGoals())
+            {
+                if (task.getGoal() instanceof EntityAIRepeatingCommand)
+                {
+                    toRemove.add(task.getGoal());
+                }
+            }
+
+            for (Goal goal : toRemove)
+            {
+                mchorse.mappet.compat.EntityGoals.goals(entityLiving).remove(goal);
+            }
+
             RepeatingCommandDataStorage.getRepeatingCommandDataStorage(entity.getWorld()).removeRepeatingCommandData(entityLiving.getUuid());
         }
     }

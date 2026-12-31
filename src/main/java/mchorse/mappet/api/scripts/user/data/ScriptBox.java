@@ -151,16 +151,32 @@ public class ScriptBox
      */
     public List<ScriptVector> getBlocksPositions(ScriptWorld scriptWorld, ScriptBlockState state)
     {
-        World world = scriptWorld.getMinecraftWorld();
-        BlockState blockState = state.getMinecraftBlockState();
-
         List<ScriptVector> blocks = new ArrayList<>();
 
-        for (double x = this.minX; x <= this.maxX; x++) {
-            for (double y = this.minY; y <= this.maxY; y++) {
-                for (double z = this.minZ; z <= this.maxZ; z++) {
-                    BlockPos pos = BlockPos.ofFloored(x, y, z);
-                    if (world.getBlockState(pos).equals(blockState)) {
+        if (scriptWorld == null || state == null || state.getMinecraftBlockState() == null)
+        {
+            return blocks;
+        }
+
+        World world = scriptWorld.getMinecraftWorld();
+        BlockState blockState = state.getMinecraftBlockState();
+        int x1 = (int) Math.floor(Math.min(this.minX, this.maxX));
+        int x2 = (int) Math.floor(Math.max(this.minX, this.maxX));
+        int y1 = (int) Math.floor(Math.min(this.minY, this.maxY));
+        int y2 = (int) Math.floor(Math.max(this.minY, this.maxY));
+        int z1 = (int) Math.floor(Math.min(this.minZ, this.maxZ));
+        int z2 = (int) Math.floor(Math.max(this.minZ, this.maxZ));
+
+        for (int x = x1; x <= x2; x++)
+        {
+            for (int y = y1; y <= y2; y++)
+            {
+                for (int z = z1; z <= z2; z++)
+                {
+                    BlockPos pos = new BlockPos(x, y, z);
+
+                    if (world.isChunkLoaded(pos) && world.getBlockState(pos).equals(blockState))
+                    {
                         blocks.add(new ScriptVector(x, y, z));
                     }
                 }

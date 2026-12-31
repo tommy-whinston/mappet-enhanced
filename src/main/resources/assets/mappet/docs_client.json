@@ -4885,6 +4885,22 @@
           "annotations": []
         },
         {
+          "name": "setRenderWithEntity",
+          "doc": "Client-script overload that accepts a client-side entity wrapper.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "entity",
+              "type": "mchorse.mappet.api.scripts.client.user.IScriptEntity",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "rotateTo",
           "doc": "",
           "returns": {
@@ -5705,7 +5721,7 @@
         },
         {
           "name": "getAngle",
-          "doc": "Returns the angle between two normalized vectors in degrees.",
+          "doc": "Returns the angle between this vector and another vector in degrees.",
           "returns": {
             "type": "double",
             "doc": ""

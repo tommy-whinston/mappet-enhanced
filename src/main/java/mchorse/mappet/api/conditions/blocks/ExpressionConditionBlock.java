@@ -20,7 +20,14 @@ public class ExpressionConditionBlock extends AbstractConditionBlock
             this.compiled = Mappet.expressions.parse(this.expression, ExpressionManager.ZERO);
         }
 
+        Mappet.expressions.set(context);
+
         return this.compiled.booleanValue();
+    }
+
+    public void resetCompiled()
+    {
+        this.compiled = null;
     }
 
     @Override

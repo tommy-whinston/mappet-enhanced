@@ -264,7 +264,14 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
     @Override
     public Map<String, Object> getValues()
     {
-        return this.context.getValues();
+        Map<String, Object> values = new java.util.LinkedHashMap<String, Object>(this.context.getValues());
+
+        if (this.jsValues != null)
+        {
+            values.putAll(this.jsValues);
+        }
+
+        return values;
     }
 
     @Override
@@ -357,6 +364,11 @@ public class ScriptEvent implements IScriptEvent, IJSDataEvent
     public void send(String message)
     {
         String text = MappetText.require(message, "c.send()");
+
+        if (this.context.server == null)
+        {
+            return;
+        }
 
         for (PlayerEntity player : this.context.server.getPlayerManager().getPlayerList())
         {

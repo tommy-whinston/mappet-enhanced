@@ -51,6 +51,11 @@ public class MappetSchematic implements IMappetSchematic
     @Override
     public MappetSchematic saveToFile(String name)
     {
+        if (this.schematic == null)
+        {
+            this.schematic = new Schematic();
+        }
+
         Mappet.schematics.save(name, this.schematic);
         return this;
     }
@@ -58,7 +63,10 @@ public class MappetSchematic implements IMappetSchematic
     @Override
     public MappetSchematic loadFromFile(String name)
     {
-        this.schematic = Mappet.schematics.load(name);
+        Schematic loaded = Mappet.schematics.load(name);
+
+        this.schematic = loaded == null ? new Schematic() : loaded;
+
         return this;
     }
 }

@@ -4,6 +4,7 @@ import mchorse.mappet.CommonProxy;
 import mchorse.mappet.api.scripts.user.client.IMinecraftCamera;
 import mchorse.mappet.api.scripts.user.client.IMinecraftCameraShake;
 import mchorse.mappet.api.scripts.user.entities.IScriptEntity;
+import mchorse.mappet.utils.InterpolationUtils;
 import mchorse.mappet.utils.RunnableExecutionFork;
 import mchorse.mclib.utils.Interpolation;
 import net.minecraft.nbt.NbtCompound;
@@ -96,7 +97,7 @@ public class MinecraftCamera implements IMinecraftCamera
     @Override
     public void rotateTo(String interpolation, int durationTicks, double pitch, double yaw, double roll)
     {
-        Interpolation interp = Interpolation.valueOf(interpolation.toUpperCase());
+        Interpolation interp = InterpolationUtils.parse(interpolation);
         float startPitch = this.getPitch();
         float startYaw = this.getYaw();
         float startRoll = this.getRoll();
@@ -131,5 +132,8 @@ public class MinecraftCamera implements IMinecraftCamera
         this.setPitch(0);
         this.setYaw(0);
         this.setRoll(0);
+        this.setEnabled(false);
+        this.state().putInt("renderWithEntity", -1);
+        this.send();
     }
 }

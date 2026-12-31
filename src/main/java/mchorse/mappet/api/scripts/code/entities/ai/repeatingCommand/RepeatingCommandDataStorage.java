@@ -78,7 +78,10 @@ public class RepeatingCommandDataStorage extends PersistentState
 
     public void addRepeatingCommandData(UUID entityId, String command, int frequency)
     {
-        repeatingCommandDataMap.computeIfAbsent(entityId, k -> new ArrayList<>()).add(new RepeatingCommandData(command, frequency));
+        List<RepeatingCommandData> commandDataList = repeatingCommandDataMap.computeIfAbsent(entityId, k -> new ArrayList<>());
+
+        commandDataList.removeIf(data -> data.command.equals(command));
+        commandDataList.add(new RepeatingCommandData(command, frequency));
         markDirty();
     }
 

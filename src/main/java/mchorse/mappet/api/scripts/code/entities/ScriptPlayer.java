@@ -69,6 +69,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.text.Text;
 import net.minecraft.world.GameMode;
 import net.minecraft.item.PotionItem;
+import net.minecraft.util.UseAction;
 
 import java.util.HashSet;
 import java.util.List;
@@ -187,13 +188,13 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public boolean isEat()
     {
-        return this.entity.isUsingItem() && this.entity.getActiveItem().isFood();
+        return this.entity.isUsingItem() && this.entity.getActiveItem().getUseAction() == UseAction.EAT;
     }
 
     @Override
     public boolean isDrink()
     {
-        return this.entity.isUsingItem() && this.entity.getActiveItem().getItem() instanceof PotionItem;
+        return this.entity.isUsingItem() && this.entity.getActiveItem().getUseAction() == UseAction.DRINK;
     }
 
     @Override
@@ -430,6 +431,11 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public float getCooldown(IScriptItemStack item)
     {
+        if (item == null || item.isEmpty())
+        {
+            return 0;
+        }
+
         return this.entity.getItemCooldownManager().getCooldownProgress(item.getMinecraftItemStack().getItem(), 0);
     }
 
@@ -442,7 +448,10 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public void setCooldown(IScriptItemStack item, int ticks)
     {
-        this.entity.getItemCooldownManager().set(item.getMinecraftItemStack().getItem(), ticks);
+        if (item != null && !item.isEmpty())
+        {
+            this.entity.getItemCooldownManager().set(item.getMinecraftItemStack().getItem(), ticks);
+        }
     }
 
     @Override
@@ -454,7 +463,10 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public void resetCooldown(IScriptItemStack item)
     {
-        this.entity.getItemCooldownManager().remove(item.getMinecraftItemStack().getItem());
+        if (item != null && !item.isEmpty())
+        {
+            this.entity.getItemCooldownManager().remove(item.getMinecraftItemStack().getItem());
+        }
     }
 
     @Override
@@ -491,11 +503,24 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
     @Override
     public void sendRaw(INBT message)
     {
-        Text component = Text.Serializer.fromJson(message.stringify());
-
-        if (component != null)
+        if (message == null)
         {
-            this.entity.sendMessage(component);
+            return;
+        }
+
+        String json = message instanceof INBTCompound ? ((INBTCompound) message).dumpJSON() : message.stringify();
+
+        try
+        {
+            Text component = Text.Serializer.fromJson(json);
+
+            if (component != null)
+            {
+                this.entity.sendMessage(component);
+            }
+        }
+        catch (Exception ignored)
+        {
         }
     }
 

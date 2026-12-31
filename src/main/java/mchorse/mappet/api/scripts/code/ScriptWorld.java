@@ -138,13 +138,25 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public void setGameRule(String gameRule, Object value)
     {
-        if (value instanceof Boolean || value instanceof String || value instanceof Integer)
+        Object actual = value;
+
+        if (value instanceof Number number)
         {
-            this.world.getServer().getCommandManager().executeWithPrefix(this.world.getServer().getCommandSource(), "gamerule " + gameRule + " " + value);
+            double doubleValue = number.doubleValue();
+
+            if (doubleValue == Math.rint(doubleValue))
+            {
+                actual = (int) doubleValue;
+            }
+        }
+
+        if (actual instanceof Boolean || actual instanceof String || actual instanceof Integer)
+        {
+            this.world.getServer().getCommandManager().executeWithPrefix(this.world.getServer().getCommandSource(), "gamerule " + gameRule + " " + actual);
         }
         else
         {
-            throw new IllegalArgumentException("Unsupported game rule value type: " + value.getClass());
+            throw new IllegalArgumentException("Unsupported game rule value type: " + (value == null ? "null" : value.getClass()));
         }
     }
 
@@ -171,10 +183,7 @@ public class ScriptWorld implements IScriptWorld
                 }
             }
         }
-        else
-        {
-            throw new IllegalArgumentException("No such game rule: " + gameRule);
-        }
+        return null;
     }
 
 
@@ -186,7 +195,7 @@ public class ScriptWorld implements IScriptWorld
             return;
         }
 
-        this.world.setBlockState(this.pos, state.getMinecraftBlockState(), 2 | 4);
+        this.world.setBlockState(this.pos, state.getMinecraftBlockState(), 3);
     }
 
     @Override
@@ -229,7 +238,7 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public IScriptBlockState getBlock(ScriptVector pos)
     {
-        return getBlock((int) pos.x, (int) pos.y, (int) pos.z);
+        return getBlock((int) Math.floor(pos.x), (int) Math.floor(pos.y), (int) Math.floor(pos.z));
     }
 
     @Override
@@ -403,7 +412,10 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public void setRaining(boolean raining)
     {
-        ((ServerWorld) this.world).setWeather(0, raining ? 6000 : 0, raining, raining);
+        if (this.world instanceof ServerWorld serverWorld)
+        {
+            serverWorld.setWeather(0, raining ? 6000 : 0, raining, false);
+        }
     }
 
     @Override
@@ -439,7 +451,7 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public String getBiome(ScriptVector pos)
     {
-        return this.getBiome((int) pos.x, (int) pos.y, (int) pos.z);
+        return this.getBiome((int) Math.floor(pos.x), (int) Math.floor(pos.y), (int) Math.floor(pos.z));
     }
 
     @Override
@@ -451,7 +463,7 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public int getLight(ScriptVector pos)
     {
-        return this.getLight((int) pos.x, (int) pos.y, (int) pos.z);
+        return this.getLight((int) Math.floor(pos.x), (int) Math.floor(pos.y), (int) Math.floor(pos.z));
     }
 
     @Override
@@ -463,7 +475,7 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public int getLight(ScriptVector pos, boolean checkNeighbors)
     {
-        return this.getLight((int) pos.x, (int) pos.y, (int) pos.z, checkNeighbors);
+        return this.getLight((int) Math.floor(pos.x), (int) Math.floor(pos.y), (int) Math.floor(pos.z), checkNeighbors);
     }
 
     @Override
@@ -487,18 +499,48 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public void spawnParticles(ParticleType type, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed, int... args)
     {
-        ((ServerWorld) this.world).spawnParticles((ParticleEffect) type, x, y, z, n, dx, dy, dz, speed);
+        if (!(this.world instanceof ServerWorld serverWorld) || !(type instanceof ParticleEffect effect))
+        {
+            return;
+        }
+
+        if (longDistance)
+        {
+            for (ServerPlayerEntity player : this.getPlayersInWorld())
+            {
+                serverWorld.spawnParticles(player, effect, true, x, y, z, n, dx, dy, dz, speed);
+            }
+        }
+        else
+        {
+            serverWorld.spawnParticles(effect, x, y, z, n, dx, dy, dz, speed);
+        }
     }
 
     @Override
     public void spawnParticles(IScriptPlayer entity, ParticleType type, boolean longDistance, double x, double y, double z, int n, double dx, double dy, double dz, double speed, int... args)
     {
-        if (entity == null)
+        if (entity == null || !(this.world instanceof ServerWorld serverWorld) || !(type instanceof ParticleEffect effect))
         {
             return;
         }
 
-        ((ServerWorld) this.world).spawnParticles(entity.getMinecraftPlayer(), (ParticleEffect) type, longDistance, x, y, z, n, dx, dy, dz, speed);
+        serverWorld.spawnParticles(entity.getMinecraftPlayer(), effect, longDistance, x, y, z, n, dx, dy, dz, speed);
+    }
+
+    private List<ServerPlayerEntity> getPlayersInWorld()
+    {
+        List<ServerPlayerEntity> players = new ArrayList<ServerPlayerEntity>();
+
+        for (ServerPlayerEntity player : this.world.getServer().getPlayerManager().getPlayerList())
+        {
+            if (player.getWorld() == this.world)
+            {
+                players.add(player);
+            }
+        }
+
+        return players;
     }
 
     @Override
@@ -530,39 +572,22 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public IScriptNpc spawnNpc(String id, String state, double x, double y, double z)
     {
-        Npc npc = Mappet.npcs.load(id);
-
-        if (npc == null)
-        {
-            return null;
-        }
-
-        NpcState npcState = npc.states.get(state);
-
-        if (npcState == null)
-        {
-            return null;
-        }
-
-        EntityNpc entity = new EntityNpc(Mappet.npcEntity, this.world);
-
-        entity.setPosition(x, y, z);
-        entity.setNpc(npc, npcState);
-
-        entity.getWorld().spawnEntity(entity);
-        entity.initialize();
-
-        if (!npc.serializeNBT().getString("StateName").equals("default"))
-        {
-            entity.setStringInData("StateName", state);
-        }
-
-        return new ScriptNpc(entity);
+        return this.spawnNpcAt(id, state, x, y, z, false, 0, 0, 0);
     }
 
     @Override
     public IScriptNpc spawnNpc(String id, String state, double x, double y, double z, float yaw, float pitch, float headYaw)
     {
+        return this.spawnNpcAt(id, state, x, y, z, true, yaw, pitch, headYaw);
+    }
+
+    private IScriptNpc spawnNpcAt(String id, String state, double x, double y, double z, boolean rotation, float yaw, float pitch, float headYaw)
+    {
+        if (!this.world.isChunkLoaded(BlockPos.ofFloored(x, y, z)))
+        {
+            return null;
+        }
+
         Npc npc = Mappet.npcs.load(id);
 
         if (npc == null)
@@ -570,7 +595,14 @@ public class ScriptWorld implements IScriptWorld
             return null;
         }
 
-        NpcState npcState = npc.states.get(state);
+        String stateKey = state == null ? "default" : state;
+        NpcState npcState = npc.states.get(stateKey);
+
+        if (npcState == null)
+        {
+            stateKey = "default";
+            npcState = npc.states.get(stateKey);
+        }
 
         if (npcState == null)
         {
@@ -579,16 +611,24 @@ public class ScriptWorld implements IScriptWorld
 
         EntityNpc entity = new EntityNpc(Mappet.npcEntity, this.world);
 
-        entity.refreshPositionAndAngles(x, y, z, yaw, pitch);
-        entity.setHeadYaw(headYaw);
+        if (rotation)
+        {
+            entity.refreshPositionAndAngles(x, y, z, yaw, pitch);
+            entity.setHeadYaw(headYaw);
+        }
+        else
+        {
+            entity.setPosition(x, y, z);
+        }
+
         entity.setNpc(npc, npcState);
 
         entity.getWorld().spawnEntity(entity);
         entity.initialize();
 
-        if (!npc.serializeNBT().getString("StateName").equals("default"))
+        if (!"default".equals(stateKey))
         {
-            entity.setStringInData("StateName", state);
+            entity.setStringInData("StateName", stateKey);
         }
 
         return new ScriptNpc(entity);
@@ -671,7 +711,7 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public void playSound(String event, double x, double y, double z, float volume, float pitch)
     {
-        for (ServerPlayerEntity player : this.world.getServer().getPlayerManager().getPlayerList())
+        for (ServerPlayerEntity player : this.getPlayersInWorld())
         {
             WorldUtils.playSound(player, event, x, y, z, volume, pitch);
         }
@@ -681,9 +721,21 @@ public class ScriptWorld implements IScriptWorld
     public void stopSound(String event, String category)
     {
         Identifier id = event == null || event.isEmpty() ? null : Identifier.tryParse(event);
-        SoundCategory soundCategory = category == null || category.isEmpty() ? null : SoundCategory.valueOf(category.toUpperCase(java.util.Locale.ROOT));
+        SoundCategory soundCategory = null;
 
-        for (ServerPlayerEntity player : this.world.getServer().getPlayerManager().getPlayerList())
+        if (category != null && !category.isEmpty())
+        {
+            try
+            {
+                soundCategory = SoundCategory.valueOf(category.toUpperCase(java.util.Locale.ROOT));
+            }
+            catch (IllegalArgumentException ignored)
+            {
+                soundCategory = null;
+            }
+        }
+
+        for (ServerPlayerEntity player : this.getPlayersInWorld())
         {
             player.networkHandler.sendPacket(new StopSoundS2CPacket(id, soundCategory));
         }
@@ -818,11 +870,31 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public void setBlockEntity(int x, int y, int z, IScriptBlockState blockState, INBTCompound tileData)
     {
+        if (blockState == null)
+        {
+            return;
+        }
+
         setBlock(blockState, x, y, z);
-        tileData.setInt("x", x);
-        tileData.setInt("y", y);
-        tileData.setInt("z", z);
-        getBlockEntity(x, y, z).setData(tileData);
+
+        if (tileData == null)
+        {
+            return;
+        }
+
+        IScriptTileEntity tile = getBlockEntity(x, y, z);
+
+        if (tile == null)
+        {
+            return;
+        }
+
+        NbtCompound copy = tileData.getNbtCompound().copy();
+
+        copy.putInt("x", x);
+        copy.putInt("y", y);
+        copy.putInt("z", z);
+        tile.setData(new ScriptNBTCompound(copy));
     }
 
     @Override
@@ -850,20 +922,38 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public void clone(int x, int y, int z, int xNew, int yNew, int zNew)
     {
+        if (!this.world.isChunkLoaded(this.pos.set(x, y, z)))
+        {
+            return;
+        }
+
         IScriptBlockState state = getBlock(x, y, z);
 
-        if (!state.getBlockId().equals("minecraft:air"))
+        if (state == null || state.isAir())
         {
-            setBlock(state, xNew, yNew, zNew);
+            return;
+        }
 
-            if (getBlockEntity(x, y, z) != null)
+        IScriptTileEntity source = getBlockEntity(x, y, z);
+        NbtCompound tile = source == null ? null : source.getData().getNbtCompound().copy();
+
+        if (!this.world.isChunkLoaded(this.pos.set(xNew, yNew, zNew)))
+        {
+            return;
+        }
+
+        setBlock(state, xNew, yNew, zNew);
+
+        if (tile != null)
+        {
+            IScriptTileEntity target = getBlockEntity(xNew, yNew, zNew);
+
+            if (target != null)
             {
-                INBTCompound tile = getBlockEntity(x, y, z).getData();
-                tile.setInt("x", xNew);
-                tile.setInt("y", yNew);
-                tile.setInt("z", zNew);
-                setBlock(state, x, y, z);
-                getBlockEntity(xNew, yNew, zNew).setData(tile);
+                tile.putInt("x", xNew);
+                tile.putInt("y", yNew);
+                tile.putInt("z", zNew);
+                target.setData(new ScriptNBTCompound(tile));
             }
         }
     }
@@ -880,6 +970,7 @@ public class ScriptWorld implements IScriptWorld
         int xCentre = (xMin + xMax) / 2;
         int yCentre = (yMin + yMax) / 2;
         int zCentre = (zMin + zMax) / 2;
+        List<CloneEntry> snapshot = new ArrayList<CloneEntry>();
 
         for (int x = xMin; x <= xMax; x++)
         {
@@ -887,11 +978,57 @@ public class ScriptWorld implements IScriptWorld
             {
                 for (int z = zMin; z <= zMax; z++)
                 {
-                    clone(x, y, z, xNew + x - xCentre, yNew + y - yCentre, zNew + z - zCentre);
+                    if (!this.world.isChunkLoaded(this.pos.set(x, y, z)))
+                    {
+                        continue;
+                    }
+
+                    IScriptBlockState state = getBlock(x, y, z);
+
+                    if (state == null || state.isAir())
+                    {
+                        continue;
+                    }
+
+                    IScriptTileEntity tileEntity = getBlockEntity(x, y, z);
+                    NbtCompound tile = tileEntity == null ? null : tileEntity.getData().getNbtCompound().copy();
+
+                    snapshot.add(new CloneEntry(x, y, z, state, tile));
+                }
+            }
+        }
+
+        for (CloneEntry entry : snapshot)
+        {
+            int tx = xNew + entry.x - xCentre;
+            int ty = yNew + entry.y - yCentre;
+            int tz = zNew + entry.z - zCentre;
+
+            if (!this.world.isChunkLoaded(this.pos.set(tx, ty, tz)))
+            {
+                continue;
+            }
+
+            setBlock(entry.state, tx, ty, tz);
+
+            if (entry.tile != null)
+            {
+                IScriptTileEntity target = getBlockEntity(tx, ty, tz);
+
+                if (target != null)
+                {
+                    NbtCompound copy = entry.tile.copy();
+
+                    copy.putInt("x", tx);
+                    copy.putInt("y", ty);
+                    copy.putInt("z", tz);
+                    target.setData(new ScriptNBTCompound(copy));
                 }
             }
         }
     }
+
+    private record CloneEntry(int x, int y, int z, IScriptBlockState state, NbtCompound tile) {}
 
     @Override
     public IScriptItemStack getBlockStackWithTile(int x, int y, int z)

@@ -24,6 +24,14 @@ public interface IMinecraftCamera
 
     void setRenderWithEntity(IScriptEntity entity);
 
+    /**
+     * Client-script overload that accepts a client-side entity wrapper.
+     */
+    default void setRenderWithEntity(mchorse.mappet.api.scripts.client.user.IScriptEntity entity)
+    {
+        throw new UnsupportedOperationException("Client entities can only be used from client scripts");
+    }
+
     void rotateTo(String interpolation, int durationTicks, double pitch, double yaw, double roll);
 
     void reset();

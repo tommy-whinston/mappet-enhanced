@@ -36,7 +36,7 @@ public class States implements INBTSerializable<NbtCompound>
 {
     public static final String FACTIONS_PREFIX = "factions.";
 
-    public Map<String, Object> values = new HashMap<String, Object>();
+    public Map<String, Object> values = new LinkedHashMap<String, Object>();
 
     private File file;
     private boolean clientSide;
@@ -85,7 +85,7 @@ public class States implements INBTSerializable<NbtCompound>
             }
 
             this.values.put(id, next);
-            this.post(id, previous, value);
+            this.post(id, previous, next);
         }
     }
 
@@ -106,6 +106,13 @@ public class States implements INBTSerializable<NbtCompound>
 
     public void setString(String id, String value)
     {
+        if (value == null)
+        {
+            this.reset(id);
+
+            return;
+        }
+
         Object previous = this.values.get(id);
 
         if (Objects.equals(previous, value))
@@ -189,7 +196,14 @@ public class States implements INBTSerializable<NbtCompound>
 
         if (object instanceof List)
         {
-            return new ArrayList<Object>((List<?>) object);
+            List<Object> copy = new ArrayList<Object>();
+
+            for (Object item : (List<?>) object)
+            {
+                copy.add(copyValue(item));
+            }
+
+            return copy;
         }
 
         return new ArrayList<Object>();
@@ -205,7 +219,7 @@ public class States implements INBTSerializable<NbtCompound>
 
             for (Map.Entry<?, ?> entry : ((Map<?, ?>) object).entrySet())
             {
-                copy.put(String.valueOf(entry.getKey()), entry.getValue());
+                copy.put(String.valueOf(entry.getKey()), copyValue(entry.getValue()));
             }
 
             return copy;
@@ -226,11 +240,16 @@ public class States implements INBTSerializable<NbtCompound>
 
     public boolean reset(String id)
     {
+        if (!this.values.containsKey(id))
+        {
+            return false;
+        }
+
         Object previous = this.values.remove(id);
 
         this.post(id, previous, null);
 
-        return previous != null;
+        return true;
     }
 
     public boolean resetMasked(String id)
@@ -249,21 +268,40 @@ public class States implements INBTSerializable<NbtCompound>
 
         if (id.contains("*"))
         {
-            id = id.replaceAll("\\*", ".*");
+            StringBuilder builder = new StringBuilder("^");
+            String[] parts = id.split("\\*", -1);
 
-            Pattern pattern = Pattern.compile("^" + id + "$");
-            int size = this.values.size();
-
-            this.values.keySet().removeIf(key -> pattern.matcher(key).matches());
-
-            if (this.values.size() != size)
+            for (int i = 0; i < parts.length; i++)
             {
-                this.post(null, null, null);
+                if (i > 0)
+                {
+                    builder.append(".*");
+                }
 
-                return true;
+                builder.append(Pattern.quote(parts[i]));
             }
 
-            return false;
+            builder.append("$");
+
+            Pattern pattern = Pattern.compile(builder.toString());
+            List<String> matched = new ArrayList<String>();
+
+            for (String key : this.values.keySet())
+            {
+                if (pattern.matcher(key).matches())
+                {
+                    matched.add(key);
+                }
+            }
+
+            for (String key : matched)
+            {
+                Object previous = this.values.remove(key);
+
+                this.post(key, previous, null);
+            }
+
+            return !matched.isEmpty();
         }
 
         return this.reset(id);
@@ -271,6 +309,11 @@ public class States implements INBTSerializable<NbtCompound>
 
     public void clear()
     {
+        if (this.values.isEmpty())
+        {
+            return;
+        }
+
         this.values.clear();
         this.post(null, null, null);
     }
@@ -318,7 +361,22 @@ public class States implements INBTSerializable<NbtCompound>
 
     public void clearAllFactionScores()
     {
-        this.values.keySet().removeIf((key) -> key.startsWith(FACTIONS_PREFIX));
+        List<String> keys = new ArrayList<String>();
+
+        for (String key : this.values.keySet())
+        {
+            if (key.startsWith(FACTIONS_PREFIX))
+            {
+                keys.add(key);
+            }
+        }
+
+        for (String key : keys)
+        {
+            Object previous = this.values.remove(key);
+
+            this.post(key, previous, null);
+        }
     }
 
     public boolean hasFaction(String id)
@@ -375,18 +433,11 @@ public class States implements INBTSerializable<NbtCompound>
         for (String key : tag.getKeys())
         {
             NbtElement base = tag.get(key);
+            Object value = decodeValue(base);
 
-            if (base.getType() == Constants.NBT.TAG_STRING)
+            if (value != null)
             {
-                this.values.put(key, ((NbtString) base).asString());
-            }
-            else if (base instanceof AbstractNbtNumber)
-            {
-                this.values.put(key, ((AbstractNbtNumber) base).doubleValue());
-            }
-            else if (base instanceof NbtCompound || base instanceof NbtList)
-            {
-                this.values.put(key, decodeValue(base));
+                this.values.put(key, value);
             }
         }
     }
@@ -539,15 +590,6 @@ public class States implements INBTSerializable<NbtCompound>
     /** Decode a raw NBT value into a plain Java state value. */
     public static Object valueFromNbt(NbtElement element)
     {
-        if (element instanceof NbtString)
-        {
-            return ((NbtString) element).asString();
-        }
-        else if (element instanceof AbstractNbtNumber)
-        {
-            return ((AbstractNbtNumber) element).doubleValue();
-        }
-
         return decodeValue(element);
     }
 

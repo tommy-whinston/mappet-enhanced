@@ -73,6 +73,8 @@ public class Condition implements INBTSerializable<NbtCompound>
             tag.put("Blocks", blocks);
         }
 
+        tag.putBoolean("Default", this.defaultValue);
+
         return tag;
     }
 
@@ -82,6 +84,11 @@ public class Condition implements INBTSerializable<NbtCompound>
         NbtList blocks = tag.getList("Blocks", Constants.NBT.TAG_COMPOUND);
 
         this.blocks.clear();
+
+        if (tag.contains("Default"))
+        {
+            this.defaultValue = tag.getBoolean("Default");
+        }
 
         if (CommonProxy.getConditionBlocks() == null)
         {

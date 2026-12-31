@@ -33,6 +33,7 @@ public class ScriptChecker implements IScriptChecker
     public void setMode(String mode)
     {
         this.checker.mode = Checker.Mode.valueOf(mode.toUpperCase());
+        this.checker.resetExpressionCache();
     }
 
     @Override
@@ -45,6 +46,7 @@ public class ScriptChecker implements IScriptChecker
     public void setExpression(String expression)
     {
         this.checker.expression = expression == null ? "" : expression;
+        this.checker.resetExpressionCache();
     }
 
     @Override

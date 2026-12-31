@@ -236,7 +236,11 @@ public class ClientScriptWorld implements IScriptWorld
 
         for (Entity entity : this.world.getEntities())
         {
-            if (entity instanceof PlayerEntity)
+            if (entity instanceof net.minecraft.client.network.ClientPlayerEntity player)
+            {
+                players.add(new ClientScriptPlayer(player));
+            }
+            else if (entity instanceof PlayerEntity)
             {
                 players.add(new ClientScriptEntity(entity));
             }

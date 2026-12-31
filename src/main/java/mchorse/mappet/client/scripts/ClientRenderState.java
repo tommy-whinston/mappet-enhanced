@@ -117,12 +117,54 @@ public final class ClientRenderState
         {
             ScheduledTask task = TASKS.get(i);
 
-            if (--task.delay <= 0)
+            if (task.delay <= 0)
             {
                 TASKS.remove(i);
                 task.task.run();
             }
+            else
+            {
+                task.delay--;
+            }
         }
+    }
+
+    /** Restores every local render override to its default state. */
+    public static void reset()
+    {
+        CAMERA.remove("enabled");
+        CAMERA.remove("yaw");
+        CAMERA.remove("pitch");
+        CAMERA.remove("roll");
+        CAMERA.remove("renderWithEntity");
+        CAMERA.putBoolean("enabled", false);
+        CAMERA.putFloat("yaw", 0);
+        CAMERA.putFloat("pitch", 0);
+        CAMERA.putFloat("roll", 0);
+        CAMERA.putInt("renderWithEntity", -1);
+
+        SHAKE.remove("active");
+        SHAKE.remove("angle");
+        SHAKE.remove("x");
+        SHAKE.remove("y");
+        SHAKE.remove("z");
+        SHAKE.remove("rotation");
+        SHAKE.remove("zoom");
+        SHAKE.remove("minus");
+        SHAKE.remove("plus");
+        SHAKE.putBoolean("active", false);
+        SHAKE.putDouble("angle", 0);
+        SHAKE.putDouble("x", 0);
+        SHAKE.putDouble("y", 0);
+        SHAKE.putDouble("z", 0);
+        SHAKE.putDouble("rotation", 0);
+        SHAKE.putDouble("zoom", 0);
+        SHAKE.putDouble("minus", 0);
+        SHAKE.putDouble("plus", 0);
+
+        HUDS.clear();
+        ARMS.clear();
+        TASKS.clear();
     }
 
     private static class ScheduledTask

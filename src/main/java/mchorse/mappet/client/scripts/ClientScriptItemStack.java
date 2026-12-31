@@ -73,7 +73,9 @@ public class ClientScriptItemStack implements IScriptItemStack
     @Override
     public boolean isUnbreakable()
     {
-        return !this.stack.isDamageable();
+        NbtCompound tag = this.stack.getNbt();
+
+        return tag != null && tag.getBoolean("Unbreakable");
     }
 
     @Override

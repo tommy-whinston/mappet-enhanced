@@ -106,6 +106,12 @@ public class ScriptVector
     public ScriptVector normalize()
     {
         double length = this.length();
+
+        if (length == 0)
+        {
+            return new ScriptVector(0, 0, 0);
+        }
+
         return new ScriptVector(this.x / length, this.y / length, this.z / length);
     }
 
@@ -138,13 +144,13 @@ public class ScriptVector
         return new ScriptVector(pitch, yaw, 0);
     }
 
-    /** Returns the angle between two normalized vectors in degrees. */
+    /** Returns the angle between this vector and another vector in degrees. */
     public double getAngle(ScriptVector other)
     {
         double length = this.length();
-        double otherLength = other.length();
+        double otherLength = other == null ? 0 : other.length();
 
-        if (Math.abs(length - 1) > 1e-6 || Math.abs(otherLength - 1) > 1e-6)
+        if (length == 0 || otherLength == 0)
         {
             return Double.NaN;
         }

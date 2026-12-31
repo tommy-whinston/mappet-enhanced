@@ -67,6 +67,7 @@ public class ScriptServer implements IScriptServer
         }
         catch (Exception e)
         {
+            Mappet.LOGGER.warn("Failed to parse entity selector '{}': {}", targetSelector, e.getMessage());
         }
 
         return entities;
@@ -170,7 +171,7 @@ public class ScriptServer implements IScriptServer
     {
         Trigger trigger = Mappet.settings == null ? null : Mappet.settings.registered.get(type);
 
-        return new ScriptTrigger(trigger);
+        return trigger == null ? null : new ScriptTrigger(trigger);
     }
 
     @Override

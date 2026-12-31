@@ -79,8 +79,6 @@ public class MappetUIContext implements IMappetUIContext
                 ScriptObjectMirror callback = component.getCallback();
 
                 callback.call(null, event, component, this, last);
-
-                return;
             }
         }
 

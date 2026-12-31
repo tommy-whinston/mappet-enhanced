@@ -34,6 +34,10 @@ public class StateTriggerBlock extends StringTriggerBlock
             {
                 states.setNumber(this.string, ((Number) this.value).doubleValue());
             }
+            else if (this.value instanceof Boolean)
+            {
+                states.setNumber(this.string, ((Boolean) this.value) ? 1 : 0);
+            }
             else if (this.value instanceof String)
             {
                 states.setString(this.string, (String) this.value);
@@ -62,6 +66,10 @@ public class StateTriggerBlock extends StringTriggerBlock
         if (this.value instanceof Number)
         {
             tag.putDouble("Value", ((Number) this.value).doubleValue());
+        }
+        else if (this.value instanceof Boolean)
+        {
+            tag.putBoolean("Value", (Boolean) this.value);
         }
         else if (this.value instanceof String)
         {
