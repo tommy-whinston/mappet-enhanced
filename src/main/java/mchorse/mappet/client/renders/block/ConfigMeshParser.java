@@ -190,7 +190,7 @@ public final class ConfigMeshParser
             this.quads.add(new ConfigMesh.Quad(vertices, nearestDirection(normal[0], normal[1], normal[2])));
         }
 
-        ConfigMesh build(boolean normalize)
+        ConfigMesh build(boolean normalize, boolean autoScalePixels)
         {
             if (this.quads.isEmpty())
             {
@@ -224,8 +224,13 @@ public final class ConfigMeshParser
 
             if (normalize)
             {
-                /* OBJ files exported in pixel units (16 units per block) are scaled down. */
-                scale = Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ)) > 4F ? 0.0625F : 1F;
+                /*
+                 * Models exported from Blockbench (and geo/Blockbuster models,
+                 * converted while parsing) are already in block units. Other OBJ
+                 * files in raw pixel units (16 units per block) are scaled down.
+                 */
+                float extent = Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ));
+                scale = autoScalePixels && extent > 12F ? 0.0625F : 1F;
                 dx = 0.5F - (minX + maxX) * 0.5F * scale;
                 dy = -minY * scale;
                 dz = 0.5F - (minZ + maxZ) * 0.5F * scale;
@@ -325,6 +330,7 @@ public final class ConfigMeshParser
         List<float[]> positions = new ArrayList<float[]>();
         List<float[]> uvs = new ArrayList<float[]>();
         MeshBuilder builder = new MeshBuilder();
+        boolean blockbench = false;
 
         try (BufferedReader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8))
         {
@@ -334,7 +340,17 @@ public final class ConfigMeshParser
             {
                 String trimmed = line.trim();
 
-                if (trimmed.isEmpty() || trimmed.startsWith("#"))
+                if (trimmed.startsWith("#"))
+                {
+                    if (trimmed.toLowerCase(Locale.ROOT).contains("blockbench"))
+                    {
+                        blockbench = true;
+                    }
+
+                    continue;
+                }
+
+                if (trimmed.isEmpty())
                 {
                     continue;
                 }
@@ -423,7 +439,7 @@ public final class ConfigMeshParser
             }
         }
 
-        return builder.build(true);
+        return builder.build(true, !blockbench);
     }
 
     private static int parseIndex(String raw, int count)
@@ -556,7 +572,7 @@ public final class ConfigMeshParser
             renderGeoBone(rootBone, new Matrix4f(), builder, textureWidth, textureHeight);
         }
 
-        return builder.build(true);
+        return builder.build(true, false);
     }
 
     private static void renderGeoBone(GeoBone bone, Matrix4f parent, MeshBuilder builder, int textureWidth, int textureHeight)
@@ -962,7 +978,7 @@ public final class ConfigMeshParser
             renderBlockbusterLimb(rootLimb, world, builder, textureWidth, textureHeight);
         }
 
-        return builder.build(true);
+        return builder.build(true, false);
     }
 
     private static JsonObject choosePose(JsonObject poses)
@@ -1211,7 +1227,7 @@ public final class ConfigMeshParser
             }
         }
 
-        return builder.build(false);
+        return builder.build(false, false);
     }
 
     private static JsonArray findVanillaElements(File modelFile, JsonObject model, Set<String> visited, int depth)
