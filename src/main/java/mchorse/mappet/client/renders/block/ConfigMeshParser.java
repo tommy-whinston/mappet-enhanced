@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import mchorse.mappet.CommonProxy;
-import mchorse.mappet.client.CustomBlockPack;
 import net.minecraft.util.math.Direction;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -42,6 +41,8 @@ public final class ConfigMeshParser
 
     private static final Map<String, CachedMesh> MESH_CACHE = new ConcurrentHashMap<String, CachedMesh>();
     private static final Map<String, CachedKind> KIND_CACHE = new ConcurrentHashMap<String, CachedKind>();
+    private static final Map<String, Boolean> OVERSIZED_CACHE = new ConcurrentHashMap<String, Boolean>();
+    private static final Map<String, Boolean> FULL_CUBE_CACHE = new ConcurrentHashMap<String, Boolean>();
 
     private ConfigMeshParser() {}
 
@@ -49,6 +50,91 @@ public final class ConfigMeshParser
     {
         MESH_CACHE.clear();
         KIND_CACHE.clear();
+        OVERSIZED_CACHE.clear();
+        FULL_CUBE_CACHE.clear();
+    }
+
+    /** Whether the model fills the whole 0..1 block cell (missing/unparseable models count as full). */
+    public static boolean isModelFullCube(String model)
+    {
+        String key = model == null ? "" : model.trim();
+
+        if (key.isEmpty())
+        {
+            return true;
+        }
+
+        Boolean cached = FULL_CUBE_CACHE.get(key);
+
+        if (cached != null)
+        {
+            return cached;
+        }
+
+        boolean result = true;
+
+        try
+        {
+            File file = CommonProxy.resolveModelFile(key, false);
+
+            if (file != null && file.isFile())
+            {
+                ConfigMesh mesh = parseMesh(file);
+
+                if (mesh != null)
+                {
+                    final float eps = 1.0E-4F;
+
+                    result = mesh.minX <= eps && mesh.minY <= eps && mesh.minZ <= eps
+                        && mesh.maxX >= 1F - eps && mesh.maxY >= 1F - eps && mesh.maxZ >= 1F - eps;
+                }
+            }
+        }
+        catch (Throwable ignored)
+        {
+        }
+
+        FULL_CUBE_CACHE.put(key, result);
+
+        return result;
+    }
+
+    /** Whether the model extends outside one block cell; works on client and server. */
+    public static boolean isModelOversized(String model)
+    {
+        String key = model == null ? "" : model.trim();
+
+        if (key.isEmpty())
+        {
+            return false;
+        }
+
+        Boolean cached = OVERSIZED_CACHE.get(key);
+
+        if (cached != null)
+        {
+            return cached;
+        }
+
+        boolean result = false;
+
+        try
+        {
+            File file = CommonProxy.resolveModelFile(key, false);
+
+            if (file != null && file.isFile())
+            {
+                ConfigMesh mesh = parseMesh(file);
+                result = mesh != null && mesh.isOversized();
+            }
+        }
+        catch (Throwable ignored)
+        {
+        }
+
+        OVERSIZED_CACHE.put(key, result);
+
+        return result;
     }
 
     public static Kind detect(File file)
@@ -1316,7 +1402,7 @@ public final class ConfigMeshParser
             candidates.add(new File(new File(config, "models/blocks"), value + ".json"));
         }
 
-        File configRoot = CustomBlockPack.configRootFolder();
+        File configRoot = CommonProxy.configRootFolder();
 
         if (configRoot != null)
         {

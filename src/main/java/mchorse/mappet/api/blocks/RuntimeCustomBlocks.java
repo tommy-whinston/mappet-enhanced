@@ -26,6 +26,7 @@ import net.minecraft.state.property.Property;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.LightType;
 import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.WorldChunk;
 
@@ -597,6 +598,79 @@ public final class RuntimeCustomBlocks
         {
             Mappet.LOGGER.info("Migrated {} placed state(s) of custom block {}", changedCount, block.getRegistryId());
         }
+    }
+
+    /**
+     * Re-checks sky light around loose custom models after their opacity rules
+     * changed, so previously saved dark light data is corrected on chunk load.
+     */
+    public static void relightLooseBlocks(ServerWorld world, WorldChunk chunk)
+    {
+        if (world == null || chunk == null)
+        {
+            return;
+        }
+
+        ChunkSection[] sections = chunk.getSectionArray();
+
+        for (int index = 0; index < sections.length; index++)
+        {
+            ChunkSection section = sections[index];
+
+            if (section == null || section.isEmpty() || !section.hasAny(RuntimeCustomBlocks::isLooseCustomState))
+            {
+                continue;
+            }
+
+            int baseY = chunk.getBottomY() + index * 16;
+
+            for (int y = 0; y < 16; y++)
+            {
+                for (int z = 0; z < 16; z++)
+                {
+                    for (int x = 0; x < 16; x++)
+                    {
+                        BlockState state = section.getBlockState(x, y, z);
+
+                        if (!isLooseCustomState(state))
+                        {
+                            continue;
+                        }
+
+                        BlockPos pos = new BlockPos(chunk.getPos().getStartX() + x, baseY + y,
+                            chunk.getPos().getStartZ() + z);
+
+                        if (world.getLightLevel(LightType.SKY, pos) < world.getMaxLightLevel())
+                        {
+                            world.getChunkManager().getLightingProvider().checkBlock(pos);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean isLooseCustomState(BlockState state)
+    {
+        if (!(state.getBlock() instanceof BlockCustom block))
+        {
+            return false;
+        }
+
+        CustomBlockData data = block.getDefinition();
+
+        if (data == null || data.form == null || !"full".equals(data.form))
+        {
+            return false;
+        }
+
+        if (data.isModelOversized())
+        {
+            return true;
+        }
+
+        return data.model != null && !data.model.trim().isEmpty()
+            && !mchorse.mappet.client.renders.block.ConfigMeshParser.isModelFullCube(data.model);
     }
 
     private static void addBlockEntitySupport(Block block)

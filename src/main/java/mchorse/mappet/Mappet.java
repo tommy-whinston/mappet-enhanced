@@ -69,6 +69,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -411,6 +412,8 @@ public final class Mappet implements ModInitializer
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             new CommandMappet().register(dispatcher);
         });
+        ServerChunkEvents.CHUNK_LOAD.register((world, chunk) ->
+            mchorse.mappet.api.blocks.RuntimeCustomBlocks.relightLooseBlocks(world, chunk));
         ServerLifecycleEvents.SERVER_STARTING.register(CustomContentMigration::onServerStarting);
         ServerLifecycleEvents.SERVER_STARTED.register(Mappet::serverStarted);
         ServerLifecycleEvents.SERVER_STOPPED.register(Mappet::serverStopped);

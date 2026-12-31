@@ -225,4 +225,129 @@ public class CommonProxy
         uiComponents = ui;
         Mappet.EVENT_BUS.post(new RegisterUIComponentEvent(ui));
     }
+
+    /** Common config folder: config/mappet's parent is the game's config directory. */
+    public static File configRootFolder()
+    {
+        File config = configFolder;
+
+        if (config == null)
+        {
+            return null;
+        }
+
+        File parent = config.getParentFile();
+        return parent == null ? config : parent;
+    }
+
+    /**
+     * Resolves a config model file on either side. Models prefixed with
+     * {@code blockbuster/} or {@code chameleon/} live in those mods' config
+     * model folders; other paths are relative to config/mappet/models, then
+     * the legacy blocks/ or items/ subfolders.
+     */
+    public static File resolveModelFile(String model, boolean forItem)
+    {
+        if (model == null || model.trim().isEmpty() || configFolder == null)
+        {
+            return null;
+        }
+
+        String path = model.trim().replace('\\', '/');
+
+        if (path.startsWith("/") || path.contains(".."))
+        {
+            return null;
+        }
+
+        File config = configFolder;
+        File configRoot = configRootFolder();
+        File root;
+        boolean external = false;
+
+        if (path.startsWith("blockbuster/"))
+        {
+            root = new File(new File(configRoot, "blockbuster"), "models");
+            path = path.substring("blockbuster/".length());
+            external = true;
+        }
+        else if (path.startsWith("chameleon/"))
+        {
+            root = new File(new File(configRoot, "chameleon"), "models");
+            path = path.substring("chameleon/".length());
+            external = true;
+        }
+        else
+        {
+            root = new File(config, "models");
+        }
+
+        if (path.isEmpty())
+        {
+            return null;
+        }
+
+        if (!hasFileExtension(path))
+        {
+            path += ".json";
+        }
+
+        File file = safeChildFile(root, path);
+
+        if (file != null && file.isFile())
+        {
+            return file;
+        }
+
+        if (external)
+        {
+            return null;
+        }
+
+        File first = new File(root, forItem ? "items" : "blocks");
+        File second = new File(root, forItem ? "blocks" : "items");
+
+        file = safeChildFile(first, path);
+
+        if (file != null && file.isFile())
+        {
+            return file;
+        }
+
+        file = safeChildFile(second, path);
+
+        return file != null && file.isFile() ? file : null;
+    }
+
+    private static boolean hasFileExtension(String path)
+    {
+        int slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+        return path.indexOf('.', slash + 1) >= 0;
+    }
+
+    private static File safeChildFile(File root, String path)
+    {
+        if (root == null || path == null || path.isEmpty() || path.contains(".."))
+        {
+            return null;
+        }
+
+        try
+        {
+            File file = new File(root, path);
+            String rootPath = root.getCanonicalPath();
+            String filePath = file.getCanonicalPath();
+
+            if (!filePath.equals(rootPath) && !filePath.startsWith(rootPath + File.separator))
+            {
+                return null;
+            }
+
+            return file;
+        }
+        catch (java.io.IOException ignored)
+        {
+            return null;
+        }
+    }
 }

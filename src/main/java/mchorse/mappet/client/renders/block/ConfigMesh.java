@@ -32,4 +32,13 @@ public final class ConfigMesh
         this.maxY = maxY;
         this.maxZ = maxZ;
     }
+
+    /** Whether any part of the mesh extends outside one block cell (0..1). */
+    public boolean isOversized()
+    {
+        final float eps = 1.0E-4F;
+
+        return this.minX < -eps || this.minY < -eps || this.minZ < -eps
+            || this.maxX > 1F + eps || this.maxY > 1F + eps || this.maxZ > 1F + eps;
+    }
 }

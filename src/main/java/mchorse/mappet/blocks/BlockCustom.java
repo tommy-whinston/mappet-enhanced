@@ -2963,14 +2963,41 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         int opacity = Math.max(0, Math.min(15, data.lightOpacity));
         CustomBlockForm form = CustomBlockForm.byName(data.form);
 
-        if (form.isPlant())
+        if (form.isPlant() || data.isModelOversized())
         {
             return 0;
         }
 
+        if (data.lightOpacity != 15)
+        {
+            return opacity;
+        }
+
+        /*
+         * Custom hitboxes and models that do not fill the block cube use the
+         * same light opacity as vanilla non-full shapes: they must not count
+         * as a full opaque cube, otherwise grass below would turn into dirt.
+         */
+        if (form == CustomBlockForm.FULL)
+        {
+            if (data.customHitbox)
+            {
+                VoxelShape shape = this.cachedHitboxShape(data, state, null, null, this.outlineShapeCache);
+
+                if (!isShapeFullCube(shape))
+                {
+                    return state.isTransparent(world, pos) ? 0 : 1;
+                }
+            }
+            else if (this.hasNonFullModel(data))
+            {
+                return 1;
+            }
+        }
+
         /* Full blocks and Leaves always override the light block amount in
            MCreator; other bases only when lightOpacity differs from 15. */
-        if (form == CustomBlockForm.FULL || form == CustomBlockForm.LEAVES || data.lightOpacity != 15)
+        if (form == CustomBlockForm.FULL || form == CustomBlockForm.LEAVES)
         {
             return opacity;
         }
@@ -2996,7 +3023,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         {
             CustomBlockForm form = CustomBlockForm.byName(data.form);
 
-            if (form.isPlant())
+            if (form.isPlant() || data.isModelOversized() || this.hasNonFullModel(data))
             {
                 return true;
             }
@@ -3027,7 +3054,7 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         {
             CustomBlockForm form = CustomBlockForm.byName(data.form);
 
-            if (form.isPlant())
+            if (form.isPlant() || this.hasNonFullModel(data))
             {
                 return true;
             }
@@ -3055,6 +3082,11 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         if (data != null)
         {
             CustomBlockForm form = CustomBlockForm.byName(data.form);
+
+            if (this.hasNonFullModel(data))
+            {
+                return false;
+            }
 
             if (form.isPane() && stateFrom.isOf(this))
             {
@@ -3092,6 +3124,17 @@ public class BlockCustom extends Block implements BlockEntityProvider, Fertiliza
         }
 
         return super.isSideInvisible(state, stateFrom, direction);
+    }
+
+    private boolean hasNonFullModel(CustomBlockData data)
+    {
+        if (data == null || data.model == null || data.model.trim().isEmpty())
+        {
+            return false;
+        }
+
+        return data.isModelOversized()
+            || !mchorse.mappet.client.renders.block.ConfigMeshParser.isModelFullCube(data.model);
     }
 
     private VoxelShape cullingShape(BlockState state)

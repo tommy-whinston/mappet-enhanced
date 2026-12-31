@@ -2,6 +2,7 @@ package mchorse.mappet.api.blocks;
 
 import mchorse.mappet.api.conditions.Condition;
 import mchorse.mappet.api.triggers.Trigger;
+import mchorse.mappet.client.renders.block.ConfigMeshParser;
 import mchorse.mappet.api.utils.AbstractData;
 import mchorse.mappet.utils.NBTUtils;
 import net.minecraft.nbt.NbtCompound;
@@ -278,6 +279,16 @@ public class CustomBlockData extends AbstractData
     public boolean hasCreativeTab(String id)
     {
         return id != null && this.creativeTabs.contains(id);
+    }
+
+    /**
+     * Whether the selected mesh model extends outside one block cell. Such
+     * blocks are treated as non-opaque for lighting so geometry high above the
+     * block cell is not darkened by neighbouring full blocks.
+     */
+    public boolean isModelOversized()
+    {
+        return ConfigMeshParser.isModelOversized(this.model);
     }
 
     public NbtCompound serializeNBT()

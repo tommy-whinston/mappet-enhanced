@@ -116,8 +116,14 @@ public abstract class CustomBlockLuminanceMixin
                 /* Mirrors MCreator's .noOcclusion(): applied when the block has
                    transparent parts or uses the Leaves base. Read live so the
                    transparency toggle changes neighbour face culling at once. */
+                CustomBlockForm form = CustomBlockForm.byName(data.form);
+                boolean looseModel = data.model != null && !data.model.trim().isEmpty()
+                    && (data.isModelOversized()
+                        || !mchorse.mappet.client.renders.block.ConfigMeshParser.isModelFullCube(data.model));
+
                 cir.setReturnValue(!(data.transparent
-                    || CustomBlockForm.byName(data.form) == CustomBlockForm.LEAVES));
+                    || form == CustomBlockForm.LEAVES
+                    || form == CustomBlockForm.FULL && looseModel));
             }
         }
     }
