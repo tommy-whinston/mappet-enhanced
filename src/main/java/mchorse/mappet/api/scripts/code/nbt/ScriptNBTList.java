@@ -1,8 +1,10 @@
 package mchorse.mappet.api.scripts.code.nbt;
 
+import mchorse.mappet.api.scripts.code.ScriptNbtJS;
 import mchorse.mappet.api.scripts.user.nbt.INBT;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.scripts.user.nbt.INBTList;
+import mchorse.mappet.utils.ScriptUtils;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.AbstractNbtNumber;
 import net.minecraft.nbt.NbtByte;
@@ -28,6 +30,30 @@ public class ScriptNBTList implements INBTList
     public NbtList getNbtList()
     {
         return this.list;
+    }
+
+    @Override
+    public String getType()
+    {
+        return "list";
+    }
+
+    @Override
+    public boolean isNumber()
+    {
+        return false;
+    }
+
+    @Override
+    public boolean isString()
+    {
+        return false;
+    }
+
+    @Override
+    public Object toJS()
+    {
+        return ScriptNbtJS.toJSOrPlain(ScriptUtils.currentEngine(), this.list);
     }
 
     @Override

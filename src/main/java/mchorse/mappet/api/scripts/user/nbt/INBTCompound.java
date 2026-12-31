@@ -38,6 +38,16 @@ public interface INBTCompound extends INBT
     public boolean has(String key);
 
     /**
+     * Get type name of the value stored under given key, or null if missing.
+     */
+    public String getType(String key);
+
+    /**
+     * Check whether the value stored under given key has the given type name.
+     */
+    public boolean has(String key, String type);
+
+    /**
      * Remove a value by given key.
      */
     public void remove(String key);

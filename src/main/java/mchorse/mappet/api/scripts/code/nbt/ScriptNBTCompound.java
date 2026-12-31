@@ -4,9 +4,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import mchorse.mappet.api.scripts.code.ScriptNbtJS;
 import mchorse.mappet.api.scripts.user.nbt.INBT;
 import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
 import mchorse.mappet.api.scripts.user.nbt.INBTList;
+import mchorse.mappet.utils.ScriptUtils;
 import net.minecraft.nbt.AbstractNbtNumber;
 import net.minecraft.nbt.NbtByteArray;
 import net.minecraft.nbt.NbtIntArray;
@@ -38,6 +40,30 @@ public class ScriptNBTCompound implements INBTCompound
     public NbtCompound getNbtCompound()
     {
         return this.tag;
+    }
+
+    @Override
+    public String getType()
+    {
+        return "compound";
+    }
+
+    @Override
+    public boolean isNumber()
+    {
+        return false;
+    }
+
+    @Override
+    public boolean isString()
+    {
+        return false;
+    }
+
+    @Override
+    public Object toJS()
+    {
+        return ScriptNbtJS.toJSOrPlain(ScriptUtils.currentEngine(), this.tag);
     }
 
     @Override
@@ -103,6 +129,47 @@ public class ScriptNBTCompound implements INBTCompound
     public boolean has(String key)
     {
         return this.tag.contains(key);
+    }
+
+    @Override
+    public String getType(String key)
+    {
+        NbtElement element = key == null ? null : this.tag.get(key);
+
+        return element == null ? null : typeName(element);
+    }
+
+    @Override
+    public boolean has(String key, String type)
+    {
+        if (key == null || type == null)
+        {
+            return false;
+        }
+
+        String actual = this.getType(key);
+
+        return actual != null && actual.equalsIgnoreCase(type.trim());
+    }
+
+    private static String typeName(NbtElement element)
+    {
+        switch (element.getType())
+        {
+            case 1: return "byte";
+            case 2: return "short";
+            case 3: return "int";
+            case 4: return "long";
+            case 5: return "float";
+            case 6: return "double";
+            case 7: return "byte_array";
+            case 8: return "string";
+            case 9: return "list";
+            case 10: return "compound";
+            case 11: return "int_array";
+            case 12: return "long_array";
+            default: return "unknown";
+        }
     }
 
     @Override

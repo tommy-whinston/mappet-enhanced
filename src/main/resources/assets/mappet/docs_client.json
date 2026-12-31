@@ -6955,6 +6955,951 @@
           "annotations": []
         },
         {
+          "name": "setBoolean",
+          "doc": "Set a boolean value to state by ID.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getBoolean",
+          "doc": "Get a boolean value of state by ID, or false if it is not a boolean.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isBoolean",
+          "doc": "Check if a state is a boolean.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "set",
+          "doc": "Set state value of any supported type. Passing {@code null} removes the state.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "get",
+          "doc": "Get a state value converted to a JavaScript value, or null if missing.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getType",
+          "doc": "Get state value type: \"number\", \"string\", \"boolean\", \"array\", \"object\" or \"null\".",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getOr",
+          "doc": "Get state value or the provided default value when state is missing.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "defaultValue",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setIfAbsent",
+          "doc": "Set state value only when state with given ID doesn't exist.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "toggle",
+          "doc": "Toggle a boolean state and return its new value.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "arrLength",
+          "doc": "Get length of an array state, or 0 when state is missing or not an array.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "push",
+          "doc": "Append a value to the end of an array state.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "pop",
+          "doc": "Remove and return the last value of an array state, or null when empty.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "unshift",
+          "doc": "Insert a value at the beginning of an array state.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "shift",
+          "doc": "Remove and return the first value of an array state, or null when empty.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "removeAt",
+          "doc": "Remove an array element at given index.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "insertAt",
+          "doc": "Insert a value into an array state at given index.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "arrContains",
+          "doc": "Check whether an array state contains the given value.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "arrIndexOf",
+          "doc": "Get index of a value in an array state, or -1 when not found.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "arrAddAll",
+          "doc": "Append all values from another array to an array state.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "values",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "arrSet",
+          "doc": "Set an array element at given index.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "arrGet",
+          "doc": "Get an array element at given index, or null when out of bounds.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "objHas",
+          "doc": "Check whether an object state has the given key.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "objGet",
+          "doc": "Get an object state's value by key, or null when missing.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "objSet",
+          "doc": "Set an object state's value by key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "objRemove",
+          "doc": "Remove a key from an object state.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "objKeys",
+          "doc": "Get a copy of all keys of an object state.",
+          "returns": {
+            "type": "java.util.Set<String>",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "objSize",
+          "doc": "Get number of keys in an object state.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "objMerge",
+          "doc": "Merge values into an object state, recursively for nested objects.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "values",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "hasPath",
+          "doc": "Check whether a nested value exists at given path like \"stats.kills\" or \"party.0.name\".",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "path",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getPath",
+          "doc": "Get a nested value at given path, or null when missing.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "path",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setPath",
+          "doc": "Set a nested value at given path, creating missing containers.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "path",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "java.lang.Object",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "removePath",
+          "doc": "Remove a nested value at given path.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "path",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getFactionScore",
+          "doc": "Get faction score of a faction state, or 0 when missing.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setFactionScore",
+          "doc": "Set faction score of a faction state.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "score",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addFactionScore",
+          "doc": "Add to a faction score, using default score when faction state is missing.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "score",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "defaultScore",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "hasFaction",
+          "doc": "Check whether a faction state exists.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clearFactionScore",
+          "doc": "Remove a faction state and return whether it existed.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getFactions",
+          "doc": "Get names of all faction states.",
+          "returns": {
+            "type": "java.util.Set<String>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "size",
+          "doc": "Get number of states.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isEmpty",
+          "doc": "Check whether there are no states.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "getAll",
+          "doc": "Get a copy of all states as a map.",
+          "returns": {
+            "type": "java.util.Map<String,Object>",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setAll",
+          "doc": "Replace all states with provided values.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "values",
+              "type": "java.util.Map<String,Object>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "mergeAll",
+          "doc": "Set or replace provided states without removing other states.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "values",
+              "type": "java.util.Map<String,Object>",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "copy",
+          "doc": "Get a copy of a state value.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "copy",
+          "doc": "Copy a state value to another state ID.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "fromId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "toId",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "rename",
+          "doc": "Rename a state ID.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "fromId",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "toId",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "keysMasked",
+          "doc": "Get IDs of states matching given mask.",
+          "returns": {
+            "type": "java.util.Set<String>",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "mask",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "toNBT",
+          "doc": "Serialize all states into an NBT compound.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "fromNBT",
+          "doc": "Load states from NBT compound; clear replaces all states when true.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            },
+            {
+              "name": "clear",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "toJson",
+          "doc": "Serialize all states into a JSON object string.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "fromJson",
+          "doc": "Load states from JSON string; clear replaces all states when true.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "json",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "clear",
+              "type": "boolean",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "reset",
           "doc": "Removes a state by given ID.\n\n<pre>{@code\n   var states = c.getClient().getStates();\n\n   // The city has been defaulted\n   states.reset(\"total_spendings\");\n}</pre>",
           "returns": {
@@ -7658,6 +8603,46 @@
       "interfaces": [],
       "methods": [
         {
+          "name": "getType",
+          "doc": "Get NBT type name: \"byte\", \"short\", \"int\", \"long\", \"float\", \"double\",\n\"string\", \"list\", \"compound\", \"byte_array\", \"int_array\" or \"long_array\".",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isNumber",
+          "doc": "Check whether this NBT value is a numeric tag.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "isString",
+          "doc": "Check whether this NBT value is a string tag.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "toJS",
+          "doc": "Convert this NBT value into a real JavaScript value.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "isCompound",
           "doc": "Check whether this NBT data is an NBT compound.",
           "returns": {
@@ -7803,6 +8788,43 @@
           "arguments": [
             {
               "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getType",
+          "doc": "Get type name of the value stored under given key, or null if missing.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "has",
+          "doc": "Check whether the value stored under given key has the given type name.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "type",
               "type": "java.lang.String",
               "doc": ""
             }

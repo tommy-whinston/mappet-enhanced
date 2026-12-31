@@ -189,6 +189,23 @@ public interface IScriptFactory
     public INBTList createListFromJS(Object jsObject);
 
     /**
+     * Convert a JavaScript value (object, array, Map, List or NBT) into an NBT compound.
+     * Returns null if the value cannot be represented as a compound.
+     */
+    public INBTCompound fromJS(Object object);
+
+    /**
+     * Convert a JavaScript array, List or NBT into an NBT list.
+     * Returns null if the value cannot be represented as a list.
+     */
+    public INBTList listFromJS(Object object);
+
+    /**
+     * Convert an NBT value into a real JavaScript value (array, object or scalar).
+     */
+    public Object fromNBT(mchorse.mappet.api.scripts.user.nbt.INBT nbt);
+
+    /**
      * Create an item stack out of string NBT.
      *
      * <pre>{@code

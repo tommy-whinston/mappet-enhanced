@@ -1,5 +1,8 @@
 package mchorse.mappet.api.scripts.user.mappet;
 
+import mchorse.mappet.api.scripts.user.nbt.INBTCompound;
+
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -232,6 +235,161 @@ public interface IMappetStates
      * Check if a state is an object.
      */
     public boolean isObject(String id);
+
+    /** Set a boolean value to state by ID. */
+    public void setBoolean(String id, boolean value);
+
+    /** Get a boolean value of state by ID, or false if it is not a boolean. */
+    public boolean getBoolean(String id);
+
+    /** Check if a state is a boolean. */
+    public boolean isBoolean(String id);
+
+    /**
+     * Set state value of any supported type. Passing {@code null} removes the state.
+     */
+    public void set(String id, Object value);
+
+    /** Get a state value converted to a JavaScript value, or null if missing. */
+    public Object get(String id);
+
+    /** Get state value type: "number", "string", "boolean", "array", "object" or "null". */
+    public String getType(String id);
+
+    /** Get state value or the provided default value when state is missing. */
+    public Object getOr(String id, Object defaultValue);
+
+    /** Set state value only when state with given ID doesn't exist. */
+    public void setIfAbsent(String id, Object value);
+
+    /** Toggle a boolean state and return its new value. */
+    public boolean toggle(String id);
+
+    /** Get length of an array state, or 0 when state is missing or not an array. */
+    public int arrLength(String id);
+
+    /** Append a value to the end of an array state. */
+    public void push(String id, Object value);
+
+    /** Remove and return the last value of an array state, or null when empty. */
+    public Object pop(String id);
+
+    /** Insert a value at the beginning of an array state. */
+    public void unshift(String id, Object value);
+
+    /** Remove and return the first value of an array state, or null when empty. */
+    public Object shift(String id);
+
+    /** Remove an array element at given index. */
+    public void removeAt(String id, int index);
+
+    /** Insert a value into an array state at given index. */
+    public void insertAt(String id, int index, Object value);
+
+    /** Check whether an array state contains the given value. */
+    public boolean arrContains(String id, Object value);
+
+    /** Get index of a value in an array state, or -1 when not found. */
+    public int arrIndexOf(String id, Object value);
+
+    /** Append all values from another array to an array state. */
+    public void arrAddAll(String id, Object values);
+
+    /** Set an array element at given index. */
+    public void arrSet(String id, int index, Object value);
+
+    /** Get an array element at given index, or null when out of bounds. */
+    public Object arrGet(String id, int index);
+
+    /** Check whether an object state has the given key. */
+    public boolean objHas(String id, String key);
+
+    /** Get an object state's value by key, or null when missing. */
+    public Object objGet(String id, String key);
+
+    /** Set an object state's value by key. */
+    public void objSet(String id, String key, Object value);
+
+    /** Remove a key from an object state. */
+    public void objRemove(String id, String key);
+
+    /** Get a copy of all keys of an object state. */
+    public Set<String> objKeys(String id);
+
+    /** Get number of keys in an object state. */
+    public int objSize(String id);
+
+    /** Merge values into an object state, recursively for nested objects. */
+    public void objMerge(String id, Object values);
+
+    /** Check whether a nested value exists at given path like "stats.kills" or "party.0.name". */
+    public boolean hasPath(String id, String path);
+
+    /** Get a nested value at given path, or null when missing. */
+    public Object getPath(String id, String path);
+
+    /** Set a nested value at given path, creating missing containers. */
+    public void setPath(String id, String path, Object value);
+
+    /** Remove a nested value at given path. */
+    public void removePath(String id, String path);
+
+    /** Get faction score of a faction state, or 0 when missing. */
+    public int getFactionScore(String id);
+
+    /** Set faction score of a faction state. */
+    public void setFactionScore(String id, int score);
+
+    /** Add to a faction score, using default score when faction state is missing. */
+    public void addFactionScore(String id, int score, int defaultScore);
+
+    /** Check whether a faction state exists. */
+    public boolean hasFaction(String id);
+
+    /** Remove a faction state and return whether it existed. */
+    public boolean clearFactionScore(String id);
+
+    /** Get names of all faction states. */
+    public Set<String> getFactions();
+
+    /** Get number of states. */
+    public int size();
+
+    /** Check whether there are no states. */
+    public boolean isEmpty();
+
+    /** Get a copy of all states as a map. */
+    public Map<String, Object> getAll();
+
+    /** Replace all states with provided values. */
+    public void setAll(Map<String, Object> values);
+
+    /** Set or replace provided states without removing other states. */
+    public void mergeAll(Map<String, Object> values);
+
+    /** Get a copy of a state value. */
+    public Object copy(String id);
+
+    /** Copy a state value to another state ID. */
+    public void copy(String fromId, String toId);
+
+    /** Rename a state ID. */
+    public void rename(String fromId, String toId);
+
+    /** Get IDs of states matching given mask. */
+    public Set<String> keysMasked(String mask);
+
+    /** Serialize all states into an NBT compound. */
+    public INBTCompound toNBT();
+
+    /** Load states from NBT compound; clear replaces all states when true. */
+    public void fromNBT(INBTCompound tag, boolean clear);
+
+    /** Serialize all states into a JSON object string. */
+    public String toJson();
+
+    /** Load states from JSON string; clear replaces all states when true. */
+    public void fromJson(String json, boolean clear);
 
     /**
      * Removes a state by given ID.

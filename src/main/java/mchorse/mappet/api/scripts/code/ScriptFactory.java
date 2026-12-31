@@ -10,6 +10,8 @@ import mchorse.mappet.api.scripts.code.items.ScriptItemStack;
 import mchorse.mappet.api.scripts.code.mappet.MappetUIBuilder;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTCompound;
 import mchorse.mappet.api.scripts.code.nbt.ScriptNBTList;
+import mchorse.mappet.api.scripts.user.nbt.INBT;
+import mchorse.mappet.utils.ScriptUtils;
 import mchorse.mappet.api.scripts.user.factory.IScriptFactory;
 import mchorse.mappet.api.scripts.user.IScriptServer;
 import mchorse.mappet.api.scripts.user.IScriptWorld;
@@ -207,6 +209,51 @@ public class ScriptFactory implements IScriptFactory
         NbtElement base = convertToNBT(jsObject);
 
         return base instanceof NbtList ? new ScriptNBTList((NbtList) base) : null;
+    }
+
+    @Override
+    public INBTCompound fromJS(Object object)
+    {
+        NbtElement base = convertToNBT(object);
+
+        return base instanceof NbtCompound ? new ScriptNBTCompound((NbtCompound) base) : null;
+    }
+
+    @Override
+    public INBTList listFromJS(Object object)
+    {
+        NbtElement base = convertToNBT(object);
+
+        return base instanceof NbtList ? new ScriptNBTList((NbtList) base) : null;
+    }
+
+    @Override
+    public Object fromNBT(INBT nbt)
+    {
+        if (nbt == null)
+        {
+            return null;
+        }
+
+        NbtElement element = null;
+
+        if (nbt instanceof INBTCompound)
+        {
+            element = ((INBTCompound) nbt).getNbtCompound();
+        }
+        else if (nbt instanceof INBTList)
+        {
+            element = ((INBTList) nbt).getNbtList();
+        }
+
+        if (element == null)
+        {
+            return null;
+        }
+
+        javax.script.ScriptEngine engine = ScriptUtils.currentEngine();
+
+        return ScriptNbtJS.toJSOrPlain(engine, element);
     }
 
     private static NbtElement convertToNBT(Object object)

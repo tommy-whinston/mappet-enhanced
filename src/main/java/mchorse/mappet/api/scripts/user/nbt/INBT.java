@@ -6,6 +6,21 @@ package mchorse.mappet.api.scripts.user.nbt;
 public interface INBT
 {
     /**
+     * Get NBT type name: "byte", "short", "int", "long", "float", "double",
+     * "string", "list", "compound", "byte_array", "int_array" or "long_array".
+     */
+    public String getType();
+
+    /** Check whether this NBT value is a numeric tag. */
+    public boolean isNumber();
+
+    /** Check whether this NBT value is a string tag. */
+    public boolean isString();
+
+    /** Convert this NBT value into a real JavaScript value. */
+    public Object toJS();
+
+    /**
      * Check whether this NBT data is an NBT compound.
      */
     public boolean isCompound();

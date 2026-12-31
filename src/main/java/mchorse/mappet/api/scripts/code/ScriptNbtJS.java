@@ -117,6 +117,105 @@ public final class ScriptNbtJS
     }
 
     /**
+     * Converts NBT into a real JS value when an engine is available, or into
+     * plain Java maps/lists/scalars otherwise.
+     */
+    public static Object toJSOrPlain(ScriptEngine engine, NbtElement element)
+    {
+        if (engine == null)
+        {
+            return toPlain(element);
+        }
+
+        return toJS(engine, element);
+    }
+
+    /** Converts NBT into plain Java maps, lists and scalars. */
+    public static Object toPlain(NbtElement element)
+    {
+        if (element == null)
+        {
+            return null;
+        }
+        else if (element instanceof NbtString)
+        {
+            return ((NbtString) element).asString();
+        }
+        else if (element instanceof NbtByte)
+        {
+            byte value = ((NbtByte) element).byteValue();
+
+            return value == 0 ? Boolean.FALSE : (value == 1 ? Boolean.TRUE : (double) value);
+        }
+        else if (element instanceof AbstractNbtNumber)
+        {
+            return ((AbstractNbtNumber) element).doubleValue();
+        }
+        else if (element instanceof NbtCompound)
+        {
+            NbtCompound compound = (NbtCompound) element;
+            Map<String, Object> map = new LinkedHashMap<String, Object>();
+
+            for (String key : compound.getKeys())
+            {
+                map.put(key, toPlain(compound.get(key)));
+            }
+
+            return map;
+        }
+        else if (element instanceof NbtList)
+        {
+            NbtList list = (NbtList) element;
+            List<Object> result = new ArrayList<Object>(list.size());
+
+            for (int i = 0; i < list.size(); i++)
+            {
+                result.add(toPlain(list.get(i)));
+            }
+
+            return result;
+        }
+        else if (element instanceof NbtByteArray)
+        {
+            byte[] values = ((NbtByteArray) element).getByteArray();
+            List<Object> result = new ArrayList<Object>(values.length);
+
+            for (byte value : values)
+            {
+                result.add((double) value);
+            }
+
+            return result;
+        }
+        else if (element instanceof NbtIntArray)
+        {
+            int[] values = ((NbtIntArray) element).getIntArray();
+            List<Object> result = new ArrayList<Object>(values.length);
+
+            for (int value : values)
+            {
+                result.add((double) value);
+            }
+
+            return result;
+        }
+        else if (element instanceof NbtLongArray)
+        {
+            long[] values = ((NbtLongArray) element).getLongArray();
+            List<Object> result = new ArrayList<Object>(values.length);
+
+            for (long value : values)
+            {
+                result.add((double) value);
+            }
+
+            return result;
+        }
+
+        return null;
+    }
+
+    /**
      * Converts a plain Java state value (number, string, boolean, list or map)
      * into a real JavaScript value of the given engine.
      */
@@ -172,6 +271,10 @@ public final class ScriptNbtJS
         if (value == null || value instanceof String || value instanceof Boolean)
         {
             return value;
+        }
+        else if (value.getClass().getSimpleName().equals("Undefined"))
+        {
+            return null;
         }
         else if (value instanceof Number)
         {

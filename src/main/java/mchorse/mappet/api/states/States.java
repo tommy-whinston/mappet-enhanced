@@ -104,6 +104,126 @@ public class States implements INBTSerializable<NbtCompound>
         this.post(id, previous, value);
     }
 
+    public void setBoolean(String id, boolean value)
+    {
+        if (id == null)
+        {
+            return;
+        }
+
+        Object previous = this.values.get(id);
+
+        if (previous instanceof Boolean && ((Boolean) previous) == value)
+        {
+            return;
+        }
+
+        this.values.put(id, value);
+        this.post(id, previous, value);
+    }
+
+    public boolean getBoolean(String id)
+    {
+        Object object = this.values.get(id);
+
+        return object instanceof Boolean && (Boolean) object;
+    }
+
+    public boolean isBoolean(String id)
+    {
+        return this.values.get(id) instanceof Boolean;
+    }
+
+    public boolean toggle(String id)
+    {
+        boolean next = !this.getBoolean(id);
+
+        this.setBoolean(id, next);
+
+        return next;
+    }
+
+    public String getType(String id)
+    {
+        Object object = this.values.get(id);
+
+        if (object instanceof Number)
+        {
+            return "number";
+        }
+        else if (object instanceof String)
+        {
+            return "string";
+        }
+        else if (object instanceof Boolean)
+        {
+            return "boolean";
+        }
+        else if (object instanceof List)
+        {
+            return "array";
+        }
+        else if (object instanceof Map)
+        {
+            return "object";
+        }
+
+        return "null";
+    }
+
+    /**
+     * Sets a state value dispatching by runtime type. Passing {@code null}
+     * removes the state.
+     */
+    public void setValue(String id, Object value)
+    {
+        if (id == null)
+        {
+            return;
+        }
+
+        if (value == null)
+        {
+            this.reset(id);
+        }
+        else if (value instanceof Boolean)
+        {
+            this.setBoolean(id, (Boolean) value);
+        }
+        else if (value instanceof Number)
+        {
+            this.setNumber(id, ((Number) value).doubleValue());
+        }
+        else if (value instanceof String)
+        {
+            this.setString(id, (String) value);
+        }
+        else if (value instanceof List)
+        {
+            this.setArray(id, (List<?>) value);
+        }
+        else if (value instanceof Map)
+        {
+            this.setObject(id, (Map<?, ?>) value);
+        }
+        else
+        {
+            this.setString(id, String.valueOf(value));
+        }
+    }
+
+    public Map<String, Object> getAll()
+    {
+        Map<String, Object> copy = new LinkedHashMap<String, Object>();
+
+        for (Map.Entry<String, Object> entry : this.values.entrySet())
+        {
+            copy.put(entry.getKey(), copyValue(entry.getValue()));
+        }
+
+        return copy;
+    }
+
     public void setString(String id, String value)
     {
         if (value == null)
@@ -252,8 +372,55 @@ public class States implements INBTSerializable<NbtCompound>
         return true;
     }
 
+    private static Pattern maskPattern(String mask)
+    {
+        StringBuilder builder = new StringBuilder("^");
+        String[] parts = mask.split("\\*", -1);
+
+        for (int i = 0; i < parts.length; i++)
+        {
+            if (i > 0)
+            {
+                builder.append(".*");
+            }
+
+            builder.append(Pattern.quote(parts[i]));
+        }
+
+        builder.append("$");
+
+        return Pattern.compile(builder.toString());
+    }
+
+    public Set<String> keysMasked(String mask)
+    {
+        Set<String> matched = new java.util.LinkedHashSet<String>();
+
+        if (mask == null)
+        {
+            return matched;
+        }
+
+        Pattern pattern = maskPattern(mask);
+
+        for (String key : this.values.keySet())
+        {
+            if (pattern.matcher(key).matches())
+            {
+                matched.add(key);
+            }
+        }
+
+        return matched;
+    }
+
     public boolean resetMasked(String id)
     {
+        if (id == null)
+        {
+            return false;
+        }
+
         if (id.trim().equals("*"))
         {
             boolean wasEmpty = this.values.isEmpty();
@@ -268,22 +435,7 @@ public class States implements INBTSerializable<NbtCompound>
 
         if (id.contains("*"))
         {
-            StringBuilder builder = new StringBuilder("^");
-            String[] parts = id.split("\\*", -1);
-
-            for (int i = 0; i < parts.length; i++)
-            {
-                if (i > 0)
-                {
-                    builder.append(".*");
-                }
-
-                builder.append(Pattern.quote(parts[i]));
-            }
-
-            builder.append("$");
-
-            Pattern pattern = Pattern.compile(builder.toString());
+            Pattern pattern = maskPattern(id);
             List<String> matched = new ArrayList<String>();
 
             for (String key : this.values.keySet())
@@ -593,7 +745,7 @@ public class States implements INBTSerializable<NbtCompound>
         return decodeValue(element);
     }
 
-    private static Object copyValue(Object value)
+    public static Object copyValue(Object value)
     {
         if (value instanceof List)
         {

@@ -19,6 +19,66 @@
         - `IMappetStates.getObj()` - возвращает объект состояния или пустой объект.
         - `IMappetStates.setObj()` - сохраняет объект в состояние.
         - `IMappetStates.isObject()` - проверяет, что состояние является объектом.
+        - `IMappetStates.setBoolean()` - сохраняет логическое значение в состояние.
+        - `IMappetStates.getBoolean()` - возвращает логическое значение состояния.
+        - `IMappetStates.isBoolean()` - проверяет, что состояние является логическим значением.
+        - `IMappetStates.set()` - сохраняет значение состояния любого поддерживаемого типа.
+        - `IMappetStates.get()` - возвращает значение состояния как значение JavaScript.
+        - `IMappetStates.getType()` - возвращает тип значения состояния.
+        - `IMappetStates.getOr()` - возвращает значение состояния или значение по умолчанию.
+        - `IMappetStates.setIfAbsent()` - сохраняет значение, только если состояния ещё нет.
+        - `IMappetStates.toggle()` - переключает логическое состояние и возвращает новое значение.
+        - `IMappetStates.arrLength()` - возвращает длину массива состояния.
+        - `IMappetStates.push()` - добавляет значение в конец массива состояния.
+        - `IMappetStates.pop()` - удаляет и возвращает последнее значение массива состояния.
+        - `IMappetStates.unshift()` - добавляет значение в начало массива состояния.
+        - `IMappetStates.shift()` - удаляет и возвращает первое значение массива состояния.
+        - `IMappetStates.removeAt()` - удаляет элемент массива состояния по индексу.
+        - `IMappetStates.insertAt()` - вставляет значение в массив состояния по индексу.
+        - `IMappetStates.arrContains()` - проверяет наличие значения в массиве состояния.
+        - `IMappetStates.arrIndexOf()` - возвращает индекс значения в массиве состояния.
+        - `IMappetStates.arrAddAll()` - добавляет все значения в массив состояния.
+        - `IMappetStates.arrSet()` - изменяет элемент массива состояния по индексу.
+        - `IMappetStates.arrGet()` - возвращает элемент массива состояния по индексу.
+        - `IMappetStates.objHas()` - проверяет наличие ключа в объекте состояния.
+        - `IMappetStates.objGet()` - возвращает значение объекта состояния по ключу.
+        - `IMappetStates.objSet()` - сохраняет значение объекта состояния по ключу.
+        - `IMappetStates.objRemove()` - удаляет ключ из объекта состояния.
+        - `IMappetStates.objKeys()` - возвращает копию списка ключей объекта состояния.
+        - `IMappetStates.objSize()` - возвращает количество ключей в объекте состояния.
+        - `IMappetStates.objMerge()` - объединяет объект состояния с переданными значениями.
+        - `IMappetStates.hasPath()` - проверяет наличие вложенного значения по пути.
+        - `IMappetStates.getPath()` - возвращает вложенное значение по пути.
+        - `IMappetStates.setPath()` - сохраняет вложенное значение по пути.
+        - `IMappetStates.removePath()` - удаляет вложенное значение по пути.
+        - `IMappetStates.getFactionScore()` - возвращает очки фракции.
+        - `IMappetStates.setFactionScore()` - устанавливает очки фракции.
+        - `IMappetStates.addFactionScore()` - прибавляет очки фракции.
+        - `IMappetStates.hasFaction()` - проверяет наличие фракции.
+        - `IMappetStates.clearFactionScore()` - удаляет фракцию.
+        - `IMappetStates.getFactions()` - возвращает список названий фракций.
+        - `IMappetStates.size()` - возвращает количество состояний.
+        - `IMappetStates.isEmpty()` - проверяет отсутствие состояний.
+        - `IMappetStates.getAll()` - возвращает копию всех состояний.
+        - `IMappetStates.setAll()` - заменяет все состояния переданными значениями.
+        - `IMappetStates.mergeAll()` - сохраняет переданные состояния поверх остальных.
+        - `IMappetStates.copy()` - возвращает копию значения состояния.
+        - `IMappetStates.copy(fromId, toId)` - копирует значение состояния в другой ID.
+        - `IMappetStates.rename()` - переименовывает состояние.
+        - `IMappetStates.keysMasked()` - возвращает ID состояний по маске.
+        - `IMappetStates.toNBT()` - сериализует состояния в NBT.
+        - `IMappetStates.fromNBT()` - загружает состояния из NBT.
+        - `IMappetStates.toJson()` - сериализует состояния в JSON.
+        - `IMappetStates.fromJson()` - загружает состояния из JSON.
+        - `INBT.getType()` - возвращает имя типа NBT-значения.
+        - `INBT.isNumber()` - проверяет, что NBT-значение является числом.
+        - `INBT.isString()` - проверяет, что NBT-значение является строкой.
+        - `INBT.toJS()` - преобразует NBT-значение в значение JavaScript.
+        - `INBTCompound.getType()` - возвращает имя типа значения по ключу.
+        - `INBTCompound.has(key, type)` - проверяет тип значения по ключу.
+        - `IScriptFactory.fromJS()` - преобразует значение JavaScript в NBT-компаунд.
+        - `IScriptFactory.listFromJS()` - преобразует массив JavaScript в NBT-список.
+        - `IScriptFactory.fromNBT()` - преобразует NBT-значение в значение JavaScript.
     - Клиентское API:
         - `IMappetStates.getArr()` - возвращает массив состояния или пустой массив.
         - `IMappetStates.setArr()` - сохраняет массив в состояние.
@@ -27,6 +87,66 @@
         - `IMappetStates.setObj()` - сохраняет объект в состояние.
         - `IMappetStates.isObject()` - проверяет, что состояние является объектом.
         - `IMinecraftCamera.setRenderWithEntity(IScriptEntity)` - привязка камеры к сущности в клиентских скриптах.
+        - `IMappetStates.setBoolean()` - сохраняет логическое значение в состояние.
+        - `IMappetStates.getBoolean()` - возвращает логическое значение состояния.
+        - `IMappetStates.isBoolean()` - проверяет, что состояние является логическим значением.
+        - `IMappetStates.set()` - сохраняет значение состояния любого поддерживаемого типа.
+        - `IMappetStates.get()` - возвращает значение состояния как значение JavaScript.
+        - `IMappetStates.getType()` - возвращает тип значения состояния.
+        - `IMappetStates.getOr()` - возвращает значение состояния или значение по умолчанию.
+        - `IMappetStates.setIfAbsent()` - сохраняет значение, только если состояния ещё нет.
+        - `IMappetStates.toggle()` - переключает логическое состояние и возвращает новое значение.
+        - `IMappetStates.arrLength()` - возвращает длину массива состояния.
+        - `IMappetStates.push()` - добавляет значение в конец массива состояния.
+        - `IMappetStates.pop()` - удаляет и возвращает последнее значение массива состояния.
+        - `IMappetStates.unshift()` - добавляет значение в начало массива состояния.
+        - `IMappetStates.shift()` - удаляет и возвращает первое значение массива состояния.
+        - `IMappetStates.removeAt()` - удаляет элемент массива состояния по индексу.
+        - `IMappetStates.insertAt()` - вставляет значение в массив состояния по индексу.
+        - `IMappetStates.arrContains()` - проверяет наличие значения в массиве состояния.
+        - `IMappetStates.arrIndexOf()` - возвращает индекс значения в массиве состояния.
+        - `IMappetStates.arrAddAll()` - добавляет все значения в массив состояния.
+        - `IMappetStates.arrSet()` - изменяет элемент массива состояния по индексу.
+        - `IMappetStates.arrGet()` - возвращает элемент массива состояния по индексу.
+        - `IMappetStates.objHas()` - проверяет наличие ключа в объекте состояния.
+        - `IMappetStates.objGet()` - возвращает значение объекта состояния по ключу.
+        - `IMappetStates.objSet()` - сохраняет значение объекта состояния по ключу.
+        - `IMappetStates.objRemove()` - удаляет ключ из объекта состояния.
+        - `IMappetStates.objKeys()` - возвращает копию списка ключей объекта состояния.
+        - `IMappetStates.objSize()` - возвращает количество ключей в объекте состояния.
+        - `IMappetStates.objMerge()` - объединяет объект состояния с переданными значениями.
+        - `IMappetStates.hasPath()` - проверяет наличие вложенного значения по пути.
+        - `IMappetStates.getPath()` - возвращает вложенное значение по пути.
+        - `IMappetStates.setPath()` - сохраняет вложенное значение по пути.
+        - `IMappetStates.removePath()` - удаляет вложенное значение по пути.
+        - `IMappetStates.getFactionScore()` - возвращает очки фракции.
+        - `IMappetStates.setFactionScore()` - устанавливает очки фракции.
+        - `IMappetStates.addFactionScore()` - прибавляет очки фракции.
+        - `IMappetStates.hasFaction()` - проверяет наличие фракции.
+        - `IMappetStates.clearFactionScore()` - удаляет фракцию.
+        - `IMappetStates.getFactions()` - возвращает список названий фракций.
+        - `IMappetStates.size()` - возвращает количество состояний.
+        - `IMappetStates.isEmpty()` - проверяет отсутствие состояний.
+        - `IMappetStates.getAll()` - возвращает копию всех состояний.
+        - `IMappetStates.setAll()` - заменяет все состояния переданными значениями.
+        - `IMappetStates.mergeAll()` - сохраняет переданные состояния поверх остальных.
+        - `IMappetStates.copy()` - возвращает копию значения состояния.
+        - `IMappetStates.copy(fromId, toId)` - копирует значение состояния в другой ID.
+        - `IMappetStates.rename()` - переименовывает состояние.
+        - `IMappetStates.keysMasked()` - возвращает ID состояний по маске.
+        - `IMappetStates.toNBT()` - сериализует состояния в NBT.
+        - `IMappetStates.fromNBT()` - загружает состояния из NBT.
+        - `IMappetStates.toJson()` - сериализует состояния в JSON.
+        - `IMappetStates.fromJson()` - загружает состояния из JSON.
+        - `INBT.getType()` - возвращает имя типа NBT-значения.
+        - `INBT.isNumber()` - проверяет, что NBT-значение является числом.
+        - `INBT.isString()` - проверяет, что NBT-значение является строкой.
+        - `INBT.toJS()` - преобразует NBT-значение в значение JavaScript.
+        - `INBTCompound.getType()` - возвращает имя типа значения по ключу.
+        - `INBTCompound.has(key, type)` - проверяет тип значения по ключу.
+        - `IScriptFactory.fromJS()` - преобразует значение JavaScript в NBT-компаунд.
+        - `IScriptFactory.listFromJS()` - преобразует массив JavaScript в NBT-список.
+        - `IScriptFactory.fromNBT()` - преобразует NBT-значение в значение JavaScript.
 - Исправления:
     - Состояния:
         - Прибавление значения к состоянию теперь передаёт в событие изменения новое значение.
