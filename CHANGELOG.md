@@ -79,6 +79,33 @@
         - `IScriptFactory.fromJS()` - преобразует значение JavaScript в NBT-компаунд.
         - `IScriptFactory.listFromJS()` - преобразует массив JavaScript в NBT-список.
         - `IScriptFactory.fromNBT()` - преобразует NBT-значение в значение JavaScript.
+        - `INBT.toJson()` - сериализует NBT-значение в JSON-строку.
+        - `INBTCompound.getByteArray()` - возвращает массив байтов по ключу.
+        - `INBTCompound.setByteArray()` - сохраняет массив байтов по ключу.
+        - `INBTCompound.getIntArray()` - возвращает массив целых чисел по ключу.
+        - `INBTCompound.setIntArray()` - сохраняет массив целых чисел по ключу.
+        - `INBTCompound.getLongArray()` - возвращает массив длинных чисел по ключу.
+        - `INBTCompound.setLongArray()` - сохраняет массив длинных чисел по ключу.
+        - `INBTCompound.getOrCreateCompound()` - возвращает или создаёт вложенный NBT-компаунд.
+        - `INBTCompound.getOrCreateList()` - возвращает или создаёт вложенный NBT-список.
+        - `INBTCompound.clear()` - удаляет все ключи компаунда.
+        - `INBTCompound.merge()` - добавляет отсутствующие ключи из другого компаунда.
+        - `INBTCompound.mergeDeep()` - добавляет отсутствующие ключи рекурсивно.
+        - `INBTCompound.removeIfPresent()` - удаляет ключ и сообщает, был ли он.
+        - `INBTList.addAll()` - добавляет все элементы из другого списка.
+        - `INBTList.clear()` - очищает список.
+        - `INBTList.insert()` - вставляет NBT-значение по индексу.
+        - `INBTList.contains()` - проверяет наличие NBT-значения в списке.
+        - `INBTList.indexOf()` - возвращает индекс NBT-значения в списке.
+        - `INBTList.get()` - возвращает вложенный компаунд или список по индексу.
+        - `INBTList.getValue()` - возвращает значение элемента списка по индексу.
+        - `INBTList.addValue()` - добавляет скалярное значение, массив или объект в список.
+        - `IScriptFactory.createCompoundFromJson()` - разбирает JSON-объект в NBT-компаунд.
+        - `IScriptFactory.createListFromJson()` - разбирает JSON-массив в NBT-список.
+        - `IScriptFactory.parseJson()` - разбирает JSON в значение JavaScript.
+        - `IScriptFactory.parseCompound()` - строго разбирает SNBT-компаунд.
+        - `IScriptFactory.parseList()` - строго разбирает SNBT-список.
+        - `IScriptFactory.isValidNbt()` - проверяет корректность SNBT.
     - Клиентское API:
         - `IMappetStates.getArr()` - возвращает массив состояния или пустой массив.
         - `IMappetStates.setArr()` - сохраняет массив в состояние.
@@ -147,6 +174,33 @@
         - `IScriptFactory.fromJS()` - преобразует значение JavaScript в NBT-компаунд.
         - `IScriptFactory.listFromJS()` - преобразует массив JavaScript в NBT-список.
         - `IScriptFactory.fromNBT()` - преобразует NBT-значение в значение JavaScript.
+        - `INBT.toJson()` - сериализует NBT-значение в JSON-строку.
+        - `INBTCompound.getByteArray()` - возвращает массив байтов по ключу.
+        - `INBTCompound.setByteArray()` - сохраняет массив байтов по ключу.
+        - `INBTCompound.getIntArray()` - возвращает массив целых чисел по ключу.
+        - `INBTCompound.setIntArray()` - сохраняет массив целых чисел по ключу.
+        - `INBTCompound.getLongArray()` - возвращает массив длинных чисел по ключу.
+        - `INBTCompound.setLongArray()` - сохраняет массив длинных чисел по ключу.
+        - `INBTCompound.getOrCreateCompound()` - возвращает или создаёт вложенный NBT-компаунд.
+        - `INBTCompound.getOrCreateList()` - возвращает или создаёт вложенный NBT-список.
+        - `INBTCompound.clear()` - удаляет все ключи компаунда.
+        - `INBTCompound.merge()` - добавляет отсутствующие ключи из другого компаунда.
+        - `INBTCompound.mergeDeep()` - добавляет отсутствующие ключи рекурсивно.
+        - `INBTCompound.removeIfPresent()` - удаляет ключ и сообщает, был ли он.
+        - `INBTList.addAll()` - добавляет все элементы из другого списка.
+        - `INBTList.clear()` - очищает список.
+        - `INBTList.insert()` - вставляет NBT-значение по индексу.
+        - `INBTList.contains()` - проверяет наличие NBT-значения в списке.
+        - `INBTList.indexOf()` - возвращает индекс NBT-значения в списке.
+        - `INBTList.get()` - возвращает вложенный компаунд или список по индексу.
+        - `INBTList.getValue()` - возвращает значение элемента списка по индексу.
+        - `INBTList.addValue()` - добавляет скалярное значение, массив или объект в список.
+        - `IScriptFactory.createCompoundFromJson()` - разбирает JSON-объект в NBT-компаунд.
+        - `IScriptFactory.createListFromJson()` - разбирает JSON-массив в NBT-список.
+        - `IScriptFactory.parseJson()` - разбирает JSON в значение JavaScript.
+        - `IScriptFactory.parseCompound()` - строго разбирает SNBT-компаунд.
+        - `IScriptFactory.parseList()` - строго разбирает SNBT-список.
+        - `IScriptFactory.isValidNbt()` - проверяет корректность SNBT.
 - Исправления:
     - Состояния:
         - Прибавление значения к состоянию теперь передаёт в событие изменения новое значение.
@@ -159,6 +213,7 @@
         - `dumpJSON()` возвращает корректный JSON с экранированием.
         - `createCompoundFromJS()` и `toNBT()` поддерживают вложенные NBT, Map/List и числа разных типов.
         - `toArray()` возвращает значения списка, а `setCompound()` принимает любую реализацию NBT-компаунда.
+        - `INBTCompound.get()` теперь возвращает массивы байтов, целых и длинных чисел, а не `null`.
     - Условия и триггеры:
         - Блоки-выражения учитывают переменные текущего события, а смена выражения или режима из скрипта применяется сразу.
         - Значение по умолчанию условия сохраняется после перезапуска.

@@ -206,6 +206,34 @@ public interface IScriptFactory
     public Object fromNBT(mchorse.mappet.api.scripts.user.nbt.INBT nbt);
 
     /**
+     * Parse a JSON object string into an NBT compound, or return null on error.
+     */
+    public INBTCompound createCompoundFromJson(String json);
+
+    /**
+     * Parse a JSON array string into an NBT list, or return null on error.
+     */
+    public INBTList createListFromJson(String json);
+
+    /**
+     * Parse a JSON string into a regular JavaScript value, or return null on error.
+     */
+    public Object parseJson(String json);
+
+    /**
+     * Parse an SNBT compound strictly, returning null on syntax error or wrong type.
+     */
+    public INBTCompound parseCompound(String snbt);
+
+    /**
+     * Parse an SNBT list strictly, returning null on syntax error or wrong type.
+     */
+    public INBTList parseList(String snbt);
+
+    /** Check whether the given SNBT string has valid syntax. */
+    public boolean isValidNbt(String snbt);
+
+    /**
      * Create an item stack out of string NBT.
      *
      * <pre>{@code

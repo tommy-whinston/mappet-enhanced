@@ -67,6 +67,12 @@ public class ScriptNBTCompound implements INBTCompound
     }
 
     @Override
+    public String toJson()
+    {
+        return toJsonElement(this.tag).toString();
+    }
+
+    @Override
     public boolean isCompound()
     {
         return true;
@@ -150,6 +156,145 @@ public class ScriptNBTCompound implements INBTCompound
         String actual = this.getType(key);
 
         return actual != null && actual.equalsIgnoreCase(type.trim());
+    }
+
+    @Override
+    public byte[] getByteArray(String key)
+    {
+        return this.tag.getByteArray(key);
+    }
+
+    @Override
+    public void setByteArray(String key, byte[] value)
+    {
+        this.tag.putByteArray(key, value == null ? new byte[0] : value);
+    }
+
+    @Override
+    public int[] getIntArray(String key)
+    {
+        return this.tag.getIntArray(key);
+    }
+
+    @Override
+    public void setIntArray(String key, int[] value)
+    {
+        this.tag.putIntArray(key, value == null ? new int[0] : value);
+    }
+
+    @Override
+    public long[] getLongArray(String key)
+    {
+        return this.tag.getLongArray(key);
+    }
+
+    @Override
+    public void setLongArray(String key, long[] value)
+    {
+        this.tag.putLongArray(key, value == null ? new long[0] : value);
+    }
+
+    @Override
+    public INBTCompound getOrCreateCompound(String key)
+    {
+        NbtElement element = this.tag.get(key);
+
+        if (element instanceof NbtCompound)
+        {
+            return new ScriptNBTCompound((NbtCompound) element);
+        }
+
+        NbtCompound created = new NbtCompound();
+
+        this.tag.put(key, created);
+
+        return new ScriptNBTCompound(created);
+    }
+
+    @Override
+    public INBTList getOrCreateList(String key)
+    {
+        NbtElement element = this.tag.get(key);
+
+        if (element instanceof NbtList)
+        {
+            return new ScriptNBTList((NbtList) element);
+        }
+
+        NbtList created = new NbtList();
+
+        this.tag.put(key, created);
+
+        return new ScriptNBTList(created);
+    }
+
+    @Override
+    public void clear()
+    {
+        for (String key : new java.util.ArrayList<String>(this.tag.getKeys()))
+        {
+            this.tag.remove(key);
+        }
+    }
+
+    @Override
+    public INBTCompound merge(INBTCompound other)
+    {
+        if (other != null)
+        {
+            NbtCompound source = other.getNbtCompound();
+
+            for (String key : source.getKeys())
+            {
+                if (!this.tag.contains(key))
+                {
+                    this.tag.put(key, source.get(key).copy());
+                }
+            }
+        }
+
+        return this;
+    }
+
+    @Override
+    public INBTCompound mergeDeep(INBTCompound other)
+    {
+        if (other != null)
+        {
+            mergeDeepRaw(this.tag, other.getNbtCompound());
+        }
+
+        return this;
+    }
+
+    private static void mergeDeepRaw(NbtCompound target, NbtCompound source)
+    {
+        for (String key : source.getKeys())
+        {
+            NbtElement value = source.get(key);
+
+            if (!target.contains(key))
+            {
+                target.put(key, value.copy());
+            }
+            else if (target.get(key) instanceof NbtCompound && value instanceof NbtCompound)
+            {
+                mergeDeepRaw((NbtCompound) target.get(key), (NbtCompound) value);
+            }
+        }
+    }
+
+    @Override
+    public boolean removeIfPresent(String key)
+    {
+        if (this.tag.contains(key))
+        {
+            this.tag.remove(key);
+
+            return true;
+        }
+
+        return false;
     }
 
     private static String typeName(NbtElement element)
@@ -348,6 +493,18 @@ public class ScriptNBTCompound implements INBTCompound
         {
             return new ScriptNBTList((NbtList) tag);
         }
+        else if (tag instanceof NbtByteArray)
+        {
+            return this.getByteArray(key);
+        }
+        else if (tag instanceof NbtIntArray)
+        {
+            return this.getIntArray(key);
+        }
+        else if (tag instanceof NbtLongArray)
+        {
+            return this.getLongArray(key);
+        }
         else if (tag instanceof NbtString)
         {
             return this.getString(key);
@@ -398,7 +555,7 @@ public class ScriptNBTCompound implements INBTCompound
         return toJsonElement(this.tag).toString();
     }
 
-    private static JsonElement toJsonElement(NbtElement element)
+    public static JsonElement toJsonElement(NbtElement element)
     {
         if (element instanceof NbtCompound)
         {

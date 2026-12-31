@@ -20,6 +20,9 @@ public interface INBT
     /** Convert this NBT value into a real JavaScript value. */
     public Object toJS();
 
+    /** Serialize this NBT value into a JSON string. */
+    public String toJson();
+
     /**
      * Check whether this NBT data is an NBT compound.
      */

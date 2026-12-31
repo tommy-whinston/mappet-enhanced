@@ -1,5 +1,10 @@
 package mchorse.mappet.api.scripts.code;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.code.blocks.ScriptBlockState;
@@ -254,6 +259,244 @@ public class ScriptFactory implements IScriptFactory
         javax.script.ScriptEngine engine = ScriptUtils.currentEngine();
 
         return ScriptNbtJS.toJSOrPlain(engine, element);
+    }
+
+    @Override
+    public INBTCompound createCompoundFromJson(String json)
+    {
+        try
+        {
+            JsonElement parsed = JsonParser.parseString(json);
+
+            if (parsed != null && parsed.isJsonObject())
+            {
+                NbtElement element = jsonToNbt(parsed);
+
+                if (element instanceof NbtCompound)
+                {
+                    return new ScriptNBTCompound((NbtCompound) element);
+                }
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+
+        return null;
+    }
+
+    @Override
+    public INBTList createListFromJson(String json)
+    {
+        try
+        {
+            JsonElement parsed = JsonParser.parseString(json);
+
+            if (parsed != null && parsed.isJsonArray())
+            {
+                NbtElement element = jsonToNbt(parsed);
+
+                if (element instanceof NbtList)
+                {
+                    return new ScriptNBTList((NbtList) element);
+                }
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+
+        return null;
+    }
+
+    @Override
+    public Object parseJson(String json)
+    {
+        try
+        {
+            JsonElement parsed = JsonParser.parseString(json);
+            Object value = jsonToJava(parsed);
+
+            return ScriptNbtJS.toJSValue(ScriptUtils.currentEngine(), value);
+        }
+        catch (Exception ignored)
+        {
+            return null;
+        }
+    }
+
+    private static Object jsonToJava(JsonElement element)
+    {
+        if (element == null || element.isJsonNull())
+        {
+            return null;
+        }
+        else if (element.isJsonArray())
+        {
+            JsonArray array = element.getAsJsonArray();
+            java.util.List<Object> list = new java.util.ArrayList<Object>(array.size());
+
+            for (JsonElement item : array)
+            {
+                list.add(jsonToJava(item));
+            }
+
+            return list;
+        }
+        else if (element.isJsonObject())
+        {
+            JsonObject object = element.getAsJsonObject();
+            Map<String, Object> map = new java.util.LinkedHashMap<String, Object>();
+
+            for (String key : object.keySet())
+            {
+                map.put(key, jsonToJava(object.get(key)));
+            }
+
+            return map;
+        }
+
+        JsonPrimitive primitive = element.getAsJsonPrimitive();
+
+        if (primitive.isBoolean())
+        {
+            return primitive.getAsBoolean();
+        }
+        else if (primitive.isNumber())
+        {
+            return primitive.getAsDouble();
+        }
+
+        return primitive.getAsString();
+    }
+
+    private static NbtElement jsonToNbt(JsonElement element)
+    {
+        if (element == null || element.isJsonNull())
+        {
+            return null;
+        }
+        else if (element.isJsonObject())
+        {
+            JsonObject object = element.getAsJsonObject();
+            NbtCompound tag = new NbtCompound();
+
+            for (String key : object.keySet())
+            {
+                NbtElement child = jsonToNbt(object.get(key));
+
+                if (child != null)
+                {
+                    tag.put(key, child);
+                }
+            }
+
+            return tag;
+        }
+        else if (element.isJsonArray())
+        {
+            JsonArray array = element.getAsJsonArray();
+            java.util.List<NbtElement> elements = new java.util.ArrayList<NbtElement>();
+
+            for (JsonElement item : array)
+            {
+                NbtElement child = jsonToNbt(item);
+
+                if (child != null)
+                {
+                    elements.add(child);
+                }
+            }
+
+            return toNbtList(elements);
+        }
+
+        JsonPrimitive primitive = element.getAsJsonPrimitive();
+
+        if (primitive.isBoolean())
+        {
+            return NbtByte.of(primitive.getAsBoolean() ? (byte) 1 : (byte) 0);
+        }
+        else if (primitive.isString())
+        {
+            return NbtString.of(primitive.getAsString());
+        }
+
+        String raw = primitive.getAsString();
+
+        if (raw.indexOf('.') >= 0 || raw.indexOf('e') >= 0 || raw.indexOf('E') >= 0)
+        {
+            return NbtDouble.of(primitive.getAsDouble());
+        }
+
+        try
+        {
+            long number = Long.parseLong(raw);
+
+            if (number >= Integer.MIN_VALUE && number <= Integer.MAX_VALUE)
+            {
+                return NbtInt.of((int) number);
+            }
+
+            return net.minecraft.nbt.NbtLong.of(number);
+        }
+        catch (NumberFormatException e)
+        {
+            return NbtDouble.of(primitive.getAsDouble());
+        }
+    }
+
+    @Override
+    public INBTCompound parseCompound(String snbt)
+    {
+        NbtElement element = parseSnbtStrict(snbt);
+
+        return element instanceof NbtCompound ? new ScriptNBTCompound((NbtCompound) element) : null;
+    }
+
+    @Override
+    public INBTList parseList(String snbt)
+    {
+        NbtElement element = parseSnbtStrict(snbt);
+
+        return element instanceof NbtList ? new ScriptNBTList((NbtList) element) : null;
+    }
+
+    @Override
+    public boolean isValidNbt(String snbt)
+    {
+        return parseSnbtStrict(snbt) != null;
+    }
+
+    private static NbtElement parseSnbtStrict(String snbt)
+    {
+        if (snbt == null || snbt.trim().isEmpty())
+        {
+            return null;
+        }
+
+        String trimmed = snbt.trim();
+
+        try
+        {
+            if (trimmed.startsWith("{"))
+            {
+                return StringNbtReader.parse(trimmed);
+            }
+
+            NbtCompound wrapper = StringNbtReader.parse("{data:" + trimmed + "}");
+
+            return wrapper.get("data");
+        }
+        catch (Exception e)
+        {
+            return null;
+        }
+    }
+
+    public static NbtElement toNbtElement(Object object)
+    {
+        return convertToNBT(object);
     }
 
     private static NbtElement convertToNBT(Object object)

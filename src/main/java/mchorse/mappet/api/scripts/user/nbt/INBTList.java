@@ -181,6 +181,30 @@ public interface INBTList extends INBT
      */
     public void addList(INBTList value);
 
+    /** Append all elements from another list. */
+    public void addAll(INBTList list);
+
+    /** Remove all elements from this list. */
+    public void clear();
+
+    /** Insert an NBT wrapper (compound or list) at given index. */
+    public void insert(int index, INBT value);
+
+    /** Check whether this list contains an element equal to the given NBT wrapper. */
+    public boolean contains(INBT value);
+
+    /** Get index of an element equal to the given NBT wrapper, or -1. */
+    public int indexOf(INBT value);
+
+    /** Get NBT wrapper for compound or list element at index, or null for scalars/missing. */
+    public INBT get(int index);
+
+    /** Get a scalar value or NBT wrapper at given index, or null when out of bounds. */
+    public Object getValue(int index);
+
+    /** Append a scalar, JavaScript value, array or object to this list. */
+    public void addValue(Object value);
+
     /**
      * Turns a NBT list into a Java array.
      *

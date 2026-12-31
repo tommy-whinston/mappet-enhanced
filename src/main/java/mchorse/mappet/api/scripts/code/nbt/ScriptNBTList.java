@@ -57,6 +57,12 @@ public class ScriptNBTList implements INBTList
     }
 
     @Override
+    public String toJson()
+    {
+        return ScriptNBTCompound.toJsonElement(this.list).toString();
+    }
+
+    @Override
     public boolean isCompound()
     {
         return false;
@@ -435,6 +441,164 @@ public class ScriptNBTList implements INBTList
     public void addList(INBTList value)
     {
         this.list.add(value.getNbtList());
+    }
+
+    @Override
+    public void addAll(INBTList list)
+    {
+        this.combine(list);
+    }
+
+    @Override
+    public void clear()
+    {
+        this.list.clear();
+    }
+
+    @Override
+    public void insert(int index, INBT value)
+    {
+        if (value == null)
+        {
+            return;
+        }
+
+        NbtElement element = null;
+
+        if (value instanceof INBTCompound)
+        {
+            element = ((INBTCompound) value).getNbtCompound();
+        }
+        else if (value instanceof INBTList)
+        {
+            element = ((INBTList) value).getNbtList();
+        }
+
+        if (element == null)
+        {
+            return;
+        }
+
+        element = coerceElement(element.copy());
+
+        if (element == null)
+        {
+            return;
+        }
+
+        int position = Math.max(0, Math.min(index, this.list.size()));
+
+        this.list.add(position, element);
+    }
+
+    @Override
+    public boolean contains(INBT value)
+    {
+        return this.indexOf(value) >= 0;
+    }
+
+    @Override
+    public int indexOf(INBT value)
+    {
+        NbtElement target = rawElement(value);
+
+        if (target == null)
+        {
+            return -1;
+        }
+
+        for (int i = 0; i < this.list.size(); i++)
+        {
+            if (this.list.get(i).equals(target))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static NbtElement rawElement(INBT value)
+    {
+        if (value instanceof INBTCompound)
+        {
+            return ((INBTCompound) value).getNbtCompound();
+        }
+        else if (value instanceof INBTList)
+        {
+            return ((INBTList) value).getNbtList();
+        }
+
+        return null;
+    }
+
+    @Override
+    public INBT get(int index)
+    {
+        if (index < 0 || index >= this.list.size())
+        {
+            return null;
+        }
+
+        NbtElement element = this.list.get(index);
+
+        if (element instanceof net.minecraft.nbt.NbtCompound)
+        {
+            return new ScriptNBTCompound((net.minecraft.nbt.NbtCompound) element);
+        }
+        else if (element instanceof NbtList)
+        {
+            return new ScriptNBTList((NbtList) element);
+        }
+
+        return null;
+    }
+
+    @Override
+    public Object getValue(int index)
+    {
+        if (index < 0 || index >= this.list.size())
+        {
+            return null;
+        }
+
+        return toJavaValue(this.list.get(index));
+    }
+
+    @Override
+    public void addValue(Object value)
+    {
+        NbtElement element = mchorse.mappet.api.scripts.code.ScriptFactory.toNbtElement(value);
+
+        if (element == null)
+        {
+            return;
+        }
+
+        element = coerceElement(element);
+
+        if (element != null)
+        {
+            this.list.add(element);
+        }
+    }
+
+    private NbtElement coerceElement(NbtElement element)
+    {
+        int heldType = this.list.getHeldType();
+        int elementType = element.getType();
+
+        if (heldType == 0 || heldType == elementType)
+        {
+            return element;
+        }
+
+        if (isNumeric(heldType) && isNumeric(elementType))
+        {
+            return convertNumber(element, heldType);
+        }
+
+        return null;
     }
 
     @Override

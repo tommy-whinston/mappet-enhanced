@@ -47,6 +47,50 @@ public interface INBTCompound extends INBT
      */
     public boolean has(String key, String type);
 
+    /** Get byte array stored under given key, or an empty array. */
+    public byte[] getByteArray(String key);
+
+    /** Set byte array value by given key. */
+    public void setByteArray(String key, byte[] value);
+
+    /** Get int array stored under given key, or an empty array. */
+    public int[] getIntArray(String key);
+
+    /** Set int array value by given key. */
+    public void setIntArray(String key, int[] value);
+
+    /** Get long array stored under given key, or an empty array. */
+    public long[] getLongArray(String key);
+
+    /** Set long array value by given key. */
+    public void setLongArray(String key, long[] value);
+
+    /**
+     * Get existing compound by key or create a new empty compound attached to this tag.
+     */
+    public INBTCompound getOrCreateCompound(String key);
+
+    /**
+     * Get existing list by key or create a new empty list attached to this tag.
+     */
+    public INBTList getOrCreateList(String key);
+
+    /** Remove all keys from this compound. */
+    public void clear();
+
+    /**
+     * Copy missing keys from other compound into this one without overwriting existing keys.
+     */
+    public INBTCompound merge(INBTCompound other);
+
+    /**
+     * Copy missing keys recursively, merging nested compounds without overwriting existing values.
+     */
+    public INBTCompound mergeDeep(INBTCompound other);
+
+    /** Remove key if present and return whether it was removed. */
+    public boolean removeIfPresent(String key);
+
     /**
      * Remove a value by given key.
      */

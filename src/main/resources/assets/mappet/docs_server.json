@@ -11674,6 +11674,102 @@
           "annotations": []
         },
         {
+          "name": "createCompoundFromJson",
+          "doc": "Parse a JSON object string into an NBT compound, or return null on error.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "json",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "createListFromJson",
+          "doc": "Parse a JSON array string into an NBT list, or return null on error.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "json",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "parseJson",
+          "doc": "Parse a JSON string into a regular JavaScript value, or return null on error.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "json",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "parseCompound",
+          "doc": "Parse an SNBT compound strictly, returning null on syntax error or wrong type.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "snbt",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "parseList",
+          "doc": "Parse an SNBT list strictly, returning null on syntax error or wrong type.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "snbt",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "isValidNbt",
+          "doc": "Check whether the given SNBT string has valid syntax.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "snbt",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "createItemNBT",
           "doc": "Create an item stack out of string NBT.\n\n<pre>{@code\n   var item = mappet.createItemNBT(\"{id:\\\"minecraft:enchanted_book\\\",Count:1b,tag:{StoredEnchantments:[{lvl:4s,id:4s}]},Damage:0s}\");\n\n   // It will output \"minecraft:enchanted_book\"\n   c.send(item.getItem().getId());\n}</pre>\n\n@return an item stack from the string NBT data, or an empty item stack\nif the data doesn't have a valid reference to an existing item",
           "returns": {
@@ -15503,6 +15599,16 @@
           "annotations": []
         },
         {
+          "name": "toJson",
+          "doc": "Serialize this NBT value into a JSON string.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
           "name": "isCompound",
           "doc": "Check whether this NBT data is an NBT compound.",
           "returns": {
@@ -15685,6 +15791,207 @@
             },
             {
               "name": "type",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getByteArray",
+          "doc": "Get byte array stored under given key, or an empty array.",
+          "returns": {
+            "type": "byte[]",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setByteArray",
+          "doc": "Set byte array value by given key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "byte[]",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getIntArray",
+          "doc": "Get int array stored under given key, or an empty array.",
+          "returns": {
+            "type": "int[]",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setIntArray",
+          "doc": "Set int array value by given key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "int[]",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getLongArray",
+          "doc": "Get long array stored under given key, or an empty array.",
+          "returns": {
+            "type": "long[]",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "setLongArray",
+          "doc": "Set long array value by given key.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "long[]",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getOrCreateCompound",
+          "doc": "Get existing compound by key or create a new empty compound attached to this tag.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getOrCreateList",
+          "doc": "Get existing list by key or create a new empty list attached to this tag.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clear",
+          "doc": "Remove all keys from this compound.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "merge",
+          "doc": "Copy missing keys from other compound into this one without overwriting existing keys.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "mergeDeep",
+          "doc": "Copy missing keys recursively, merging nested compounds without overwriting existing values.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "other",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTCompound",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "removeIfPresent",
+          "doc": "Remove key if present and return whether it was removed.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "key",
               "type": "java.lang.String",
               "doc": ""
             }
@@ -16755,6 +17062,133 @@
             {
               "name": "value",
               "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addAll",
+          "doc": "Append all elements from another list.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "list",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBTList",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "clear",
+          "doc": "Remove all elements from this list.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "insert",
+          "doc": "Insert an NBT wrapper (compound or list) at given index.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            },
+            {
+              "name": "value",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBT",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "contains",
+          "doc": "Check whether this list contains an element equal to the given NBT wrapper.",
+          "returns": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBT",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "indexOf",
+          "doc": "Get index of an element equal to the given NBT wrapper, or -1.",
+          "returns": {
+            "type": "int",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "mchorse.mappet.api.scripts.user.nbt.INBT",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "get",
+          "doc": "Get NBT wrapper for compound or list element at index, or null for scalars/missing.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.nbt.INBT",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "getValue",
+          "doc": "Get a scalar value or NBT wrapper at given index, or null when out of bounds.",
+          "returns": {
+            "type": "java.lang.Object",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "index",
+              "type": "int",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "addValue",
+          "doc": "Append a scalar, JavaScript value, array or object to this list.",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "type": "java.lang.Object",
               "doc": ""
             }
           ],
