@@ -2,9 +2,16 @@ package mchorse.mappet.api.misc.commands;
 
 import mchorse.mappet.api.conditions.Checker;
 import mchorse.mappet.api.triggers.Trigger;
-import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.compat.Constants;
 import mchorse.mappet.compat.INBTSerializable;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtList;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * One custom chat command bound to a trigger.
@@ -12,6 +19,8 @@ import net.minecraft.nbt.NbtCompound;
 public class CustomCommand implements INBTSerializable<NbtCompound>
 {
     public String name = "";
+    public String aliases = "";
+    public List<CustomCommandArgument> arguments = new ArrayList<CustomCommandArgument>();
     public Trigger trigger = new Trigger();
     public Checker enabled = new Checker(true);
 
@@ -21,47 +30,18 @@ public class CustomCommand implements INBTSerializable<NbtCompound>
         this.enabled = new Checker(true);
     }
 
-    public static String normalizeName(String name)
+    public static String normalizeLabel(String raw)
     {
-        if (name == null)
+        if (raw == null)
         {
             return "";
         }
 
-        String value = name.trim();
+        String value = raw.trim();
 
         while (value.startsWith("/"))
         {
-            value = value.substring(1);
-        }
-
-        return value.trim();
-    }
-
-    public boolean matches(String label)
-    {
-        String normalized = normalizeName(this.name);
-
-        return !normalized.isEmpty() && normalized.equalsIgnoreCase(label);
-    }
-
-    /**
-     * Runs the command trigger for the given input. The line can optionally
-     * start with a slash. Returns the label and arguments through context
-     * values {@code command} and {@code args}.
-     */
-    public boolean execute(DataContext context, String line)
-    {
-        String value = line == null ? "" : line.trim();
-
-        while (value.startsWith("/"))
-        {
-            value = value.substring(1);
-        }
-
-        if (value.isEmpty())
-        {
-            return false;
+            value = value.substring(1).trim();
         }
 
         int space = 0;
@@ -71,24 +51,98 @@ public class CustomCommand implements INBTSerializable<NbtCompound>
             space += 1;
         }
 
-        String label = value.substring(0, space);
-        String args = space < value.length() ? value.substring(space).trim() : "";
+        value = value.substring(0, space);
 
-        if (!this.matches(label))
+        StringBuilder builder = new StringBuilder(value.length());
+
+        for (int i = 0; i < value.length(); i++)
         {
-            return false;
+            char c = value.charAt(i);
+
+            if (Character.isLetterOrDigit(c) || c == '_' || c == '-' || c == '.')
+            {
+                builder.append(c);
+            }
         }
 
-        context.set("command", value).set("args", args);
+        return builder.toString();
+    }
 
-        if (!this.enabled.check(context))
+    /** Main command name followed by all aliases, without duplicates. */
+    public List<String> getLabels()
+    {
+        Map<String, String> labels = new LinkedHashMap<String, String>();
+
+        addLabel(labels, this.name);
+
+        if (this.aliases != null)
         {
-            return false;
+            for (String part : this.aliases.split("[,\\s]+"))
+            {
+                addLabel(labels, part);
+            }
         }
 
-        this.trigger.trigger(context);
+        return new ArrayList<String>(labels.values());
+    }
 
-        return true;
+    private static void addLabel(Map<String, String> labels, String raw)
+    {
+        String label = normalizeLabel(raw);
+
+        if (!label.isEmpty())
+        {
+            labels.putIfAbsent(label.toLowerCase(Locale.ROOT), label);
+        }
+    }
+
+    /**
+     * Unique, script-friendly keys for arguments: {@code arg1}, {@code item},
+     * etc. Keys are used both as Brigadier argument names and as trigger
+     * context values.
+     */
+    public List<String> getArgumentKeys()
+    {
+        List<String> keys = new ArrayList<String>();
+        Map<String, Integer> used = new LinkedHashMap<String, Integer>();
+
+        for (int i = 0; i < this.arguments.size(); i++)
+        {
+            CustomCommandArgument argument = this.arguments.get(i);
+            String raw = argument.name == null ? "" : argument.name.trim();
+            StringBuilder builder = new StringBuilder(raw.length() + 4);
+
+            for (int j = 0; j < raw.length(); j++)
+            {
+                char c = raw.charAt(j);
+
+                if (Character.isLetterOrDigit(c) || c == '_')
+                {
+                    builder.append(c);
+                }
+                else
+                {
+                    builder.append('_');
+                }
+            }
+
+            String key = builder.toString();
+
+            if (key.isEmpty())
+            {
+                key = "arg" + (i + 1);
+            }
+            else if (Character.isDigit(key.charAt(0)))
+            {
+                key = "arg_" + key;
+            }
+
+            Integer count = used.get(key);
+            used.put(key, count == null ? 1 : count + 1);
+            keys.add(count == null ? key : key + "_" + (count + 1));
+        }
+
+        return keys;
     }
 
     @Override
@@ -96,7 +150,17 @@ public class CustomCommand implements INBTSerializable<NbtCompound>
     {
         NbtCompound tag = new NbtCompound();
 
-        tag.putString("Name", normalizeName(this.name));
+        tag.putString("Name", normalizeLabel(this.name));
+        tag.putString("Aliases", this.aliases == null ? "" : this.aliases);
+
+        NbtList arguments = new NbtList();
+
+        for (CustomCommandArgument argument : this.arguments)
+        {
+            arguments.add(argument.serializeNBT());
+        }
+
+        tag.put("Arguments", arguments);
         tag.put("Trigger", this.trigger.serializeNBT());
         tag.put("Enabled", this.enabled.serializeNBT());
 
@@ -106,7 +170,23 @@ public class CustomCommand implements INBTSerializable<NbtCompound>
     @Override
     public void deserializeNBT(NbtCompound tag)
     {
-        this.name = normalizeName(tag.getString("Name"));
+        this.name = normalizeLabel(tag.getString("Name"));
+        this.aliases = tag.getString("Aliases");
+        this.arguments.clear();
+
+        if (tag.contains("Arguments", Constants.NBT.TAG_LIST))
+        {
+            NbtList list = tag.getList("Arguments", Constants.NBT.TAG_COMPOUND);
+
+            for (int i = 0; i < list.size(); i++)
+            {
+                CustomCommandArgument argument = new CustomCommandArgument();
+
+                argument.deserializeNBT(list.getCompound(i));
+                this.arguments.add(argument);
+            }
+        }
+
         this.trigger.deserializeNBT(tag.getCompound("Trigger"));
         this.enabled.deserializeNBT(tag.get("Enabled"));
     }

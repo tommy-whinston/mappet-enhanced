@@ -1,6 +1,5 @@
 package mchorse.mappet.api.misc.commands;
 
-import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.compat.Constants;
 import mchorse.mappet.compat.INBTSerializable;
 import net.minecraft.nbt.NbtCompound;
@@ -15,45 +14,6 @@ import java.util.List;
 public class CustomCommands implements INBTSerializable<NbtCompound>
 {
     public List<CustomCommand> commands = new ArrayList<CustomCommand>();
-
-    /**
-     * Executes the first matching custom command for the given player.
-     * Returns true when the command was handled and should not be passed to
-     * vanilla command handling.
-     */
-    public boolean execute(DataContext context, String line)
-    {
-        String value = line == null ? "" : line.trim();
-
-        while (value.startsWith("/"))
-        {
-            value = value.substring(1);
-        }
-
-        if (value.isEmpty())
-        {
-            return false;
-        }
-
-        int space = 0;
-
-        while (space < value.length() && !Character.isWhitespace(value.charAt(space)))
-        {
-            space += 1;
-        }
-
-        String label = value.substring(0, space);
-
-        for (CustomCommand command : this.commands)
-        {
-            if (command.matches(label))
-            {
-                return command.execute(context, value);
-            }
-        }
-
-        return false;
-    }
 
     @Override
     public NbtCompound serializeNBT()

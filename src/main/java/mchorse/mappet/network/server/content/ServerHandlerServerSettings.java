@@ -21,6 +21,7 @@ public class ServerHandlerServerSettings extends ServerMessageHandler<PacketServ
 
         Mappet.settings.deserializeNBT(message.tag);
         Mappet.settings.save();
+        mchorse.mappet.api.misc.commands.CustomCommandNodes.sync(player.getServer());
 
         NbtCompound tag = Mappet.settings.serializeNBT();
 

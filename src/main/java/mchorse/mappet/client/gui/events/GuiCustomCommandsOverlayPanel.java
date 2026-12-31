@@ -5,10 +5,13 @@ import mchorse.mappet.api.misc.commands.CustomCommands;
 import mchorse.mappet.client.gui.conditions.GuiCheckerElement;
 import mchorse.mappet.client.gui.triggers.GuiTriggerElement;
 import mchorse.mappet.client.gui.utils.GuiMappetUtils;
+import mchorse.mappet.client.gui.utils.overlays.GuiOverlay;
 import mchorse.mappet.client.gui.utils.overlays.GuiOverlayPanel;
 import mchorse.mappet.client.gui.utils.text.GuiText;
 import mchorse.mappet.utils.Colors;
+import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
+import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
 import mchorse.mclib.client.gui.framework.elements.context.GuiSimpleContextMenu;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
 import mchorse.mclib.client.gui.framework.elements.list.GuiListElement;
@@ -28,6 +31,8 @@ public class GuiCustomCommandsOverlayPanel extends GuiOverlayPanel
 
     public GuiScrollElement editor;
     public GuiTextElement name;
+    public GuiTextElement aliases;
+    public GuiButtonElement arguments;
     public GuiTriggerElement trigger;
     public GuiCheckerElement enabled;
 
@@ -66,14 +71,26 @@ public class GuiCustomCommandsOverlayPanel extends GuiOverlayPanel
                 this.changed();
             }
         });
+        this.aliases = new GuiTextElement(mc, 128, (text) ->
+        {
+            if (this.command != null)
+            {
+                this.command.aliases = text;
+                this.list.update();
+                this.changed();
+            }
+        });
+        this.arguments = new GuiButtonElement(mc, this.argumentsLabel(), (b) -> this.openArgumentsEditor());
         this.trigger = new GuiTriggerElement(mc).onChange(this::changed);
         this.enabled = new GuiCheckerElement(mc).onChange(this::changed);
 
-        this.list.flex().relative(this.content).w(140).h(1F);
-        this.editor.flex().relative(this.content).x(140).w(1F, -140).h(1F).column(5).vertical().stretch().scroll().padding(10);
+        this.list.flex().relative(this.content).w(160).h(1F);
+        this.editor.flex().relative(this.content).x(160).w(1F, -160).h(1F).column(5).vertical().stretch().scroll().padding(10);
 
         this.editor.add(Elements.label(IKey.lang("mappet.gui.commands.name")), this.name);
+        this.editor.add(Elements.label(IKey.lang("mappet.gui.commands.aliases")).marginTop(6), this.aliases);
         this.editor.add(new GuiText(mc).text(IKey.lang("mappet.gui.commands.hint")).marginTop(4));
+        this.editor.add(Elements.label(IKey.lang("mappet.gui.commands.arguments")).marginTop(8), this.arguments);
         this.editor.add(this.trigger.marginTop(12));
         this.editor.add(Elements.label(IKey.lang("mappet.gui.commands.enabled")).marginTop(12), this.enabled);
 
@@ -115,6 +132,29 @@ public class GuiCustomCommandsOverlayPanel extends GuiOverlayPanel
         }
     }
 
+    private IKey argumentsLabel()
+    {
+        int count = this.command == null ? 0 : this.command.arguments.size();
+
+        return IKey.format("mappet.gui.commands.arguments_button", count);
+    }
+
+    private void openArgumentsEditor()
+    {
+        if (this.command == null)
+        {
+            return;
+        }
+
+        GuiCommandArgumentsOverlayPanel overlay = new GuiCommandArgumentsOverlayPanel(this.mc, this.command, () ->
+        {
+            this.arguments.label = this.argumentsLabel();
+            this.changed();
+        });
+
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.5F, 0.7F);
+    }
+
     private void pickCommand(CustomCommand command, boolean select)
     {
         this.command = command;
@@ -124,6 +164,8 @@ public class GuiCustomCommandsOverlayPanel extends GuiOverlayPanel
         if (command != null)
         {
             this.name.setText(command.name == null ? "" : command.name);
+            this.aliases.setText(command.aliases == null ? "" : command.aliases);
+            this.arguments.label = this.argumentsLabel();
             this.trigger.set(command.trigger);
             this.enabled.set(command.enabled);
 
@@ -155,7 +197,7 @@ public class GuiCustomCommandsOverlayPanel extends GuiOverlayPanel
         @Override
         protected String elementToString(CustomCommand element)
         {
-            String name = CustomCommand.normalizeName(element.name);
+            String name = CustomCommand.normalizeLabel(element.name);
 
             return name.isEmpty() ? I18n.translate("mappet.gui.commands.unnamed") : "/" + name;
         }

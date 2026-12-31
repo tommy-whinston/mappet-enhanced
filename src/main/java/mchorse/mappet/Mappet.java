@@ -453,6 +453,7 @@ public final class Mappet implements ModInitializer
         closeLogger();
         logger = new MappetLogger(MOD_ID, root);
         settings = new ServerSettings(new File(root, "settings.json")); settings.load();
+        mchorse.mappet.api.misc.commands.CustomCommandNodes.sync(server);
         clientSettings = new ClientSettings(new File(root, "client_settings.json")); clientSettings.load();
         states = new States(new File(root, "states.json")); states.load();
         schematics = new SchematicManager(new File(root, "schematics"));
@@ -491,6 +492,7 @@ public final class Mappet implements ModInitializer
             clientSettings.save();
         }
 
+        mchorse.mappet.api.misc.commands.CustomCommandNodes.reset();
         settings = null; clientSettings = null; states = null; schematics = null;
         expressions = null; npcs = null; factions = null;
         data = null; scripts = null; clientScripts = null; huds = null;

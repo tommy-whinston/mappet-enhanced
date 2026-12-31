@@ -111,23 +111,16 @@ public abstract class ServerPlayNetworkHandlerMixin
             return;
         }
 
+        if (Mappet.settings.playerCommand.isEmpty())
+        {
+            return;
+        }
+
         String command = packet.command();
 
         if (command.startsWith("/"))
         {
             command = command.substring(1);
-        }
-
-        if (Mappet.settings.commands.execute(new DataContext(handler.player), command))
-        {
-            ci.cancel();
-
-            return;
-        }
-
-        if (Mappet.settings.playerCommand.isEmpty())
-        {
-            return;
         }
 
         DataContext context = new DataContext(handler.player).set("command", command);
