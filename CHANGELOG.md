@@ -957,6 +957,7 @@
         - `UISearchListComponent.getValues()` — получение значений списка.
         - `UISearchListComponent.selected()` — выбранный индекс.
         - `UISearchListComponent.searchLabel()` — подсказка поля поиска.
+        - `UISearchListComponent.background()` — цвет фона списка.
         - `UISearchListComponent.create()` — создание клиентского элемента компонента.
         - `UISearchListComponent.populateData()` — запись данных компонента в NBT.
         - `UISearchListComponent.serializeNBT()` — сериализация компонента в NBT.
@@ -1477,6 +1478,7 @@
         - `UISearchListComponent.getValues()` — получение значений списка.
         - `UISearchListComponent.selected()` — выбранный индекс.
         - `UISearchListComponent.searchLabel()` — подсказка поля поиска.
+        - `UISearchListComponent.background()` — цвет фона списка.
         - `UISearchListComponent.create()` — создание клиентского элемента компонента.
         - `UISearchListComponent.populateData()` — запись данных компонента в NBT.
         - `UISearchListComponent.serializeNBT()` — сериализация компонента в NBT.

@@ -22301,6 +22301,32 @@
           "annotations": []
         },
         {
+          "name": "background",
+          "doc": "Set a translucent dark background behind the list. Equivalent to\n{@code background(0x88000000)}.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var list = ui.searchList([\"Apple\", \"Orange\", \"Pineapple\"]).id(\"fruit\");\n\n    list.background().rxy(0.5, 0.5).wh(140, 200).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISearchListComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "background",
+          "doc": "Set a solid ARGB background color behind the list.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var list = ui.searchList([\"Apple\", \"Orange\", \"Pineapple\"]).id(\"fruit\");\n\n    list.background(0x88000000).rxy(0.5, 0.5).wh(140, 200).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param background background ARGB color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISearchListComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "background",
+              "type": "int",
+              "doc": "background ARGB color"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "create",
           "doc": "Create the client-side searchable list GUI element for the given\nMinecraft client and UI context. This is an internal client method called\nwhen the UI screen is built; selections are written to the UI context\ndata as the selected string plus its index in the original values list.\n\n<pre>{@code\n   function main(c)\n   {\n       var ui = mappet.createUI(c, \"handler\").background();\n       var list = ui.searchList([\"Apple\", \"Orange\", \"Pineapple\"])\n           .id(\"fruit\")\n           .searchLabel(\"Search fruits...\");\n\n       list.rxy(0.5, 0.5).wh(140, 200).anchor(0.5);\n       c.getClient().openUI(ui);\n   }\n\n   function handler(c)\n   {\n       var uiContext = c.getClient().getUIContext();\n       var data = uiContext.getData();\n\n       if (uiContext.getLast() === \"fruit\")\n       {\n           c.send(\"Picked: \" + data.getString(\"fruit\") + \" (#\" + data.getInt(\"fruit.index\") + \")\");\n       }\n   }\n}</pre>\n\n@param client Minecraft client instance\n@param context UI context that receives the selected value and index\n@return created GUI element",
           "returns": {
@@ -22397,6 +22423,11 @@
         {
           "name": "searchLabel",
           "type": "java.lang.String",
+          "doc": ""
+        },
+        {
+          "name": "background",
+          "type": "java.lang.Integer",
           "doc": ""
         }
       ]

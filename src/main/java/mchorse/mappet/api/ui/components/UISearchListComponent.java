@@ -6,6 +6,7 @@ import mchorse.mappet.compat.Constants;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.list.GuiStringSearchListElement;
 import mchorse.mclib.client.gui.utils.keys.IKey;
+import mchorse.mclib.utils.ColorUtils;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
@@ -66,6 +67,7 @@ public class UISearchListComponent extends UIComponent
     public List<String> values = new ArrayList<String>();
     public Integer selected;
     public String searchLabel = "Search...";
+    public Integer background;
 
     /**
      * Replace the values displayed by this searchable list.
@@ -207,6 +209,54 @@ public class UISearchListComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set a translucent dark background behind the list. Equivalent to
+     * {@code background(0x88000000)}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var list = ui.searchList(["Apple", "Orange", "Pineapple"]).id("fruit");
+     *
+     *     list.background().rxy(0.5, 0.5).wh(140, 200).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return this component for chaining
+     */
+    public UISearchListComponent background()
+    {
+        return this.background(ColorUtils.HALF_BLACK);
+    }
+
+    /**
+     * Set a solid ARGB background color behind the list.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var list = ui.searchList(["Apple", "Orange", "Pineapple"]).id("fruit");
+     *
+     *     list.background(0x88000000).rxy(0.5, 0.5).wh(140, 200).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param background background ARGB color
+     * @return this component for chaining
+     */
+    public UISearchListComponent background(int background)
+    {
+        this.change("Background");
+
+        this.background = background;
+
+        return this;
+    }
+
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -228,6 +278,10 @@ public class UISearchListComponent extends UIComponent
         else if (key.equals("SearchLabel"))
         {
             list.label(IKey.str(this.searchLabel));
+        }
+        else if (key.equals("Background") && this.background != null)
+        {
+            list.list.background(this.background);
         }
     }
 
@@ -290,6 +344,11 @@ public class UISearchListComponent extends UIComponent
         if (this.selected != null)
         {
             element.list.setIndex(this.selected);
+        }
+
+        if (this.background != null)
+        {
+            element.list.background(this.background);
         }
 
         return this.apply(element, context);
@@ -385,6 +444,11 @@ public class UISearchListComponent extends UIComponent
         {
             tag.putString("SearchLabel", this.searchLabel);
         }
+
+        if (this.background != null)
+        {
+            tag.putInt("Background", this.background);
+        }
     }
 
     /**
@@ -438,6 +502,11 @@ public class UISearchListComponent extends UIComponent
         if (tag.contains("SearchLabel"))
         {
             this.searchLabel = tag.getString("SearchLabel");
+        }
+
+        if (tag.contains("Background"))
+        {
+            this.background = tag.getInt("Background");
         }
     }
 }
