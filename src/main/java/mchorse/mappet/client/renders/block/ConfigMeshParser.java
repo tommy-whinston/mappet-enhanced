@@ -322,17 +322,18 @@ public final class ConfigMeshParser
                  */
                 float extent = Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ));
                 scale = autoScalePixels && extent > 12F ? 0.0625F : 1F;
-                dy = -minY * scale;
 
                 if (originCentered)
                 {
-                    /* Blockbench origins are at the center of the block grid (X/Z) and bottom (Y). */
+                    /* Blockbench origins are at the center of the block grid (X/Z) and ground (Y=0). */
                     dx = 0.5F;
+                    dy = 0F;
                     dz = 0.5F;
                 }
                 else
                 {
                     dx = 0.5F - (minX + maxX) * 0.5F * scale;
+                    dy = -minY * scale;
                     dz = 0.5F - (minZ + maxZ) * 0.5F * scale;
                 }
             }
