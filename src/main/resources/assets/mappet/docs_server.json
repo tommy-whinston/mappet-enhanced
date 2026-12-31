@@ -3151,6 +3151,32 @@
           "annotations": []
         },
         {
+          "name": "getFacing",
+          "doc": "Get the block's facing direction, or null when the block has no facing\nproperty. Facing blocks with properties (stairs, doors, custom blocks\nwith player rotation, etc.) return \"north\", \"south\", \"east\", \"west\",\nor \"up\"/\"down\" for full 3D facing.\n\n<pre>{@code\n   var facing = c.getBlockState().getFacing();\n\n   if (facing !== null)\n   {\n       c.send(\"Block faces \" + facing);\n   }\n}</pre>",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setFacing",
+          "doc": "Create a copy of this block state with the facing direction changed.\nReturns this state unchanged when the block has no facing property or\nthe direction is invalid.\n\n<pre>{@code\n   var leaves = mappet.createBlockState(\"mod:birch_big_stick\")\n       .setFacing(c.getBlockState().getFacing());\n\n   c.getWorld().setBlock(leaves, pos.x, pos.y + 1, pos.z);\n}</pre>",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.user.blocks.IScriptBlockState",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "facing",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "getState",
           "doc": "Get value of a state property by name, or null when the property is missing.\n\n<pre>{@code\n   var state = c.getWorld().getBlock(x, y, z);\n\n   if (state.getState(\"lit\") === \"true\")\n   {\n       c.send(\"Lamp is on!\");\n   }\n}</pre>",
           "returns": {

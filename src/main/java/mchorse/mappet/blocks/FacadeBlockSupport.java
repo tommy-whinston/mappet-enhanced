@@ -235,7 +235,16 @@ public final class FacadeBlockSupport
             context.object = entity;
         }
 
-        trigger.trigger(context);
+        mchorse.mappet.api.scripts.code.ScriptWorld.pushPendingState(pos, state);
+
+        try
+        {
+            trigger.trigger(context);
+        }
+        finally
+        {
+            mchorse.mappet.api.scripts.code.ScriptWorld.popPendingState();
+        }
 
         return context;
     }

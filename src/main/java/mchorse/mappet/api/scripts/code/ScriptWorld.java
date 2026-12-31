@@ -62,6 +62,7 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.registry.Registries;
 
 import javax.vecmath.Vector3d;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -69,8 +70,59 @@ public class ScriptWorld implements IScriptWorld
 {
     public static final int MAX_VOLUME = 100;
 
+    private record PendingState(BlockPos pos, BlockState state) {}
+
+    /**
+     * State an event is about before it is applied to the world (for example a
+     * block being placed). Scripts querying that position through the world
+     * during the synchronous trigger see this state instead of the old block.
+     */
+    private static final ThreadLocal<ArrayDeque<PendingState>> PENDING_STATES =
+        ThreadLocal.withInitial(ArrayDeque::new);
+
     private World world;
     private BlockPos.Mutable pos = new BlockPos.Mutable();
+
+    public static void pushPendingState(BlockPos pos, BlockState state)
+    {
+        if (pos != null && state != null)
+        {
+            PENDING_STATES.get().push(new PendingState(pos.toImmutable(), state));
+        }
+    }
+
+    public static void popPendingState()
+    {
+        ArrayDeque<PendingState> stack = PENDING_STATES.get();
+
+        if (!stack.isEmpty())
+        {
+            stack.pop();
+        }
+
+        if (stack.isEmpty())
+        {
+            PENDING_STATES.remove();
+        }
+    }
+
+    private static BlockState getPendingState(int x, int y, int z)
+    {
+        ArrayDeque<PendingState> stack = PENDING_STATES.get();
+
+        if (!stack.isEmpty())
+        {
+            PendingState top = stack.peek();
+            BlockPos pos = top.pos();
+
+            if (pos.getX() == x && pos.getY() == y && pos.getZ() == z)
+            {
+                return top.state();
+            }
+        }
+
+        return null;
+    }
 
     public ScriptWorld(World world)
     {
@@ -157,6 +209,13 @@ public class ScriptWorld implements IScriptWorld
     @Override
     public IScriptBlockState getBlock(int x, int y, int z)
     {
+        BlockState pending = getPendingState(x, y, z);
+
+        if (pending != null)
+        {
+            return ScriptBlockState.create(pending);
+        }
+
         if (!this.world.isChunkLoaded(this.pos.set(x, y, z)))
         {
             return ScriptBlockState.AIR;

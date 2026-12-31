@@ -93,6 +93,32 @@
           "annotations": []
         },
         {
+          "name": "getFacing",
+          "doc": "Block facing direction (\"north\", \"east\", \"south\", \"west\", \"up\", \"down\"), or null when the block has no facing property.",
+          "returns": {
+            "type": "java.lang.String",
+            "doc": ""
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "setFacing",
+          "doc": "Copy of this state with the facing direction changed; returns this state when invalid.",
+          "returns": {
+            "type": "mchorse.mappet.api.scripts.client.user.IScriptBlockState",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "facing",
+              "type": "java.lang.String",
+              "doc": ""
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "getState",
           "doc": "Value of the given property, or null when the property is missing.",
           "returns": {
