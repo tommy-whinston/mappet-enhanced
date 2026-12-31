@@ -69,6 +69,11 @@ public class UIProgressBarComponent extends UIComponent
     public double max = 1;
     public int fillColor = 0xff3fa34d;
     public int backgroundColor = 0x88000000;
+    public Integer hoverFillColor;
+    public Integer hoverBackgroundColor;
+    public Integer disabledFillColor;
+    public Integer disabledBackgroundColor;
+    public Integer textColor;
     public String label = "";
     public boolean showLabel = true;
 
@@ -243,6 +248,96 @@ public class UIProgressBarComponent extends UIComponent
     }
 
     /**
+     * Set the fill and background colors used while the cursor hovers over
+     * the progress bar, in ARGB ({@code 0xAARRGGBB}) format. Returns this
+     * component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).colors(0xff3fa34d, 0x88000000)
+     *         .hoverColors(0xff66ff66, 0xaa333333);
+     *
+     *     bar.id("progress").rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param fillColor ARGB color of the filled part while hovered
+     * @param backgroundColor ARGB color of the unfilled background while hovered
+     * @return this component
+     */
+    public UIProgressBarComponent hoverColors(int fillColor, int backgroundColor)
+    {
+        this.change("HoverFillColor", "HoverBackgroundColor");
+
+        this.hoverFillColor = fillColor;
+        this.hoverBackgroundColor = backgroundColor;
+
+        return this;
+    }
+
+    /**
+     * Set the fill and background colors used while the progress bar is
+     * disabled through {@code enabled(false)}, in ARGB ({@code 0xAARRGGBB})
+     * format. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).colors(0xff3fa34d, 0x88000000)
+     *         .disabledColors(0xff555555, 0x88000000).enabled(false);
+     *
+     *     bar.id("progress").rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param fillColor ARGB color of the filled part while disabled
+     * @param backgroundColor ARGB color of the unfilled background while disabled
+     * @return this component
+     */
+    public UIProgressBarComponent disabledColors(int fillColor, int backgroundColor)
+    {
+        this.change("DisabledFillColor", "DisabledBackgroundColor");
+
+        this.disabledFillColor = fillColor;
+        this.disabledBackgroundColor = backgroundColor;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the label drawn inside this progress bar in ARGB
+     * ({@code 0xAARRGGBB}) format. When not set, the label is drawn white.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).label("Loading...").textColor(0xfff1f1f1);
+     *
+     *     bar.id("progress").rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the label text
+     * @return this component
+     */
+    public UIProgressBarComponent textColor(int color)
+    {
+        this.change("TextColor");
+
+        this.textColor = color;
+
+        return this;
+    }
+
+    /**
      * Set the text label displayed inside the progress bar. Passing
      * {@code null} clears the label. Returns this component for chaining.
      *
@@ -376,6 +471,11 @@ public class UIProgressBarComponent extends UIComponent
         element.max = this.max;
         element.fillColor = this.fillColor;
         element.backgroundColor = this.backgroundColor;
+        element.hoverFillColor = this.hoverFillColor;
+        element.hoverBackgroundColor = this.hoverBackgroundColor;
+        element.disabledFillColor = this.disabledFillColor;
+        element.disabledBackgroundColor = this.disabledBackgroundColor;
+        element.textColor = this.textColor;
         element.label = this.label;
         element.showLabel = this.showLabel;
     }
@@ -453,6 +553,27 @@ public class UIProgressBarComponent extends UIComponent
         tag.putInt("Background", this.backgroundColor);
         tag.putString("Label", this.label);
         tag.putBoolean("ShowLabel", this.showLabel);
+
+        if (this.hoverFillColor != null)
+        {
+            tag.putInt("HoverFillColor", this.hoverFillColor);
+        }
+        if (this.hoverBackgroundColor != null)
+        {
+            tag.putInt("HoverBackgroundColor", this.hoverBackgroundColor);
+        }
+        if (this.disabledFillColor != null)
+        {
+            tag.putInt("DisabledFillColor", this.disabledFillColor);
+        }
+        if (this.disabledBackgroundColor != null)
+        {
+            tag.putInt("DisabledBackgroundColor", this.disabledBackgroundColor);
+        }
+        if (this.textColor != null)
+        {
+            tag.putInt("TextColor", this.textColor);
+        }
     }
 
     /**
@@ -512,6 +633,26 @@ public class UIProgressBarComponent extends UIComponent
         if (tag.contains("ShowLabel"))
         {
             this.showLabel = tag.getBoolean("ShowLabel");
+        }
+        if (tag.contains("HoverFillColor"))
+        {
+            this.hoverFillColor = tag.getInt("HoverFillColor");
+        }
+        if (tag.contains("HoverBackgroundColor"))
+        {
+            this.hoverBackgroundColor = tag.getInt("HoverBackgroundColor");
+        }
+        if (tag.contains("DisabledFillColor"))
+        {
+            this.disabledFillColor = tag.getInt("DisabledFillColor");
+        }
+        if (tag.contains("DisabledBackgroundColor"))
+        {
+            this.disabledBackgroundColor = tag.getInt("DisabledBackgroundColor");
+        }
+        if (tag.contains("TextColor"))
+        {
+            this.textColor = tag.getInt("TextColor");
         }
     }
 }

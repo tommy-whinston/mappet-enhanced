@@ -11,8 +11,12 @@ import mchorse.mappet.api.ui.components.UIComponent;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.ui.PacketCloseUI;
 import mchorse.mappet.utils.ScriptUtils;
+import net.minecraft.nbt.AbstractNbtNumber;
+import net.minecraft.nbt.NbtByte;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtString;
 import net.minecraft.server.network.ServerPlayerEntity;
 import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 
@@ -62,6 +66,180 @@ public class MappetUIContext implements IMappetUIContext
         Object value = ScriptNbtJS.toJSOrPlain(engine, element);
 
         return value == null ? fallback : value;
+    }
+
+    @Override
+    public int getInt(String id, int fallback)
+    {
+        NbtElement element = this.getElement(id);
+
+        if (element instanceof AbstractNbtNumber)
+        {
+            return ((AbstractNbtNumber) element).intValue();
+        }
+
+        if (element instanceof NbtString)
+        {
+            String value = ((NbtString) element).asString().trim();
+
+            try
+            {
+                return Integer.parseInt(value);
+            }
+            catch (NumberFormatException e)
+            {
+                try
+                {
+                    double parsed = Double.parseDouble(value);
+
+                    if (!Double.isNaN(parsed) && !Double.isInfinite(parsed))
+                    {
+                        return (int) parsed;
+                    }
+                }
+                catch (NumberFormatException ignored)
+                {}
+            }
+        }
+
+        return fallback;
+    }
+
+    @Override
+    public double getDouble(String id, double fallback)
+    {
+        NbtElement element = this.getElement(id);
+
+        if (element instanceof AbstractNbtNumber)
+        {
+            return ((AbstractNbtNumber) element).doubleValue();
+        }
+
+        if (element instanceof NbtString)
+        {
+            try
+            {
+                double parsed = Double.parseDouble(((NbtString) element).asString().trim());
+
+                if (!Double.isNaN(parsed) && !Double.isInfinite(parsed))
+                {
+                    return parsed;
+                }
+            }
+            catch (NumberFormatException ignored)
+            {}
+        }
+
+        return fallback;
+    }
+
+    @Override
+    public boolean getBoolean(String id, boolean fallback)
+    {
+        NbtElement element = this.getElement(id);
+
+        if (element instanceof NbtByte)
+        {
+            return ((NbtByte) element).byteValue() != 0;
+        }
+
+        if (element instanceof AbstractNbtNumber)
+        {
+            return ((AbstractNbtNumber) element).doubleValue() != 0;
+        }
+
+        if (element instanceof NbtString)
+        {
+            String value = ((NbtString) element).asString().trim();
+
+            if ("true".equalsIgnoreCase(value))
+            {
+                return true;
+            }
+
+            if ("false".equalsIgnoreCase(value))
+            {
+                return false;
+            }
+
+            try
+            {
+                double parsed = Double.parseDouble(value);
+
+                if (!Double.isNaN(parsed) && !Double.isInfinite(parsed))
+                {
+                    return parsed != 0;
+                }
+            }
+            catch (NumberFormatException ignored)
+            {}
+        }
+
+        return fallback;
+    }
+
+    @Override
+    public String getString(String id, String fallback)
+    {
+        NbtElement element = this.getElement(id);
+
+        if (element instanceof NbtString)
+        {
+            return ((NbtString) element).asString();
+        }
+
+        if (element instanceof AbstractNbtNumber)
+        {
+            return ((AbstractNbtNumber) element).numberValue().toString();
+        }
+
+        return fallback;
+    }
+
+    @Override
+    public List<String> getStrings(String id, List<String> fallback)
+    {
+        NbtElement element = this.getElement(id);
+
+        if (!(element instanceof NbtList))
+        {
+            return fallback;
+        }
+
+        NbtList list = (NbtList) element;
+        List<String> result = new ArrayList<String>(list.size());
+
+        for (int i = 0; i < list.size(); i++)
+        {
+            NbtElement entry = list.get(i);
+
+            if (entry instanceof NbtString)
+            {
+                result.add(((NbtString) entry).asString());
+            }
+            else if (entry instanceof AbstractNbtNumber)
+            {
+                result.add(((AbstractNbtNumber) entry).numberValue().toString());
+            }
+        }
+
+        return result;
+    }
+
+    @Override
+    public boolean hasValue(String id)
+    {
+        return this.has(id);
+    }
+
+    private NbtElement getElement(String id)
+    {
+        if (id == null || !this.context.data.contains(id))
+        {
+            return null;
+        }
+
+        return this.context.data.get(id);
     }
 
     @Override

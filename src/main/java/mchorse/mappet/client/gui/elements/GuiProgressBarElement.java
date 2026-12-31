@@ -18,6 +18,11 @@ public class GuiProgressBarElement extends GuiElement
     public double max = 1;
     public int fillColor = 0xff3fa34d;
     public int backgroundColor = 0x88000000;
+    public Integer hoverFillColor;
+    public Integer hoverBackgroundColor;
+    public Integer disabledFillColor;
+    public Integer disabledBackgroundColor;
+    public Integer textColor;
     public String label = "";
     public boolean showLabel = true;
 
@@ -47,13 +52,41 @@ public class GuiProgressBarElement extends GuiElement
 
         if (draw != null && this.area.w > 0 && this.area.h > 0)
         {
-            draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), this.backgroundColor);
+            int fillColor = this.fillColor;
+            int backgroundColor = this.backgroundColor;
+
+            if (!this.isEnabled() && (this.disabledFillColor != null || this.disabledBackgroundColor != null))
+            {
+                if (this.disabledFillColor != null)
+                {
+                    fillColor = this.disabledFillColor;
+                }
+                if (this.disabledBackgroundColor != null)
+                {
+                    backgroundColor = this.disabledBackgroundColor;
+                }
+            }
+            else if (this.area.isInside(context) && (this.hoverFillColor != null || this.hoverBackgroundColor != null))
+            {
+                if (this.hoverFillColor != null)
+                {
+                    fillColor = this.hoverFillColor;
+                }
+                if (this.hoverBackgroundColor != null)
+                {
+                    backgroundColor = this.hoverBackgroundColor;
+                }
+            }
+
+            int textColor = this.textColor == null ? 0xffffff : this.textColor;
+
+            draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), backgroundColor);
 
             int fill = (int) (this.area.w * this.progress());
 
             if (fill > 0)
             {
-                draw.fill(this.area.x, this.area.y, this.area.x + fill, this.area.ey(), this.fillColor);
+                draw.fill(this.area.x, this.area.y, this.area.x + fill, this.area.ey(), fillColor);
             }
 
             if (this.showLabel && this.label != null && !this.label.isEmpty() && this.mc.textRenderer != null)
@@ -62,7 +95,7 @@ public class GuiProgressBarElement extends GuiElement
                 int x = this.area.x + (this.area.w - width) / 2;
                 int y = this.area.y + (this.area.h - this.mc.textRenderer.fontHeight) / 2;
 
-                draw.drawText(this.mc.textRenderer, this.label, x, y, 0xffffff, true);
+                draw.drawText(this.mc.textRenderer, this.label, x, y, textColor, true);
             }
         }
 

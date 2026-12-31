@@ -136,6 +136,215 @@ public interface IMappetUIContext
     public Object getValue(String id, Object fallback);
 
     /**
+     * Returns the current value of the given UI data ID as an integer, or the
+     * fallback when the ID is missing or its value is not numeric.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *     var hp = uiContext.getInt("hp", 0);
+     *
+     *     c.send("HP: " + hp);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *     var hp = uiContext.getInt("hp", 0);
+     *
+     *     c.send("HP: " + hp);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param id UI data ID
+     * @param fallback value returned when the ID is missing or not numeric
+     * @return integer value, or the fallback
+     */
+    public int getInt(String id, int fallback);
+
+    /**
+     * Returns the current value of the given UI data ID as a double, or the
+     * fallback when the ID is missing or its value is not numeric.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *     var speed = uiContext.getDouble("speed", 1.0);
+     *
+     *     c.send("Speed: " + speed);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *     var speed = uiContext.getDouble("speed", 1.0);
+     *
+     *     c.send("Speed: " + speed);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param id UI data ID
+     * @param fallback value returned when the ID is missing or not numeric
+     * @return double value, or the fallback
+     */
+    public double getDouble(String id, double fallback);
+
+    /**
+     * Returns the current value of the given UI data ID as a boolean, or the
+     * fallback when the ID is missing or its value is not boolean-like.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *     var enabled = uiContext.getBoolean("enabled", false);
+     *
+     *     c.send("Enabled: " + enabled);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *     var enabled = uiContext.getBoolean("enabled", false);
+     *
+     *     c.send("Enabled: " + enabled);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param id UI data ID
+     * @param fallback value returned when the ID is missing or not boolean-like
+     * @return boolean value, or the fallback
+     */
+    public boolean getBoolean(String id, boolean fallback);
+
+    /**
+     * Returns the current value of the given UI data ID as a string, or the
+     * fallback when the ID is missing or its value is not a string or number.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *     var name = uiContext.getString("name", "Player");
+     *
+     *     c.send("Hello, " + name + "!");
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *     var name = uiContext.getString("name", "Player");
+     *
+     *     c.send("Hello, " + name + "!");
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param id UI data ID
+     * @param fallback value returned when the ID is missing or not a string
+     * @return string value, or the fallback
+     */
+    public String getString(String id, String fallback);
+
+    /**
+     * Returns the current value of the given UI data ID as a list of strings,
+     * or the fallback when the ID is missing or its value is not a list.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *     var tags = uiContext.getStrings("tags", null);
+     *
+     *     if (tags != null)
+     *     {
+     *         for (var i = 0; i < tags.size(); i++)
+     *         {
+     *             c.send("Tag: " + tags.get(i));
+     *         }
+     *     }
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *     var tags = uiContext.getStrings("tags", null);
+     *
+     *     if (tags != null)
+     *     {
+     *         for (var i = 0; i < tags.size(); i++)
+     *         {
+     *             c.send("Tag: " + tags.get(i));
+     *         }
+     *     }
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param id UI data ID
+     * @param fallback value returned when the ID is missing or not a list
+     * @return list of strings, or the fallback
+     */
+    public List<String> getStrings(String id, List<String> fallback);
+
+    /**
+     * Whether UI data contains a value for the given ID. This is an alias for
+     * {@link #has(String)}.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getSubject().getUIContext();
+     *     var hp = uiContext.getInt("hp", 0);
+     *
+     *     c.send("Has HP: " + uiContext.hasValue("hp"));
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var uiContext = c.getClient().getUIContext();
+     *     var hp = uiContext.getInt("hp", 0);
+     *
+     *     c.send("Has HP: " + uiContext.hasValue("hp"));
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param id UI data ID
+     * @return whether the data contains a value for the given ID
+     */
+    public boolean hasValue(String id);
+
+    /**
      * Sets a UI data value (accepts JS values, NBT values and primitives).
      *
      * <!-- SERVER -->

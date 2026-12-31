@@ -4,8 +4,8 @@ import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
-import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
@@ -31,6 +31,22 @@ import net.fabricmc.api.Environment;
  *
  *        c.getSubject().openUI(ui);
  *    }
+ * }</pre>
+ *
+ * <p>Labels also support optional hover and disabled text colors and explicit
+ * text shadow control inherited from {@link UILabelBaseComponent}:</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI().background();
+ *     var label = ui.label("Status: Online").id("status");
+ *
+ *     label.color(0xffffff).hoverColor(0xffff00).disabledColor(0x777777).shadow(false);
+ *     label.background(0x88000000).labelAnchor(0.5);
+ *     label.rxy(0.5, 0.5).wh(120, 20).anchor(0.5);
+ *     c.getSubject().openUI(ui);
+ * }
  * }</pre>
  */
 public class UILabelComponent extends UILabelBaseComponent
@@ -102,8 +118,8 @@ public class UILabelComponent extends UILabelBaseComponent
     /**
      * Creates the underlying McLib {@code GuiLabel} element for this component
      * on the client using the given Minecraft client and UI context. Applies
-     * the label text, background color, text anchor and base component
-     * properties to the created element.
+     * the label text, background color, text anchor, hover and disabled colors
+     * and base component properties to the created element.
      *
      * <!-- SERVER -->
      * <pre>{@code
@@ -136,14 +152,9 @@ public class UILabelComponent extends UILabelBaseComponent
     public GuiElement create(Object client, UIContext context)
     {
         MinecraftClient mc = (MinecraftClient) client;
-        GuiLabel label = Elements.label(IKey.str(this.getLabel()));
+        StyledLabel label = new StyledLabel(mc, IKey.str(this.getLabel()));
 
-        if (this.background != null)
-        {
-            label.background(this.background);
-        }
-
-        label.anchor(this.anchorX, this.anchorY);
+        this.applyTo(label);
 
         return this.apply(label, context);
     }
@@ -155,24 +166,38 @@ public class UILabelComponent extends UILabelBaseComponent
     {
         super.applyProperty(context, key, element);
 
-        GuiLabel label = (GuiLabel) element;
+        StyledLabel label = (StyledLabel) element;
 
-        if (key.equals("Label"))
+        if (key.equals("Label") || key.equals("Background")
+            || key.equals("AnchorX") || key.equals("AnchorY")
+            || key.equals("HoverColor") || key.equals("DisabledColor"))
         {
-            label.label = IKey.str(this.getLabel());
+            this.applyTo(label);
         }
-        else if (key.equals("Background"))
+    }
+
+    /**
+     * Internal helper that copies this component's label, current nullable
+     * background, anchors and hover/disabled text colors onto the given styled
+     * label element.
+     *
+     * @param label styled label element to configure
+     */
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    private void applyTo(StyledLabel label)
+    {
+        label.label = IKey.str(this.getLabel());
+        label.anchorX = this.anchorX;
+        label.anchorY = this.anchorY;
+
+        if (this.background != null)
         {
-            label.background = this.background;
+            label.background(this.background);
         }
-        else if (key.equals("AnchorX"))
-        {
-            label.anchorX = this.anchorX;
-        }
-        else if (key.equals("AnchorY"))
-        {
-            label.anchorY = this.anchorY;
-        }
+
+        label.hoverColor = this.hoverColor;
+        label.disabledColor = this.disabledColor;
     }
 
     /**
@@ -241,6 +266,46 @@ public class UILabelComponent extends UILabelBaseComponent
         if (tag.contains("AnchorY"))
         {
             this.anchorY = tag.getFloat("AnchorY");
+        }
+    }
+
+    /**
+     * Internal label element that temporarily substitutes its text color while
+     * drawing when it is disabled or hovered and a corresponding color was
+     * configured on the component.
+     */
+    private class StyledLabel extends GuiLabel
+    {
+        public Integer hoverColor;
+        public Integer disabledColor;
+
+        public StyledLabel(MinecraftClient mc, IKey label)
+        {
+            super(mc, label);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            int originalColor = this.color;
+
+            if (!this.isEnabled() && this.disabledColor != null)
+            {
+                this.color = this.disabledColor;
+            }
+            else if (this.area.isInside(context) && this.hoverColor != null)
+            {
+                this.color = this.hoverColor;
+            }
+
+            try
+            {
+                super.draw(context);
+            }
+            finally
+            {
+                this.color = originalColor;
+            }
         }
     }
 }

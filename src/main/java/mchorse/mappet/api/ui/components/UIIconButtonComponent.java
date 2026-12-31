@@ -63,6 +63,10 @@ import net.fabricmc.api.Environment;
 public class UIIconButtonComponent extends UIComponent
 {
     public String icon = "";
+    public Integer iconColor;
+    public Integer hoverColor;
+    public Integer disabledColor;
+    public String hoverIcon = "";
 
     public UIIconButtonComponent()
     {}
@@ -117,6 +121,151 @@ public class UIIconButtonComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Change the icon button's icon color in its normal, non-hovered state.
+     * The color is provided as an RGB or ARGB hex integer. Calling this method
+     * from a handler script updates the button after the changes are synced to
+     * the client.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var button = ui.icon("gear").id("icon");
+     *
+     *     button.color(0xffaa00);
+     *     button.rxy(0.5, 0.5).wh(20, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * <p>Updating the color from a handler:</p>
+     *
+     * <pre>{@code
+     * // Assuming that uiContext is a IMappetUIContext
+     * uiContext.get("icon").color(0x00ff00);
+     * }</pre>
+     *
+     * @param color icon color as an RGB or ARGB hex integer
+     * @return this component
+     */
+    public UIIconButtonComponent color(int color)
+    {
+        this.change("Color");
+
+        this.iconColor = color;
+
+        return this;
+    }
+
+    /**
+     * Change the icon button's icon color while the mouse cursor hovers over
+     * it. The color is provided as an RGB or ARGB hex integer.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var button = ui.icon("gear").id("icon");
+     *
+     *     button.color(0xffffff).hoverColor(0xffaa00);
+     *     button.rxy(0.5, 0.5).wh(20, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * <p>Updating the hover color from a handler:</p>
+     *
+     * <pre>{@code
+     * // Assuming that uiContext is a IMappetUIContext
+     * uiContext.get("icon").hoverColor(0xffff00);
+     * }</pre>
+     *
+     * @param color icon color on hover as an RGB or ARGB hex integer
+     * @return this component
+     */
+    public UIIconButtonComponent hoverColor(int color)
+    {
+        this.change("HoverColor");
+
+        this.hoverColor = color;
+
+        return this;
+    }
+
+    /**
+     * Change the icon button's icon color when the button is disabled through
+     * {@link #enabled(boolean)} with {@code false}. The color is provided as an
+     * RGB or ARGB hex integer.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var button = ui.icon("gear").id("icon");
+     *
+     *     button.color(0xffffff).disabledColor(0x555555);
+     *     button.enabled(false);
+     *     button.rxy(0.5, 0.5).wh(20, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * <p>Updating the disabled color from a handler:</p>
+     *
+     * <pre>{@code
+     * // Assuming that uiContext is a IMappetUIContext
+     * uiContext.get("icon").disabledColor(0x880000);
+     * }</pre>
+     *
+     * @param color icon color when disabled as an RGB or ARGB hex integer
+     * @return this component
+     */
+    public UIIconButtonComponent disabledColor(int color)
+    {
+        this.change("DisabledColor");
+
+        this.disabledColor = color;
+
+        return this;
+    }
+
+    /**
+     * Change the icon displayed while the mouse cursor hovers over the button.
+     * Passing {@code null} or an empty string resets the hover icon so the
+     * button uses its normal icon again.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var button = ui.icon("gear").id("icon");
+     *
+     *     button.hoverIcon("close");
+     *     button.rxy(0.5, 0.5).wh(20, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * <p>Updating the hover icon from a handler:</p>
+     *
+     * <pre>{@code
+     * // Assuming that uiContext is a IMappetUIContext
+     * uiContext.get("icon").hoverIcon("close");
+     * }</pre>
+     *
+     * @param icon icon ID to display on hover, or {@code null}/empty string to reset
+     * @return this component
+     */
+    public UIIconButtonComponent hoverIcon(String icon)
+    {
+        this.change("HoverIcon");
+
+        this.hoverIcon = icon == null ? "" : icon;
+
+        return this;
+    }
+
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -137,6 +286,43 @@ public class UIIconButtonComponent extends UIComponent
         if (key.equals("Icon"))
         {
             button.both(this.getIcon());
+
+            if (this.hoverIcon != null && !this.hoverIcon.isEmpty())
+            {
+                button.hoverIcon = this.getHoverIcon();
+            }
+        }
+        else if (key.equals("Color"))
+        {
+            if (this.iconColor != null)
+            {
+                button.iconColor = this.iconColor;
+            }
+        }
+        else if (key.equals("HoverColor"))
+        {
+            if (this.hoverColor != null)
+            {
+                button.hoverColor = this.hoverColor;
+            }
+        }
+        else if (key.equals("DisabledColor"))
+        {
+            if (this.disabledColor != null)
+            {
+                button.disabledColor = this.disabledColor;
+            }
+        }
+        else if (key.equals("HoverIcon"))
+        {
+            if (this.hoverIcon != null && !this.hoverIcon.isEmpty())
+            {
+                button.hoverIcon = this.getHoverIcon();
+            }
+            else
+            {
+                button.hoverIcon = button.icon;
+            }
         }
     }
 
@@ -190,6 +376,26 @@ public class UIIconButtonComponent extends UIComponent
             }
         });
 
+        if (this.iconColor != null)
+        {
+            button.iconColor = this.iconColor;
+        }
+
+        if (this.hoverColor != null)
+        {
+            button.hoverColor = this.hoverColor;
+        }
+
+        if (this.disabledColor != null)
+        {
+            button.disabledColor = this.disabledColor;
+        }
+
+        if (this.hoverIcon != null && !this.hoverIcon.isEmpty())
+        {
+            button.hoverIcon = this.getHoverIcon();
+        }
+
         return this.apply(button, context);
     }
 
@@ -198,6 +404,20 @@ public class UIIconButtonComponent extends UIComponent
     private Icon getIcon()
     {
         Icon icon = IconRegistry.icons.get(this.icon);
+
+        if (icon == null)
+        {
+            icon = Icons.NONE;
+        }
+
+        return icon;
+    }
+
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    private Icon getHoverIcon()
+    {
+        Icon icon = this.hoverIcon == null ? null : IconRegistry.icons.get(this.hoverIcon);
 
         if (icon == null)
         {
@@ -263,6 +483,26 @@ public class UIIconButtonComponent extends UIComponent
         super.serializeNBT(tag);
 
         tag.putString("Icon", this.icon);
+
+        if (this.iconColor != null)
+        {
+            tag.putInt("Color", this.iconColor);
+        }
+
+        if (this.hoverColor != null)
+        {
+            tag.putInt("HoverColor", this.hoverColor);
+        }
+
+        if (this.disabledColor != null)
+        {
+            tag.putInt("DisabledColor", this.disabledColor);
+        }
+
+        if (this.hoverIcon != null && !this.hoverIcon.isEmpty())
+        {
+            tag.putString("HoverIcon", this.hoverIcon);
+        }
     }
 
     /**
@@ -292,6 +532,26 @@ public class UIIconButtonComponent extends UIComponent
         if (tag.contains("Icon"))
         {
             this.icon = tag.getString("Icon");
+        }
+
+        if (tag.contains("Color"))
+        {
+            this.iconColor = tag.getInt("Color");
+        }
+
+        if (tag.contains("HoverColor"))
+        {
+            this.hoverColor = tag.getInt("HoverColor");
+        }
+
+        if (tag.contains("DisabledColor"))
+        {
+            this.disabledColor = tag.getInt("DisabledColor");
+        }
+
+        if (tag.contains("HoverIcon"))
+        {
+            this.hoverIcon = tag.getString("HoverIcon");
         }
     }
 }

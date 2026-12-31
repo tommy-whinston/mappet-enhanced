@@ -17,19 +17,32 @@ import mchorse.mappet.api.triggers.blocks.MorphTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.ScriptTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.SoundTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.StateTriggerBlock;
+import mchorse.mappet.api.ui.components.UIBarChartComponent;
 import mchorse.mappet.api.ui.components.UIButtonComponent;
 import mchorse.mappet.api.ui.components.UIClickComponent;
+import mchorse.mappet.api.ui.components.UICollapseComponent;
+import mchorse.mappet.api.ui.components.UIColorComponent;
+import mchorse.mappet.api.ui.components.UIColorPaletteComponent;
 import mchorse.mappet.api.ui.components.UIComponent;
+import mchorse.mappet.api.ui.components.UICycleComponent;
+import mchorse.mappet.api.ui.components.UIDropdownComponent;
 import mchorse.mappet.api.ui.components.UIGraphicsComponent;
 import mchorse.mappet.api.ui.components.UIIconButtonComponent;
 import mchorse.mappet.api.ui.components.UILabelComponent;
 import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
+import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
+import mchorse.mappet.api.ui.components.UIProgressRingComponent;
+import mchorse.mappet.api.ui.components.UIRangeComponent;
+import mchorse.mappet.api.ui.components.UISearchListComponent;
+import mchorse.mappet.api.ui.components.UISeparatorComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
 import mchorse.mappet.api.ui.components.UIStringListComponent;
+import mchorse.mappet.api.ui.components.UITabsComponent;
 import mchorse.mappet.api.ui.components.UITextComponent;
 import mchorse.mappet.api.ui.components.UITextareaComponent;
 import mchorse.mappet.api.ui.components.UITextboxComponent;
+import mchorse.mappet.api.ui.components.UITextureComponent;
 import mchorse.mappet.api.ui.components.UIToggleComponent;
 import mchorse.mappet.api.ui.components.UITrackpadComponent;
 import mchorse.mappet.api.utils.factory.IFactory;
@@ -221,7 +234,20 @@ public class CommonProxy
                 .register("item", UIStackComponent.class, 0xffffff)
                 .register("layout", UILayoutComponent.class, 0xffffff)
                 .register("morph", UIMorphComponent.class, 0xffffff)
-                .register("clickarea", UIClickComponent.class, 0xffffff);
+                .register("clickarea", UIClickComponent.class, 0xffffff)
+                .register("color", UIColorComponent.class, 0xffffff)
+                .register("cycle", UICycleComponent.class, 0xffffff)
+                .register("collapse", UICollapseComponent.class, 0xffffff)
+                .register("separator", UISeparatorComponent.class, 0xffffff)
+                .register("searchlist", UISearchListComponent.class, 0xffffff)
+                .register("colorpalette", UIColorPaletteComponent.class, 0xffffff)
+                .register("texture", UITextureComponent.class, 0xffffff)
+                .register("range", UIRangeComponent.class, 0xffffff)
+                .register("dropdown", UIDropdownComponent.class, 0xffffff)
+                .register("multilist", UIMultiSelectComponent.class, 0xffffff)
+                .register("tabs", UITabsComponent.class, 0xffffff)
+                .register("progressring", UIProgressRingComponent.class, 0xffffff)
+                .register("barchart", UIBarChartComponent.class, 0xffffff);
 
         uiComponents = ui;
         Mappet.EVENT_BUS.post(new RegisterUIComponentEvent(ui));

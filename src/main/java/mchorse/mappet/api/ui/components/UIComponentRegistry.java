@@ -55,6 +55,58 @@ public final class UIComponentRegistry
         {
             return new UIImageComponent();
         }
+        else if ("color".equals(id))
+        {
+            return new UIColorComponent();
+        }
+        else if ("cycle".equals(id))
+        {
+            return new UICycleComponent();
+        }
+        else if ("collapse".equals(id))
+        {
+            return new UICollapseComponent();
+        }
+        else if ("separator".equals(id))
+        {
+            return new UISeparatorComponent();
+        }
+        else if ("searchlist".equals(id))
+        {
+            return new UISearchListComponent();
+        }
+        else if ("colorpalette".equals(id))
+        {
+            return new UIColorPaletteComponent();
+        }
+        else if ("texture".equals(id))
+        {
+            return new UITextureComponent();
+        }
+        else if ("range".equals(id))
+        {
+            return new UIRangeComponent();
+        }
+        else if ("dropdown".equals(id))
+        {
+            return new UIDropdownComponent();
+        }
+        else if ("multilist".equals(id))
+        {
+            return new UIMultiSelectComponent();
+        }
+        else if ("tabs".equals(id))
+        {
+            return new UITabsComponent();
+        }
+        else if ("progressring".equals(id))
+        {
+            return new UIProgressRingComponent();
+        }
+        else if ("barchart".equals(id))
+        {
+            return new UIBarChartComponent();
+        }
 
         try
         {
@@ -84,6 +136,58 @@ public final class UIComponentRegistry
         {
             return "image";
         }
+        else if (component instanceof UIColorComponent)
+        {
+            return "color";
+        }
+        else if (component instanceof UICycleComponent)
+        {
+            return "cycle";
+        }
+        else if (component instanceof UICollapseComponent)
+        {
+            return "collapse";
+        }
+        else if (component instanceof UISeparatorComponent)
+        {
+            return "separator";
+        }
+        else if (component instanceof UISearchListComponent)
+        {
+            return "searchlist";
+        }
+        else if (component instanceof UIColorPaletteComponent)
+        {
+            return "colorpalette";
+        }
+        else if (component instanceof UITextureComponent)
+        {
+            return "texture";
+        }
+        else if (component instanceof UIRangeComponent)
+        {
+            return "range";
+        }
+        else if (component instanceof UIDropdownComponent)
+        {
+            return "dropdown";
+        }
+        else if (component instanceof UIMultiSelectComponent)
+        {
+            return "multilist";
+        }
+        else if (component instanceof UITabsComponent)
+        {
+            return "tabs";
+        }
+        else if (component instanceof UIProgressRingComponent)
+        {
+            return "progressring";
+        }
+        else if (component instanceof UIBarChartComponent)
+        {
+            return "barchart";
+        }
 
         return CommonProxy.getUiComponents().getType(component);
     }
@@ -99,6 +203,19 @@ public final class UIComponentRegistry
             factory.register("slider", UISliderComponent.class, 0xffffff);
             factory.register("keybind", UIKeybindComponent.class, 0xffffff);
             factory.register("image", UIImageComponent.class, 0xffffff);
+            factory.register("color", UIColorComponent.class, 0xffffff);
+            factory.register("cycle", UICycleComponent.class, 0xffffff);
+            factory.register("collapse", UICollapseComponent.class, 0xffffff);
+            factory.register("separator", UISeparatorComponent.class, 0xffffff);
+            factory.register("searchlist", UISearchListComponent.class, 0xffffff);
+            factory.register("colorpalette", UIColorPaletteComponent.class, 0xffffff);
+            factory.register("texture", UITextureComponent.class, 0xffffff);
+            factory.register("range", UIRangeComponent.class, 0xffffff);
+            factory.register("dropdown", UIDropdownComponent.class, 0xffffff);
+            factory.register("multilist", UIMultiSelectComponent.class, 0xffffff);
+            factory.register("tabs", UITabsComponent.class, 0xffffff);
+            factory.register("progressring", UIProgressRingComponent.class, 0xffffff);
+            factory.register("barchart", UIBarChartComponent.class, 0xffffff);
         }
     }
 }

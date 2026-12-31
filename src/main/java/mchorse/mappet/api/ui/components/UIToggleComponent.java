@@ -5,11 +5,14 @@ import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+
+import java.util.function.Consumer;
 
 /**
  * Toggle UI component.
@@ -42,6 +45,24 @@ import net.fabricmc.api.Environment;
  *            uiContext.get("label").visible(uiContext.getData().getBoolean("toggle"));
  *        }
  *    }
+ * }</pre>
+ *
+ * <p>Toggles support the same text styling as other label-based components:
+ * normal, hover and disabled colors plus shadow control inherited from
+ * {@link UILabelBaseComponent}. The hover color is used while the cursor is
+ * over the toggle, and the disabled color takes precedence when the toggle is
+ * disabled:</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var toggle = ui.toggle("God mode").id("god");
+ *
+ *     toggle.color(0xffffff).hoverColor(0xffffcc).disabledColor(0x888888).shadow(false);
+ *     toggle.rxy(0.5, 0.5).wh(120, 20).anchor(0.5);
+ *     c.getSubject().openUI(ui);
+ * }
  * }</pre>
  */
 public class UIToggleComponent extends UILabelBaseComponent
@@ -82,6 +103,29 @@ public class UIToggleComponent extends UILabelBaseComponent
         {
             toggle.toggled(this.state);
         }
+        else if (toggle instanceof StyledToggleElement styled
+            && (key.equals("Color") || key.equals("TextShadow")
+            || key.equals("HoverColor") || key.equals("DisabledColor")))
+        {
+            this.applyTo(styled);
+        }
+    }
+
+    /**
+     * Internal helper that copies this component's normal, hover and disabled
+     * color settings and text shadow flag onto the given styled toggle element.
+     *
+     * @param toggle styled toggle element to configure
+     */
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    private void applyTo(StyledToggleElement toggle)
+    {
+        toggle.hoverColor = this.hoverColor;
+        toggle.disabledColor = this.disabledColor;
+        toggle.baseColor = this.getTextColorValue();
+        toggle.baseTextShadow = this.getTextShadowValue();
+        toggle.color(toggle.baseColor, toggle.baseTextShadow);
     }
 
     /**
@@ -126,7 +170,7 @@ public class UIToggleComponent extends UILabelBaseComponent
     public GuiElement create(Object client, UIContext context)
     {
         MinecraftClient mc = (MinecraftClient) client;
-        GuiToggleElement toggle = new GuiToggleElement(mc, IKey.str(this.getLabel()), (b) ->
+        StyledToggleElement toggle = new StyledToggleElement(mc, IKey.str(this.getLabel()), (b) ->
         {
             if (!this.id.isEmpty())
             {
@@ -136,6 +180,7 @@ public class UIToggleComponent extends UILabelBaseComponent
         });
 
         toggle.toggled(this.state);
+        this.applyTo(toggle);
 
         return this.apply(toggle, context);
     }
@@ -233,6 +278,57 @@ public class UIToggleComponent extends UILabelBaseComponent
         if (tag.contains("State"))
         {
             this.state = tag.getBoolean("State");
+        }
+    }
+
+    /**
+     * Internal toggle element that temporarily substitutes its text and
+     * checkbox color and text shadow while drawing when it is disabled or
+     * hovered and a corresponding color was configured on the component, and
+     * restores the original values afterwards.
+     */
+    private class StyledToggleElement extends GuiToggleElement
+    {
+        public Integer hoverColor;
+        public Integer disabledColor;
+        public int baseColor = 0xffffff;
+        public boolean baseTextShadow = true;
+
+        public StyledToggleElement(MinecraftClient mc, IKey label, Consumer<GuiToggleElement> callback)
+        {
+            super(mc, label, callback);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            int originalColor = this.color;
+            boolean originalTextShadow = this.textShadow;
+
+            try
+            {
+                if (!this.isEnabled() && this.disabledColor != null)
+                {
+                    this.color = this.disabledColor;
+                }
+                else if (this.area.isInside(context) && this.hoverColor != null)
+                {
+                    this.color = this.hoverColor;
+                }
+                else
+                {
+                    this.color = this.baseColor;
+                }
+
+                this.textShadow = this.baseTextShadow;
+
+                super.draw(context);
+            }
+            finally
+            {
+                this.color = originalColor;
+                this.textShadow = originalTextShadow;
+            }
         }
     }
 }

@@ -5,6 +5,7 @@ import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
 import mchorse.mappet.client.gui.utils.text.GuiText;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
 import net.fabricmc.api.EnvType;
@@ -34,6 +35,22 @@ import net.fabricmc.api.Environment;
  *
  *        c.getSubject().openUI(ui);
  *    }
+ * }</pre>
+ *
+ * <p>Text components also support optional hover and disabled text colors and
+ * explicit text shadow control inherited from {@link UILabelBaseComponent}:</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI().background();
+ *     var text = ui.text("Hover me").id("message");
+ *
+ *     text.color(0xffffff).hoverColor(0xffff00).disabledColor(0x777777).shadow(false);
+ *     text.textAnchor(0.5);
+ *     text.rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+ *     c.getSubject().openUI(ui);
+ * }
  * }</pre>
  */
 public class UITextComponent extends UILabelBaseComponent
@@ -104,7 +121,12 @@ public class UITextComponent extends UILabelBaseComponent
     public GuiElement create(Object client, UIContext context)
     {
         MinecraftClient mc = (MinecraftClient) client;
-        return this.apply(new GuiText(mc).text(this.getLabel()).anchorX(this.textAnchor), context);
+        StyledText text = new StyledText(mc);
+        GuiElement element = this.apply(text, context);
+
+        this.applyTo(text);
+
+        return element;
     }
 
     @Override
@@ -114,14 +136,36 @@ public class UITextComponent extends UILabelBaseComponent
     {
         super.applyProperty(context, key, element);
 
-        if (key.equals("Label"))
+        StyledText text = (StyledText) element;
+
+        if (key.equals("Label") || key.equals("TextAnchor") || key.equals("Color")
+            || key.equals("TextShadow") || key.equals("HoverColor") || key.equals("DisabledColor"))
         {
-            ((GuiText) element).text(this.getLabel());
+            this.applyTo(text);
         }
-        else if (key.equals("TextAnchor"))
+    }
+
+    /**
+     * Internal helper that copies this component's label, horizontal anchor,
+     * normal and hover text colors, shadow flag and disabled color onto the
+     * given styled text element.
+     *
+     * @param text styled text element to configure
+     */
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    private void applyTo(StyledText text)
+    {
+        text.text(this.getLabel());
+        text.anchorX(this.textAnchor);
+        text.color(this.getTextColorValue(), this.getTextShadowValue());
+
+        if (this.hoverColor != null)
         {
-            ((GuiText) element).anchorX(this.textAnchor);
+            text.hoverColor(this.hoverColor);
         }
+
+        text.disabledColor = this.disabledColor;
     }
 
     /**
@@ -208,6 +252,68 @@ public class UITextComponent extends UILabelBaseComponent
         if (tag.contains("TextAnchor"))
         {
             this.textAnchor = tag.getFloat("TextAnchor");
+        }
+    }
+
+    /**
+     * Internal text element that keeps track of its configured colors and
+     * temporarily switches to the disabled color while drawing when the element
+     * is disabled.
+     */
+    private class StyledText extends GuiText
+    {
+        private int baseColor = 0xffffff;
+        private int baseHoverColor = 0xffffff;
+        private boolean baseShadow = true;
+        private Integer disabledColor;
+
+        public StyledText(MinecraftClient mc)
+        {
+            super(mc);
+        }
+
+        @Override
+        public StyledText color(int color, boolean shadow)
+        {
+            this.baseColor = color;
+            this.baseHoverColor = color;
+            this.baseShadow = shadow;
+            super.color(color, shadow);
+
+            return this;
+        }
+
+        @Override
+        public StyledText hoverColor(int color)
+        {
+            this.baseHoverColor = color;
+            super.hoverColor(color);
+
+            return this;
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            if (!this.isEnabled() && this.disabledColor != null)
+            {
+                super.color(this.disabledColor, this.baseShadow);
+                super.hoverColor(this.disabledColor);
+
+                try
+                {
+                    super.draw(context);
+                }
+                finally
+                {
+                    super.color(this.baseColor, this.baseShadow);
+                    super.hoverColor(this.baseHoverColor);
+                }
+            }
+            else
+            {
+                super.draw(context);
+            }
         }
     }
 }

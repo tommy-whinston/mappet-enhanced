@@ -8,6 +8,7 @@ import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.util.Identifier;
 
 public class GuiUserInterface extends GuiBase
 {
@@ -106,7 +107,33 @@ public class GuiUserInterface extends GuiBase
 
         if (this.context.ui.background)
         {
-            this.renderBackground(drawContext);
+            String image = this.context.ui.backgroundImage;
+            Identifier imageId = image != null && !image.isEmpty() ? Identifier.tryParse(image) : null;
+
+            if (imageId != null)
+            {
+                int texW = Math.max(1, this.context.ui.backgroundImageWidth);
+                int texH = Math.max(1, this.context.ui.backgroundImageHeight);
+
+                drawContext.drawTexture(imageId, 0, 0, this.width, this.height, 0f, 0f, texW, texH, texW, texH);
+            }
+            else
+            {
+                Integer top = this.context.ui.backgroundTop;
+                Integer bottom = this.context.ui.backgroundBottom;
+
+                if (top != null || bottom != null)
+                {
+                    int topColor = top != null ? top : bottom;
+                    int bottomColor = bottom != null ? bottom : top;
+
+                    drawContext.fillGradient(0, 0, this.width, this.height, topColor, bottomColor);
+                }
+                else
+                {
+                    this.renderBackground(drawContext);
+                }
+            }
         }
 
         super.render(drawContext, mouseX, mouseY, partialTicks);

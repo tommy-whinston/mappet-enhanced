@@ -13,6 +13,10 @@
     - В состояниях появились типы Array и Object; они сохраняются после перезапуска, поддерживают вложенные пути, копирование, фракции и пакетные изменения.
     - В условиях появилось условие «Права игрока» с проверкой уровня прав. У действия состояния появились режимы «Дополнить» и «Удалить элемент».
     - В выражениях условий и действий добавлены функции `state_has`, `state_len`, `state_num`, `state_str`, `state_get`, `random`, `inv_count` и `player_permission`.
+    - В UI API добавлены компоненты выбора: цвет, палитра, текстура, выпадающий список, циклический переключатель, список с поиском и множественный выбор.
+    - Добавлены контейнеры и элементы отображения: вкладки, сворачиваемая секция, разделитель, ползунок диапазона, круговой прогресс и столбчатый график.
+    - Для кнопок, иконок, текста, переключателей, слайдеров, прогресса, цикла, списков и изображений добавлены цвета наведения и выключенного состояния, тень текста и дополнительные настройки.
+    - В UI-контексте появились типизированные геттеры, а у экрана — свой цвет или градиент фона и фон-картинка.
 - Новые глобальные события:
     - Серверные события:
         - Регион: вход
@@ -523,6 +527,21 @@
         - `IMappetUIBuilder.remove()` — удаление дочернего компонента из текущего контейнера.
         - `IMappetUIBuilder.clear()` — удаление всех дочерних компонентов из текущего контейнера.
         - `IMappetUIBuilder.getChildren()` — дочерние компоненты текущего контейнера.
+        - `IMappetUIBuilder.background()` — включение сплошного или градиентного фона экрана.
+        - `IMappetUIBuilder.backgroundImage()` — установка фоновой картинки экрана.
+        - `IMappetUIBuilder.color()` — создание компонента выбора цвета.
+        - `IMappetUIBuilder.cycle()` — создание циклического переключателя.
+        - `IMappetUIBuilder.collapse()` — создание сворачиваемой секции.
+        - `IMappetUIBuilder.separator()` — создание разделителя.
+        - `IMappetUIBuilder.searchList()` — создание списка с поиском.
+        - `IMappetUIBuilder.colorPalette()` — создание палитры цветов.
+        - `IMappetUIBuilder.texture()` — создание компонента выбора текстуры.
+        - `IMappetUIBuilder.range()` — создание ползунка диапазона.
+        - `IMappetUIBuilder.dropdown()` — создание выпадающего списка.
+        - `IMappetUIBuilder.multiList()` — создание списка с множественным выбором.
+        - `IMappetUIBuilder.tabs()` — создание контейнера вкладок.
+        - `IMappetUIBuilder.progressRing()` — создание кругового индикатора прогресса.
+        - `IMappetUIBuilder.barChart()` — создание столбчатого графика.
         - `IMappetUIContext.getDataJS()` — данные UI, преобразованные в настоящий JS-объект.
         - `IMappetUIContext.getValue()` — текущее значение данных UI по ID в виде JS-значения или запасное значение, если ID отсутствует.
         - `IMappetUIContext.setValue()` — установка значения данных UI (принимаются JS-значения, NBT-значения и примитивы).
@@ -531,6 +550,12 @@
         - `IMappetUIContext.resetData()` — очистка всех данных UI.
         - `IMappetUIContext.isOpen()` — открыт ли UI в данный момент (ещё не закрыт).
         - `IMappetUIContext.close()` — закрытие UI.
+        - `IMappetUIContext.getInt()` — получение целого значения из данных UI.
+        - `IMappetUIContext.getDouble()` — получение дробного значения из данных UI.
+        - `IMappetUIContext.getBoolean()` — получение логического значения из данных UI.
+        - `IMappetUIContext.getString()` — получение строки из данных UI.
+        - `IMappetUIContext.getStrings()` — получение списка строк из данных UI.
+        - `IMappetUIContext.hasValue()` — проверка наличия значения в данных UI.
         - `INBT.getType()` — имя типа NBT: "byte", "short", "int", "long", "float", "double", "string", "list", "compound", "byte_array", "int_array" или "long_array".
         - `INBT.isNumber()` — проверка, является ли значение NBT числовым тегом.
         - `INBT.isString()` — проверка, является ли значение NBT строковым тегом.
@@ -885,6 +910,8 @@
         - `UIImageComponent.texture()` — путь к текстуре изображения.
         - `UIImageComponent.color()` — цветовой оттенок изображения.
         - `UIImageComponent.textureSize()` — размер текстуры в пикселях (ширина и высота).
+        - `UIImageComponent.hoverColor()` — цвет тонировки при наведении.
+        - `UIImageComponent.disabledColor()` — цвет тонировки выключенного компонента.
         - `UIKeybindComponent.key()` — код назначенной клавиши.
         - `UIKeybindComponent.allowModifiers()` — разрешает ли захват клавиш с модификаторами.
         - `UIProgressBarComponent.value()` — текущее значение прогресс-бара.
@@ -893,12 +920,155 @@
         - `UIProgressBarComponent.colors()` — цвет заполнения и цвет фона.
         - `UIProgressBarComponent.label()` — текстовая подпись прогресс-бара.
         - `UIProgressBarComponent.showLabel()` — показывать ли подпись.
+        - `UIProgressBarComponent.hoverColors()` — цвета при наведении.
+        - `UIProgressBarComponent.disabledColors()` — цвета выключенного компонента.
+        - `UIProgressBarComponent.textColor()` — цвет подписи.
         - `UISliderComponent.min()` — минимальное значение ползунка.
         - `UISliderComponent.max()` — максимальное значение ползунка.
         - `UISliderComponent.value()` — текущее значение ползунка.
         - `UISliderComponent.step()` — шаг перемещения ползунка.
         - `UISliderComponent.label()` — текстовая подпись ползунка.
         - `UISliderComponent.colors()` — цвет заполнения и цвет фона.
+        - `UISliderComponent.hoverColors()` — цвета при наведении.
+        - `UISliderComponent.disabledColors()` — цвета выключенного компонента.
+        - `UISliderComponent.knobColor()` — цвет ручки.
+        - `UISliderComponent.textColor()` — цвет подписи.
+        - `UITextureComponent.texture()` — текстура.
+        - `UITextureComponent.color()` — цвет тонировки.
+        - `UITextureComponent.textureSize()` — размер текстуры.
+        - `UITextureComponent.create()` — создание клиентского элемента компонента.
+        - `UITextureComponent.populateData()` — запись данных компонента в NBT.
+        - `UITextureComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UITextureComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UITabsComponent.tabs()` — названия вкладок.
+        - `UITabsComponent.getTabs()` — получение названий вкладок.
+        - `UITabsComponent.selected()` — активная вкладка.
+        - `UITabsComponent.create()` — создание клиентского элемента компонента.
+        - `UITabsComponent.populateData()` — запись данных компонента в NBT.
+        - `UITabsComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UITabsComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UISeparatorComponent.color()` — цвет линии.
+        - `UISeparatorComponent.thickness()` — толщина линии.
+        - `UISeparatorComponent.vertical()` — вертикальная ориентация.
+        - `UISeparatorComponent.create()` — создание клиентского элемента компонента.
+        - `UISeparatorComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UISeparatorComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UISearchListComponent.values()` — значения списка.
+        - `UISearchListComponent.getValues()` — получение значений списка.
+        - `UISearchListComponent.selected()` — выбранный индекс.
+        - `UISearchListComponent.searchLabel()` — подсказка поля поиска.
+        - `UISearchListComponent.create()` — создание клиентского элемента компонента.
+        - `UISearchListComponent.populateData()` — запись данных компонента в NBT.
+        - `UISearchListComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UISearchListComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIRangeComponent.min()` — минимальное значение шкалы.
+        - `UIRangeComponent.max()` — максимальное значение шкалы.
+        - `UIRangeComponent.valueMin()` — нижнее выбранное значение.
+        - `UIRangeComponent.valueMax()` — верхнее выбранное значение.
+        - `UIRangeComponent.values()` — выбранные значения диапазона.
+        - `UIRangeComponent.step()` — шаг.
+        - `UIRangeComponent.label()` — подпись.
+        - `UIRangeComponent.colors()` — цвета заполнения и фона.
+        - `UIRangeComponent.hoverColors()` — цвета при наведении.
+        - `UIRangeComponent.disabledColors()` — цвета выключенного компонента.
+        - `UIRangeComponent.knobColor()` — цвет ручек.
+        - `UIRangeComponent.textColor()` — цвет подписи.
+        - `UIRangeComponent.create()` — создание клиентского элемента компонента.
+        - `UIRangeComponent.populateData()` — запись данных компонента в NBT.
+        - `UIRangeComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UIRangeComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIProgressRingComponent.value()` — текущее значение.
+        - `UIProgressRingComponent.min()` — минимальное значение.
+        - `UIProgressRingComponent.max()` — максимальное значение.
+        - `UIProgressRingComponent.colors()` — цвета заполнения и фона.
+        - `UIProgressRingComponent.hoverColors()` — цвета при наведении.
+        - `UIProgressRingComponent.disabledColors()` — цвета выключенного компонента.
+        - `UIProgressRingComponent.textColor()` — цвет подписи.
+        - `UIProgressRingComponent.thickness()` — толщина кольца.
+        - `UIProgressRingComponent.label()` — подпись в центре.
+        - `UIProgressRingComponent.showLabel()` — показ подписи.
+        - `UIProgressRingComponent.create()` — создание клиентского элемента компонента.
+        - `UIProgressRingComponent.populateData()` — запись данных компонента в NBT.
+        - `UIProgressRingComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UIProgressRingComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIMultiSelectComponent.values()` — значения списка.
+        - `UIMultiSelectComponent.getValues()` — получение значений списка.
+        - `UIMultiSelectComponent.selected()` — выбранные значения.
+        - `UIMultiSelectComponent.getSelected()` — получение выбранных значений.
+        - `UIMultiSelectComponent.create()` — создание клиентского элемента компонента.
+        - `UIMultiSelectComponent.populateData()` — запись данных компонента в NBT.
+        - `UIMultiSelectComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UIMultiSelectComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UILabelBaseComponent.shadow()` — тень текста.
+        - `UILabelBaseComponent.hoverColor()` — цвет текста при наведении.
+        - `UILabelBaseComponent.disabledColor()` — цвет текста выключенного компонента.
+        - `UIIconButtonComponent.color()` — цвет иконки.
+        - `UIIconButtonComponent.hoverColor()` — цвет иконки при наведении.
+        - `UIIconButtonComponent.disabledColor()` — цвет иконки выключенной кнопки.
+        - `UIIconButtonComponent.hoverIcon()` — иконка при наведении.
+        - `UIDropdownComponent.values()` — варианты выпадающего списка.
+        - `UIDropdownComponent.getValues()` — получение вариантов списка.
+        - `UIDropdownComponent.selected()` — выбранный индекс.
+        - `UIDropdownComponent.background()` — фон кнопки.
+        - `UIDropdownComponent.hoverBackground()` — фон кнопки при наведении.
+        - `UIDropdownComponent.disabledBackground()` — фон выключенной кнопки.
+        - `UIDropdownComponent.color()` — цвет текста.
+        - `UIDropdownComponent.hoverColor()` — цвет текста при наведении.
+        - `UIDropdownComponent.disabledColor()` — цвет текста выключенной кнопки.
+        - `UIDropdownComponent.shadow()` — тень текста.
+        - `UIDropdownComponent.create()` — создание клиентского элемента компонента.
+        - `UIDropdownComponent.populateData()` — запись данных компонента в NBT.
+        - `UIDropdownComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UIDropdownComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UICycleComponent.values()` — значения переключателя.
+        - `UICycleComponent.getValues()` — получение значений переключателя.
+        - `UICycleComponent.selected()` — выбранный индекс.
+        - `UICycleComponent.background()` — фон кнопки.
+        - `UICycleComponent.hoverBackground()` — фон кнопки при наведении.
+        - `UICycleComponent.disabledBackground()` — фон выключенной кнопки.
+        - `UICycleComponent.textColor()` — цвет текста.
+        - `UICycleComponent.hoverColor()` — цвет текста при наведении.
+        - `UICycleComponent.disabledColor()` — цвет текста выключенной кнопки.
+        - `UICycleComponent.create()` — создание клиентского элемента компонента.
+        - `UICycleComponent.populateData()` — запись данных компонента в NBT.
+        - `UICycleComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UICycleComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIColorPaletteComponent.colors()` — цвета палитры.
+        - `UIColorPaletteComponent.getColors()` — получение списка цветов палитры.
+        - `UIColorPaletteComponent.selected()` — выбранный индекс цвета.
+        - `UIColorPaletteComponent.cellSize()` — размер ячейки палитры.
+        - `UIColorPaletteComponent.create()` — создание клиентского элемента компонента.
+        - `UIColorPaletteComponent.populateData()` — запись данных компонента в NBT.
+        - `UIColorPaletteComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UIColorPaletteComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIColorComponent.color()` — цвет компонента в ARGB.
+        - `UIColorComponent.alpha()` — включение выбора прозрачности.
+        - `UIColorComponent.showValue()` — показ hex-значения цвета.
+        - `UIColorComponent.create()` — создание клиентского элемента компонента.
+        - `UIColorComponent.populateData()` — запись данных компонента в NBT.
+        - `UIColorComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UIColorComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UICollapseComponent.title()` — заголовок сворачиваемой секции.
+        - `UICollapseComponent.collapsed()` — состояние сворачивания секции.
+        - `UICollapseComponent.create()` — создание клиентского элемента компонента.
+        - `UICollapseComponent.populateData()` — запись данных компонента в NBT.
+        - `UICollapseComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UICollapseComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIButtonComponent.hoverBackground()` — цвет фона кнопки при наведении.
+        - `UIButtonComponent.disabledBackground()` — цвет фона выключенной кнопки.
+        - `UIBarChartComponent.values()` — значения столбцов.
+        - `UIBarChartComponent.getValues()` — получение значений.
+        - `UIBarChartComponent.min()` — минимум шкалы.
+        - `UIBarChartComponent.max()` — максимум шкалы.
+        - `UIBarChartComponent.colors()` — цвета столбцов и фона.
+        - `UIBarChartComponent.spacing()` — отступ между столбцами.
+        - `UIBarChartComponent.horizontal()` — горизонтальная ориентация.
+        - `UIBarChartComponent.label()` — подпись.
+        - `UIBarChartComponent.showLabel()` — показ подписи.
+        - `UIBarChartComponent.create()` — создание клиентского элемента компонента.
+        - `UIBarChartComponent.populateData()` — запись данных компонента в NBT.
+        - `UIBarChartComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UIBarChartComponent.deserializeNBT()` — чтение компонента из NBT.
     - Клиентское API:
         - `IScriptClient.getLocalStates()` — локальные клиентские состояния для текущего сервера или мира.
         - `IScriptClient.getGlobalStates()` — локальные клиентские состояния, общие для всех серверов и миров.
@@ -1102,6 +1272,21 @@
         - `IMappetUIBuilder.remove()` — удаление дочернего компонента из текущего контейнера.
         - `IMappetUIBuilder.clear()` — удаление всех дочерних компонентов из текущего контейнера.
         - `IMappetUIBuilder.getChildren()` — дочерние компоненты текущего контейнера.
+        - `IMappetUIBuilder.background()` — включение сплошного или градиентного фона экрана.
+        - `IMappetUIBuilder.backgroundImage()` — установка фоновой картинки экрана.
+        - `IMappetUIBuilder.color()` — создание компонента выбора цвета.
+        - `IMappetUIBuilder.cycle()` — создание циклического переключателя.
+        - `IMappetUIBuilder.collapse()` — создание сворачиваемой секции.
+        - `IMappetUIBuilder.separator()` — создание разделителя.
+        - `IMappetUIBuilder.searchList()` — создание списка с поиском.
+        - `IMappetUIBuilder.colorPalette()` — создание палитры цветов.
+        - `IMappetUIBuilder.texture()` — создание компонента выбора текстуры.
+        - `IMappetUIBuilder.range()` — создание ползунка диапазона.
+        - `IMappetUIBuilder.dropdown()` — создание выпадающего списка.
+        - `IMappetUIBuilder.multiList()` — создание списка с множественным выбором.
+        - `IMappetUIBuilder.tabs()` — создание контейнера вкладок.
+        - `IMappetUIBuilder.progressRing()` — создание кругового индикатора прогресса.
+        - `IMappetUIBuilder.barChart()` — создание столбчатого графика.
         - `IMappetUIContext.getDataJS()` — UI-данные в виде обычного объекта JavaScript.
         - `IMappetUIContext.getValue()` — текущее значение данных UI по ID или запасное значение, если ID отсутствует.
         - `IMappetUIContext.setValue()` — устанавливает значение данных UI (принимает JS-значения, NBT и примитивы).
@@ -1110,6 +1295,12 @@
         - `IMappetUIContext.resetData()` — очищает все данные UI.
         - `IMappetUIContext.isOpen()` — проверяет, открыт ли ещё UI.
         - `IMappetUIContext.close()` — закрывает UI.
+        - `IMappetUIContext.getInt()` — получение целого значения из данных UI.
+        - `IMappetUIContext.getDouble()` — получение дробного значения из данных UI.
+        - `IMappetUIContext.getBoolean()` — получение логического значения из данных UI.
+        - `IMappetUIContext.getString()` — получение строки из данных UI.
+        - `IMappetUIContext.getStrings()` — получение списка строк из данных UI.
+        - `IMappetUIContext.hasValue()` — проверка наличия значения в данных UI.
         - `INBT.getType()` — название типа NBT (byte, short, int, long, float, double, string, list, compound, byte_array, int_array или long_array).
         - `INBT.isNumber()` — проверяет, является ли значение числовым тегом NBT.
         - `INBT.isString()` — проверяет, является ли значение строковым тегом NBT.
@@ -1239,6 +1430,8 @@
         - `UIImageComponent.texture()` — устанавливает текстуру изображения.
         - `UIImageComponent.color()` — устанавливает цвет (тонирование) изображения.
         - `UIImageComponent.textureSize()` — задаёт исходный размер текстуры (ширину и высоту).
+        - `UIImageComponent.hoverColor()` — цвет тонировки при наведении.
+        - `UIImageComponent.disabledColor()` — цвет тонировки выключенного компонента.
         - `UIKeybindComponent.key()` — устанавливает код клавиши.
         - `UIKeybindComponent.allowModifiers()` — разрешает или запрещает использовать модификаторы в сочетании клавиш.
         - `UIProgressBarComponent.value()` — устанавливает текущее значение полосы прогресса.
@@ -1247,12 +1440,155 @@
         - `UIProgressBarComponent.colors()` — задаёт цвета заполнения и фона.
         - `UIProgressBarComponent.label()` — устанавливает подпись.
         - `UIProgressBarComponent.showLabel()` — показывать или скрывать подпись.
+        - `UIProgressBarComponent.hoverColors()` — цвета при наведении.
+        - `UIProgressBarComponent.disabledColors()` — цвета выключенного компонента.
+        - `UIProgressBarComponent.textColor()` — цвет подписи.
         - `UISliderComponent.min()` — устанавливает минимальное значение ползунка.
         - `UISliderComponent.max()` — устанавливает максимальное значение ползунка.
         - `UISliderComponent.value()` — устанавливает текущее значение ползунка.
         - `UISliderComponent.step()` — устанавливает шаг ползунка.
         - `UISliderComponent.label()` — устанавливает подпись ползунка.
         - `UISliderComponent.colors()` — задаёт цвета заполнения и фона.
+        - `UISliderComponent.hoverColors()` — цвета при наведении.
+        - `UISliderComponent.disabledColors()` — цвета выключенного компонента.
+        - `UISliderComponent.knobColor()` — цвет ручки.
+        - `UISliderComponent.textColor()` — цвет подписи.
+        - `UITextureComponent.texture()` — текстура.
+        - `UITextureComponent.color()` — цвет тонировки.
+        - `UITextureComponent.textureSize()` — размер текстуры.
+        - `UITextureComponent.create()` — создание клиентского элемента компонента.
+        - `UITextureComponent.populateData()` — запись данных компонента в NBT.
+        - `UITextureComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UITextureComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UITabsComponent.tabs()` — названия вкладок.
+        - `UITabsComponent.getTabs()` — получение названий вкладок.
+        - `UITabsComponent.selected()` — активная вкладка.
+        - `UITabsComponent.create()` — создание клиентского элемента компонента.
+        - `UITabsComponent.populateData()` — запись данных компонента в NBT.
+        - `UITabsComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UITabsComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UISeparatorComponent.color()` — цвет линии.
+        - `UISeparatorComponent.thickness()` — толщина линии.
+        - `UISeparatorComponent.vertical()` — вертикальная ориентация.
+        - `UISeparatorComponent.create()` — создание клиентского элемента компонента.
+        - `UISeparatorComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UISeparatorComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UISearchListComponent.values()` — значения списка.
+        - `UISearchListComponent.getValues()` — получение значений списка.
+        - `UISearchListComponent.selected()` — выбранный индекс.
+        - `UISearchListComponent.searchLabel()` — подсказка поля поиска.
+        - `UISearchListComponent.create()` — создание клиентского элемента компонента.
+        - `UISearchListComponent.populateData()` — запись данных компонента в NBT.
+        - `UISearchListComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UISearchListComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIRangeComponent.min()` — минимальное значение шкалы.
+        - `UIRangeComponent.max()` — максимальное значение шкалы.
+        - `UIRangeComponent.valueMin()` — нижнее выбранное значение.
+        - `UIRangeComponent.valueMax()` — верхнее выбранное значение.
+        - `UIRangeComponent.values()` — выбранные значения диапазона.
+        - `UIRangeComponent.step()` — шаг.
+        - `UIRangeComponent.label()` — подпись.
+        - `UIRangeComponent.colors()` — цвета заполнения и фона.
+        - `UIRangeComponent.hoverColors()` — цвета при наведении.
+        - `UIRangeComponent.disabledColors()` — цвета выключенного компонента.
+        - `UIRangeComponent.knobColor()` — цвет ручек.
+        - `UIRangeComponent.textColor()` — цвет подписи.
+        - `UIRangeComponent.create()` — создание клиентского элемента компонента.
+        - `UIRangeComponent.populateData()` — запись данных компонента в NBT.
+        - `UIRangeComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UIRangeComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIProgressRingComponent.value()` — текущее значение.
+        - `UIProgressRingComponent.min()` — минимальное значение.
+        - `UIProgressRingComponent.max()` — максимальное значение.
+        - `UIProgressRingComponent.colors()` — цвета заполнения и фона.
+        - `UIProgressRingComponent.hoverColors()` — цвета при наведении.
+        - `UIProgressRingComponent.disabledColors()` — цвета выключенного компонента.
+        - `UIProgressRingComponent.textColor()` — цвет подписи.
+        - `UIProgressRingComponent.thickness()` — толщина кольца.
+        - `UIProgressRingComponent.label()` — подпись в центре.
+        - `UIProgressRingComponent.showLabel()` — показ подписи.
+        - `UIProgressRingComponent.create()` — создание клиентского элемента компонента.
+        - `UIProgressRingComponent.populateData()` — запись данных компонента в NBT.
+        - `UIProgressRingComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UIProgressRingComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIMultiSelectComponent.values()` — значения списка.
+        - `UIMultiSelectComponent.getValues()` — получение значений списка.
+        - `UIMultiSelectComponent.selected()` — выбранные значения.
+        - `UIMultiSelectComponent.getSelected()` — получение выбранных значений.
+        - `UIMultiSelectComponent.create()` — создание клиентского элемента компонента.
+        - `UIMultiSelectComponent.populateData()` — запись данных компонента в NBT.
+        - `UIMultiSelectComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UIMultiSelectComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UILabelBaseComponent.shadow()` — тень текста.
+        - `UILabelBaseComponent.hoverColor()` — цвет текста при наведении.
+        - `UILabelBaseComponent.disabledColor()` — цвет текста выключенного компонента.
+        - `UIIconButtonComponent.color()` — цвет иконки.
+        - `UIIconButtonComponent.hoverColor()` — цвет иконки при наведении.
+        - `UIIconButtonComponent.disabledColor()` — цвет иконки выключенной кнопки.
+        - `UIIconButtonComponent.hoverIcon()` — иконка при наведении.
+        - `UIDropdownComponent.values()` — варианты выпадающего списка.
+        - `UIDropdownComponent.getValues()` — получение вариантов списка.
+        - `UIDropdownComponent.selected()` — выбранный индекс.
+        - `UIDropdownComponent.background()` — фон кнопки.
+        - `UIDropdownComponent.hoverBackground()` — фон кнопки при наведении.
+        - `UIDropdownComponent.disabledBackground()` — фон выключенной кнопки.
+        - `UIDropdownComponent.color()` — цвет текста.
+        - `UIDropdownComponent.hoverColor()` — цвет текста при наведении.
+        - `UIDropdownComponent.disabledColor()` — цвет текста выключенной кнопки.
+        - `UIDropdownComponent.shadow()` — тень текста.
+        - `UIDropdownComponent.create()` — создание клиентского элемента компонента.
+        - `UIDropdownComponent.populateData()` — запись данных компонента в NBT.
+        - `UIDropdownComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UIDropdownComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UICycleComponent.values()` — значения переключателя.
+        - `UICycleComponent.getValues()` — получение значений переключателя.
+        - `UICycleComponent.selected()` — выбранный индекс.
+        - `UICycleComponent.background()` — фон кнопки.
+        - `UICycleComponent.hoverBackground()` — фон кнопки при наведении.
+        - `UICycleComponent.disabledBackground()` — фон выключенной кнопки.
+        - `UICycleComponent.textColor()` — цвет текста.
+        - `UICycleComponent.hoverColor()` — цвет текста при наведении.
+        - `UICycleComponent.disabledColor()` — цвет текста выключенной кнопки.
+        - `UICycleComponent.create()` — создание клиентского элемента компонента.
+        - `UICycleComponent.populateData()` — запись данных компонента в NBT.
+        - `UICycleComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UICycleComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIColorPaletteComponent.colors()` — цвета палитры.
+        - `UIColorPaletteComponent.getColors()` — получение списка цветов палитры.
+        - `UIColorPaletteComponent.selected()` — выбранный индекс цвета.
+        - `UIColorPaletteComponent.cellSize()` — размер ячейки палитры.
+        - `UIColorPaletteComponent.create()` — создание клиентского элемента компонента.
+        - `UIColorPaletteComponent.populateData()` — запись данных компонента в NBT.
+        - `UIColorPaletteComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UIColorPaletteComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIColorComponent.color()` — цвет компонента в ARGB.
+        - `UIColorComponent.alpha()` — включение выбора прозрачности.
+        - `UIColorComponent.showValue()` — показ hex-значения цвета.
+        - `UIColorComponent.create()` — создание клиентского элемента компонента.
+        - `UIColorComponent.populateData()` — запись данных компонента в NBT.
+        - `UIColorComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UIColorComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UICollapseComponent.title()` — заголовок сворачиваемой секции.
+        - `UICollapseComponent.collapsed()` — состояние сворачивания секции.
+        - `UICollapseComponent.create()` — создание клиентского элемента компонента.
+        - `UICollapseComponent.populateData()` — запись данных компонента в NBT.
+        - `UICollapseComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UICollapseComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIButtonComponent.hoverBackground()` — цвет фона кнопки при наведении.
+        - `UIButtonComponent.disabledBackground()` — цвет фона выключенной кнопки.
+        - `UIBarChartComponent.values()` — значения столбцов.
+        - `UIBarChartComponent.getValues()` — получение значений.
+        - `UIBarChartComponent.min()` — минимум шкалы.
+        - `UIBarChartComponent.max()` — максимум шкалы.
+        - `UIBarChartComponent.colors()` — цвета столбцов и фона.
+        - `UIBarChartComponent.spacing()` — отступ между столбцами.
+        - `UIBarChartComponent.horizontal()` — горизонтальная ориентация.
+        - `UIBarChartComponent.label()` — подпись.
+        - `UIBarChartComponent.showLabel()` — показ подписи.
+        - `UIBarChartComponent.create()` — создание клиентского элемента компонента.
+        - `UIBarChartComponent.populateData()` — запись данных компонента в NBT.
+        - `UIBarChartComponent.serializeNBT()` — сериализация компонента в NBT.
+        - `UIBarChartComponent.deserializeNBT()` — чтение компонента из NBT.
     - Изменённые сигнатуры:
         - `IScriptWorld.replaceBlocks()` теперь возвращает количество изменённых блоков.
         - `IScriptWorld.fill()` теперь возвращает количество изменённых блоков.

@@ -13,8 +13,10 @@ import net.fabricmc.api.Environment;
  * Base class for UI components that display a label, such as labels, toggles,
  * buttons, text boxes and text areas.
  *
- * <p>Provides shared label text, optional text color and text shadow settings,
- * and background toggling for input and button components.</p>
+ * <p>Provides shared label text, optional text color, hover and disabled text
+ * colors, text shadow settings, and background toggling for input and button
+ * components. Hover and disabled colors are nullable and only override the
+ * normal text color when they are explicitly set.</p>
  *
  * <pre>{@code
  * function main(c)
@@ -39,10 +41,37 @@ import net.fabricmc.api.Environment;
  *     c.send("God mode: " + data.getBoolean("god"));
  * }
  * }</pre>
+ *
+ * <p>Hover, disabled and shadow styling can be combined on any label-based
+ * component:</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var button = ui.button("Start").id("button");
+ *
+ *     button.color(0xffffff).hoverColor(0xffffcc).disabledColor(0x888888).shadow(false);
+ *     button.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+ *     c.getSubject().openUI(ui);
+ * }
+ * }</pre>
  */
 public abstract class UILabelBaseComponent extends UIComponent
 {
     public String label = "";
+
+    /**
+     * Optional text color (RGB hex) used while the mouse cursor hovers over
+     * this component. When {@code null}, the normal text color is used.
+     */
+    public Integer hoverColor;
+
+    /**
+     * Optional text color (RGB hex) used while this component is disabled.
+     * When {@code null}, the normal text color is used.
+     */
+    public Integer disabledColor;
 
     private Integer color;
     private boolean textShadow = true;
@@ -81,6 +110,106 @@ public abstract class UILabelBaseComponent extends UIComponent
 
         this.color = color;
         this.textShadow = shadow;
+
+        return this;
+    }
+
+    /**
+     * Enable or disable the drop shadow behind this component's text.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var button = ui.button("Start").id("button");
+     *
+     *     button.color(0xffffff).shadow(false);
+     *     button.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param shadow {@code true} to draw a text shadow, {@code false} to draw flat text
+     * @return this component
+     */
+    public UILabelBaseComponent shadow(boolean shadow)
+    {
+        this.change("TextShadow");
+
+        this.textShadow = shadow;
+
+        return this;
+    }
+
+    /**
+     * Set the text color (RGB hex) used while the mouse cursor hovers over
+     * this component. When no hover color is set, the component keeps its
+     * normal text color while hovered.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var button = ui.button("Start").id("button");
+     *
+     *     button.hoverColor(0xffffff).disabledColor(0x888888).shadow(false);
+     *     button.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * <p>Updating the hover color from a handler:</p>
+     *
+     * <pre>{@code
+     * // Assuming that uiContext is a IMappetUIContext
+     * uiContext.get("button").hoverColor(0xffff00);
+     * }</pre>
+     *
+     * @param color hover text color as an RGB hex integer
+     * @return this component
+     */
+    public UILabelBaseComponent hoverColor(int color)
+    {
+        this.change("HoverColor");
+
+        this.hoverColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the text color (RGB hex) used while this component is disabled
+     * through {@link #enabled(boolean)} with {@code false}. When no disabled
+     * color is set, the component keeps its normal text color when disabled.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var button = ui.button("Start").id("button");
+     *
+     *     button.hoverColor(0xffffff).disabledColor(0x888888).shadow(false);
+     *     button.enabled(false);
+     *     button.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * <p>Updating the disabled color from a handler:</p>
+     *
+     * <pre>{@code
+     * // Assuming that uiContext is a IMappetUIContext
+     * uiContext.get("button").disabledColor(0x555555);
+     * }</pre>
+     *
+     * @param color disabled text color as an RGB hex integer
+     * @return this component
+     */
+    public UILabelBaseComponent disabledColor(int color)
+    {
+        this.change("DisabledColor");
+
+        this.disabledColor = color;
 
         return this;
     }
@@ -163,9 +292,9 @@ public abstract class UILabelBaseComponent extends UIComponent
     @Environment(EnvType.CLIENT)
     public GuiElement apply(GuiElement element, UIContext context)
     {
-        if (element instanceof ITextColoring && this.color != null)
+        if (element instanceof ITextColoring && (this.color != null || !this.textShadow))
         {
-            ((ITextColoring) element).setColor(this.color, this.textShadow);
+            ((ITextColoring) element).setColor(this.getTextColorValue(), this.textShadow);
         }
 
         return super.apply(element, context);
@@ -177,9 +306,9 @@ public abstract class UILabelBaseComponent extends UIComponent
     {
         super.applyProperty(context, key, element);
 
-        if (key.equals("Color") && element instanceof ITextColoring)
+        if ((key.equals("Color") || key.equals("TextShadow")) && element instanceof ITextColoring)
         {
-            ((ITextColoring) element).setColor(this.color, this.textShadow);
+            ((ITextColoring) element).setColor(this.getTextColorValue(), this.textShadow);
         }
         else if (key.equals("HasBackground"))
         {
@@ -199,9 +328,57 @@ public abstract class UILabelBaseComponent extends UIComponent
     }
 
     /**
-     * Serialize this component's label text, optional color, text shadow and
-     * background flag into the given NBT compound, along with all base UI
-     * component properties.
+     * Internal helper that returns the configured normal text color, or white
+     * when no color was set on this component.
+     *
+     * @return normal text color as an RGB hex integer
+     */
+    @DiscardMethod
+    protected int getTextColorValue()
+    {
+        return this.color != null ? this.color : 0xffffff;
+    }
+
+    /**
+     * Internal helper that returns whether text shadow is enabled.
+     *
+     * @return {@code true} if text shadow is enabled
+     */
+    @DiscardMethod
+    protected boolean getTextShadowValue()
+    {
+        return this.textShadow;
+    }
+
+    /**
+     * Internal helper that resolves the text color for the given interaction
+     * state, preferring the disabled color when disabled and the hover color
+     * while hovered, falling back to the normal text color.
+     *
+     * @param enabled whether the element is enabled
+     * @param hover whether the mouse cursor is hovering over the element
+     * @return resolved text color as an RGB hex integer
+     */
+    @DiscardMethod
+    protected int resolveTextColor(boolean enabled, boolean hover)
+    {
+        if (!enabled && this.disabledColor != null)
+        {
+            return this.disabledColor;
+        }
+
+        if (hover && this.hoverColor != null)
+        {
+            return this.hoverColor;
+        }
+
+        return this.getTextColorValue();
+    }
+
+    /**
+     * Serialize this component's label text, optional color, hover color,
+     * disabled color, text shadow and background flag into the given NBT
+     * compound, along with all base UI component properties.
      *
      * <!-- SERVER -->
      * <pre>{@code
@@ -247,15 +424,25 @@ public abstract class UILabelBaseComponent extends UIComponent
             tag.putInt("Color", this.color);
         }
 
+        if (this.hoverColor != null)
+        {
+            tag.putInt("HoverColor", this.hoverColor);
+        }
+
+        if (this.disabledColor != null)
+        {
+            tag.putInt("DisabledColor", this.disabledColor);
+        }
+
         tag.putBoolean("TextShadow", this.textShadow);
 
         tag.putBoolean("HasBackground", this.hasBackground);
     }
 
     /**
-     * Read this component's label text, color, text shadow and background flag
-     * from the given NBT compound, along with base UI component properties,
-     * when those keys are present.
+     * Read this component's label text, color, hover color, disabled color,
+     * text shadow and background flag from the given NBT compound, along with
+     * base UI component properties, when those keys are present.
      *
      * <!-- SERVER -->
      * <pre>{@code
@@ -308,6 +495,16 @@ public abstract class UILabelBaseComponent extends UIComponent
         if (tag.contains("Color"))
         {
             this.color = tag.getInt("Color");
+        }
+
+        if (tag.contains("HoverColor"))
+        {
+            this.hoverColor = tag.getInt("HoverColor");
+        }
+
+        if (tag.contains("DisabledColor"))
+        {
+            this.disabledColor = tag.getInt("DisabledColor");
         }
 
         if (tag.contains("TextShadow"))

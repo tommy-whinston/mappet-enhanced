@@ -4,9 +4,15 @@ import mchorse.mappet.CommonProxy;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UI;
+import mchorse.mappet.api.ui.components.UIBarChartComponent;
 import mchorse.mappet.api.ui.components.UIButtonComponent;
 import mchorse.mappet.api.ui.components.UIClickComponent;
+import mchorse.mappet.api.ui.components.UICollapseComponent;
+import mchorse.mappet.api.ui.components.UIColorComponent;
+import mchorse.mappet.api.ui.components.UIColorPaletteComponent;
 import mchorse.mappet.api.ui.components.UIComponent;
+import mchorse.mappet.api.ui.components.UICycleComponent;
+import mchorse.mappet.api.ui.components.UIDropdownComponent;
 import mchorse.mappet.api.ui.components.UIGraphicsComponent;
 import mchorse.mappet.api.ui.components.UIIconButtonComponent;
 import mchorse.mappet.api.ui.components.UIImageComponent;
@@ -14,13 +20,20 @@ import mchorse.mappet.api.ui.components.UIKeybindComponent;
 import mchorse.mappet.api.ui.components.UILabelComponent;
 import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
+import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
 import mchorse.mappet.api.ui.components.UIProgressBarComponent;
+import mchorse.mappet.api.ui.components.UIProgressRingComponent;
+import mchorse.mappet.api.ui.components.UIRangeComponent;
+import mchorse.mappet.api.ui.components.UISearchListComponent;
+import mchorse.mappet.api.ui.components.UISeparatorComponent;
 import mchorse.mappet.api.ui.components.UISliderComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
 import mchorse.mappet.api.ui.components.UIStringListComponent;
+import mchorse.mappet.api.ui.components.UITabsComponent;
 import mchorse.mappet.api.ui.components.UITextComponent;
 import mchorse.mappet.api.ui.components.UITextareaComponent;
 import mchorse.mappet.api.ui.components.UITextboxComponent;
+import mchorse.mappet.api.ui.components.UITextureComponent;
 import mchorse.mappet.api.ui.components.UIToggleComponent;
 import mchorse.mappet.api.ui.components.UITrackpadComponent;
 import mchorse.mappet.api.ui.utils.LayoutType;
@@ -91,6 +104,66 @@ public class MappetUIBuilder implements IMappetUIBuilder
         else if (this.parent != null)
         {
             this.parent.background();
+        }
+
+        return this;
+    }
+
+    @Override
+    public IMappetUIBuilder background(int color)
+    {
+        if (this.ui != null)
+        {
+            this.ui.background = true;
+            this.ui.backgroundTop = color;
+            this.ui.backgroundBottom = color;
+            this.ui.backgroundImage = "";
+        }
+        else if (this.parent != null)
+        {
+            this.parent.background(color);
+        }
+
+        return this;
+    }
+
+    @Override
+    public IMappetUIBuilder background(int topColor, int bottomColor)
+    {
+        if (this.ui != null)
+        {
+            this.ui.background = true;
+            this.ui.backgroundTop = topColor;
+            this.ui.backgroundBottom = bottomColor;
+            this.ui.backgroundImage = "";
+        }
+        else if (this.parent != null)
+        {
+            this.parent.background(topColor, bottomColor);
+        }
+
+        return this;
+    }
+
+    @Override
+    public IMappetUIBuilder backgroundImage(String texture)
+    {
+        return this.backgroundImage(texture, 256, 256);
+    }
+
+    @Override
+    public IMappetUIBuilder backgroundImage(String texture, int textureWidth, int textureHeight)
+    {
+        if (this.ui != null)
+        {
+            this.ui.background = true;
+            this.ui.backgroundImage = texture == null ? "" : texture;
+            this.ui.backgroundImageWidth = Math.max(1, textureWidth);
+            this.ui.backgroundImageHeight = Math.max(1, textureHeight);
+        }
+        else if (this.parent != null)
+        {
+            this.parent.backgroundImage(texture, textureWidth, textureHeight);
         }
 
         return this;
@@ -384,6 +457,296 @@ public class MappetUIBuilder implements IMappetUIBuilder
 
         this.current.getChildComponents().add(component);
         component.texture(texture).textureSize(textureWidth, textureHeight);
+
+        return component;
+    }
+
+    @Override
+    public UIColorComponent color(int color)
+    {
+        UIColorComponent component = new UIColorComponent();
+
+        this.current.getChildComponents().add(component);
+        component.color(color);
+
+        return component;
+    }
+
+    @Override
+    public UICycleComponent cycle(String... values)
+    {
+        UICycleComponent component = new UICycleComponent();
+
+        this.current.getChildComponents().add(component);
+        component.values(values);
+
+        return component;
+    }
+
+    @Override
+    public UICycleComponent cycle(List<String> values)
+    {
+        UICycleComponent component = new UICycleComponent();
+
+        this.current.getChildComponents().add(component);
+        component.values(values);
+
+        return component;
+    }
+
+    @Override
+    public UICycleComponent cycle(List<String> values, int selected)
+    {
+        UICycleComponent component = this.cycle(values);
+
+        component.selected(selected);
+
+        return component;
+    }
+
+    @Override
+    public IMappetUIBuilder collapse(String title)
+    {
+        return this.collapse(title, false);
+    }
+
+    @Override
+    public IMappetUIBuilder collapse(String title, boolean collapsed)
+    {
+        UICollapseComponent component = new UICollapseComponent();
+
+        this.current.getChildComponents().add(component);
+        component.title(title).collapsed(collapsed);
+
+        return this.child(component);
+    }
+
+    @Override
+    public UISeparatorComponent separator(int color)
+    {
+        return this.separator(color, 1);
+    }
+
+    @Override
+    public UISeparatorComponent separator(int color, int thickness)
+    {
+        UISeparatorComponent component = new UISeparatorComponent();
+
+        this.current.getChildComponents().add(component);
+        component.color(color).thickness(thickness);
+
+        return component;
+    }
+
+    @Override
+    public UISearchListComponent searchList(List<String> values)
+    {
+        return this.searchList(values, -1);
+    }
+
+    @Override
+    public UISearchListComponent searchList(List<String> values, int selected)
+    {
+        UISearchListComponent component = new UISearchListComponent();
+
+        this.current.getChildComponents().add(component);
+        component.values(values);
+
+        if (selected >= 0)
+        {
+            component.selected(selected);
+        }
+
+        return component;
+    }
+
+    @Override
+    public UIColorPaletteComponent colorPalette(int... colors)
+    {
+        UIColorPaletteComponent component = new UIColorPaletteComponent();
+
+        this.current.getChildComponents().add(component);
+        component.colors(colors);
+
+        return component;
+    }
+
+    @Override
+    public UIColorPaletteComponent colorPalette(List<Integer> colors)
+    {
+        UIColorPaletteComponent component = new UIColorPaletteComponent();
+
+        this.current.getChildComponents().add(component);
+        component.colors(colors);
+
+        return component;
+    }
+
+    @Override
+    public UIColorPaletteComponent colorPalette(List<Integer> colors, int selected)
+    {
+        UIColorPaletteComponent component = this.colorPalette(colors);
+
+        component.selected(selected);
+
+        return component;
+    }
+
+    @Override
+    public UITextureComponent texture(String texture)
+    {
+        return this.texture(texture, 256, 256);
+    }
+
+    @Override
+    public UITextureComponent texture(String texture, int textureWidth, int textureHeight)
+    {
+        UITextureComponent component = new UITextureComponent();
+
+        this.current.getChildComponents().add(component);
+        component.texture(texture).textureSize(textureWidth, textureHeight);
+
+        return component;
+    }
+
+    @Override
+    public UIRangeComponent range(double min, double max)
+    {
+        return this.range(min, max, min, max);
+    }
+
+    @Override
+    public UIRangeComponent range(double min, double max, double valueMin, double valueMax)
+    {
+        UIRangeComponent component = new UIRangeComponent();
+
+        this.current.getChildComponents().add(component);
+        component.min(min).max(max).values(valueMin, valueMax);
+
+        return component;
+    }
+
+    @Override
+    public UIDropdownComponent dropdown(String... values)
+    {
+        UIDropdownComponent component = new UIDropdownComponent();
+
+        this.current.getChildComponents().add(component);
+        component.values(values);
+
+        return component;
+    }
+
+    @Override
+    public UIDropdownComponent dropdown(List<String> values)
+    {
+        UIDropdownComponent component = new UIDropdownComponent();
+
+        this.current.getChildComponents().add(component);
+        component.values(values);
+
+        return component;
+    }
+
+    @Override
+    public UIDropdownComponent dropdown(List<String> values, int selected)
+    {
+        UIDropdownComponent component = this.dropdown(values);
+
+        component.selected(selected);
+
+        return component;
+    }
+
+    @Override
+    public UIMultiSelectComponent multiList(String... values)
+    {
+        UIMultiSelectComponent component = new UIMultiSelectComponent();
+
+        this.current.getChildComponents().add(component);
+        component.values(values);
+
+        return component;
+    }
+
+    @Override
+    public UIMultiSelectComponent multiList(List<String> values)
+    {
+        UIMultiSelectComponent component = new UIMultiSelectComponent();
+
+        this.current.getChildComponents().add(component);
+        component.values(values);
+
+        return component;
+    }
+
+    @Override
+    public UIMultiSelectComponent multiList(List<String> values, List<String> selected)
+    {
+        UIMultiSelectComponent component = this.multiList(values);
+
+        component.selected(selected);
+
+        return component;
+    }
+
+    @Override
+    public IMappetUIBuilder tabs(String... titles)
+    {
+        UITabsComponent component = new UITabsComponent();
+
+        this.current.getChildComponents().add(component);
+        component.tabs(titles);
+
+        return this.child(component);
+    }
+
+    @Override
+    public IMappetUIBuilder tabs(List<String> titles)
+    {
+        UITabsComponent component = new UITabsComponent();
+
+        this.current.getChildComponents().add(component);
+        component.tabs(titles);
+
+        return this.child(component);
+    }
+
+    @Override
+    public UIProgressRingComponent progressRing(double value)
+    {
+        return this.progressRing(value, 0, 1);
+    }
+
+    @Override
+    public UIProgressRingComponent progressRing(double value, double min, double max)
+    {
+        UIProgressRingComponent component = new UIProgressRingComponent();
+
+        this.current.getChildComponents().add(component);
+        component.value(value).min(min).max(max);
+
+        return component;
+    }
+
+    @Override
+    public UIBarChartComponent barChart(double... values)
+    {
+        UIBarChartComponent component = new UIBarChartComponent();
+
+        this.current.getChildComponents().add(component);
+        component.values(values);
+
+        return component;
+    }
+
+    @Override
+    public UIBarChartComponent barChart(List<Double> values)
+    {
+        UIBarChartComponent component = new UIBarChartComponent();
+
+        this.current.getChildComponents().add(component);
+        component.values(values);
 
         return component;
     }

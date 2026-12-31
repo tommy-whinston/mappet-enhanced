@@ -2,9 +2,15 @@ package mchorse.mappet.api.scripts.user.mappet;
 
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
+import mchorse.mappet.api.ui.components.UIBarChartComponent;
 import mchorse.mappet.api.ui.components.UIButtonComponent;
 import mchorse.mappet.api.ui.components.UIClickComponent;
+import mchorse.mappet.api.ui.components.UICollapseComponent;
+import mchorse.mappet.api.ui.components.UIColorComponent;
+import mchorse.mappet.api.ui.components.UIColorPaletteComponent;
 import mchorse.mappet.api.ui.components.UIComponent;
+import mchorse.mappet.api.ui.components.UICycleComponent;
+import mchorse.mappet.api.ui.components.UIDropdownComponent;
 import mchorse.mappet.api.ui.components.UIGraphicsComponent;
 import mchorse.mappet.api.ui.components.UIIconButtonComponent;
 import mchorse.mappet.api.ui.components.UIImageComponent;
@@ -12,13 +18,20 @@ import mchorse.mappet.api.ui.components.UIKeybindComponent;
 import mchorse.mappet.api.ui.components.UILabelComponent;
 import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
+import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
 import mchorse.mappet.api.ui.components.UIProgressBarComponent;
+import mchorse.mappet.api.ui.components.UIProgressRingComponent;
+import mchorse.mappet.api.ui.components.UIRangeComponent;
+import mchorse.mappet.api.ui.components.UISearchListComponent;
+import mchorse.mappet.api.ui.components.UISeparatorComponent;
 import mchorse.mappet.api.ui.components.UISliderComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
 import mchorse.mappet.api.ui.components.UIStringListComponent;
+import mchorse.mappet.api.ui.components.UITabsComponent;
 import mchorse.mappet.api.ui.components.UITextComponent;
 import mchorse.mappet.api.ui.components.UITextareaComponent;
 import mchorse.mappet.api.ui.components.UITextboxComponent;
+import mchorse.mappet.api.ui.components.UITextureComponent;
 import mchorse.mappet.api.ui.components.UIToggleComponent;
 import mchorse.mappet.api.ui.components.UITrackpadComponent;
 import mchorse.metamorph.api.morphs.AbstractMorph;
@@ -746,6 +759,785 @@ public interface IMappetUIBuilder
      * @return created image component
      */
     public UIImageComponent image(String texture, int textureWidth, int textureHeight);
+
+    /**
+     * Enable a solid custom background color for this UI screen.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background(0xcc101820);
+     *     ui.label("Dark themed screen").rxy(0.5, 0.5).wh(120, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color background ARGB color
+     * @return this UI builder for chaining
+     */
+    public IMappetUIBuilder background(int color);
+
+    /**
+     * Enable a vertical gradient custom background for this UI screen.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background(0xff203040, 0xff0a0a12);
+     *     ui.label("Gradient screen").rxy(0.5, 0.5).wh(120, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param topColor top ARGB color of the gradient
+     * @param bottomColor bottom ARGB color of the gradient
+     * @return this UI builder for chaining
+     */
+    public IMappetUIBuilder background(int topColor, int bottomColor);
+
+    /**
+     * Set a full-screen background image texture for this UI screen. The native
+     * texture size defaults to {@code 256x256} pixels.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler")
+     *         .backgroundImage("minecraft:textures/gui/options_background.png");
+     *     ui.label("Menu").rxy(0.5, 0.5).wh(100, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param texture texture resource location
+     * @return this UI builder for chaining
+     */
+    public IMappetUIBuilder backgroundImage(String texture);
+
+    /**
+     * Set a full-screen background image texture and its native texture size.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler")
+     *         .backgroundImage("minecraft:textures/gui/container/inventory.png", 176, 166);
+     *     ui.label("Inventory").rxy(0.5, 0.5).wh(100, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param texture texture resource location
+     * @param textureWidth native texture width in pixels
+     * @param textureHeight native texture height in pixels
+     * @return this UI builder for chaining
+     */
+    public IMappetUIBuilder backgroundImage(String texture, int textureWidth, int textureHeight);
+
+    /**
+     * Create and insert a color picker UI component with a white default color.
+     *
+     * <p>Check {@link UIColorComponent} for details and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var color = ui.color().id("color");
+     *
+     *     color.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return created color component
+     */
+    public default UIColorComponent color()
+    {
+        return this.color(0xffffffff);
+    }
+
+    /**
+     * Create and insert a color picker UI component with the given initial ARGB color.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var color = ui.color(0xffff4444).id("color");
+     *
+     *     color.alpha(true).showValue(true).rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color initial ARGB color
+     * @return created color component
+     */
+    public UIColorComponent color(int color);
+
+    /**
+     * Create and insert a cycling selector UI component with the given values.
+     *
+     * <p>Check {@link UICycleComponent} for details and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var mode = ui.cycle("Easy", "Normal", "Hard").id("mode");
+     *
+     *     mode.rxy(0.5, 0.5).wh(120, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values selectable values
+     * @return created cycle component
+     */
+    public UICycleComponent cycle(String... values);
+
+    /**
+     * Create and insert a cycling selector UI component with the given list of values.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var mode = ui.cycle(["Easy", "Normal", "Hard"]).id("mode");
+     *
+     *     mode.rxy(0.5, 0.5).wh(120, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values selectable values
+     * @return created cycle component
+     */
+    public UICycleComponent cycle(List<String> values);
+
+    /**
+     * Create and insert a cycling selector UI component with a preselected index.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var mode = ui.cycle(["Easy", "Normal", "Hard"], 1).id("mode");
+     *
+     *     mode.rxy(0.5, 0.5).wh(120, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values selectable values
+     * @param selected initially selected zero-based index
+     * @return created cycle component
+     */
+    public UICycleComponent cycle(List<String> values, int selected);
+
+    /**
+     * Create and insert a collapsible section container with the given title and
+     * return a child builder for adding its content.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var section = ui.collapse("Advanced");
+     *
+     *     section.label("Advanced settings").h(16);
+     *     section.button("Reset").h(20);
+     *     section.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param title section title
+     * @return builder for adding children to the section
+     */
+    public IMappetUIBuilder collapse(String title);
+
+    /**
+     * Create and insert a collapsible section container with the given initial state.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var section = ui.collapse("Advanced", true);
+     *
+     *     section.button("Reset").h(20);
+     *     section.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param title section title
+     * @param collapsed whether the section starts collapsed
+     * @return builder for adding children to the section
+     */
+    public IMappetUIBuilder collapse(String title, boolean collapsed);
+
+    /**
+     * Create and insert a horizontal separator UI component.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var column = ui.column(4, 8);
+     *
+     *     column.label("First part").h(16);
+     *     column.separator().h(4).marginTop(4).marginBottom(4);
+     *     column.label("Second part").h(16);
+     *     column.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return created separator component
+     */
+    public default UISeparatorComponent separator()
+    {
+        return this.separator(0xffaaaaaa);
+    }
+
+    /**
+     * Create and insert a separator UI component with the given color.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var separator = ui.separator(0xffffcc00).thickness(2);
+     *
+     *     separator.rxy(0.5, 0.5).wh(160, 4).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color separator ARGB color
+     * @return created separator component
+     */
+    public UISeparatorComponent separator(int color);
+
+    /**
+     * Create and insert a separator UI component with color and thickness.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var separator = ui.separator(0xff00ff88, 2);
+     *
+     *     separator.rxy(0.5, 0.5).wh(160, 4).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color separator ARGB color
+     * @param thickness line thickness in pixels
+     * @return created separator component
+     */
+    public UISeparatorComponent separator(int color, int thickness);
+
+    /**
+     * Create and insert a searchable string list UI component.
+     *
+     * <p>Check {@link UISearchListComponent} for details and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var list = ui.searchList(["Apple", "Orange", "Pineapple"]).id("fruit");
+     *
+     *     list.rxy(0.5, 0.5).wh(140, 120).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values list values to display
+     * @return created searchable list component
+     */
+    public UISearchListComponent searchList(List<String> values);
+
+    /**
+     * Create and insert a searchable string list UI component with a selected index.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var list = ui.searchList(["Apple", "Orange", "Pineapple"], 1).id("fruit");
+     *
+     *     list.searchLabel("Search fruits...").rxy(0.5, 0.5).wh(140, 120).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values list values to display
+     * @param selected initially selected index
+     * @return created searchable list component
+     */
+    public UISearchListComponent searchList(List<String> values, int selected);
+
+    /**
+     * Create and insert a color palette UI component with the given colors.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var palette = ui.colorPalette(0xffff4444, 0xff44ff44, 0xff4444ff).id("color");
+     *
+     *     palette.rxy(0.5, 0.5).wh(100, 30).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param colors palette ARGB colors
+     * @return created color palette component
+     */
+    public UIColorPaletteComponent colorPalette(int... colors);
+
+    /**
+     * Create and insert a color palette UI component from a list of colors.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var palette = ui.colorPalette([0xffff4444, 0xff44ff44, 0xff4444ff]).id("color");
+     *
+     *     palette.cellSize(16).rxy(0.5, 0.5).wh(100, 30).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param colors palette ARGB colors
+     * @return created color palette component
+     */
+    public UIColorPaletteComponent colorPalette(List<Integer> colors);
+
+    /**
+     * Create and insert a color palette UI component with a preselected color index.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var palette = ui.colorPalette([0xffff4444, 0xff44ff44, 0xff4444ff], 0).id("color");
+     *
+     *     palette.rxy(0.5, 0.5).wh(100, 30).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param colors palette ARGB colors
+     * @param selected initially selected color index
+     * @return created color palette component
+     */
+    public UIColorPaletteComponent colorPalette(List<Integer> colors, int selected);
+
+    /**
+     * Create and insert a texture picker UI component.
+     *
+     * <p>Check {@link UITextureComponent} for details and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var texture = ui.texture().id("texture");
+     *
+     *     texture.rxy(0.5, 0.5).wh(48, 48).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return created texture component
+     */
+    public default UITextureComponent texture()
+    {
+        return this.texture("");
+    }
+
+    /**
+     * Create and insert a texture picker UI component initialized with a texture.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var texture = ui.texture("minecraft:textures/block/stone.png").id("texture");
+     *
+     *     texture.textureSize(16, 16).rxy(0.5, 0.5).wh(48, 48).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param texture initial texture resource location
+     * @return created texture component
+     */
+    public UITextureComponent texture(String texture);
+
+    /**
+     * Create and insert a texture picker UI component with an initial texture and size.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var texture = ui.texture("minecraft:textures/block/stone.png", 16, 16).id("texture");
+     *
+     *     texture.rxy(0.5, 0.5).wh(48, 48).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param texture initial texture resource location
+     * @param textureWidth native texture width in pixels
+     * @param textureHeight native texture height in pixels
+     * @return created texture component
+     */
+    public UITextureComponent texture(String texture, int textureWidth, int textureHeight);
+
+    /**
+     * Create and insert a range slider UI component spanning the given range.
+     *
+     * <p>Check {@link UIRangeComponent} for details and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100).id("range");
+     *
+     *     range.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param min minimum possible value
+     * @param max maximum possible value
+     * @return created range component
+     */
+    public UIRangeComponent range(double min, double max);
+
+    /**
+     * Create and insert a range slider UI component with initial selected values.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80).id("range");
+     *
+     *     range.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param min minimum possible value
+     * @param max maximum possible value
+     * @param valueMin initial lower selected value
+     * @param valueMax initial upper selected value
+     * @return created range component
+     */
+    public UIRangeComponent range(double min, double max, double valueMin, double valueMax);
+
+    /**
+     * Create and insert a dropdown UI component with the given values.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var dropdown = ui.dropdown("Red", "Green", "Blue").id("color");
+     *
+     *     dropdown.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values dropdown values
+     * @return created dropdown component
+     */
+    public UIDropdownComponent dropdown(String... values);
+
+    /**
+     * Create and insert a dropdown UI component from a list of values.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var dropdown = ui.dropdown(["Red", "Green", "Blue"]).id("color");
+     *
+     *     dropdown.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values dropdown values
+     * @return created dropdown component
+     */
+    public UIDropdownComponent dropdown(List<String> values);
+
+    /**
+     * Create and insert a dropdown UI component with a preselected index.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var dropdown = ui.dropdown(["Red", "Green", "Blue"], 1).id("color");
+     *
+     *     dropdown.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values dropdown values
+     * @param selected initially selected index
+     * @return created dropdown component
+     */
+    public UIDropdownComponent dropdown(List<String> values, int selected);
+
+    /**
+     * Create and insert a multi-select list UI component.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var list = ui.multiList("Sword", "Shield", "Bow").id("items");
+     *
+     *     list.rxy(0.5, 0.5).wh(160, 120).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values selectable values
+     * @return created multi-select component
+     */
+    public UIMultiSelectComponent multiList(String... values);
+
+    /**
+     * Create and insert a multi-select list UI component from a list of values.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var list = ui.multiList(["Sword", "Shield", "Bow"]).id("items");
+     *
+     *     list.rxy(0.5, 0.5).wh(160, 120).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values selectable values
+     * @return created multi-select component
+     */
+    public UIMultiSelectComponent multiList(List<String> values);
+
+    /**
+     * Create and insert a multi-select list UI component with preselected values.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var list = ui.multiList(["Sword", "Shield", "Bow"], ["Shield"]).id("items");
+     *
+     *     list.rxy(0.5, 0.5).wh(160, 120).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values selectable values
+     * @param selected initially selected values
+     * @return created multi-select component
+     */
+    public UIMultiSelectComponent multiList(List<String> values, List<String> selected);
+
+    /**
+     * Create and insert a tab container UI component with the given tab titles and
+     * return a builder for adding pages.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs("General", "Advanced");
+     *
+     *     var general = tabs.layout();
+     *     general.label("General settings").h(16);
+     *     general.end();
+     *     var advanced = tabs.layout();
+     *     advanced.label("Advanced settings").h(16);
+     *     advanced.end();
+     *     tabs.getCurrent().rxy(0.5, 0.5).wh(240, 160).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param titles tab titles
+     * @return builder for adding pages to the tabs
+     */
+    public IMappetUIBuilder tabs(String... titles);
+
+    /**
+     * Create and insert a tab container UI component with a list of tab titles.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs(["General", "Advanced"]);
+     *
+     *     var general = tabs.layout();
+     *     general.label("General settings").h(16);
+     *     general.end();
+     *     var advanced = tabs.layout();
+     *     advanced.label("Advanced settings").h(16);
+     *     advanced.end();
+     *     tabs.getCurrent().rxy(0.5, 0.5).wh(240, 160).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param titles tab titles
+     * @return builder for adding pages to the tabs
+     */
+    public IMappetUIBuilder tabs(List<String> titles);
+
+    /**
+     * Create and insert a circular progress ring UI component.
+     *
+     * <p>Check {@link UIProgressRingComponent} for details and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var ring = ui.progressRing().id("progress");
+     *
+     *     ring.value(0.75).rxy(0.5, 0.5).wh(64, 64).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return created progress ring component
+     */
+    public default UIProgressRingComponent progressRing()
+    {
+        return this.progressRing(0);
+    }
+
+    /**
+     * Create and insert a circular progress ring UI component with an initial value.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var ring = ui.progressRing(0.75).id("progress");
+     *
+     *     ring.rxy(0.5, 0.5).wh(64, 64).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param value initial progress value
+     * @return created progress ring component
+     */
+    public UIProgressRingComponent progressRing(double value);
+
+    /**
+     * Create and insert a circular progress ring UI component with value and range.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var ring = ui.progressRing(50, 0, 100).id("progress");
+     *
+     *     ring.rxy(0.5, 0.5).wh(64, 64).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param value initial progress value
+     * @param min minimum range value
+     * @param max maximum range value
+     * @return created progress ring component
+     */
+    public UIProgressRingComponent progressRing(double value, double min, double max);
+
+    /**
+     * Create and insert a bar chart UI component.
+     *
+     * <p>Check {@link UIBarChartComponent} for details and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.barChart().id("chart");
+     *
+     *     chart.values([10, 25, 40, 15]).rxy(0.5, 0.5).wh(160, 80).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return created bar chart component
+     */
+    public default UIBarChartComponent barChart()
+    {
+        return this.barChart(new double[0]);
+    }
+
+    /**
+     * Create and insert a bar chart UI component with the given values.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.barChart(10, 25, 40, 15).id("chart");
+     *
+     *     chart.rxy(0.5, 0.5).wh(160, 80).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values bar values
+     * @return created bar chart component
+     */
+    public UIBarChartComponent barChart(double... values);
+
+    /**
+     * Create and insert a bar chart UI component from a list of values.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.barChart([10, 25, 40, 15]).id("chart");
+     *
+     *     chart.rxy(0.5, 0.5).wh(160, 80).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values bar values
+     * @return created bar chart component
+     */
+    public UIBarChartComponent barChart(List<Double> values);
 
     /**
      * Changes the handler script/function of this UI builder.

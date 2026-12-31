@@ -5,11 +5,14 @@ import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+
+import java.util.function.Consumer;
 
 /**
  * Clickable button component.
@@ -49,10 +52,40 @@ import net.fabricmc.api.Environment;
  *        }
  *    }
  * }</pre>
+ *
+ * <p>Buttons can be styled further with hover and disabled background colors
+ * using {@link #hoverBackground(int)} and {@link #disabledBackground(int)}, as
+ * well as hover and disabled text colors and shadow control inherited from
+ * {@link UILabelBaseComponent}:</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var button = ui.button("Buy").id("buy");
+ *
+ *     button.background(0x3355aa).hoverBackground(0x4466cc).disabledBackground(0x333333);
+ *     button.color(0xffffff).hoverColor(0xffff88).disabledColor(0x999999).shadow(false);
+ *     button.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+ *     c.getSubject().openUI(ui);
+ * }
+ * }</pre>
  */
 public class UIButtonComponent extends UILabelBaseComponent
 {
     public Integer background;
+
+    /**
+     * Optional background color (RGB hex) used while the mouse cursor hovers
+     * over the button. When {@code null}, the normal background is used.
+     */
+    public Integer hoverBackground;
+
+    /**
+     * Optional background color (RGB hex) used while the button is disabled.
+     * When {@code null}, the normal background is used.
+     */
+    public Integer disabledBackground;
 
     public UIButtonComponent()
     {}
@@ -70,6 +103,80 @@ public class UIButtonComponent extends UILabelBaseComponent
         this.change("Background");
 
         this.background = background;
+
+        return this;
+    }
+
+    /**
+     * Change the button's background color (hex RGB) used while the mouse
+     * cursor hovers over it. When no hover background is set, hovering uses the
+     * normal background color.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var button = ui.button("Start").id("button");
+     *
+     *     button.background(0x3366cc).hoverBackground(0x4488ee);
+     *     button.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * <p>Updating the hover background from a handler:</p>
+     *
+     * <pre>{@code
+     * // Assuming that uiContext is a IMappetUIContext
+     * uiContext.get("button").hoverBackground(0x00aa00);
+     * }</pre>
+     *
+     * @param background hover background color as an RGB hex integer
+     * @return this component
+     */
+    public UIButtonComponent hoverBackground(int background)
+    {
+        this.change("HoverBackground");
+
+        this.hoverBackground = background;
+
+        return this;
+    }
+
+    /**
+     * Change the button's background color (hex RGB) used while the button is
+     * disabled through {@link #enabled(boolean)} with {@code false}. When no
+     * disabled background is set, the button keeps its normal background when
+     * disabled.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var button = ui.button("Start").id("button");
+     *
+     *     button.background(0x3366cc).disabledBackground(0x333333);
+     *     button.enabled(false);
+     *     button.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * <p>Updating the disabled background from a handler:</p>
+     *
+     * <pre>{@code
+     * // Assuming that uiContext is a IMappetUIContext
+     * uiContext.get("button").disabledBackground(0x444444);
+     * }</pre>
+     *
+     * @param background disabled background color as an RGB hex integer
+     * @return this component
+     */
+    public UIButtonComponent disabledBackground(int background)
+    {
+        this.change("DisabledBackground");
+
+        this.disabledBackground = background;
 
         return this;
     }
@@ -106,23 +213,44 @@ public class UIButtonComponent extends UILabelBaseComponent
     {
         super.applyProperty(context, key, element);
 
-        GuiButtonElement button = (GuiButtonElement) element;
+        StyledButtonElement button = (StyledButtonElement) element;
 
-        if (key.equals("Label"))
+        if (key.equals("Label") || key.equals("Background") || key.equals("HasBackground")
+            || key.equals("HoverBackground") || key.equals("DisabledBackground")
+            || key.equals("HoverColor") || key.equals("DisabledColor")
+            || key.equals("Color") || key.equals("TextShadow"))
         {
-            button.label = IKey.str(this.getLabel());
+            this.applyTo(button);
         }
-        else if (key.equals("Background"))
+    }
+
+    /**
+     * Internal helper that copies this component's label, background, hover and
+     * disabled styling fields onto the given styled button element.
+     *
+     * @param button styled button element to configure
+     */
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    private void applyTo(StyledButtonElement button)
+    {
+        button.label = IKey.str(this.getLabel());
+        button.background(this.hasBackground);
+        button.textShadow = this.getTextShadowValue();
+
+        if (this.background != null && this.background >= 0)
         {
-            if (this.background != null && this.background >= 0)
-            {
-                button.color(this.background);
-            }
-            else
-            {
-                button.custom = false;
-            }
+            button.color(this.background);
         }
+        else
+        {
+            button.custom = false;
+        }
+
+        button.hoverBackground = this.hoverBackground;
+        button.disabledBackground = this.disabledBackground;
+        button.hoverTextColor = this.hoverColor;
+        button.disabledTextColor = this.disabledColor;
     }
 
     /**
@@ -155,7 +283,7 @@ public class UIButtonComponent extends UILabelBaseComponent
     public GuiElement create(Object client, UIContext context)
     {
         MinecraftClient mc = (MinecraftClient) client;
-        GuiButtonElement button = new GuiButtonElement(mc, IKey.str(this.getLabel()), (b) ->
+        StyledButtonElement button = new StyledButtonElement(mc, IKey.str(this.getLabel()), (b) ->
         {
             if (!this.id.isEmpty())
             {
@@ -164,12 +292,7 @@ public class UIButtonComponent extends UILabelBaseComponent
             }
         });
 
-        if (this.background != null && this.background >= 0)
-        {
-            button.color(this.background);
-        }
-
-        button.background(this.hasBackground);
+        this.applyTo(button);
 
         return this.apply(button, context);
     }
@@ -205,8 +328,10 @@ public class UIButtonComponent extends UILabelBaseComponent
     }
 
     /**
-     * Serialize this component and its background color into the given NBT
-     * compound.
+     * Serialize this component and its background colors into the given NBT
+     * compound. Normal, hover and disabled backgrounds are written under the
+     * {@code "Background"}, {@code "HoverBackground"} and
+     * {@code "DisabledBackground"} keys when set.
      *
      * <pre>{@code
      * function main(c)
@@ -229,11 +354,22 @@ public class UIButtonComponent extends UILabelBaseComponent
         {
             tag.putInt("Background", this.background);
         }
+
+        if (this.hoverBackground != null)
+        {
+            tag.putInt("HoverBackground", this.hoverBackground);
+        }
+
+        if (this.disabledBackground != null)
+        {
+            tag.putInt("DisabledBackground", this.disabledBackground);
+        }
     }
 
     /**
-     * Load this component's background color from the given NBT compound when
-     * the {@code "Background"} field is present.
+     * Load this component's background colors from the given NBT compound when
+     * the {@code "Background"}, {@code "HoverBackground"} or
+     * {@code "DisabledBackground"} fields are present.
      *
      * <pre>{@code
      * function main(c)
@@ -243,6 +379,8 @@ public class UIButtonComponent extends UILabelBaseComponent
      *     var tag = mappet.createCompound();
      *
      *     tag.setInt("Background", 0x00ff00);
+     *     tag.setInt("HoverBackground", 0x00aa00);
+     *     tag.setInt("DisabledBackground", 0x333333);
      *     button.deserializeNBT(tag.getNbtCompound());
      *     button.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
      *     c.getSubject().openUI(ui);
@@ -257,6 +395,77 @@ public class UIButtonComponent extends UILabelBaseComponent
         if (tag.contains("Background"))
         {
             this.background = tag.getInt("Background");
+        }
+
+        if (tag.contains("HoverBackground"))
+        {
+            this.hoverBackground = tag.getInt("HoverBackground");
+        }
+
+        if (tag.contains("DisabledBackground"))
+        {
+            this.disabledBackground = tag.getInt("DisabledBackground");
+        }
+    }
+
+    /**
+     * Internal button element that temporarily substitutes text and background
+     * colors while drawing, based on the button's enabled and hover state.
+     */
+    private class StyledButtonElement extends GuiButtonElement
+    {
+        public Integer hoverBackground;
+        public Integer disabledBackground;
+        public Integer hoverTextColor;
+        public Integer disabledTextColor;
+
+        public StyledButtonElement(MinecraftClient mc, IKey label, Consumer<GuiButtonElement> callback)
+        {
+            super(mc, label, callback);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            int originalTextColor = this.textColor;
+            boolean originalTextShadow = this.textShadow;
+            boolean originalCustom = this.custom;
+            int originalCustomColor = this.customColor;
+
+            boolean enabled = this.isEnabled();
+            boolean hovered = this.area.isInside(context);
+
+            try
+            {
+                if (!enabled && this.disabledTextColor != null)
+                {
+                    this.textColor = this.disabledTextColor;
+                }
+                else if (hovered && this.hoverTextColor != null)
+                {
+                    this.textColor = this.hoverTextColor;
+                }
+
+                if (!enabled && this.disabledBackground != null)
+                {
+                    this.custom = true;
+                    this.customColor = this.disabledBackground & 0xffffff;
+                }
+                else if (hovered && this.hoverBackground != null)
+                {
+                    this.custom = true;
+                    this.customColor = this.hoverBackground & 0xffffff;
+                }
+
+                super.draw(context);
+            }
+            finally
+            {
+                this.textColor = originalTextColor;
+                this.textShadow = originalTextShadow;
+                this.custom = originalCustom;
+                this.customColor = originalCustomColor;
+            }
         }
     }
 }

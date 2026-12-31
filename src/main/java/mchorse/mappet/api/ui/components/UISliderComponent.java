@@ -49,6 +49,12 @@ public class UISliderComponent extends UIComponent
     public String label = "";
     public int fillColor = 0xff3fa34d;
     public int backgroundColor = 0x88000000;
+    public Integer hoverFillColor;
+    public Integer hoverBackgroundColor;
+    public Integer disabledFillColor;
+    public Integer disabledBackgroundColor;
+    public Integer knobColor;
+    public Integer textColor;
 
     /**
      * Set the minimum value of this slider. Returns this component for chaining.
@@ -189,6 +195,124 @@ public class UISliderComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set the fill and background colors used while the cursor hovers over
+     * this slider, in ARGB ({@code 0xAARRGGBB}) format. Returns this component
+     * for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).colors(0xff3fa34d, 0x88000000)
+     *         .hoverColors(0xff66ff66, 0xaa333333);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param fillColor ARGB color of the filled part while hovered
+     * @param backgroundColor ARGB color of the track background while hovered
+     * @return this component
+     */
+    public UISliderComponent hoverColors(int fillColor, int backgroundColor)
+    {
+        this.change("HoverFillColor", "HoverBackgroundColor");
+
+        this.hoverFillColor = fillColor;
+        this.hoverBackgroundColor = backgroundColor;
+
+        return this;
+    }
+
+    /**
+     * Set the fill and background colors used while this slider is disabled
+     * through {@code enabled(false)}, in ARGB ({@code 0xAARRGGBB}) format.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).colors(0xff3fa34d, 0x88000000)
+     *         .disabledColors(0xff555555, 0x88000000).enabled(false);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param fillColor ARGB color of the filled part while disabled
+     * @param backgroundColor ARGB color of the track background while disabled
+     * @return this component
+     */
+    public UISliderComponent disabledColors(int fillColor, int backgroundColor)
+    {
+        this.change("DisabledFillColor", "DisabledBackgroundColor");
+
+        this.disabledFillColor = fillColor;
+        this.disabledBackgroundColor = backgroundColor;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the draggable knob of this slider in ARGB
+     * ({@code 0xAARRGGBB}) format. When not set, the knob is drawn white.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).knobColor(0xfff1c40f);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the slider knob
+     * @return this component
+     */
+    public UISliderComponent knobColor(int color)
+    {
+        this.change("KnobColor");
+
+        this.knobColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the label drawn inside this slider in ARGB
+     * ({@code 0xAARRGGBB}) format. When not set, the label is drawn white.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).label("Volume").textColor(0xfff1f1f1);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the label text
+     * @return this component
+     */
+    public UISliderComponent textColor(int color)
+    {
+        this.change("TextColor");
+
+        this.textColor = color;
+
+        return this;
+    }
+
     @Override
     @DiscardMethod
     protected int getDefaultUpdateDelay()
@@ -250,6 +374,12 @@ public class UISliderComponent extends UIComponent
         element.label = this.label;
         element.fillColor = this.fillColor;
         element.backgroundColor = this.backgroundColor;
+        element.hoverFillColor = this.hoverFillColor;
+        element.hoverBackgroundColor = this.hoverBackgroundColor;
+        element.disabledFillColor = this.disabledFillColor;
+        element.disabledBackgroundColor = this.disabledBackgroundColor;
+        element.knobColor = this.knobColor;
+        element.textColor = this.textColor;
         element.setValueInternal(this.value);
     }
 
@@ -322,6 +452,31 @@ public class UISliderComponent extends UIComponent
         tag.putString("Label", this.label);
         tag.putInt("FillColor", this.fillColor);
         tag.putInt("Background", this.backgroundColor);
+
+        if (this.hoverFillColor != null)
+        {
+            tag.putInt("HoverFillColor", this.hoverFillColor);
+        }
+        if (this.hoverBackgroundColor != null)
+        {
+            tag.putInt("HoverBackgroundColor", this.hoverBackgroundColor);
+        }
+        if (this.disabledFillColor != null)
+        {
+            tag.putInt("DisabledFillColor", this.disabledFillColor);
+        }
+        if (this.disabledBackgroundColor != null)
+        {
+            tag.putInt("DisabledBackgroundColor", this.disabledBackgroundColor);
+        }
+        if (this.knobColor != null)
+        {
+            tag.putInt("KnobColor", this.knobColor);
+        }
+        if (this.textColor != null)
+        {
+            tag.putInt("TextColor", this.textColor);
+        }
     }
 
     /**
@@ -376,6 +531,30 @@ public class UISliderComponent extends UIComponent
         if (tag.contains("Background"))
         {
             this.backgroundColor = tag.getInt("Background");
+        }
+        if (tag.contains("HoverFillColor"))
+        {
+            this.hoverFillColor = tag.getInt("HoverFillColor");
+        }
+        if (tag.contains("HoverBackgroundColor"))
+        {
+            this.hoverBackgroundColor = tag.getInt("HoverBackgroundColor");
+        }
+        if (tag.contains("DisabledFillColor"))
+        {
+            this.disabledFillColor = tag.getInt("DisabledFillColor");
+        }
+        if (tag.contains("DisabledBackgroundColor"))
+        {
+            this.disabledBackgroundColor = tag.getInt("DisabledBackgroundColor");
+        }
+        if (tag.contains("KnobColor"))
+        {
+            this.knobColor = tag.getInt("KnobColor");
+        }
+        if (tag.contains("TextColor"))
+        {
+            this.textColor = tag.getInt("TextColor");
         }
     }
 }

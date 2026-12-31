@@ -12,6 +12,11 @@ public class UI extends AbstractData
 
     public UIRootComponent root = new UIRootComponent();
     public boolean background;
+    public Integer backgroundTop;
+    public Integer backgroundBottom;
+    public String backgroundImage = "";
+    public int backgroundImageWidth = 256;
+    public int backgroundImageHeight = 256;
     public boolean closable = true;
     public boolean paused;
 
@@ -38,6 +43,25 @@ public class UI extends AbstractData
         tag.putUuid("ID", this.id);
         tag.put("Root", this.root.serializeNBT());
         tag.putBoolean("Background", this.background);
+
+        if (this.backgroundTop != null)
+        {
+            tag.putInt("BackgroundTop", this.backgroundTop);
+        }
+
+        if (this.backgroundBottom != null)
+        {
+            tag.putInt("BackgroundBottom", this.backgroundBottom);
+        }
+
+        if (this.backgroundImage != null && !this.backgroundImage.isEmpty())
+        {
+            tag.putString("BackgroundImage", this.backgroundImage);
+        }
+
+        tag.putInt("BackgroundImageWidth", this.backgroundImageWidth);
+        tag.putInt("BackgroundImageHeight", this.backgroundImageHeight);
+
         tag.putBoolean("Closeable", this.closable);
         tag.putBoolean("Paused", this.paused);
 
@@ -57,6 +81,31 @@ public class UI extends AbstractData
         if (tag.contains("Background"))
         {
             this.background = tag.getBoolean("Background");
+        }
+
+        if (tag.contains("BackgroundTop"))
+        {
+            this.backgroundTop = tag.getInt("BackgroundTop");
+        }
+
+        if (tag.contains("BackgroundBottom"))
+        {
+            this.backgroundBottom = tag.getInt("BackgroundBottom");
+        }
+
+        if (tag.contains("BackgroundImage"))
+        {
+            this.backgroundImage = tag.getString("BackgroundImage");
+        }
+
+        if (tag.contains("BackgroundImageWidth"))
+        {
+            this.backgroundImageWidth = tag.getInt("BackgroundImageWidth");
+        }
+
+        if (tag.contains("BackgroundImageHeight"))
+        {
+            this.backgroundImageHeight = tag.getInt("BackgroundImageHeight");
         }
 
         if (tag.contains("Closeable"))
