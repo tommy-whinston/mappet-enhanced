@@ -35,6 +35,7 @@ public class GuiCommandArgumentsOverlayPanel extends GuiOverlayPanel
     public GuiElement choicesSection;
     public GuiTextElement choices;
     public GuiTextElement defaultValue;
+    public GuiButtonElement add;
 
     private CustomCommand command;
     private CustomCommandArgument argument;
@@ -120,7 +121,10 @@ public class GuiCommandArgumentsOverlayPanel extends GuiOverlayPanel
             }
         });
 
-        this.list.flex().relative(this.content).w(160).h(1F);
+        this.add = new GuiButtonElement(mc, IKey.lang("mappet.gui.commands.arg.context.add"), (b) -> this.addArgument());
+
+        this.list.flex().relative(this.content).w(160).h(1F, -24);
+        this.add.flex().relative(this.content).x(0).y(1F, -22).w(160).h(20);
 
         this.editor.add(new GuiText(mc).text(IKey.lang("mappet.gui.commands.arg.hint")).marginBottom(4));
         this.editor.add(Elements.label(IKey.lang("mappet.gui.commands.arg.name")), this.name);
@@ -129,7 +133,7 @@ public class GuiCommandArgumentsOverlayPanel extends GuiOverlayPanel
         this.editor.add(this.choicesSection.marginTop(6));
         this.editor.add(Elements.label(IKey.lang("mappet.gui.commands.arg.default")).marginTop(6), this.defaultValue);
 
-        this.content.add(this.editor, this.list);
+        this.content.add(this.editor, this.list, this.add);
 
         this.pickArgument(command.arguments.isEmpty() ? null : command.arguments.get(0), true);
     }

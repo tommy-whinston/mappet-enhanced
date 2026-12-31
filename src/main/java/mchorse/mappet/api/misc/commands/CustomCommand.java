@@ -96,6 +96,23 @@ public class CustomCommand implements INBTSerializable<NbtCompound>
         }
     }
 
+    /** Human readable usage preview like {@code /kit <item> [amount]}. */
+    public String getUsage()
+    {
+        List<String> labels = this.getLabels();
+        StringBuilder builder = new StringBuilder(labels.isEmpty() ? "/command" : "/" + labels.get(0));
+        List<String> keys = this.getArgumentKeys();
+
+        for (int i = 0; i < keys.size(); i++)
+        {
+            boolean optional = i < this.arguments.size() && this.arguments.get(i).optional;
+
+            builder.append(' ').append(optional ? '[' : '<').append(keys.get(i)).append(optional ? ']' : '>');
+        }
+
+        return builder.toString();
+    }
+
     /**
      * Unique, script-friendly keys for arguments: {@code arg1}, {@code item},
      * etc. Keys are used both as Brigadier argument names and as trigger
