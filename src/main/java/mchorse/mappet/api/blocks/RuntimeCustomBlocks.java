@@ -7,6 +7,7 @@ import mchorse.mappet.items.BlockItemCustom;
 import mchorse.mappet.mixins.BlockEntityTypeAccessor;
 import mchorse.mappet.mixins.SimpleRegistryAccessor;
 import mchorse.mappet.mixins.ThreadedAnvilChunkStorageAccessor;
+import mchorse.mappet.utils.WorldEditBlockCompat;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -277,6 +278,7 @@ public final class RuntimeCustomBlocks
         {
             block.applyStateDefaults(data);
             block.refreshStateCachesIfChanged(data);
+            WorldEditBlockCompat.ensureBlockType(block);
             return;
         }
 
@@ -293,6 +295,7 @@ public final class RuntimeCustomBlocks
         block.rebuildStateManager(data);
         schemaVersion++;
         migrateLoadedStates(block);
+        WorldEditBlockCompat.refreshBlockType(block);
         Mappet.LOGGER.info("Rebuilt live state schema for custom block {}", block.getRegistryId());
     }
 
