@@ -149,11 +149,20 @@ public class UIColorPaletteComponent extends UIComponent
 
         if (colors != null)
         {
-            for (Integer color : colors)
+            for (Object color : colors)
             {
-                if (color != null)
+                if (color instanceof Number)
                 {
-                    this.colors.add(color);
+                    this.colors.add(((Number) color).intValue());
+                }
+                else if (color instanceof CharSequence)
+                {
+                    try
+                    {
+                        this.colors.add(Integer.decode(color.toString().trim()));
+                    }
+                    catch (NumberFormatException ignored)
+                    {}
                 }
             }
         }

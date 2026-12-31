@@ -130,7 +130,22 @@ public class UIBarChartComponent extends UIComponent
 
         if (values != null)
         {
-            this.values.addAll(values);
+            for (Object value : values)
+            {
+                if (value instanceof Number)
+                {
+                    this.values.add(((Number) value).doubleValue());
+                }
+                else if (value instanceof CharSequence)
+                {
+                    try
+                    {
+                        this.values.add(Double.parseDouble(value.toString().trim()));
+                    }
+                    catch (NumberFormatException ignored)
+                    {}
+                }
+            }
         }
 
         return this;
