@@ -127,11 +127,10 @@ public final class CustomCommandNodes
             String type = CustomCommandArgument.normalizeType(argument.type);
             RequiredArgumentBuilder<ServerCommandSource, ?> node = CommandManager.argument(keys.get(i),
                 argumentType(type));
+            List<String> choices = argument.getChoicesList();
 
-            if ("choices".equals(type))
+            if (!choices.isEmpty() && (type.equals("word") || type.equals("string") || type.equals("choices")))
             {
-                List<String> choices = argument.getChoicesList();
-
                 node.suggests((context, builder) -> CommandSource.suggestMatching(choices, builder));
             }
 
@@ -208,12 +207,14 @@ public final class CustomCommandNodes
             catch (IllegalArgumentException ignored)
             {}
 
-            if (parsed != null && "choices".equals(type))
+            List<String> choices = argument.getChoicesList();
+
+            if (parsed != null && !choices.isEmpty()
+                && (type.equals("word") || type.equals("string") || type.equals("choices")))
             {
-                List<String> choices = argument.getChoicesList();
                 String value = String.valueOf(parsed);
 
-                if (!choices.isEmpty() && !choices.contains(value))
+                if (!choices.contains(value))
                 {
                     source.sendError(Text.translatable("mappet.commands.invalid_choice", value));
 

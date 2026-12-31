@@ -87,6 +87,7 @@ public class GuiCommandArgumentsOverlayPanel extends GuiOverlayPanel
         });
 
         this.type = new GuiButtonElement(mc, IKey.str(""), (b) -> this.openTypeMenu());
+        this.type.tooltip(IKey.lang("mappet.gui.commands.arg.type_tooltip"));
 
         this.optional = new GuiToggleElement(mc, IKey.lang("mappet.gui.commands.arg.optional"), (b) ->
         {
@@ -235,8 +236,8 @@ public class GuiCommandArgumentsOverlayPanel extends GuiOverlayPanel
 
     private void updateChoicesVisibility()
     {
-        boolean choices = this.argument != null
-            && "choices".equals(CustomCommandArgument.normalizeType(this.argument.type));
+        String type = this.argument == null ? "" : CustomCommandArgument.normalizeType(this.argument.type);
+        boolean choices = type.equals("word") || type.equals("string") || type.equals("choices");
 
         this.choicesSection.setVisible(choices);
         this.choicesSection.resize();
