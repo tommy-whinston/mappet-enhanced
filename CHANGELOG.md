@@ -13,7 +13,7 @@
     - В состояниях появились типы Array и Object; они сохраняются после перезапуска, поддерживают вложенные пути, копирование, фракции и пакетные изменения.
     - В условиях появилось условие «Права игрока» с проверкой уровня прав. У действия состояния появились режимы «Дополнить» и «Удалить элемент».
     - В выражениях условий и действий добавлены функции `state_has`, `state_len`, `state_num`, `state_str`, `state_get`, `random`, `inv_count` и `player_permission`.
-    - В UI API добавлены компоненты выбора: цвет, палитра, текстура, выпадающий список, циклический переключатель, список с поиском и множественный выбор.
+    - В UI API добавлены компоненты выбора: цвет, текстура, выпадающий список, циклический переключатель, список с поиском и множественный выбор.
     - Добавлены контейнеры и элементы отображения: вкладки, сворачиваемая секция, разделитель, ползунок диапазона, круговой прогресс и столбчатый график.
     - Для кнопок, иконок, текста, переключателей, слайдеров, прогресса, цикла, списков и изображений добавлены цвета наведения и выключенного состояния, тень текста и дополнительные настройки.
     - В UI-контексте появились типизированные геттеры, а у экрана — свой цвет или градиент фона и фон-картинка.
@@ -534,7 +534,6 @@
         - `IMappetUIBuilder.collapse()` — создание сворачиваемой секции.
         - `IMappetUIBuilder.separator()` — создание разделителя.
         - `IMappetUIBuilder.searchList()` — создание списка с поиском.
-        - `IMappetUIBuilder.colorPalette()` — создание палитры цветов.
         - `IMappetUIBuilder.texture()` — создание компонента выбора текстуры.
         - `IMappetUIBuilder.range()` — создание ползунка диапазона.
         - `IMappetUIBuilder.dropdown()` — создание выпадающего списка.
@@ -1019,14 +1018,6 @@
         - `UICycleComponent.populateData()` — запись данных компонента в NBT.
         - `UICycleComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UICycleComponent.deserializeNBT()` — чтение компонента из NBT.
-        - `UIColorPaletteComponent.colors()` — цвета палитры.
-        - `UIColorPaletteComponent.getColors()` — получение списка цветов палитры.
-        - `UIColorPaletteComponent.selected()` — выбранный индекс цвета.
-        - `UIColorPaletteComponent.cellSize()` — размер ячейки палитры.
-        - `UIColorPaletteComponent.create()` — создание клиентского элемента компонента.
-        - `UIColorPaletteComponent.populateData()` — запись данных компонента в NBT.
-        - `UIColorPaletteComponent.serializeNBT()` — сериализация компонента в NBT.
-        - `UIColorPaletteComponent.deserializeNBT()` — чтение компонента из NBT.
         - `UIColorComponent.color()` — цвет компонента в ARGB.
         - `UIColorComponent.alpha()` — включение выбора прозрачности.
         - `UIColorComponent.showValue()` — показ hex-значения цвета.
@@ -1265,7 +1256,6 @@
         - `IMappetUIBuilder.collapse()` — создание сворачиваемой секции.
         - `IMappetUIBuilder.separator()` — создание разделителя.
         - `IMappetUIBuilder.searchList()` — создание списка с поиском.
-        - `IMappetUIBuilder.colorPalette()` — создание палитры цветов.
         - `IMappetUIBuilder.texture()` — создание компонента выбора текстуры.
         - `IMappetUIBuilder.range()` — создание ползунка диапазона.
         - `IMappetUIBuilder.dropdown()` — создание выпадающего списка.
@@ -1525,14 +1515,6 @@
         - `UICycleComponent.populateData()` — запись данных компонента в NBT.
         - `UICycleComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UICycleComponent.deserializeNBT()` — чтение компонента из NBT.
-        - `UIColorPaletteComponent.colors()` — цвета палитры.
-        - `UIColorPaletteComponent.getColors()` — получение списка цветов палитры.
-        - `UIColorPaletteComponent.selected()` — выбранный индекс цвета.
-        - `UIColorPaletteComponent.cellSize()` — размер ячейки палитры.
-        - `UIColorPaletteComponent.create()` — создание клиентского элемента компонента.
-        - `UIColorPaletteComponent.populateData()` — запись данных компонента в NBT.
-        - `UIColorPaletteComponent.serializeNBT()` — сериализация компонента в NBT.
-        - `UIColorPaletteComponent.deserializeNBT()` — чтение компонента из NBT.
         - `UIColorComponent.color()` — цвет компонента в ARGB.
         - `UIColorComponent.alpha()` — включение выбора прозрачности.
         - `UIColorComponent.showValue()` — показ hex-значения цвета.
@@ -1642,7 +1624,6 @@
         - `c.send()` не падает без сервера.
         - `loadFromFile()` для отсутствующей схемы не ломает последующие операции.
         - В редакторе скриптов методы после строковых аргументов снова подсвечиваются цветом темы.
-        - Палитра цветов в UI API показывает цвета в заданном порядке, подсвечивает выбранный цвет цветом темы и возвращает точный индекс цвета при клике.
 - Документация:
     - Во встроенной документации API у каждого метода и класса появились подробное описание и пример использования.
 

@@ -75,10 +75,6 @@ public final class UIComponentRegistry
         {
             return new UISearchListComponent();
         }
-        else if ("colorpalette".equals(id))
-        {
-            return new UIColorPaletteComponent();
-        }
         else if ("texture".equals(id))
         {
             return new UITextureComponent();
@@ -152,10 +148,6 @@ public final class UIComponentRegistry
         {
             return "searchlist";
         }
-        else if (component instanceof UIColorPaletteComponent)
-        {
-            return "colorpalette";
-        }
         else if (component instanceof UITextureComponent)
         {
             return "texture";
@@ -200,7 +192,6 @@ public final class UIComponentRegistry
             factory.register("collapse", UICollapseComponent.class, 0xffffff);
             factory.register("separator", UISeparatorComponent.class, 0xffffff);
             factory.register("searchlist", UISearchListComponent.class, 0xffffff);
-            factory.register("colorpalette", UIColorPaletteComponent.class, 0xffffff);
             factory.register("texture", UITextureComponent.class, 0xffffff);
             factory.register("range", UIRangeComponent.class, 0xffffff);
             factory.register("dropdown", UIDropdownComponent.class, 0xffffff);

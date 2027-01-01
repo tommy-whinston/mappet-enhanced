@@ -22,7 +22,6 @@ import mchorse.mappet.api.ui.components.UIButtonComponent;
 import mchorse.mappet.api.ui.components.UIClickComponent;
 import mchorse.mappet.api.ui.components.UICollapseComponent;
 import mchorse.mappet.api.ui.components.UIColorComponent;
-import mchorse.mappet.api.ui.components.UIColorPaletteComponent;
 import mchorse.mappet.api.ui.components.UIComponent;
 import mchorse.mappet.api.ui.components.UICycleComponent;
 import mchorse.mappet.api.ui.components.UIDropdownComponent;
@@ -239,7 +238,6 @@ public class CommonProxy
                 .register("collapse", UICollapseComponent.class, 0xffffff)
                 .register("separator", UISeparatorComponent.class, 0xffffff)
                 .register("searchlist", UISearchListComponent.class, 0xffffff)
-                .register("colorpalette", UIColorPaletteComponent.class, 0xffffff)
                 .register("texture", UITextureComponent.class, 0xffffff)
                 .register("range", UIRangeComponent.class, 0xffffff)
                 .register("dropdown", UIDropdownComponent.class, 0xffffff)

@@ -7,7 +7,6 @@ import mchorse.mappet.api.ui.components.UIButtonComponent;
 import mchorse.mappet.api.ui.components.UIClickComponent;
 import mchorse.mappet.api.ui.components.UICollapseComponent;
 import mchorse.mappet.api.ui.components.UIColorComponent;
-import mchorse.mappet.api.ui.components.UIColorPaletteComponent;
 import mchorse.mappet.api.ui.components.UIComponent;
 import mchorse.mappet.api.ui.components.UICycleComponent;
 import mchorse.mappet.api.ui.components.UIDropdownComponent;
@@ -1081,64 +1080,6 @@ public interface IMappetUIBuilder
      * @return created searchable list component
      */
     public UISearchListComponent searchList(List<String> values, int selected);
-
-    /**
-     * Create and insert a color palette UI component with the given colors.
-     *
-     * <pre>{@code
-     * function main(c)
-     * {
-     *     var ui = mappet.createUI(c, "handler").background();
-     *     var palette = ui.colorPalette(0xffff4444, 0xff44ff44, 0xff4444ff).id("color");
-     *
-     *     palette.rxy(0.5, 0.5).wh(100, 30).anchor(0.5);
-     *     c.getSubject().openUI(ui);
-     * }
-     * }</pre>
-     *
-     * @param colors palette ARGB colors
-     * @return created color palette component
-     */
-    public UIColorPaletteComponent colorPalette(int... colors);
-
-    /**
-     * Create and insert a color palette UI component from a list of colors.
-     *
-     * <pre>{@code
-     * function main(c)
-     * {
-     *     var ui = mappet.createUI(c, "handler").background();
-     *     var palette = ui.colorPalette([0xffff4444, 0xff44ff44, 0xff4444ff]).id("color");
-     *
-     *     palette.cellSize(16).rxy(0.5, 0.5).wh(100, 30).anchor(0.5);
-     *     c.getSubject().openUI(ui);
-     * }
-     * }</pre>
-     *
-     * @param colors palette ARGB colors
-     * @return created color palette component
-     */
-    public UIColorPaletteComponent colorPalette(List<Integer> colors);
-
-    /**
-     * Create and insert a color palette UI component with a preselected color index.
-     *
-     * <pre>{@code
-     * function main(c)
-     * {
-     *     var ui = mappet.createUI(c, "handler").background();
-     *     var palette = ui.colorPalette([0xffff4444, 0xff44ff44, 0xff4444ff], 0).id("color");
-     *
-     *     palette.rxy(0.5, 0.5).wh(100, 30).anchor(0.5);
-     *     c.getSubject().openUI(ui);
-     * }
-     * }</pre>
-     *
-     * @param colors palette ARGB colors
-     * @param selected initially selected color index
-     * @return created color palette component
-     */
-    public UIColorPaletteComponent colorPalette(List<Integer> colors, int selected);
 
     /**
      * Create and insert a texture picker UI component.

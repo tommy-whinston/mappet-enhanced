@@ -9,7 +9,6 @@ import mchorse.mappet.api.ui.components.UIButtonComponent;
 import mchorse.mappet.api.ui.components.UIClickComponent;
 import mchorse.mappet.api.ui.components.UICollapseComponent;
 import mchorse.mappet.api.ui.components.UIColorComponent;
-import mchorse.mappet.api.ui.components.UIColorPaletteComponent;
 import mchorse.mappet.api.ui.components.UIComponent;
 import mchorse.mappet.api.ui.components.UICycleComponent;
 import mchorse.mappet.api.ui.components.UIDropdownComponent;
@@ -555,38 +554,6 @@ public class MappetUIBuilder implements IMappetUIBuilder
         {
             component.selected(selected);
         }
-
-        return component;
-    }
-
-    @Override
-    public UIColorPaletteComponent colorPalette(int... colors)
-    {
-        UIColorPaletteComponent component = new UIColorPaletteComponent();
-
-        this.current.getChildComponents().add(component);
-        component.colors(colors);
-
-        return component;
-    }
-
-    @Override
-    public UIColorPaletteComponent colorPalette(List<Integer> colors)
-    {
-        UIColorPaletteComponent component = new UIColorPaletteComponent();
-
-        this.current.getChildComponents().add(component);
-        component.colors(colors);
-
-        return component;
-    }
-
-    @Override
-    public UIColorPaletteComponent colorPalette(List<Integer> colors, int selected)
-    {
-        UIColorPaletteComponent component = this.colorPalette(colors);
-
-        component.selected(selected);
 
         return component;
     }
