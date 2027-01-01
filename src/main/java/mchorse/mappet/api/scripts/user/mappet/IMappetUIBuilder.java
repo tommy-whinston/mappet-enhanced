@@ -14,19 +14,26 @@ import mchorse.mappet.api.ui.components.UIDropdownComponent;
 import mchorse.mappet.api.ui.components.UIGraphicsComponent;
 import mchorse.mappet.api.ui.components.UIIconButtonComponent;
 import mchorse.mappet.api.ui.components.UIImageComponent;
+import mchorse.mappet.api.ui.components.UIInfoCardComponent;
+import mchorse.mappet.api.ui.components.UIItemGridComponent;
 import mchorse.mappet.api.ui.components.UIKeybindComponent;
 import mchorse.mappet.api.ui.components.UILabelComponent;
 import mchorse.mappet.api.ui.components.UILayoutComponent;
+import mchorse.mappet.api.ui.components.UILineChartComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
 import mchorse.mappet.api.ui.components.UIPanelComponent;
 import mchorse.mappet.api.ui.components.UIProgressBarComponent;
+import mchorse.mappet.api.ui.components.UIProgressStepsComponent;
+import mchorse.mappet.api.ui.components.UIRadioGroupComponent;
 import mchorse.mappet.api.ui.components.UIRangeComponent;
 import mchorse.mappet.api.ui.components.UISearchListComponent;
 import mchorse.mappet.api.ui.components.UISeparatorComponent;
 import mchorse.mappet.api.ui.components.UISliderComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
+import mchorse.mappet.api.ui.components.UIStepperComponent;
 import mchorse.mappet.api.ui.components.UIStringListComponent;
+import mchorse.mappet.api.ui.components.UITableComponent;
 import mchorse.mappet.api.ui.components.UITabsComponent;
 import mchorse.mappet.api.ui.components.UITextComponent;
 import mchorse.mappet.api.ui.components.UITextareaComponent;
@@ -1439,6 +1446,353 @@ public interface IMappetUIBuilder
      * @return created bar chart component
      */
     public UIBarChartComponent barChart(List<Double> values);
+
+    /**
+     * Create and insert a scrollable table UI component.
+     *
+     * <p>Check {@link UITableComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var table = ui.table().id("players");
+     *
+     *     table.columns("Player", "Level", "Status");
+     *     table.addRow("Steve", "30", "Online").addRow("Alex", "24", "Away");
+     *     table.rxy(0.5, 0.5).wh(240, 120).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return created table component
+     */
+    public UITableComponent table();
+
+    /**
+     * Create and insert an information / stat card UI component.
+     *
+     * <p>Check {@link UIInfoCardComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var card = ui.infoCard().title("Balance").value("$1,250").subtitle("Updated just now");
+     *
+     *     card.icon("server").rxy(0.5, 0.5).wh(180, 70).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return created info card component
+     */
+    public UIInfoCardComponent infoCard();
+
+    /**
+     * Create and insert an empty progress steps UI component.
+     *
+     * <p>Check {@link UIProgressStepsComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var steps = ui.progressSteps().steps("Cart", "Payment", "Done").id("checkout");
+     *
+     *     steps.rxy(0.5, 0.5).wh(240, 48).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return created progress steps component
+     */
+    public default UIProgressStepsComponent progressSteps()
+    {
+        return this.progressSteps(new String[0]);
+    }
+
+    /**
+     * Create and insert a progress steps UI component with the given step labels.
+     *
+     * <p>Check {@link UIProgressStepsComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var steps = ui.progressSteps("Cart", "Payment", "Done").id("checkout").selected(1);
+     *
+     *     steps.rxy(0.5, 0.5).wh(240, 48).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param steps step labels in order
+     * @return created progress steps component
+     */
+    public UIProgressStepsComponent progressSteps(String... steps);
+
+    /**
+     * Create and insert a progress steps UI component from a list of step labels.
+     *
+     * <p>Check {@link UIProgressStepsComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var steps = ui.progressSteps(["Cart", "Payment", "Done"]).id("checkout");
+     *
+     *     steps.rxy(0.5, 0.5).wh(240, 48).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param steps step labels in order
+     * @return created progress steps component
+     */
+    public UIProgressStepsComponent progressSteps(List<String> steps);
+
+    /**
+     * Create and insert an empty item grid UI component.
+     *
+     * <p>Check {@link UIItemGridComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var grid = ui.itemGrid().items("minecraft:diamond", "minecraft:emerald").id("shop");
+     *
+     *     grid.columns(2).rxy(0.5, 0.5).wh(80, 60).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return created item grid component
+     */
+    public default UIItemGridComponent itemGrid()
+    {
+        return this.itemGrid(new String[0]);
+    }
+
+    /**
+     * Create and insert an item grid UI component with the given item IDs.
+     *
+     * <p>Check {@link UIItemGridComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var grid = ui.itemGrid("minecraft:diamond", "minecraft:gold_ingot", "minecraft:emerald")
+     *         .itemCounts(16, 8, 32).id("shop").columns(3);
+     *
+     *     grid.rxy(0.5, 0.5).wh(104, 84).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param itemIds item IDs rendered in row-major order
+     * @return created item grid component
+     */
+    public UIItemGridComponent itemGrid(String... itemIds);
+
+    /**
+     * Create and insert an item grid UI component from a list of item IDs.
+     *
+     * <p>Check {@link UIItemGridComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var grid = ui.itemGrid(["minecraft:diamond", "minecraft:emerald"]).id("shop");
+     *
+     *     grid.rxy(0.5, 0.5).wh(80, 60).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param itemIds item IDs rendered in row-major order
+     * @return created item grid component
+     */
+    public UIItemGridComponent itemGrid(List<String> itemIds);
+
+    /**
+     * Create and insert an empty radio group UI component.
+     *
+     * <p>Check {@link UIRadioGroupComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var group = ui.radioGroup().options("Low", "Medium", "High").id("quality");
+     *
+     *     group.rxy(0.5, 0.5).wh(140, 70).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return created radio group component
+     */
+    public default UIRadioGroupComponent radioGroup()
+    {
+        return this.radioGroup(new String[0]);
+    }
+
+    /**
+     * Create and insert a radio group UI component with the given options.
+     *
+     * <p>Check {@link UIRadioGroupComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var group = ui.radioGroup("Low", "Medium", "High").id("quality").selected(1);
+     *
+     *     group.horizontal(true).rxy(0.5, 0.5).wh(180, 24).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param options option labels in display order
+     * @return created radio group component
+     */
+    public UIRadioGroupComponent radioGroup(String... options);
+
+    /**
+     * Create and insert a radio group UI component from a list of options.
+     *
+     * <p>Check {@link UIRadioGroupComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var group = ui.radioGroup(["Low", "Medium", "High"]).id("quality");
+     *
+     *     group.rxy(0.5, 0.5).wh(140, 70).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param options option labels in display order
+     * @return created radio group component
+     */
+    public UIRadioGroupComponent radioGroup(List<String> options);
+
+    /**
+     * Create and insert a numeric stepper UI component with a zero value.
+     *
+     * <p>Check {@link UIStepperComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var amount = ui.stepper().id("amount").min(0).max(64).step(1).integer();
+     *
+     *     amount.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return created stepper component
+     */
+    public default UIStepperComponent stepper()
+    {
+        return this.stepper(0);
+    }
+
+    /**
+     * Create and insert a numeric stepper UI component with the given value.
+     *
+     * <p>Check {@link UIStepperComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var amount = ui.stepper(5).id("amount").min(0).max(64).step(1).integer();
+     *
+     *     amount.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param value initial value of the stepper
+     * @return created stepper component
+     */
+    public UIStepperComponent stepper(double value);
+
+    /**
+     * Create and insert an empty line chart UI component.
+     *
+     * <p>Check {@link UILineChartComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.lineChart().values(10, 25, 40, 15).min(0).max(50).label("Stats");
+     *
+     *     chart.rxy(0.5, 0.5).wh(240, 120).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return created line chart component
+     */
+    public default UILineChartComponent lineChart()
+    {
+        return this.lineChart(new double[0]);
+    }
+
+    /**
+     * Create and insert a line chart UI component with the given values.
+     *
+     * <p>Check {@link UILineChartComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.lineChart(10, 25, 40, 15).min(0).max(50).label("Stats");
+     *
+     *     chart.rxy(0.5, 0.5).wh(240, 120).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values chart values, one per point
+     * @return created line chart component
+     */
+    public UILineChartComponent lineChart(double... values);
+
+    /**
+     * Create and insert a line chart UI component from a list of values.
+     *
+     * <p>Check {@link UILineChartComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.lineChart([10, 25, 40, 15]).min(0).max(50).label("Stats");
+     *
+     *     chart.rxy(0.5, 0.5).wh(240, 120).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values chart values, one per point
+     * @return created line chart component
+     */
+    public UILineChartComponent lineChart(List<Double> values);
 
     /**
      * Changes the handler script/function of this UI builder.

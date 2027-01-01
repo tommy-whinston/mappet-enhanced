@@ -4,6 +4,7 @@ import mchorse.mappet.Mappet;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
+import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.utils.NBTUtils;
 import mchorse.metamorph.api.MorphUtils;
 import mchorse.metamorph.api.morphs.AbstractMorph;
@@ -82,6 +83,22 @@ public class UIMorphComponent extends UIComponent
     public Vector2f rot;
     public float distance = 2F;
     public float fov = 70;
+
+    /** Optional morph viewport background color in ARGB format. */
+    public Integer background;
+    /** Optional morph viewport background color on hover in ARGB format. */
+    public Integer hoverBackground;
+    /** Optional morph viewport background color when disabled in ARGB format. */
+    public Integer disabledBackground;
+
+    /** Optional normal border color in ARGB format. */
+    public Integer borderColor;
+    /** Optional border color on hover in ARGB format. */
+    public Integer hoverBorderColor;
+    /** Optional border color when disabled in ARGB format. */
+    public Integer disabledBorderColor;
+    /** Border thickness in pixels. */
+    public int borderThickness = 1;
 
     /**
      * Set display morph.
@@ -219,6 +236,157 @@ public class UIMorphComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set the morph viewport background color in ARGB ({@code 0xAARRGGBB})
+     * format.
+     *
+     * <pre>{@code
+     * ui.morph(morph).background(0xcc15181d).borderColor(0xff3a4150);
+     * }</pre>
+     *
+     * @param color background ARGB color
+     * @return this component
+     */
+    public UIMorphComponent background(int color)
+    {
+        this.change("Background");
+        this.background = color;
+
+        return this;
+    }
+
+    /**
+     * Set the morph viewport background color while hovered.
+     *
+     * <pre>{@code
+     * ui.morph(morph).background(0xcc15181d).hoverBackground(0xcc1d222b);
+     * }</pre>
+     *
+     * @param color hover background ARGB color
+     * @return this component
+     */
+    public UIMorphComponent hoverBackground(int color)
+    {
+        this.change("HoverBackground");
+        this.hoverBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the morph viewport background color while disabled.
+     *
+     * <pre>{@code
+     * ui.morph(morph).background(0xcc15181d).disabledBackground(0xaa101216).enabled(false);
+     * }</pre>
+     *
+     * @param color disabled background ARGB color
+     * @return this component
+     */
+    public UIMorphComponent disabledBackground(int color)
+    {
+        this.change("DisabledBackground");
+        this.disabledBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the normal border color around the morph viewport in ARGB format.
+     *
+     * <pre>{@code
+     * ui.morph(morph).borderColor(0xff3a4150).borderThickness(2);
+     * }</pre>
+     *
+     * @param color normal border ARGB color
+     * @return this component
+     */
+    public UIMorphComponent borderColor(int color)
+    {
+        this.change("BorderColor");
+        this.borderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color around the morph viewport while hovered.
+     *
+     * <pre>{@code
+     * ui.morph(morph).borderColor(0xff3a4150).hoverBorderColor(0xff5a6578);
+     * }</pre>
+     *
+     * @param color hover border ARGB color
+     * @return this component
+     */
+    public UIMorphComponent hoverBorderColor(int color)
+    {
+        this.change("HoverBorderColor");
+        this.hoverBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color around the morph viewport while disabled.
+     *
+     * <pre>{@code
+     * ui.morph(morph).borderColor(0xff3a4150).disabledBorderColor(0xff22252b).enabled(false);
+     * }</pre>
+     *
+     * @param color disabled border ARGB color
+     * @return this component
+     */
+    public UIMorphComponent disabledBorderColor(int color)
+    {
+        this.change("DisabledBorderColor");
+        this.disabledBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled border colors around the morph viewport
+     * at once.
+     *
+     * <pre>{@code
+     * ui.morph(morph).borderColors(0xff3a4150, 0xff5a6578, 0xff22252b);
+     * }</pre>
+     *
+     * @param normal normal border ARGB color
+     * @param hover hover border ARGB color
+     * @param disabled disabled border ARGB color
+     * @return this component
+     */
+    public UIMorphComponent borderColors(int normal, int hover, int disabled)
+    {
+        this.change("BorderColor", "HoverBorderColor", "DisabledBorderColor");
+        this.borderColor = normal;
+        this.hoverBorderColor = hover;
+        this.disabledBorderColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the border thickness around the morph viewport in pixels. Values
+     * below {@code 1} are clamped to {@code 1}.
+     *
+     * <pre>{@code
+     * ui.morph(morph).borderColor(0xff3a4150).borderThickness(2);
+     * }</pre>
+     *
+     * @param thickness border thickness in pixels
+     * @return this component
+     */
+    public UIMorphComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+        this.borderThickness = Math.max(1, thickness);
+
+        return this;
+    }
+
     @Override
     @DiscardMethod
     protected int getDefaultUpdateDelay()
@@ -274,6 +442,26 @@ public class UIMorphComponent extends UIComponent
             Class<?> renderer = Class.forName("mchorse.mappet.client.gui.utils.UIMorphComponentRenderer");
 
             return renderer.getMethod("create", UIMorphComponent.class, Object.class, UIContext.class).invoke(null, this, client, context);
+        }
+        catch (Exception e)
+        {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    protected void applyProperty(UIContext context, String key, GuiElement element)
+    {
+        super.applyProperty(context, key, element);
+
+        try
+        {
+            Class<?> renderer = Class.forName("mchorse.mappet.client.gui.utils.UIMorphComponentRenderer");
+
+            renderer.getMethod("applyProperty", UIMorphComponent.class, UIContext.class, String.class, Object.class)
+                .invoke(null, this, context, key, element);
         }
         catch (Exception e)
         {
@@ -399,6 +587,33 @@ public class UIMorphComponent extends UIComponent
 
         tag.putFloat("Distance", this.distance);
         tag.putFloat("Fov", this.fov);
+
+        if (this.background != null)
+        {
+            tag.putInt("Background", this.background);
+        }
+        if (this.hoverBackground != null)
+        {
+            tag.putInt("HoverBackground", this.hoverBackground);
+        }
+        if (this.disabledBackground != null)
+        {
+            tag.putInt("DisabledBackground", this.disabledBackground);
+        }
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.hoverBorderColor != null)
+        {
+            tag.putInt("HoverBorderColor", this.hoverBorderColor);
+        }
+        if (this.disabledBorderColor != null)
+        {
+            tag.putInt("DisabledBorderColor", this.disabledBorderColor);
+        }
+
+        tag.putInt("BorderThickness", this.borderThickness);
     }
 
     /**
@@ -484,6 +699,35 @@ public class UIMorphComponent extends UIComponent
         if (tag.contains("Fov"))
         {
             this.fov = tag.getFloat("Fov");
+        }
+
+        if (tag.contains("Background"))
+        {
+            this.background = tag.getInt("Background");
+        }
+        if (tag.contains("HoverBackground"))
+        {
+            this.hoverBackground = tag.getInt("HoverBackground");
+        }
+        if (tag.contains("DisabledBackground"))
+        {
+            this.disabledBackground = tag.getInt("DisabledBackground");
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("HoverBorderColor"))
+        {
+            this.hoverBorderColor = tag.getInt("HoverBorderColor");
+        }
+        if (tag.contains("DisabledBorderColor"))
+        {
+            this.disabledBorderColor = tag.getInt("DisabledBorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
     }
 }

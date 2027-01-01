@@ -99,6 +99,34 @@ public final class UIComponentRegistry
         {
             return new UIPanelComponent();
         }
+        else if ("table".equals(id))
+        {
+            return new UITableComponent();
+        }
+        else if ("infocard".equals(id))
+        {
+            return new UIInfoCardComponent();
+        }
+        else if ("progresssteps".equals(id))
+        {
+            return new UIProgressStepsComponent();
+        }
+        else if ("itemgrid".equals(id))
+        {
+            return new UIItemGridComponent();
+        }
+        else if ("radiogroup".equals(id))
+        {
+            return new UIRadioGroupComponent();
+        }
+        else if ("stepper".equals(id))
+        {
+            return new UIStepperComponent();
+        }
+        else if ("linechart".equals(id))
+        {
+            return new UILineChartComponent();
+        }
         else if ("badge".equals(id))
         {
             return new UIBadgeComponent();
@@ -180,6 +208,34 @@ public final class UIComponentRegistry
         {
             return "panel";
         }
+        else if (component instanceof UITableComponent)
+        {
+            return "table";
+        }
+        else if (component instanceof UIInfoCardComponent)
+        {
+            return "infocard";
+        }
+        else if (component instanceof UIProgressStepsComponent)
+        {
+            return "progresssteps";
+        }
+        else if (component instanceof UIItemGridComponent)
+        {
+            return "itemgrid";
+        }
+        else if (component instanceof UIRadioGroupComponent)
+        {
+            return "radiogroup";
+        }
+        else if (component instanceof UIStepperComponent)
+        {
+            return "stepper";
+        }
+        else if (component instanceof UILineChartComponent)
+        {
+            return "linechart";
+        }
         else if (component instanceof UIBadgeComponent)
         {
             return "badge";
@@ -214,6 +270,13 @@ public final class UIComponentRegistry
             factory.register("multilist", UIMultiSelectComponent.class, 0xffffff);
             factory.register("tabs", UITabsComponent.class, 0xffffff);
             factory.register("panel", UIPanelComponent.class, 0xffffff);
+            factory.register("table", UITableComponent.class, 0xffffff);
+            factory.register("infocard", UIInfoCardComponent.class, 0xffffff);
+            factory.register("progresssteps", UIProgressStepsComponent.class, 0xffffff);
+            factory.register("itemgrid", UIItemGridComponent.class, 0xffffff);
+            factory.register("radiogroup", UIRadioGroupComponent.class, 0xffffff);
+            factory.register("stepper", UIStepperComponent.class, 0xffffff);
+            factory.register("linechart", UILineChartComponent.class, 0xffffff);
             factory.register("badge", UIBadgeComponent.class, 0xffffff);
             factory.register("barchart", UIBarChartComponent.class, 0xffffff);
         }

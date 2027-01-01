@@ -78,6 +78,26 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
         {
             graphic = new ShadowGraphic();
         }
+        else if (type.equals("outline"))
+        {
+            graphic = new OutlineGraphic();
+        }
+        else if (type.equals("line"))
+        {
+            graphic = new LineGraphic();
+        }
+        else if (type.equals("ellipse"))
+        {
+            graphic = new EllipseGraphic();
+        }
+        else if (type.equals("rounded_rect"))
+        {
+            graphic = new RoundedRectGraphic();
+        }
+        else if (type.equals("vignette"))
+        {
+            graphic = new VignetteGraphic();
+        }
 
         if (graphic != null)
         {
@@ -112,6 +132,26 @@ public abstract class Graphic implements INBTSerializable<NbtCompound>
         else if (graphic instanceof ShadowGraphic)
         {
             type = "shadow";
+        }
+        else if (graphic instanceof OutlineGraphic)
+        {
+            type = "outline";
+        }
+        else if (graphic instanceof LineGraphic)
+        {
+            type = "line";
+        }
+        else if (graphic instanceof EllipseGraphic)
+        {
+            type = "ellipse";
+        }
+        else if (graphic instanceof RoundedRectGraphic)
+        {
+            type = "rounded_rect";
+        }
+        else if (graphic instanceof VignetteGraphic)
+        {
+            type = "vignette";
         }
 
         tag.putString("Type", type);

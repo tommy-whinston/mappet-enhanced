@@ -4,11 +4,13 @@ import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
 import mchorse.mappet.client.gui.utils.GuiUIUtils;
+import mchorse.mclib.McLib;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.utils.keys.IKey;
+import mchorse.mclib.utils.TextUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
 import net.fabricmc.api.EnvType;
@@ -66,6 +68,25 @@ import java.util.function.Consumer;
  *     c.getSubject().openUI(ui);
  * }
  * }</pre>
+ *
+ * <p>Toggles can also switch their label depending on the current state with
+ * {@link #labelOn(String)} and {@link #labelOff(String)}, customize the
+ * checkbox border with {@link #boxBorderColors(int, int, int)} and
+ * {@link #boxBorderThickness(int)}, and draw optional icons inside the checked
+ * or unchecked box:</p>
+ *
+ * <pre>{@code
+ * function main(c)
+ * {
+ *     var ui = mappet.createUI(c, "handler").background();
+ *     var toggle = ui.toggle("Theme").labelOn("Theme: dark").labelOff("Theme: light")
+ *         .checkedBoxColors(0xff4c8dff, 0xff6aa1ff, 0xff2f5cad)
+ *         .boxBorderColors(0xff4a5264, 0xff5d687c, 0xff2c323d).checkIcon("saved");
+ *
+ *     toggle.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+ *     c.getSubject().openUI(ui);
+ * }
+ * }</pre>
  */
 public class UIToggleComponent extends UILabelBaseComponent
 {
@@ -103,6 +124,22 @@ public class UIToggleComponent extends UILabelBaseComponent
     public int checkboxSize = 11;
     /** Optional check icon ID replacing the default cross. */
     public String checkIcon = "";
+    /** Optional icon ID drawn inside the checkbox while it is unchecked. */
+    public String uncheckedIcon = "";
+    /** Label text shown while the toggle is on; empty falls back to the base label. */
+    public String labelOn = "";
+    /** Label text shown while the toggle is off; empty falls back to the base label. */
+    public String labelOff = "";
+    /** Normal checkbox border color (RGB hex). */
+    public Integer boxBorderColor;
+    /** Hover checkbox border color (RGB hex). */
+    public Integer hoverBoxBorderColor;
+    /** Disabled checkbox border color (RGB hex). */
+    public Integer disabledBoxBorderColor;
+    /** Checkbox border thickness in pixels. Zero disables the checkbox border. */
+    public int boxBorderThickness = 1;
+    /** Vertical offset in pixels applied to the label text. */
+    public int textOffset = 0;
 
     /**
      * Change component's toggled state.
@@ -272,6 +309,132 @@ public class UIToggleComponent extends UILabelBaseComponent
         return this;
     }
 
+    /**
+     * Set an icon ID drawn inside the checkbox while it is unchecked. An empty
+     * string removes the icon. The icon uses the same colors as the optional
+     * label icon ({@link #iconColors(int, int, int)}).
+     *
+     * <pre>{@code ui.toggle("God mode").uncheckedIcon("close");}</pre>
+     *
+     * @param icon icon ID from McLib's icon registry, or empty for none
+     * @return this component
+     */
+    public UIToggleComponent uncheckedIcon(String icon)
+    {
+        this.change("UncheckedIcon");
+        this.uncheckedIcon = icon == null ? "" : icon;
+
+        return this;
+    }
+
+    /**
+     * Set the label text shown while the toggle is on (checked). When empty,
+     * the base label set through {@link #label(String)} is used. The text is
+     * rendered on the client and supports Minecraft color codes.
+     *
+     * <pre>{@code ui.toggle("Dark theme").labelOn("Dark theme: ON").labelOff("Dark theme: OFF");}</pre>
+     *
+     * @param label label text shown while checked, or null/empty for the base label
+     * @return this component
+     */
+    public UIToggleComponent labelOn(String label)
+    {
+        this.change("LabelOn");
+        this.labelOn = label == null ? "" : label;
+
+        return this;
+    }
+
+    /**
+     * Set the label text shown while the toggle is off (unchecked). When empty,
+     * the base label set through {@link #label(String)} is used. The text is
+     * rendered on the client and supports Minecraft color codes.
+     *
+     * <pre>{@code ui.toggle("Dark theme").labelOn("Dark theme: ON").labelOff("Dark theme: OFF");}</pre>
+     *
+     * @param label label text shown while unchecked, or null/empty for the base label
+     * @return this component
+     */
+    public UIToggleComponent labelOff(String label)
+    {
+        this.change("LabelOff");
+        this.labelOff = label == null ? "" : label;
+
+        return this;
+    }
+
+    /**
+     * Set the normal checkbox border color as an RGB hex integer. When not set,
+     * a dark slate border is drawn.
+     *
+     * <pre>{@code ui.toggle("God mode").boxBorderColor(0xff4a5264);}</pre>
+     *
+     * @param color normal checkbox border RGB color
+     * @return this component
+     */
+    public UIToggleComponent boxBorderColor(int color)
+    {
+        this.change("BoxBorderColor");
+        this.boxBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled checkbox border colors at once as RGB hex
+     * integers.
+     *
+     * <pre>{@code ui.toggle("God mode").boxBorderColors(0xff4a5264, 0xff5d687c, 0xff2c323d);}</pre>
+     *
+     * @param normal normal border color
+     * @param hover hover border color
+     * @param disabled disabled border color
+     * @return this component
+     */
+    public UIToggleComponent boxBorderColors(int normal, int hover, int disabled)
+    {
+        this.change("BoxBorderColor", "HoverBoxBorderColor", "DisabledBoxBorderColor");
+        this.boxBorderColor = normal;
+        this.hoverBoxBorderColor = hover;
+        this.disabledBoxBorderColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the checkbox border thickness in pixels. Values are clamped to
+     * {@code 0..4}; zero disables the checkbox border.
+     *
+     * <pre>{@code ui.toggle("God mode").boxBorderThickness(2);}</pre>
+     *
+     * @param thickness checkbox border thickness in pixels
+     * @return this component
+     */
+    public UIToggleComponent boxBorderThickness(int thickness)
+    {
+        this.change("BoxBorderThickness");
+        this.boxBorderThickness = Math.max(0, Math.min(4, thickness));
+
+        return this;
+    }
+
+    /**
+     * Shift the label text vertically by the given number of pixels (positive
+     * values move it down, negative values move it up).
+     *
+     * <pre>{@code ui.toggle("God mode").textOffset(1);}</pre>
+     *
+     * @param offset vertical label offset in pixels
+     * @return this component
+     */
+    public UIToggleComponent textOffset(int offset)
+    {
+        this.change("TextOffset");
+        this.textOffset = offset;
+
+        return this;
+    }
+
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -297,8 +460,8 @@ public class UIToggleComponent extends UILabelBaseComponent
     }
 
     /**
-     * Internal helper that copies this component's normal, hover and disabled
-     * color settings and text shadow flag onto the given styled toggle element.
+     * Internal helper that copies this component's state, label, colors and
+     * checkbox styling onto the given styled toggle element.
      *
      * @param toggle styled toggle element to configure
      */
@@ -306,11 +469,14 @@ public class UIToggleComponent extends UILabelBaseComponent
     @Environment(EnvType.CLIENT)
     private void applyTo(StyledToggleElement toggle)
     {
+        toggle.toggled(this.state);
         toggle.hoverColor = this.hoverColor;
         toggle.disabledColor = this.disabledColor;
         toggle.baseColor = this.getTextColorValue();
         toggle.baseTextShadow = this.getTextShadowValue();
         toggle.color(toggle.baseColor, toggle.baseTextShadow);
+        toggle.labelOn = TextUtils.processColoredText(this.labelOn == null ? "" : this.labelOn);
+        toggle.labelOff = TextUtils.processColoredText(this.labelOff == null ? "" : this.labelOff);
         toggle.icon = this.icon == null ? "" : this.icon;
         toggle.iconColor = this.iconColor;
         toggle.hoverIconColor = this.hoverIconColor;
@@ -327,6 +493,12 @@ public class UIToggleComponent extends UILabelBaseComponent
         toggle.disabledCheckColor = this.disabledCheckColor;
         toggle.checkboxSize = Math.max(6, Math.min(24, this.checkboxSize));
         toggle.checkIcon = this.checkIcon == null ? "" : this.checkIcon;
+        toggle.uncheckedIcon = this.uncheckedIcon == null ? "" : this.uncheckedIcon;
+        toggle.boxBorderColor = this.boxBorderColor;
+        toggle.hoverBoxBorderColor = this.hoverBoxBorderColor;
+        toggle.disabledBoxBorderColor = this.disabledBoxBorderColor;
+        toggle.boxBorderThickness = Math.max(0, Math.min(4, this.boxBorderThickness));
+        toggle.textOffset = this.textOffset;
     }
 
     /**
@@ -371,11 +543,15 @@ public class UIToggleComponent extends UILabelBaseComponent
     public GuiElement create(Object client, UIContext context)
     {
         MinecraftClient mc = (MinecraftClient) client;
-        StyledToggleElement toggle = new StyledToggleElement(mc, IKey.str(this.getLabel()), (b) ->
+        StyledToggleElement toggle = new StyledToggleElement(mc, IKey.str(this.getLabel()), this.state, (b) ->
         {
+            boolean toggled = b.isToggled();
+
+            this.state = toggled;
+
             if (!this.id.isEmpty())
             {
-                context.data.putBoolean(this.id, b.isToggled());
+                context.data.putBoolean(this.id, toggled);
                 context.dirty(this.id, this.updateDelay);
             }
         });
@@ -501,6 +677,32 @@ public class UIToggleComponent extends UILabelBaseComponent
         {
             tag.putString("CheckIcon", this.checkIcon);
         }
+        if (this.uncheckedIcon != null && !this.uncheckedIcon.isEmpty())
+        {
+            tag.putString("UncheckedIcon", this.uncheckedIcon);
+        }
+        if (this.labelOn != null && !this.labelOn.isEmpty())
+        {
+            tag.putString("LabelOn", this.labelOn);
+        }
+        if (this.labelOff != null && !this.labelOff.isEmpty())
+        {
+            tag.putString("LabelOff", this.labelOff);
+        }
+        if (this.boxBorderColor != null)
+        {
+            tag.putInt("BoxBorderColor", this.boxBorderColor);
+        }
+        if (this.hoverBoxBorderColor != null)
+        {
+            tag.putInt("HoverBoxBorderColor", this.hoverBoxBorderColor);
+        }
+        if (this.disabledBoxBorderColor != null)
+        {
+            tag.putInt("DisabledBoxBorderColor", this.disabledBoxBorderColor);
+        }
+        tag.putInt("BoxBorderThickness", this.boxBorderThickness);
+        tag.putInt("TextOffset", this.textOffset);
     }
 
     /**
@@ -603,13 +805,47 @@ public class UIToggleComponent extends UILabelBaseComponent
         {
             this.checkIcon = tag.getString("CheckIcon");
         }
+        if (tag.contains("UncheckedIcon"))
+        {
+            this.uncheckedIcon = tag.getString("UncheckedIcon");
+        }
+        if (tag.contains("LabelOn"))
+        {
+            this.labelOn = tag.getString("LabelOn");
+        }
+        if (tag.contains("LabelOff"))
+        {
+            this.labelOff = tag.getString("LabelOff");
+        }
+        if (tag.contains("BoxBorderColor"))
+        {
+            this.boxBorderColor = tag.getInt("BoxBorderColor");
+        }
+        if (tag.contains("HoverBoxBorderColor"))
+        {
+            this.hoverBoxBorderColor = tag.getInt("HoverBoxBorderColor");
+        }
+        if (tag.contains("DisabledBoxBorderColor"))
+        {
+            this.disabledBoxBorderColor = tag.getInt("DisabledBoxBorderColor");
+        }
+        if (tag.contains("BoxBorderThickness"))
+        {
+            this.boxBorderThickness = Math.max(0, Math.min(4, tag.getInt("BoxBorderThickness")));
+        }
+        if (tag.contains("TextOffset"))
+        {
+            this.textOffset = tag.getInt("TextOffset");
+        }
     }
 
     /**
-     * Internal toggle element that temporarily substitutes its text and
-     * checkbox color and text shadow while drawing when it is disabled or
-     * hovered and a corresponding color was configured on the component, and
-     * restores the original values afterwards.
+     * Internal toggle element that draws the custom dark checkbox, optional
+     * checkbox icons, optional label icon and label text with state-dependent
+     * colors, borders and label texts. Its checked state always comes from
+     * {@link GuiToggleElement#isToggled()}, which is kept in sync through
+     * {@link GuiToggleElement#toggled(boolean)} on creation and on every
+     * property update.
      */
     private class StyledToggleElement extends GuiToggleElement
     {
@@ -617,6 +853,8 @@ public class UIToggleComponent extends UILabelBaseComponent
         public Integer disabledColor;
         public int baseColor = 0xffffff;
         public boolean baseTextShadow = true;
+        public String labelOn = "";
+        public String labelOff = "";
         public String icon = "";
         public Integer iconColor;
         public Integer hoverIconColor;
@@ -628,47 +866,102 @@ public class UIToggleComponent extends UILabelBaseComponent
         public Integer checkedBoxColor;
         public Integer hoverCheckedBoxColor;
         public Integer disabledCheckedBoxColor;
+        public Integer boxBorderColor;
+        public Integer hoverBoxBorderColor;
+        public Integer disabledBoxBorderColor;
+        public int boxBorderThickness = 1;
         public Integer checkColor;
         public Integer hoverCheckColor;
         public Integer disabledCheckColor;
         public int checkboxSize = 11;
         public String checkIcon = "";
+        public String uncheckedIcon = "";
+        public int textOffset = 0;
 
-        public StyledToggleElement(MinecraftClient mc, IKey label, Consumer<GuiToggleElement> callback)
+        public StyledToggleElement(MinecraftClient mc, IKey label, boolean state, Consumer<GuiToggleElement> callback)
         {
-            super(mc, label, callback);
+            super(mc, label, state, callback);
+        }
+
+        private int resolveBoxColor(boolean checked, boolean disabled, boolean hovered)
+        {
+            int normal;
+            int hover;
+            int disabledColor;
+
+            if (checked)
+            {
+                normal = this.checkedBoxColor != null ? this.checkedBoxColor : McLib.primaryColor.get();
+                hover = this.hoverCheckedBoxColor != null ? this.hoverCheckedBoxColor : normal;
+                disabledColor = this.disabledCheckedBoxColor != null ? this.disabledCheckedBoxColor : normal;
+            }
+            else
+            {
+                normal = this.boxColor != null ? this.boxColor : 0xff242a35;
+                hover = this.hoverBoxColor != null ? this.hoverBoxColor : (this.boxColor != null ? normal : 0xff313a4a);
+                disabledColor = this.disabledBoxColor != null ? this.disabledBoxColor : (this.boxColor != null ? normal : 0xff1a1f27);
+            }
+
+            return disabled ? disabledColor : (hovered ? hover : normal);
+        }
+
+        private int resolveBoxBorderColor(boolean disabled, boolean hovered)
+        {
+            int normal = this.boxBorderColor != null ? this.boxBorderColor : 0xff4a5264;
+            int hover = this.hoverBoxBorderColor != null ? this.hoverBoxBorderColor : (this.boxBorderColor != null ? normal : 0xff5d687c);
+            int disabledColor = this.disabledBoxBorderColor != null ? this.disabledBoxBorderColor : (this.boxBorderColor != null ? normal : 0xff2c323d);
+
+            return disabled ? disabledColor : (hovered ? hover : normal);
+        }
+
+        private int resolveCheckColor(boolean disabled, boolean hovered)
+        {
+            int normal = this.checkColor != null ? this.checkColor : 0xffffffff;
+            int hover = this.hoverCheckColor != null ? this.hoverCheckColor : normal;
+            int disabledColor = this.disabledCheckColor != null ? this.disabledCheckColor : normal;
+
+            return disabled ? disabledColor : (hovered ? hover : normal);
         }
 
         @Override
         protected void drawSkin(GuiContext context)
         {
+            if (context.drawContext == null)
+            {
+                return;
+            }
+
             boolean disabled = !this.isEnabled();
             boolean hovered = !disabled && this.area.isInside(context);
+            boolean checked = this.isToggled();
             int text = disabled && this.disabledColor != null ? this.disabledColor
                 : (hovered && this.hoverColor != null ? this.hoverColor : this.baseColor);
             int size = Math.max(6, Math.min(24, this.checkboxSize));
             int boxX = this.area.x + 2;
             int boxY = this.area.y + (this.area.h - size) / 2;
-            Integer box = this.isToggled()
-                ? GuiUIUtils.stateColor(this.checkedBoxColor, this.hoverCheckedBoxColor,
-                    this.disabledCheckedBoxColor, disabled, hovered)
-                : GuiUIUtils.stateColor(this.boxColor, this.hoverBoxColor,
-                    this.disabledBoxColor, disabled, hovered);
-            int boxArgb = box != null ? GuiUIUtils.solidRgb(box) : GuiUIUtils.solidRgb(mchorse.mclib.McLib.primaryColor.get());
+            int boxArgb = GuiUIUtils.solidRgb(this.resolveBoxColor(checked, disabled, hovered));
+            int borderThickness = Math.max(0, Math.min(4, this.boxBorderThickness));
 
             context.drawContext.fill(boxX, boxY, boxX + size, boxY + size, boxArgb);
-            GuiUIUtils.drawOutline(context.drawContext, boxX, boxY, boxX + size, boxY + size,
-                0xff000000, 1);
 
-            if (this.isToggled())
+            if (borderThickness > 0)
             {
-                Integer checkState = GuiUIUtils.stateColor(this.checkColor, this.hoverCheckColor,
-                    this.disabledCheckColor, disabled, hovered);
-                int check = checkState != null ? checkState : 0xffffff;
+                GuiUIUtils.drawOutline(context.drawContext, boxX, boxY, boxX + size, boxY + size,
+                    GuiUIUtils.solidRgb(this.resolveBoxBorderColor(disabled, hovered)), borderThickness);
+            }
 
-                if (this.checkIcon != null && !this.checkIcon.isEmpty())
+            Integer iconState = GuiUIUtils.stateColor(this.iconColor, this.hoverIconColor,
+                this.disabledIconColor, disabled, hovered);
+            int accentIconColor = iconState != null ? iconState : text;
+
+            if (checked)
+            {
+                int check = this.resolveCheckColor(disabled, hovered);
+                mchorse.mclib.client.gui.utils.Icon checkIcon = GuiUIUtils.icon(this.checkIcon);
+
+                if (checkIcon.location != null)
                 {
-                    GuiUIUtils.drawIcon(context, this.checkIcon, boxX + size / 2, boxY + size / 2,
+                    GuiUIUtils.drawIcon(context, checkIcon, boxX + size / 2, boxY + size / 2,
                         Math.max(4, size - 2), check);
                 }
                 else
@@ -677,9 +970,14 @@ public class UIToggleComponent extends UILabelBaseComponent
                     int cw = GuiDraw.textWidth(this.font, cross);
                     int ch = GuiDraw.fontHeight(this.font);
 
-                    GuiDraw.drawString(this.font, cross, boxX + (size - cw) / 2,
+                    GuiDraw.drawString(this.font, cross, boxX + (size - cw + 1) / 2,
                         boxY + (size - ch) / 2 + 1, check, this.baseTextShadow);
                 }
+            }
+            else if (this.uncheckedIcon != null && !this.uncheckedIcon.isEmpty())
+            {
+                GuiUIUtils.drawIcon(context, this.uncheckedIcon, boxX + size / 2, boxY + size / 2,
+                    Math.max(4, size - 2), accentIconColor);
             }
 
             int textX = boxX + size + 5;
@@ -687,17 +985,27 @@ public class UIToggleComponent extends UILabelBaseComponent
 
             if (this.icon != null && !this.icon.isEmpty())
             {
-                Integer iconState = GuiUIUtils.stateColor(this.iconColor, this.hoverIconColor,
-                    this.disabledIconColor, disabled, hovered);
-                int ic = iconState != null ? iconState : text;
                 int is = Math.max(4, Math.min(48, this.iconSize));
 
-                GuiUIUtils.drawIcon(context, this.icon, textX + is / 2, centerY, is, ic);
+                GuiUIUtils.drawIcon(context, this.icon, textX + is / 2, centerY, is, accentIconColor);
                 textX += is + 4;
             }
 
             String label = this.label == null ? "" : this.label.get();
-            int y = centerY - GuiDraw.fontHeight(this.font) / 2;
+
+            if (checked)
+            {
+                if (this.labelOn != null && !this.labelOn.isEmpty())
+                {
+                    label = this.labelOn;
+                }
+            }
+            else if (this.labelOff != null && !this.labelOff.isEmpty())
+            {
+                label = this.labelOff;
+            }
+
+            int y = centerY - GuiDraw.fontHeight(this.font) / 2 + this.textOffset;
 
             GuiDraw.drawString(this.font, label, textX, y, text, this.baseTextShadow);
             GuiDraw.drawLockedArea(this);

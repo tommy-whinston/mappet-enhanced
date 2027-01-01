@@ -213,45 +213,51 @@ public class GuiProgressBarElement extends GuiElement
             if (this.showLabel && this.label != null && !this.label.isEmpty() && this.mc.textRenderer != null)
             {
                 float scale = Float.isNaN(this.labelScale) ? 1f : Math.max(0.25f, Math.min(4f, this.labelScale));
-                int width = this.mc.textRenderer.getWidth(this.label);
-                int fontHeight = this.mc.textRenderer.fontHeight;
 
-                if (scale == 1f)
-                {
-                    int x = this.area.x + (this.area.w - width) / 2;
-                    int y = this.area.y + (this.area.h - fontHeight) / 2;
-
-                    if (this.labelBackgroundColor != null)
-                    {
-                        this.drawLabelBackground(draw, x, y, width, fontHeight);
-                    }
-
-                    draw.drawText(this.mc.textRenderer, this.label, x, y, textColor, this.labelShadow);
-                }
-                else
-                {
-                    int scaledWidth = Math.round(width * scale);
-                    int scaledHeight = Math.round(fontHeight * scale);
-                    int x = this.area.x + Math.round((this.area.w - scaledWidth) / 2f);
-                    int y = this.area.y + Math.round((this.area.h - scaledHeight) / 2f);
-
-                    if (this.labelBackgroundColor != null)
-                    {
-                        this.drawLabelBackground(draw, x, y, scaledWidth, scaledHeight);
-                    }
-
-                    MatrixStack matrices = draw.getMatrices();
-
-                    matrices.push();
-                    matrices.translate(x, y, 0);
-                    matrices.scale(scale, scale, 1f);
-                    draw.drawText(this.mc.textRenderer, this.label, 0, 0, textColor, this.labelShadow);
-                    matrices.pop();
-                }
+                this.drawLabel(draw, this.label, textColor, scale);
             }
         }
 
         super.draw(context);
+    }
+
+    /**
+     * Draws the label centered inside the bar, taking the label scale and the
+     * extra pixel added by the drop shadow into account so the visible text
+     * stays centered even on short progress bars.
+     */
+    private void drawLabel(DrawContext draw, String label, int textColor, float scale)
+    {
+        int width = this.mc.textRenderer.getWidth(label);
+        int fontHeight = this.mc.textRenderer.fontHeight;
+        float shadow = this.labelShadow ? scale : 0f;
+        float scaledWidth = width * scale;
+        float scaledHeight = fontHeight * scale;
+        float visualWidth = scaledWidth + shadow;
+        float visualHeight = scaledHeight + shadow;
+        int x = Math.round(this.area.x + (this.area.w - visualWidth) / 2f);
+        int y = Math.round(this.area.y + (this.area.h - visualHeight) / 2f);
+
+        if (this.labelBackgroundColor != null)
+        {
+            this.drawLabelBackground(draw, x, y, Math.max(1, Math.round(scaledWidth + shadow)),
+                Math.max(1, Math.round(scaledHeight + shadow)));
+        }
+
+        if (scale == 1f)
+        {
+            draw.drawText(this.mc.textRenderer, label, x, y, textColor, this.labelShadow);
+        }
+        else
+        {
+            MatrixStack matrices = draw.getMatrices();
+
+            matrices.push();
+            matrices.translate(x, y, 0);
+            matrices.scale(scale, scale, 1f);
+            draw.drawText(this.mc.textRenderer, label, 0, 0, textColor, this.labelShadow);
+            matrices.pop();
+        }
     }
 
     private void drawLabelBackground(DrawContext draw, int x, int y, int width, int height)

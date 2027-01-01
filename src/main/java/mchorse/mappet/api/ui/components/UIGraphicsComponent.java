@@ -4,13 +4,18 @@ import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
 import mchorse.mappet.client.gui.utils.GuiGraphics;
+import mchorse.mappet.client.gui.utils.graphics.EllipseGraphic;
 import mchorse.mappet.client.gui.utils.graphics.GradientGraphic;
 import mchorse.mappet.client.gui.utils.graphics.Graphic;
 import mchorse.mappet.client.gui.utils.graphics.IconGraphic;
 import mchorse.mappet.client.gui.utils.graphics.ImageGraphic;
+import mchorse.mappet.client.gui.utils.graphics.LineGraphic;
+import mchorse.mappet.client.gui.utils.graphics.OutlineGraphic;
 import mchorse.mappet.client.gui.utils.graphics.RectGraphic;
+import mchorse.mappet.client.gui.utils.graphics.RoundedRectGraphic;
 import mchorse.mappet.client.gui.utils.graphics.ShadowGraphic;
 import mchorse.mappet.client.gui.utils.graphics.TextGraphic;
+import mchorse.mappet.client.gui.utils.graphics.VignetteGraphic;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.utils.resources.RLUtils;
 import net.minecraft.client.MinecraftClient;
@@ -898,6 +903,359 @@ public class UIGraphicsComponent extends UIComponent
     public Graphic shadow(int x, int y, int w, int h, int primary, int secondary, int offset)
     {
         return this.addGraphic(new ShadowGraphic(x, y, w, h, primary, secondary, offset));
+    }
+
+    /**
+     * Draw a hollow rectangle (frame) with a one pixel thick border.
+     *
+     * <pre>{@code
+     * canvas.outline(20, 20, 160, 80, 0xffffffff);
+     * }</pre>
+     *
+     * @param x X coordinate of the frame relative to the graphics component.
+     * @param y Y coordinate of the frame relative to the graphics component.
+     * @param w width of the frame.
+     * @param h height of the frame.
+     * @param color ARGB color of the frame.
+     * @return created outline graphic
+     */
+    public Graphic outline(int x, int y, int w, int h, int color)
+    {
+        return this.outline(x, y, w, h, color, 1);
+    }
+
+    /**
+     * Draw a hollow rectangle (frame) with a custom border thickness.
+     *
+     * <pre>{@code
+     * canvas.outline(20, 20, 160, 80, 0xffffffff, 3);
+     * }</pre>
+     *
+     * @param x X coordinate of the frame relative to the graphics component.
+     * @param y Y coordinate of the frame relative to the graphics component.
+     * @param w width of the frame.
+     * @param h height of the frame.
+     * @param color ARGB color of the frame.
+     * @param thickness border thickness in pixels, at least {@code 1}.
+     * @return created outline graphic
+     */
+    public Graphic outline(int x, int y, int w, int h, int color, int thickness)
+    {
+        return this.addGraphic(new OutlineGraphic(x, y, w, h, color, thickness));
+    }
+
+    /**
+     * Draw a hollow rectangle at the origin. Position and size can be set by
+     * chaining on the returned graphic ({@code .xy(..).wh(..)}).
+     *
+     * <pre>{@code
+     * canvas.outline(0xffffffff).xy(20, 20).wh(160, 80);
+     * }</pre>
+     *
+     * @param color ARGB color of the frame.
+     * @return created outline graphic
+     */
+    public Graphic outline(int color)
+    {
+        return this.addGraphic(new OutlineGraphic(0, 0, 0, 0, color, 1));
+    }
+
+    /**
+     * Draw a straight line with a one pixel thickness.
+     *
+     * <pre>{@code
+     * canvas.line(10, 10, 190, 110, 0xffffffff);
+     * }</pre>
+     *
+     * @param x1 X coordinate of the start point.
+     * @param y1 Y coordinate of the start point.
+     * @param x2 X coordinate of the end point.
+     * @param y2 Y coordinate of the end point.
+     * @param color ARGB color of the line.
+     * @return created line graphic
+     */
+    public Graphic line(int x1, int y1, int x2, int y2, int color)
+    {
+        return this.line(x1, y1, x2, y2, color, 1);
+    }
+
+    /**
+     * Draw a straight line with a custom thickness.
+     *
+     * <pre>{@code
+     * canvas.line(10, 10, 190, 110, 0xff00ff00, 2);
+     * }</pre>
+     *
+     * @param x1 X coordinate of the start point.
+     * @param y1 Y coordinate of the start point.
+     * @param x2 X coordinate of the end point.
+     * @param y2 Y coordinate of the end point.
+     * @param color ARGB color of the line.
+     * @param thickness line thickness in pixels, at least {@code 1}.
+     * @return created line graphic
+     */
+    public Graphic line(int x1, int y1, int x2, int y2, int color, int thickness)
+    {
+        return this.addGraphic(new LineGraphic(x1, y1, x2, y2, color, thickness));
+    }
+
+    /**
+     * Draw a filled circle centered at the given point.
+     *
+     * <pre>{@code
+     * canvas.circle(100, 60, 32, 0xff3366cc);
+     * }</pre>
+     *
+     * @param x center X coordinate relative to the graphics component.
+     * @param y center Y coordinate relative to the graphics component.
+     * @param radius circle radius in pixels.
+     * @param color ARGB fill color.
+     * @return created ellipse graphic
+     */
+    public Graphic circle(int x, int y, int radius, int color)
+    {
+        int r = Math.max(0, radius);
+
+        return this.ellipse(x - r, y - r, r * 2, r * 2, color);
+    }
+
+    /**
+     * Draw a circle outline (ring) centered at the given point.
+     *
+     * <pre>{@code
+     * canvas.ring(100, 60, 32, 0xffffffff, 2);
+     * }</pre>
+     *
+     * @param x center X coordinate relative to the graphics component.
+     * @param y center Y coordinate relative to the graphics component.
+     * @param radius circle radius in pixels.
+     * @param color ARGB ring color.
+     * @param thickness ring thickness in pixels, at least {@code 1}.
+     * @return created ellipse graphic
+     */
+    public Graphic ring(int x, int y, int radius, int color, int thickness)
+    {
+        int r = Math.max(0, radius);
+
+        return this.ellipse(x - r, y - r, r * 2, r * 2, color, thickness);
+    }
+
+    /**
+     * Draw a filled ellipse inside the given bounding box.
+     *
+     * <pre>{@code
+     * canvas.ellipse(20, 20, 160, 80, 0x88ff6600);
+     * }</pre>
+     *
+     * @param x X coordinate of the bounding box.
+     * @param y Y coordinate of the bounding box.
+     * @param w width of the bounding box.
+     * @param h height of the bounding box.
+     * @param color ARGB fill color.
+     * @return created ellipse graphic
+     */
+    public Graphic ellipse(int x, int y, int w, int h, int color)
+    {
+        return this.ellipse(x, y, w, h, color, 0);
+    }
+
+    /**
+     * Draw an outlined ellipse inside the given bounding box.
+     *
+     * <pre>{@code
+     * canvas.ellipse(20, 20, 160, 80, 0xffffffff, 2);
+     * }</pre>
+     *
+     * @param x X coordinate of the bounding box.
+     * @param y Y coordinate of the bounding box.
+     * @param w width of the bounding box.
+     * @param h height of the bounding box.
+     * @param color ARGB outline color.
+     * @param thickness outline thickness in pixels, or {@code 0} for a filled ellipse.
+     * @return created ellipse graphic
+     */
+    public Graphic ellipse(int x, int y, int w, int h, int color, int thickness)
+    {
+        return this.addGraphic(new EllipseGraphic(x, y, w, h, color, thickness));
+    }
+
+    /**
+     * Draw a filled rounded rectangle with the given corner radius.
+     *
+     * <pre>{@code
+     * canvas.roundedRect(20, 20, 160, 80, 8, 0xcc15181d);
+     * }</pre>
+     *
+     * @param x X coordinate of the rectangle.
+     * @param y Y coordinate of the rectangle.
+     * @param w width of the rectangle.
+     * @param h height of the rectangle.
+     * @param radius corner radius in pixels.
+     * @param color ARGB fill color.
+     * @return created rounded rectangle graphic
+     */
+    public Graphic roundedRect(int x, int y, int w, int h, int radius, int color)
+    {
+        return this.roundedRect(x, y, w, h, radius, color, 0);
+    }
+
+    /**
+     * Draw a rounded rectangle, either filled or outlined depending on the
+     * thickness value. A thickness of {@code 0} draws a solid shape, while a
+     * positive value draws only a border of that thickness.
+     *
+     * <pre>{@code
+     * canvas.roundedRect(20, 20, 160, 80, 8, 0xffffffff, 2);
+     * }</pre>
+     *
+     * @param x X coordinate of the rectangle.
+     * @param y Y coordinate of the rectangle.
+     * @param w width of the rectangle.
+     * @param h height of the rectangle.
+     * @param radius corner radius in pixels.
+     * @param color ARGB fill or outline color.
+     * @param thickness outline thickness in pixels, or {@code 0} for a filled shape.
+     * @return created rounded rectangle graphic
+     */
+    public Graphic roundedRect(int x, int y, int w, int h, int radius, int color, int thickness)
+    {
+        return this.addGraphic(new RoundedRectGraphic(x, y, w, h, radius, color, thickness));
+    }
+
+    /**
+     * Draw a vertical gradient. Alias of
+     * {@link #gradient(int, int, int, int, int, int, boolean)} with
+     * {@code horizontal = false}.
+     *
+     * <pre>{@code
+     * canvas.verticalGradient(20, 20, 160, 40, 0xff00ff00, 0x0000ff00);
+     * }</pre>
+     *
+     * @param x X coordinate of the gradient.
+     * @param y Y coordinate of the gradient.
+     * @param w width of the gradient.
+     * @param h height of the gradient.
+     * @param primary ARGB color at the top.
+     * @param secondary ARGB color at the bottom.
+     * @return created gradient graphic
+     */
+    public Graphic verticalGradient(int x, int y, int w, int h, int primary, int secondary)
+    {
+        return this.gradient(x, y, w, h, primary, secondary, false);
+    }
+
+    /**
+     * Draw a vertical gradient at the origin. Position and size can be set by
+     * chaining on the returned graphic.
+     *
+     * <pre>{@code
+     * canvas.verticalGradient(0xff00ff00, 0x0000ff00).xy(20, 20).wh(160, 40);
+     * }</pre>
+     *
+     * @param primary ARGB color at the top.
+     * @param secondary ARGB color at the bottom.
+     * @return created gradient graphic
+     */
+    public Graphic verticalGradient(int primary, int secondary)
+    {
+        return this.gradient(primary, secondary, false);
+    }
+
+    /**
+     * Draw a horizontal gradient. Alias of
+     * {@link #gradient(int, int, int, int, int, int, boolean)} with
+     * {@code horizontal = true}.
+     *
+     * <pre>{@code
+     * canvas.horizontalGradient(20, 20, 160, 40, 0xff00ff00, 0x0000ff00);
+     * }</pre>
+     *
+     * @param x X coordinate of the gradient.
+     * @param y Y coordinate of the gradient.
+     * @param w width of the gradient.
+     * @param h height of the gradient.
+     * @param primary ARGB color at the left.
+     * @param secondary ARGB color at the right.
+     * @return created gradient graphic
+     */
+    public Graphic horizontalGradient(int x, int y, int w, int h, int primary, int secondary)
+    {
+        return this.gradient(x, y, w, h, primary, secondary, true);
+    }
+
+    /**
+     * Draw a horizontal gradient at the origin. Position and size can be set by
+     * chaining on the returned graphic.
+     *
+     * <pre>{@code
+     * canvas.horizontalGradient(0xff00ff00, 0x0000ff00).xy(20, 20).wh(160, 40);
+     * }</pre>
+     *
+     * @param primary ARGB color at the left.
+     * @param secondary ARGB color at the right.
+     * @return created gradient graphic
+     */
+    public Graphic horizontalGradient(int primary, int secondary)
+    {
+        return this.gradient(primary, secondary, true);
+    }
+
+    /**
+     * Draw an edge vignette filling the whole graphics component frame. The
+     * color fades to transparent towards the center.
+     *
+     * <pre>{@code
+     * canvas.vignette(0xaa000000);
+     * }</pre>
+     *
+     * @param color ARGB vignette color at the outer edges.
+     * @return created vignette graphic
+     */
+    public Graphic vignette(int color)
+    {
+        return this.vignette(color, 24);
+    }
+
+    /**
+     * Draw an edge vignette filling the whole graphics component frame with a
+     * custom fade width.
+     *
+     * <pre>{@code
+     * canvas.vignette(0xaa000000, 40);
+     * }</pre>
+     *
+     * @param color ARGB vignette color at the outer edges.
+     * @param size width of the fading band in pixels.
+     * @return created vignette graphic
+     */
+    public Graphic vignette(int color, int size)
+    {
+        VignetteGraphic graphic = new VignetteGraphic(0, 0, 0, 0, color, size);
+
+        graphic.relativeW = 1F;
+        graphic.relativeH = 1F;
+
+        return this.addGraphic(graphic);
+    }
+
+    /**
+     * Draw an edge vignette inside the given box.
+     *
+     * <pre>{@code
+     * canvas.vignette(20, 20, 160, 80, 0xaa000000, 24);
+     * }</pre>
+     *
+     * @param x X coordinate of the vignette box.
+     * @param y Y coordinate of the vignette box.
+     * @param w width of the vignette box.
+     * @param h height of the vignette box.
+     * @param color ARGB vignette color at the outer edges.
+     * @param size width of the fading band in pixels.
+     * @return created vignette graphic
+     */
+    public Graphic vignette(int x, int y, int w, int h, int color, int size)
+    {
+        return this.addGraphic(new VignetteGraphic(x, y, w, h, color, size));
     }
 
     @DiscardMethod

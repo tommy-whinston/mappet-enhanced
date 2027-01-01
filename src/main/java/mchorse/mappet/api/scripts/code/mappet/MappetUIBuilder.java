@@ -16,19 +16,26 @@ import mchorse.mappet.api.ui.components.UIDropdownComponent;
 import mchorse.mappet.api.ui.components.UIGraphicsComponent;
 import mchorse.mappet.api.ui.components.UIIconButtonComponent;
 import mchorse.mappet.api.ui.components.UIImageComponent;
+import mchorse.mappet.api.ui.components.UIInfoCardComponent;
+import mchorse.mappet.api.ui.components.UIItemGridComponent;
 import mchorse.mappet.api.ui.components.UIKeybindComponent;
 import mchorse.mappet.api.ui.components.UILabelComponent;
 import mchorse.mappet.api.ui.components.UILayoutComponent;
+import mchorse.mappet.api.ui.components.UILineChartComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
 import mchorse.mappet.api.ui.components.UIPanelComponent;
 import mchorse.mappet.api.ui.components.UIProgressBarComponent;
+import mchorse.mappet.api.ui.components.UIProgressStepsComponent;
+import mchorse.mappet.api.ui.components.UIRadioGroupComponent;
 import mchorse.mappet.api.ui.components.UIRangeComponent;
 import mchorse.mappet.api.ui.components.UISearchListComponent;
 import mchorse.mappet.api.ui.components.UISeparatorComponent;
 import mchorse.mappet.api.ui.components.UISliderComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
+import mchorse.mappet.api.ui.components.UIStepperComponent;
 import mchorse.mappet.api.ui.components.UIStringListComponent;
+import mchorse.mappet.api.ui.components.UITableComponent;
 import mchorse.mappet.api.ui.components.UITabsComponent;
 import mchorse.mappet.api.ui.components.UITextComponent;
 import mchorse.mappet.api.ui.components.UITextareaComponent;
@@ -805,5 +812,154 @@ public class MappetUIBuilder implements IMappetUIBuilder
         layout.layoutType = LayoutType.GRID;
 
         return this.child(layout);
+    }
+
+    @Override
+    public UITableComponent table()
+    {
+        UITableComponent component = new UITableComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UIInfoCardComponent infoCard()
+    {
+        UIInfoCardComponent component = new UIInfoCardComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UIProgressStepsComponent progressSteps()
+    {
+        return this.progressSteps(new String[0]);
+    }
+
+    @Override
+    public UIProgressStepsComponent progressSteps(String... steps)
+    {
+        UIProgressStepsComponent component = new UIProgressStepsComponent();
+
+        this.current.getChildComponents().add(component);
+        component.steps(steps);
+
+        return component;
+    }
+
+    @Override
+    public UIProgressStepsComponent progressSteps(List<String> steps)
+    {
+        UIProgressStepsComponent component = new UIProgressStepsComponent();
+
+        this.current.getChildComponents().add(component);
+        component.steps(steps);
+
+        return component;
+    }
+
+    @Override
+    public UIItemGridComponent itemGrid()
+    {
+        return this.itemGrid(new String[0]);
+    }
+
+    @Override
+    public UIItemGridComponent itemGrid(String... itemIds)
+    {
+        UIItemGridComponent component = new UIItemGridComponent();
+
+        this.current.getChildComponents().add(component);
+        component.items(itemIds);
+
+        return component;
+    }
+
+    @Override
+    public UIItemGridComponent itemGrid(List<String> itemIds)
+    {
+        UIItemGridComponent component = new UIItemGridComponent();
+
+        this.current.getChildComponents().add(component);
+        component.items(itemIds);
+
+        return component;
+    }
+
+    @Override
+    public UIRadioGroupComponent radioGroup()
+    {
+        return this.radioGroup(new String[0]);
+    }
+
+    @Override
+    public UIRadioGroupComponent radioGroup(String... options)
+    {
+        UIRadioGroupComponent component = new UIRadioGroupComponent();
+
+        this.current.getChildComponents().add(component);
+        component.options(options);
+
+        return component;
+    }
+
+    @Override
+    public UIRadioGroupComponent radioGroup(List<String> options)
+    {
+        UIRadioGroupComponent component = new UIRadioGroupComponent();
+
+        this.current.getChildComponents().add(component);
+        component.options(options);
+
+        return component;
+    }
+
+    @Override
+    public UIStepperComponent stepper()
+    {
+        return this.stepper(0);
+    }
+
+    @Override
+    public UIStepperComponent stepper(double value)
+    {
+        UIStepperComponent component = new UIStepperComponent();
+
+        this.current.getChildComponents().add(component);
+        component.value(value);
+
+        return component;
+    }
+
+    @Override
+    public UILineChartComponent lineChart()
+    {
+        return this.lineChart(new double[0]);
+    }
+
+    @Override
+    public UILineChartComponent lineChart(double... values)
+    {
+        UILineChartComponent component = new UILineChartComponent();
+
+        this.current.getChildComponents().add(component);
+        component.values(values);
+
+        return component;
+    }
+
+    @Override
+    public UILineChartComponent lineChart(List<Double> values)
+    {
+        UILineChartComponent component = new UILineChartComponent();
+
+        this.current.getChildComponents().add(component);
+        component.values(values);
+
+        return component;
     }
 }

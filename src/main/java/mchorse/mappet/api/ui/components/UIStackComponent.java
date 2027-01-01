@@ -4,9 +4,15 @@ import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
+import mchorse.mclib.McLib;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiSlotElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiInventoryElement;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.fabricmc.api.EnvType;
@@ -62,6 +68,211 @@ import net.fabricmc.api.Environment;
 public class UIStackComponent extends UIComponent
 {
     public ItemStack stack = ItemStack.EMPTY;
+
+    /** Optional slot background color in ARGB format. */
+    public Integer background;
+    /** Optional slot background color on hover in ARGB format. */
+    public Integer hoverBackground;
+    /** Optional slot background color when disabled in ARGB format. */
+    public Integer disabledBackground;
+    /** Optional slot background color while pressed in ARGB format. */
+    public Integer pressedBackground;
+    /** Optional normal slot border color in ARGB format. */
+    public Integer borderColor;
+    /** Optional slot border color on hover in ARGB format. */
+    public Integer hoverBorderColor;
+    /** Optional slot border color when disabled in ARGB format. */
+    public Integer disabledBorderColor;
+    /** Slot border thickness in pixels. */
+    public int borderThickness = 1;
+    /** Whether the item count is drawn on top of the item icon. */
+    public boolean showCount = true;
+
+    /**
+     * Set the slot background color in ARGB ({@code 0xAARRGGBB}) format.
+     *
+     * <pre>{@code
+     * ui.item().background(0xcc15181d).borderColors(0xff3a4150, 0xffffffff, 0xff22252b);
+     * }</pre>
+     *
+     * @param color slot background ARGB color
+     * @return this component
+     */
+    public UIStackComponent background(int color)
+    {
+        this.change("Background");
+        this.background = color;
+
+        return this;
+    }
+
+    /**
+     * Set the slot background color while the mouse cursor hovers over it.
+     *
+     * <pre>{@code
+     * ui.item().background(0xcc15181d).hoverBackground(0xcc223344);
+     * }</pre>
+     *
+     * @param color hover background ARGB color
+     * @return this component
+     */
+    public UIStackComponent hoverBackground(int color)
+    {
+        this.change("HoverBackground");
+        this.hoverBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the slot background color while the component is disabled.
+     *
+     * <pre>{@code
+     * ui.item().background(0xcc15181d).disabledBackground(0xcc101010).enabled(false);
+     * }</pre>
+     *
+     * @param color disabled background ARGB color
+     * @return this component
+     */
+    public UIStackComponent disabledBackground(int color)
+    {
+        this.change("DisabledBackground");
+        this.disabledBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the slot background color while the slot is pressed down.
+     *
+     * <pre>{@code
+     * ui.item().background(0xcc15181d).pressedBackground(0xcc3355aa);
+     * }</pre>
+     *
+     * @param color pressed background ARGB color
+     * @return this component
+     */
+    public UIStackComponent pressedBackground(int color)
+    {
+        this.change("PressedBackground");
+        this.pressedBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the normal slot border color in ARGB format.
+     *
+     * <pre>{@code
+     * ui.item().borderColor(0xff3a4150).borderThickness(2);
+     * }</pre>
+     *
+     * @param color normal border ARGB color
+     * @return this component
+     */
+    public UIStackComponent borderColor(int color)
+    {
+        this.change("BorderColor");
+        this.borderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the slot border color while hovered.
+     *
+     * <pre>{@code
+     * ui.item().borderColor(0xff3a4150).hoverBorderColor(0xffffffff);
+     * }</pre>
+     *
+     * @param color hover border ARGB color
+     * @return this component
+     */
+    public UIStackComponent hoverBorderColor(int color)
+    {
+        this.change("HoverBorderColor");
+        this.hoverBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the slot border color while the component is disabled.
+     *
+     * <pre>{@code
+     * ui.item().borderColor(0xff3a4150).disabledBorderColor(0xff22252b);
+     * }</pre>
+     *
+     * @param color disabled border ARGB color
+     * @return this component
+     */
+    public UIStackComponent disabledBorderColor(int color)
+    {
+        this.change("DisabledBorderColor");
+        this.disabledBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled slot border colors at once.
+     *
+     * <pre>{@code
+     * ui.item().borderColors(0xff3a4150, 0xffffffff, 0xff22252b);
+     * }</pre>
+     *
+     * @param normal normal border ARGB color
+     * @param hover hover border ARGB color
+     * @param disabled disabled border ARGB color
+     * @return this component
+     */
+    public UIStackComponent borderColors(int normal, int hover, int disabled)
+    {
+        this.change("BorderColor", "HoverBorderColor", "DisabledBorderColor");
+        this.borderColor = normal;
+        this.hoverBorderColor = hover;
+        this.disabledBorderColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the slot border thickness in pixels. Values below {@code 1} are
+     * clamped to {@code 1}.
+     *
+     * <pre>{@code
+     * ui.item().borderColor(0xff3a4150).borderThickness(2);
+     * }</pre>
+     *
+     * @param thickness border thickness in pixels
+     * @return this component
+     */
+    public UIStackComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+        this.borderThickness = Math.max(1, thickness);
+
+        return this;
+    }
+
+    /**
+     * Enable or disable drawing the item count on top of the item icon.
+     * Enabled by default.
+     *
+     * <pre>{@code
+     * ui.item().showCount(false);
+     * }</pre>
+     *
+     * @param showCount {@code true} to show the item count
+     * @return this component
+     */
+    public UIStackComponent showCount(boolean showCount)
+    {
+        this.change("ShowCount");
+        this.showCount = showCount;
+
+        return this;
+    }
 
     /**
      * Set the item displayed in this slot component from a script item stack.
@@ -202,6 +413,8 @@ public class UIStackComponent extends UIComponent
         {
             ((GuiSlotElement) element).setStack(this.stack);
         }
+        /* Background, border and showCount changes are read directly from
+           this component by StyledSlotElement#drawSkin on every frame. */
     }
 
     /**
@@ -248,8 +461,7 @@ public class UIStackComponent extends UIComponent
     public GuiElement create(Object client, UIContext context)
     {
         MinecraftClient mc = (MinecraftClient) client;
-        final GuiSlotElement element = new GuiSlotElement(mc, 0, null);
-
+        final StyledSlotElement element = new StyledSlotElement(mc);
 
         element.callback = this.id.isEmpty() ? null : (stack) ->
         {
@@ -323,6 +535,38 @@ public class UIStackComponent extends UIComponent
         super.serializeNBT(tag);
 
         tag.put("Stack", mchorse.mappet.compat.NbtCompat.write(this.stack));
+
+        if (this.background != null)
+        {
+            tag.putInt("Background", this.background);
+        }
+        if (this.hoverBackground != null)
+        {
+            tag.putInt("HoverBackground", this.hoverBackground);
+        }
+        if (this.disabledBackground != null)
+        {
+            tag.putInt("DisabledBackground", this.disabledBackground);
+        }
+        if (this.pressedBackground != null)
+        {
+            tag.putInt("PressedBackground", this.pressedBackground);
+        }
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.hoverBorderColor != null)
+        {
+            tag.putInt("HoverBorderColor", this.hoverBorderColor);
+        }
+        if (this.disabledBorderColor != null)
+        {
+            tag.putInt("DisabledBorderColor", this.disabledBorderColor);
+        }
+
+        tag.putInt("BorderThickness", this.borderThickness);
+        tag.putBoolean("ShowCount", this.showCount);
     }
 
     /**
@@ -357,6 +601,156 @@ public class UIStackComponent extends UIComponent
         if (tag.contains("Stack"))
         {
             this.stack = ItemStack.fromNbt(tag.getCompound("Stack"));
+        }
+
+        if (tag.contains("Background"))
+        {
+            this.background = tag.getInt("Background");
+        }
+        if (tag.contains("HoverBackground"))
+        {
+            this.hoverBackground = tag.getInt("HoverBackground");
+        }
+        if (tag.contains("DisabledBackground"))
+        {
+            this.disabledBackground = tag.getInt("DisabledBackground");
+        }
+        if (tag.contains("PressedBackground"))
+        {
+            this.pressedBackground = tag.getInt("PressedBackground");
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("HoverBorderColor"))
+        {
+            this.hoverBorderColor = tag.getInt("HoverBorderColor");
+        }
+        if (tag.contains("DisabledBorderColor"))
+        {
+            this.disabledBorderColor = tag.getInt("DisabledBorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("ShowCount"))
+        {
+            this.showCount = tag.getBoolean("ShowCount");
+        }
+    }
+
+    private static int normalizeColor(int color)
+    {
+        return (color & 0xFF000000) == 0 ? (0xFF000000 | color) : color;
+    }
+
+    @Environment(EnvType.CLIENT)
+    private class StyledSlotElement extends GuiSlotElement
+    {
+        StyledSlotElement(MinecraftClient mc)
+        {
+            super(mc, 0, null);
+        }
+
+        @Override
+        protected void drawSkin(GuiContext context)
+        {
+            boolean customBg = UIStackComponent.this.background != null
+                || UIStackComponent.this.hoverBackground != null
+                || UIStackComponent.this.disabledBackground != null
+                || UIStackComponent.this.pressedBackground != null
+                || !UIStackComponent.this.showCount;
+            boolean customBorder = UIStackComponent.this.borderColor != null
+                || UIStackComponent.this.hoverBorderColor != null
+                || UIStackComponent.this.disabledBorderColor != null;
+
+            if (!customBg)
+            {
+                super.drawSkin(context);
+
+                if (customBorder)
+                {
+                    this.drawSlotBorder(context);
+                }
+
+                return;
+            }
+
+            DrawContext draw = context.drawContext;
+            boolean disabled = !this.isEnabled();
+            boolean hovered = this.area.isInside(context);
+            boolean pressed = this.pressed && !disabled;
+            Integer bg;
+
+            if (disabled && UIStackComponent.this.disabledBackground != null)
+            {
+                bg = UIStackComponent.this.disabledBackground;
+            }
+            else if (pressed && UIStackComponent.this.pressedBackground != null)
+            {
+                bg = UIStackComponent.this.pressedBackground;
+            }
+            else
+            {
+                bg = GuiUIUtils.stateColor(UIStackComponent.this.background,
+                    UIStackComponent.this.hoverBackground, UIStackComponent.this.disabledBackground,
+                    disabled, hovered);
+            }
+
+            if (draw != null && this.area.w > 0 && this.area.h > 0)
+            {
+                int fill = bg != null ? normalizeColor(bg) : 0xffc6c6c6;
+
+                draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), fill);
+
+                ItemStack stack = this.getStack();
+                int itemX = this.area.mx() - 8;
+                int itemY = this.area.my() - 8;
+
+                if (!stack.isEmpty())
+                {
+                    if (UIStackComponent.this.showCount)
+                    {
+                        GuiInventoryElement.drawItemStack(stack, itemX, itemY, null);
+                    }
+                    else
+                    {
+                        draw.drawItem(stack, itemX, itemY);
+                    }
+                }
+
+                if (this.area.isInside(context))
+                {
+                    context.tooltip.set(context, this);
+                }
+            }
+
+            if (this.drawDisabled && McLib.enableBorders.get())
+            {
+                GuiDraw.drawLockedArea(this);
+            }
+
+            if (customBorder)
+            {
+                this.drawSlotBorder(context);
+            }
+        }
+
+        private void drawSlotBorder(GuiContext context)
+        {
+            boolean disabled = !this.isEnabled();
+            boolean hovered = this.area.isInside(context);
+            Integer border = GuiUIUtils.stateColor(UIStackComponent.this.borderColor,
+                UIStackComponent.this.hoverBorderColor, UIStackComponent.this.disabledBorderColor,
+                disabled, hovered);
+
+            if (border != null && context.drawContext != null)
+            {
+                GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    normalizeColor(border), Math.max(1, UIStackComponent.this.borderThickness));
+            }
         }
     }
 }

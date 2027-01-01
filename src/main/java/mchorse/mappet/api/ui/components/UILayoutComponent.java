@@ -4,8 +4,13 @@ import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
 import mchorse.mappet.api.ui.utils.LayoutType;
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
+import mchorse.mclib.client.gui.utils.Area;
+import mchorse.mclib.client.gui.utils.ScrollArea;
 import mchorse.mclib.client.gui.utils.ScrollDirection;
 import mchorse.mclib.client.gui.utils.resizers.layout.ColumnResizer;
 import mchorse.mclib.client.gui.utils.resizers.layout.GridResizer;
@@ -68,6 +73,34 @@ public class UILayoutComponent extends UIParentComponent
 
     public Integer width;
     public Integer items;
+
+    /** Optional layout background color in ARGB format. */
+    public Integer background;
+    /** Optional layout background color on hover in ARGB format. */
+    public Integer hoverBackground;
+    /** Optional layout background color when disabled in ARGB format. */
+    public Integer disabledBackground;
+
+    /** Optional normal border color in ARGB format. */
+    public Integer borderColor;
+    /** Optional border color on hover in ARGB format. */
+    public Integer hoverBorderColor;
+    /** Optional border color when disabled in ARGB format. */
+    public Integer disabledBorderColor;
+    /** Border thickness in pixels. */
+    public int borderThickness = 1;
+
+    /** Optional drop shadow color in ARGB format. */
+    public Integer shadowColor;
+    /** Drop shadow offset in pixels. */
+    public int shadowOffset = 2;
+
+    /** Optional scrollbar thumb color in ARGB format. */
+    public Integer scrollbarColor;
+    /** Optional scrollbar track color in ARGB format. */
+    public Integer scrollbarTrackColor;
+    /** Scrollbar width in pixels, or {@code 0} for McLib's configured width. */
+    public int scrollbarWidth;
 
     /**
      * Enables scrolling. This option works only with {@link IMappetUIBuilder#column(int)}
@@ -258,6 +291,266 @@ public class UILayoutComponent extends UIParentComponent
     }
 
     /**
+     * Set the layout background color in ARGB ({@code 0xAARRGGBB}) format.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().background(0x88000000).rxy(0.5, 0.5).wh(200, 240).anchor(0.5);
+     * }</pre>
+     *
+     * @param color background ARGB color
+     * @return this layout component
+     */
+    public UILayoutComponent background(int color)
+    {
+        this.change("Background");
+        this.background = color;
+
+        return this;
+    }
+
+    /**
+     * Set the layout background color while the mouse cursor hovers over it.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().background(0x88000000).hoverBackground(0xaa223344);
+     * }</pre>
+     *
+     * @param color hover background ARGB color
+     * @return this layout component
+     */
+    public UILayoutComponent hoverBackground(int color)
+    {
+        this.change("HoverBackground");
+        this.hoverBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the layout background color while the layout is disabled.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().background(0x88000000).disabledBackground(0x55111111).enabled(false);
+     * }</pre>
+     *
+     * @param color disabled background ARGB color
+     * @return this layout component
+     */
+    public UILayoutComponent disabledBackground(int color)
+    {
+        this.change("DisabledBackground");
+        this.disabledBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the normal border color around the layout in ARGB format.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().borderColor(0xff3a4150).borderThickness(2);
+     * }</pre>
+     *
+     * @param color normal border ARGB color
+     * @return this layout component
+     */
+    public UILayoutComponent borderColor(int color)
+    {
+        this.change("BorderColor");
+        this.borderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color around the layout while hovered.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().borderColor(0xff3a4150).hoverBorderColor(0xff5a6578);
+     * }</pre>
+     *
+     * @param color hover border ARGB color
+     * @return this layout component
+     */
+    public UILayoutComponent hoverBorderColor(int color)
+    {
+        this.change("HoverBorderColor");
+        this.hoverBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color around the layout while disabled.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().borderColor(0xff3a4150).disabledBorderColor(0xff22252b);
+     * }</pre>
+     *
+     * @param color disabled border ARGB color
+     * @return this layout component
+     */
+    public UILayoutComponent disabledBorderColor(int color)
+    {
+        this.change("DisabledBorderColor");
+        this.disabledBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled border colors at once.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().borderColors(0xff3a4150, 0xff5a6578, 0xff22252b).borderThickness(1);
+     * }</pre>
+     *
+     * @param normal normal border ARGB color
+     * @param hover hover border ARGB color
+     * @param disabled disabled border ARGB color
+     * @return this layout component
+     */
+    public UILayoutComponent borderColors(int normal, int hover, int disabled)
+    {
+        this.change("BorderColor", "HoverBorderColor", "DisabledBorderColor");
+        this.borderColor = normal;
+        this.hoverBorderColor = hover;
+        this.disabledBorderColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the border thickness in pixels. Values below {@code 1} are clamped
+     * to {@code 1}.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().borderColor(0xff3a4150).borderThickness(2);
+     * }</pre>
+     *
+     * @param thickness border thickness in pixels
+     * @return this layout component
+     */
+    public UILayoutComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+        this.borderThickness = Math.max(1, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set the drop shadow color with the default offset of {@code 2} pixels.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().background(0xcc15181d).shadow(0x66000000);
+     * }</pre>
+     *
+     * @param color shadow ARGB color
+     * @return this layout component
+     */
+    public UILayoutComponent shadow(int color)
+    {
+        return this.shadow(color, 2);
+    }
+
+    /**
+     * Set the drop shadow color and offset in pixels.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().background(0xcc15181d).shadow(0x66000000, 4);
+     * }</pre>
+     *
+     * @param color shadow ARGB color
+     * @param offset shadow offset in pixels
+     * @return this layout component
+     */
+    public UILayoutComponent shadow(int color, int offset)
+    {
+        this.change("ShadowColor", "ShadowOffset");
+        this.shadowColor = color;
+        this.shadowOffset = offset;
+
+        return this;
+    }
+
+    /**
+     * Set the scrollbar thumb color in ARGB format. Only visible when
+     * {@link #scroll()} is enabled and the content overflows.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().scroll().scrollbarColor(0xffffff);
+     * }</pre>
+     *
+     * @param color scrollbar thumb color
+     * @return this layout component
+     */
+    public UILayoutComponent scrollbarColor(int color)
+    {
+        this.change("ScrollbarColor");
+        this.scrollbarColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the scrollbar track background color in ARGB format.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().scroll().scrollbarTrackColor(0x22000000);
+     * }</pre>
+     *
+     * @param color scrollbar track color
+     * @return this layout component
+     */
+    public UILayoutComponent scrollbarTrackColor(int color)
+    {
+        this.change("ScrollbarTrackColor");
+        this.scrollbarTrackColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set both scrollbar track and thumb colors at once.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().scroll().scrollbarColors(0x22000000, 0xffffff);
+     * }</pre>
+     *
+     * @param track scrollbar track color
+     * @param thumb scrollbar thumb color
+     * @return this layout component
+     */
+    public UILayoutComponent scrollbarColors(int track, int thumb)
+    {
+        this.change("ScrollbarTrackColor", "ScrollbarColor");
+        this.scrollbarTrackColor = track;
+        this.scrollbarColor = thumb;
+
+        return this;
+    }
+
+    /**
+     * Set the scrollbar width in pixels. Values are clamped to {@code 1..16};
+     * a value of {@code 0} or less restores McLib's configured width.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().scroll().scrollbarWidth(6);
+     * }</pre>
+     *
+     * @param width scrollbar width in pixels
+     * @return this layout component
+     */
+    public UILayoutComponent scrollbarWidth(int width)
+    {
+        this.change("ScrollbarWidth");
+        this.scrollbarWidth = width <= 0 ? 0 : Math.max(1, Math.min(16, width));
+
+        return this;
+    }
+
+    /**
      * Creates the Minecraft GUI element for this layout component using the given
      * client instance and UI context. Child components are created recursively and
      * arranged according to the configured layout type (column, row or grid).
@@ -294,7 +587,8 @@ public class UILayoutComponent extends UIParentComponent
 
         if (this.scroll)
         {
-            GuiScrollElement scroll = new GuiScrollElement(mc, this.horizontal ? ScrollDirection.HORIZONTAL : ScrollDirection.VERTICAL);
+            StyledLayoutScrollElement scroll = new StyledLayoutScrollElement(mc,
+                this.horizontal ? ScrollDirection.HORIZONTAL : ScrollDirection.VERTICAL);
 
             if (this.scrollSize != null)
             {
@@ -305,8 +599,10 @@ public class UILayoutComponent extends UIParentComponent
         }
         else
         {
-            element = new GuiElement(mc);
+            element = new StyledLayoutElement(mc);
         }
+
+        this.applyStyle(element);
 
         for (UIComponent component : this.getChildComponents())
         {
@@ -393,7 +689,9 @@ public class UILayoutComponent extends UIParentComponent
     {
         super.applyProperty(context, key, element);
 
-        if (key.equals("ScrollSize") && element instanceof GuiScrollElement)
+        this.applyStyle(element);
+
+        if (key.equals("ScrollSize") && element instanceof GuiScrollElement && this.scrollSize != null)
         {
             ((GuiScrollElement) element).scroll.scrollSize = this.scrollSize;
         }
@@ -401,6 +699,21 @@ public class UILayoutComponent extends UIParentComponent
             || key.equals("Margin") || key.equals("Padding")) && this.layoutType != null)
         {
             this.applyLayout(element, this.layoutType);
+        }
+    }
+
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    private void applyStyle(GuiElement element)
+    {
+        if (element instanceof StyledLayoutElement custom)
+        {
+            custom.style.applyFrom(this);
+        }
+        else if (element instanceof StyledLayoutScrollElement custom)
+        {
+            custom.style.applyFrom(this);
+            custom.scroll.scrollbarWidth = this.scrollbarWidth > 0 ? this.scrollbarWidth : -1;
         }
     }
 
@@ -458,6 +771,51 @@ public class UILayoutComponent extends UIParentComponent
         {
             tag.putInt("Items", this.items);
         }
+
+        if (this.background != null)
+        {
+            tag.putInt("Background", this.background);
+        }
+        if (this.hoverBackground != null)
+        {
+            tag.putInt("HoverBackground", this.hoverBackground);
+        }
+        if (this.disabledBackground != null)
+        {
+            tag.putInt("DisabledBackground", this.disabledBackground);
+        }
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.hoverBorderColor != null)
+        {
+            tag.putInt("HoverBorderColor", this.hoverBorderColor);
+        }
+        if (this.disabledBorderColor != null)
+        {
+            tag.putInt("DisabledBorderColor", this.disabledBorderColor);
+        }
+
+        tag.putInt("BorderThickness", this.borderThickness);
+
+        if (this.shadowColor != null)
+        {
+            tag.putInt("ShadowColor", this.shadowColor);
+        }
+
+        tag.putInt("ShadowOffset", this.shadowOffset);
+
+        if (this.scrollbarColor != null)
+        {
+            tag.putInt("ScrollbarColor", this.scrollbarColor);
+        }
+        if (this.scrollbarTrackColor != null)
+        {
+            tag.putInt("ScrollbarTrackColor", this.scrollbarTrackColor);
+        }
+
+        tag.putInt("ScrollbarWidth", this.scrollbarWidth);
     }
 
     /**
@@ -523,6 +881,252 @@ public class UILayoutComponent extends UIParentComponent
         if (tag.contains("Items"))
         {
             this.items = tag.getInt("Items");
+        }
+
+        if (tag.contains("Background"))
+        {
+            this.background = tag.getInt("Background");
+        }
+        if (tag.contains("HoverBackground"))
+        {
+            this.hoverBackground = tag.getInt("HoverBackground");
+        }
+        if (tag.contains("DisabledBackground"))
+        {
+            this.disabledBackground = tag.getInt("DisabledBackground");
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("HoverBorderColor"))
+        {
+            this.hoverBorderColor = tag.getInt("HoverBorderColor");
+        }
+        if (tag.contains("DisabledBorderColor"))
+        {
+            this.disabledBorderColor = tag.getInt("DisabledBorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("ShadowColor"))
+        {
+            this.shadowColor = tag.getInt("ShadowColor");
+        }
+        if (tag.contains("ShadowOffset"))
+        {
+            this.shadowOffset = tag.getInt("ShadowOffset");
+        }
+        if (tag.contains("ScrollbarColor"))
+        {
+            this.scrollbarColor = tag.getInt("ScrollbarColor");
+        }
+        if (tag.contains("ScrollbarTrackColor"))
+        {
+            this.scrollbarTrackColor = tag.getInt("ScrollbarTrackColor");
+        }
+        if (tag.contains("ScrollbarWidth"))
+        {
+            int width = tag.getInt("ScrollbarWidth");
+            this.scrollbarWidth = width <= 0 ? 0 : Math.max(1, Math.min(16, width));
+        }
+    }
+
+    @Environment(EnvType.CLIENT)
+    private static class LayoutStyle
+    {
+        public Integer background;
+        public Integer hoverBackground;
+        public Integer disabledBackground;
+        public Integer borderColor;
+        public Integer hoverBorderColor;
+        public Integer disabledBorderColor;
+        public int borderThickness = 1;
+        public Integer shadowColor;
+        public int shadowOffset = 2;
+        public Integer scrollbarColor;
+        public Integer scrollbarTrackColor;
+
+        void applyFrom(UILayoutComponent component)
+        {
+            this.background = component.background;
+            this.hoverBackground = component.hoverBackground;
+            this.disabledBackground = component.disabledBackground;
+            this.borderColor = component.borderColor;
+            this.hoverBorderColor = component.hoverBorderColor;
+            this.disabledBorderColor = component.disabledBorderColor;
+            this.borderThickness = Math.max(1, component.borderThickness);
+            this.shadowColor = component.shadowColor;
+            this.shadowOffset = component.shadowOffset;
+            this.scrollbarColor = component.scrollbarColor;
+            this.scrollbarTrackColor = component.scrollbarTrackColor;
+        }
+
+        void drawBack(GuiContext context, Area area, boolean disabled, boolean hovered)
+        {
+            if (context.drawContext == null || area.w <= 0 || area.h <= 0)
+            {
+                return;
+            }
+
+            Integer bg = GuiUIUtils.stateColor(this.background, this.hoverBackground,
+                this.disabledBackground, disabled, hovered);
+
+            if (this.shadowColor != null)
+            {
+                context.drawContext.fill(area.x + this.shadowOffset, area.y + this.shadowOffset,
+                    area.ex() + this.shadowOffset, area.ey() + this.shadowOffset, normalize(this.shadowColor));
+            }
+
+            if (bg != null)
+            {
+                context.drawContext.fill(area.x, area.y, area.ex(), area.ey(), normalize(bg));
+            }
+        }
+
+        void drawBorder(GuiContext context, Area area, boolean disabled, boolean hovered)
+        {
+            if (context.drawContext == null || area.w <= 0 || area.h <= 0)
+            {
+                return;
+            }
+
+            Integer border = GuiUIUtils.stateColor(this.borderColor, this.hoverBorderColor,
+                this.disabledBorderColor, disabled, hovered);
+
+            if (border != null)
+            {
+                GuiUIUtils.drawOutline(context.drawContext, area.x, area.y, area.ex(), area.ey(),
+                    normalize(border), Math.max(1, this.borderThickness));
+            }
+        }
+
+        static int normalize(int color)
+        {
+            return (color & 0xFF000000) == 0 ? (0xFF000000 | color) : color;
+        }
+    }
+
+    @Environment(EnvType.CLIENT)
+    private static class StyledLayoutElement extends GuiElement
+    {
+        final LayoutStyle style = new LayoutStyle();
+
+        StyledLayoutElement(MinecraftClient mc)
+        {
+            super(mc);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            boolean disabled = !this.isEnabled();
+            boolean hovered = !disabled && this.area.isInside(context);
+
+            this.style.drawBack(context, this.area, disabled, hovered);
+            super.draw(context);
+            this.style.drawBorder(context, this.area, disabled, hovered);
+        }
+    }
+
+    @Environment(EnvType.CLIENT)
+    private static class StyledLayoutScrollElement extends GuiScrollElement
+    {
+        final LayoutStyle style = new LayoutStyle();
+
+        StyledLayoutScrollElement(MinecraftClient mc, ScrollDirection direction)
+        {
+            super(mc, direction);
+
+            StyledLayoutScrollArea styled = new StyledLayoutScrollArea(0, this.style);
+
+            styled.direction = direction;
+            styled.scrollSpeed = 20;
+            this.scroll = styled;
+            this.area = styled;
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            boolean disabled = !this.isEnabled();
+            boolean hovered = !disabled && this.area.isInside(context);
+
+            this.style.drawBack(context, this.area, disabled, hovered);
+            super.draw(context);
+            this.style.drawBorder(context, this.area, disabled, hovered);
+        }
+    }
+
+    @Environment(EnvType.CLIENT)
+    private static class StyledLayoutScrollArea extends ScrollArea
+    {
+        final LayoutStyle style;
+
+        StyledLayoutScrollArea(int scrollItemSize, LayoutStyle style)
+        {
+            super(scrollItemSize);
+
+            this.style = style;
+        }
+
+        @Override
+        public void drawScrollbar()
+        {
+            Integer thumb = this.style.scrollbarColor;
+            Integer track = this.style.scrollbarTrackColor;
+
+            if (thumb == null && track == null)
+            {
+                super.drawScrollbar();
+                return;
+            }
+
+            int side = this.direction.getSide(this);
+
+            if (this.scrollSize <= side)
+            {
+                return;
+            }
+
+            int width = this.getScrollbarWidth();
+            int bar = this.getScrollBar(side / 2);
+            int x1;
+            int y1;
+            int x2;
+            int y2;
+
+            if (this.direction == ScrollDirection.VERTICAL)
+            {
+                x1 = this.opposite ? this.x : this.ex() - width;
+                x2 = x1 + width;
+                y1 = this.y + (int) ((float) this.scroll / (float) (this.scrollSize - this.h) * (float) (this.h - bar));
+                y2 = y1 + bar;
+            }
+            else
+            {
+                y1 = this.opposite ? this.y : this.ey() - width;
+                y2 = y1 + width;
+                x1 = this.x + (int) ((float) this.scroll / (float) (this.scrollSize - this.w) * (float) (this.w - bar));
+                x2 = x1 + bar;
+            }
+
+            if (track != null)
+            {
+                if (this.direction == ScrollDirection.VERTICAL)
+                {
+                    GuiDraw.drawRect(x1, this.y, x2, this.ey(), LayoutStyle.normalize(track));
+                }
+                else
+                {
+                    GuiDraw.drawRect(this.x, y1, this.ex(), y2, LayoutStyle.normalize(track));
+                }
+            }
+
+            GuiDraw.drawRect(x1, y1, x2, y2,
+                thumb != null ? LayoutStyle.normalize(thumb) : 0xffa0a0a0);
         }
     }
 }

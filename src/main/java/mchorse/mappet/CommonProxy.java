@@ -28,16 +28,23 @@ import mchorse.mappet.api.ui.components.UICycleComponent;
 import mchorse.mappet.api.ui.components.UIDropdownComponent;
 import mchorse.mappet.api.ui.components.UIGraphicsComponent;
 import mchorse.mappet.api.ui.components.UIIconButtonComponent;
+import mchorse.mappet.api.ui.components.UIInfoCardComponent;
+import mchorse.mappet.api.ui.components.UIItemGridComponent;
 import mchorse.mappet.api.ui.components.UILabelComponent;
 import mchorse.mappet.api.ui.components.UILayoutComponent;
+import mchorse.mappet.api.ui.components.UILineChartComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
 import mchorse.mappet.api.ui.components.UIPanelComponent;
+import mchorse.mappet.api.ui.components.UIProgressStepsComponent;
+import mchorse.mappet.api.ui.components.UIRadioGroupComponent;
 import mchorse.mappet.api.ui.components.UIRangeComponent;
 import mchorse.mappet.api.ui.components.UISearchListComponent;
 import mchorse.mappet.api.ui.components.UISeparatorComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
+import mchorse.mappet.api.ui.components.UIStepperComponent;
 import mchorse.mappet.api.ui.components.UIStringListComponent;
+import mchorse.mappet.api.ui.components.UITableComponent;
 import mchorse.mappet.api.ui.components.UITabsComponent;
 import mchorse.mappet.api.ui.components.UITextComponent;
 import mchorse.mappet.api.ui.components.UITextareaComponent;
@@ -235,6 +242,13 @@ public class CommonProxy
                 .register("item", UIStackComponent.class, 0xffffff)
                 .register("layout", UILayoutComponent.class, 0xffffff)
                 .register("panel", UIPanelComponent.class, 0xffffff)
+                .register("table", UITableComponent.class, 0xffffff)
+                .register("infocard", UIInfoCardComponent.class, 0xffffff)
+                .register("progresssteps", UIProgressStepsComponent.class, 0xffffff)
+                .register("itemgrid", UIItemGridComponent.class, 0xffffff)
+                .register("radiogroup", UIRadioGroupComponent.class, 0xffffff)
+                .register("stepper", UIStepperComponent.class, 0xffffff)
+                .register("linechart", UILineChartComponent.class, 0xffffff)
                 .register("morph", UIMorphComponent.class, 0xffffff)
                 .register("clickarea", UIClickComponent.class, 0xffffff)
                 .register("color", UIColorComponent.class, 0xffffff)

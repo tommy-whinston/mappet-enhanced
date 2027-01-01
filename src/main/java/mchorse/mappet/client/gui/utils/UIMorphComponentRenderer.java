@@ -4,7 +4,9 @@ import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.utils.GuiMorphRenderer;
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.utils.GuiUtils;
 import mchorse.metamorph.api.MorphManager;
 import mchorse.metamorph.api.MorphUtils;
@@ -13,6 +15,7 @@ import mchorse.metamorph.client.gui.creative.GuiNestedEdit;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.nbt.NbtCompound;
 
 import java.text.DecimalFormat;
@@ -34,7 +37,9 @@ public final class UIMorphComponentRenderer
     public static Object create(UIMorphComponent component, Object client, UIContext context)
     {
         MinecraftClient mc = (MinecraftClient) client;
-        GuiMorphRenderer renderer = new GuiMorphRenderer(mc);
+        StyledMorphRenderer renderer = new StyledMorphRenderer(mc);
+
+        renderer.applyStyle(component);
 
         if (component.morph != null)
         {
@@ -83,6 +88,11 @@ public final class UIMorphComponentRenderer
     {
         GuiMorphRenderer renderer = (GuiMorphRenderer) element;
 
+        if (renderer instanceof StyledMorphRenderer styled)
+        {
+            styled.applyStyle(component);
+        }
+
         if (key.equals("Morph"))
         {
             renderer.morph.set(MorphManager.INSTANCE.morphFromNBT(component.morph));
@@ -121,5 +131,71 @@ public final class UIMorphComponentRenderer
                 formatter.format(renderer.yaw) + ").distance(" +
                 formatter.format(renderer.scale) + ").fov(" +
                 formatter.format(renderer.fov) + ")");
+    }
+
+    @Environment(EnvType.CLIENT)
+    private static class StyledMorphRenderer extends GuiMorphRenderer
+    {
+        public Integer background;
+        public Integer hoverBackground;
+        public Integer disabledBackground;
+        public Integer borderColor;
+        public Integer hoverBorderColor;
+        public Integer disabledBorderColor;
+        public int borderThickness = 1;
+
+        StyledMorphRenderer(MinecraftClient mc)
+        {
+            super(mc);
+        }
+
+        void applyStyle(UIMorphComponent component)
+        {
+            this.background = component.background;
+            this.hoverBackground = component.hoverBackground;
+            this.disabledBackground = component.disabledBackground;
+            this.borderColor = component.borderColor;
+            this.hoverBorderColor = component.hoverBorderColor;
+            this.disabledBorderColor = component.disabledBorderColor;
+            this.borderThickness = Math.max(1, component.borderThickness);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            DrawContext draw = context.drawContext;
+            boolean disabled = !this.isEnabled();
+            boolean hovered = !disabled && this.area.isInside(context);
+
+            if (draw != null && this.area.w > 0 && this.area.h > 0)
+            {
+                Integer bg = GuiUIUtils.stateColor(this.background, this.hoverBackground,
+                    this.disabledBackground, disabled, hovered);
+
+                if (bg != null)
+                {
+                    draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), normalize(bg));
+                }
+            }
+
+            super.draw(context);
+
+            if (draw != null && this.area.w > 0 && this.area.h > 0)
+            {
+                Integer border = GuiUIUtils.stateColor(this.borderColor, this.hoverBorderColor,
+                    this.disabledBorderColor, disabled, hovered);
+
+                if (border != null)
+                {
+                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalize(border), Math.max(1, this.borderThickness));
+                }
+            }
+        }
+
+        private static int normalize(int color)
+        {
+            return (color & 0xFF000000) == 0 ? (0xFF000000 | color) : color;
+        }
     }
 }
