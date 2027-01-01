@@ -20,7 +20,6 @@ import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
 import mchorse.mappet.api.ui.components.UIProgressBarComponent;
-import mchorse.mappet.api.ui.components.UIProgressRingComponent;
 import mchorse.mappet.api.ui.components.UIRangeComponent;
 import mchorse.mappet.api.ui.components.UISearchListComponent;
 import mchorse.mappet.api.ui.components.UISeparatorComponent;
@@ -1414,69 +1413,6 @@ public interface IMappetUIBuilder
      * @return builder for adding pages to the tabs
      */
     public IMappetUIBuilder tabs(List<String> titles);
-
-    /**
-     * Create and insert a circular progress ring UI component.
-     *
-     * <p>Check {@link UIProgressRingComponent} for details and examples.</p>
-     *
-     * <pre>{@code
-     * function main(c)
-     * {
-     *     var ui = mappet.createUI(c, "handler").background();
-     *     var ring = ui.progressRing().id("progress");
-     *
-     *     ring.value(0.75).rxy(0.5, 0.5).wh(64, 64).anchor(0.5);
-     *     c.getSubject().openUI(ui);
-     * }
-     * }</pre>
-     *
-     * @return created progress ring component
-     */
-    public default UIProgressRingComponent progressRing()
-    {
-        return this.progressRing(0);
-    }
-
-    /**
-     * Create and insert a circular progress ring UI component with an initial value.
-     *
-     * <pre>{@code
-     * function main(c)
-     * {
-     *     var ui = mappet.createUI(c, "handler").background();
-     *     var ring = ui.progressRing(0.75).id("progress");
-     *
-     *     ring.rxy(0.5, 0.5).wh(64, 64).anchor(0.5);
-     *     c.getSubject().openUI(ui);
-     * }
-     * }</pre>
-     *
-     * @param value initial progress value
-     * @return created progress ring component
-     */
-    public UIProgressRingComponent progressRing(double value);
-
-    /**
-     * Create and insert a circular progress ring UI component with value and range.
-     *
-     * <pre>{@code
-     * function main(c)
-     * {
-     *     var ui = mappet.createUI(c, "handler").background();
-     *     var ring = ui.progressRing(50, 0, 100).id("progress");
-     *
-     *     ring.rxy(0.5, 0.5).wh(64, 64).anchor(0.5);
-     *     c.getSubject().openUI(ui);
-     * }
-     * }</pre>
-     *
-     * @param value initial progress value
-     * @param min minimum range value
-     * @param max maximum range value
-     * @return created progress ring component
-     */
-    public UIProgressRingComponent progressRing(double value, double min, double max);
 
     /**
      * Create and insert a bar chart UI component.

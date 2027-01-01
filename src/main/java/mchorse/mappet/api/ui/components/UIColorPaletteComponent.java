@@ -2,10 +2,9 @@ package mchorse.mappet.api.ui.components;
 
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
+import mchorse.mappet.client.gui.elements.GuiColorPaletteElement;
 import mchorse.mappet.compat.Constants;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
-import mchorse.mclib.client.gui.framework.elements.input.color.GuiColorPalette;
-import mchorse.mclib.utils.Color;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
@@ -19,11 +18,12 @@ import java.util.List;
 /**
  * Color palette UI component.
  *
- * <p>This component displays a grid of clickable color swatches based on
- * McLib's {@link GuiColorPalette} and lets the player pick a single color from
- * a predefined palette. The palette is configured with a list of ARGB colors
- * ({@code 0xAARRGGBB}), an optional initially selected color index and the
- * size of each color cell in pixels (defaults to {@code 12}).</p>
+ * <p>This component displays a grid of clickable color swatches and lets the
+ * player pick a single color from a predefined palette. Colors are drawn in
+ * the same order as {@link #colors}: left to right, top to bottom. The
+ * palette is configured with a list of ARGB colors ({@code 0xAARRGGBB}), an
+ * optional initially selected color index (highlighted with the theme color)
+ * and the size of each color cell in pixels (defaults to {@code 12}).</p>
  *
  * <p>When an ID is assigned, clicking a swatch writes the picked color as an
  * ARGB integer under the component's ID and the zero-based index of that color
@@ -82,8 +82,8 @@ public class UIColorPaletteComponent extends UIComponent
      * colors and mark the {@code "Colors"} property as changed.
      *
      * <p>Previously selected index is preserved as-is; if it points outside of
-     * the new list, {@link #populateData(NbtCompound)} falls back to color
-     * {@code 0} and index {@code 0}.</p>
+     * the new list, {@link #populateData(NbtCompound)} falls back to the first
+     * color and index {@code 0}.</p>
      *
      * <pre>{@code
      * function main(c)
@@ -202,8 +202,9 @@ public class UIColorPaletteComponent extends UIComponent
      * {@code "Selected"} property as changed.
      *
      * <p>This value is used by {@link #populateData(NbtCompound)} to provide
-     * the initially selected color and index to the UI handler. The GUI
-     * palette itself does not display a selection highlight.</p>
+     * the initially selected color and index to the UI handler, and the
+     * selected cell is outlined with the primary theme color. Clicking another
+     * swatch moves the highlight to it.</p>
      *
      * <pre>{@code
      * function main(c)
@@ -262,12 +263,13 @@ public class UIColorPaletteComponent extends UIComponent
 
     /**
      * Apply a changed property to the underlying client-side
-     * {@link GuiColorPalette}. This internal client method is used when the UI
-     * handler modifies this component from a script. The {@code "Colors"}
-     * property rebuilds the displayed colors from {@link #colors}, and the
-     * {@code "CellSize"} property updates the cell size (clamped to at least
-     * {@code 1}) and refreshes the palette layout. All other properties are
-     * delegated to the base component implementation.
+     * {@link GuiColorPaletteElement}. This internal client method is used when
+     * the UI handler modifies this component from a script. The
+     * {@code "Colors"} property rebuilds the displayed colors from
+     * {@link #colors}, the {@code "CellSize"} property updates the cell size
+     * (clamped to at least {@code 1}) and refreshes the palette layout, and
+     * the {@code "Selected"} property moves the selection highlight. All
+     * other properties are delegated to the base component implementation.
      *
      * <pre>{@code
      * function main(c)
@@ -286,7 +288,7 @@ public class UIColorPaletteComponent extends UIComponent
      *     if (uiContext.getLast() === "color")
      *     {
      *         // The client applies these changed properties to its palette
-     *         uiContext.get("color").colors(0xff1abc9c, 0xff9b59b6, 0xfff1c40f).cellSize(16);
+     *         uiContext.get("color").colors(0xff1abc9c, 0xff9b59b6, 0xfff1c40f).selected(1).cellSize(16);
      *         uiContext.sendToPlayer();
      *     }
      * }
@@ -303,11 +305,11 @@ public class UIColorPaletteComponent extends UIComponent
     {
         super.applyProperty(context, key, element);
 
-        if (element instanceof GuiColorPalette palette)
+        if (element instanceof GuiColorPaletteElement palette)
         {
             if (key.equals("Colors"))
             {
-                this.applyColors(palette);
+                palette.setColors(this.colors);
                 palette.resize();
             }
             else if (key.equals("CellSize"))
@@ -315,17 +317,21 @@ public class UIColorPaletteComponent extends UIComponent
                 palette.cellSize = Math.max(1, this.cellSize);
                 palette.resize();
             }
+            else if (key.equals("Selected"))
+            {
+                palette.selected = this.selected == null ? -1 : this.selected;
+            }
         }
     }
 
     /**
-     * Create the underlying client-side {@link GuiColorPalette} for the given
-     * Minecraft client and UI context. This internal client method is called
-     * when the UI screen is built. The palette receives all colors from
-     * {@link #colors} converted from ARGB integers to McLib
-     * {@link Color} instances and the configured {@link #cellSize} (clamped to
-     * at least {@code 1}). When the component has a non-empty ID, clicking a
-     * swatch writes the picked ARGB color under the component ID and its index
+     * Create the underlying client-side {@link GuiColorPaletteElement} for the
+     * given Minecraft client and UI context. This internal client method is
+     * called when the UI screen is built. The palette receives all colors from
+     * {@link #colors} and the configured {@link #cellSize} (clamped to at
+     * least {@code 1}). Colors are drawn in list order from left to right and
+     * top to bottom, and the selected cell is highlighted. Clicking a swatch
+     * writes the picked ARGB color under the component ID and its exact index
      * under {@code id + ".index"} into the UI context data.
      *
      * <pre>{@code
@@ -361,12 +367,14 @@ public class UIColorPaletteComponent extends UIComponent
     public GuiElement create(Object client, UIContext context)
     {
         MinecraftClient mc = (MinecraftClient) client;
-        GuiColorPalette palette = new GuiColorPalette(mc, color ->
+        GuiColorPaletteElement palette = new GuiColorPaletteElement(mc, index ->
         {
+            this.selected = index;
+
             if (!this.id.isEmpty())
             {
-                int argb = color.getRGBAColor();
-                int index = this.colors.indexOf(argb);
+                int argb = index >= 0 && index < this.colors.size() && this.colors.get(index) != null
+                    ? this.colors.get(index) : 0;
 
                 context.data.putInt(this.id, argb);
                 context.data.putInt(this.id + ".index", index);
@@ -374,28 +382,11 @@ public class UIColorPaletteComponent extends UIComponent
             }
         });
 
-        this.applyColors(palette);
-
+        palette.setColors(this.colors);
         palette.cellSize = Math.max(1, this.cellSize);
+        palette.selected = this.selected == null ? -1 : this.selected;
 
         return this.apply(palette, context);
-    }
-
-    @DiscardMethod
-    @Environment(EnvType.CLIENT)
-    private void applyColors(GuiColorPalette palette)
-    {
-        List<Color> colors = new ArrayList<Color>();
-
-        for (Integer color : this.colors)
-        {
-            if (color != null)
-            {
-                colors.add(new Color(color, true));
-            }
-        }
-
-        palette.colors = colors;
     }
 
     /**
@@ -405,8 +396,8 @@ public class UIColorPaletteComponent extends UIComponent
      *
      * <p>When {@link #selected} is a valid index into {@link #colors}, the
      * color at that index is written under {@code id} and the index is written
-     * under {@code id + ".index"}. Otherwise color {@code 0} and index
-     * {@code 0} are written.</p>
+     * under {@code id + ".index"}. Otherwise the first available color (or
+     * {@code 0} for an empty palette) is written with index {@code 0}.</p>
      *
      * <pre>{@code
      * function main(c)
@@ -442,6 +433,12 @@ public class UIColorPaletteComponent extends UIComponent
 
                 color = selectedColor == null ? 0 : selectedColor;
                 index = this.selected;
+            }
+            else if (!this.colors.isEmpty())
+            {
+                Integer firstColor = this.colors.get(0);
+
+                color = firstColor == null ? 0 : firstColor;
             }
 
             tag.putInt(this.id, color);

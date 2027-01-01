@@ -28232,58 +28232,6 @@
           "annotations": []
         },
         {
-          "name": "progressRing",
-          "doc": "Create and insert a circular progress ring UI component.\n\n<p>Check {@link UIProgressRingComponent} for details and examples.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing().id(\"progress\");\n\n    ring.value(0.75).rxy(0.5, 0.5).wh(64, 64).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@return created progress ring component",
-          "returns": {
-            "type": "mchorse.mappet.api.ui.components.UIProgressRingComponent",
-            "doc": "created progress ring component"
-          },
-          "arguments": [],
-          "annotations": []
-        },
-        {
-          "name": "progressRing",
-          "doc": "Create and insert a circular progress ring UI component with an initial value.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing(0.75).id(\"progress\");\n\n    ring.rxy(0.5, 0.5).wh(64, 64).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param value initial progress value\n@return created progress ring component",
-          "returns": {
-            "type": "mchorse.mappet.api.ui.components.UIProgressRingComponent",
-            "doc": "created progress ring component"
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "double",
-              "doc": "initial progress value"
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "progressRing",
-          "doc": "Create and insert a circular progress ring UI component with value and range.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing(50, 0, 100).id(\"progress\");\n\n    ring.rxy(0.5, 0.5).wh(64, 64).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param value initial progress value\n@param min minimum range value\n@param max maximum range value\n@return created progress ring component",
-          "returns": {
-            "type": "mchorse.mappet.api.ui.components.UIProgressRingComponent",
-            "doc": "created progress ring component"
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "double",
-              "doc": "initial progress value"
-            },
-            {
-              "name": "min",
-              "type": "double",
-              "doc": "minimum range value"
-            },
-            {
-              "name": "max",
-              "type": "double",
-              "doc": "maximum range value"
-            }
-          ],
-          "annotations": []
-        },
-        {
           "name": "barChart",
           "doc": "Create and insert a bar chart UI component.\n\n<p>Check {@link UIBarChartComponent} for details and examples.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var chart = ui.barChart().id(\"chart\");\n\n    chart.values([10, 25, 40, 15]).rxy(0.5, 0.5).wh(160, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@return created bar chart component",
           "returns": {
@@ -33956,13 +33904,13 @@
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIColorPaletteComponent",
-      "doc": "Color palette UI component.\n\n<p>This component displays a grid of clickable color swatches based on\nMcLib's {@link GuiColorPalette} and lets the player pick a single color from\na predefined palette. The palette is configured with a list of ARGB colors\n({@code 0xAARRGGBB}), an optional initially selected color index and the\nsize of each color cell in pixels (defaults to {@code 12}).</p>\n\n<p>When an ID is assigned, clicking a swatch writes the picked color as an\nARGB integer under the component's ID and the zero-based index of that color\nwithin {@link #colors} under {@code id + \".index\"}. Updates are sent\naccording to {@link #updateDelay}. The same values are used by\n{@link #populateData(NbtCompound)} to provide default data when the UI is\nopened.</p>\n\n<p>This component can be created using {@code ui.colorPalette(...)} on an\n{@code IMappetUIBuilder} obtained from {@code mappet.createUI(...)}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var palette = ui.colorPalette([0xffe74c3c, 0xff3fa34d, 0xff3498db, 0xfff1c40f]).id(\"color\");\n\n    palette.selected(0).cellSize(16);\n    palette.rxy(0.5, 0.5).wh(160, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var uiContext = c.getSubject().getUIContext();\n    var data = uiContext.getData();\n\n    if (uiContext.getLast() === \"color\")\n    {\n        c.send(\"Picked color: \" + data.getInt(\"color\") + \" at index \" + data.getInt(\"color.index\"));\n    }\n}\n}</pre>",
+      "doc": "Color palette UI component.\n\n<p>This component displays a grid of clickable color swatches and lets the\nplayer pick a single color from a predefined palette. Colors are drawn in\nthe same order as {@link #colors}: left to right, top to bottom. The\npalette is configured with a list of ARGB colors ({@code 0xAARRGGBB}), an\noptional initially selected color index (highlighted with the theme color)\nand the size of each color cell in pixels (defaults to {@code 12}).</p>\n\n<p>When an ID is assigned, clicking a swatch writes the picked color as an\nARGB integer under the component's ID and the zero-based index of that color\nwithin {@link #colors} under {@code id + \".index\"}. Updates are sent\naccording to {@link #updateDelay}. The same values are used by\n{@link #populateData(NbtCompound)} to provide default data when the UI is\nopened.</p>\n\n<p>This component can be created using {@code ui.colorPalette(...)} on an\n{@code IMappetUIBuilder} obtained from {@code mappet.createUI(...)}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var palette = ui.colorPalette([0xffe74c3c, 0xff3fa34d, 0xff3498db, 0xfff1c40f]).id(\"color\");\n\n    palette.selected(0).cellSize(16);\n    palette.rxy(0.5, 0.5).wh(160, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var uiContext = c.getSubject().getUIContext();\n    var data = uiContext.getData();\n\n    if (uiContext.getLast() === \"color\")\n    {\n        c.send(\"Picked color: \" + data.getInt(\"color\") + \" at index \" + data.getInt(\"color.index\"));\n    }\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIComponent",
       "interfaces": [],
       "methods": [
         {
           "name": "colors",
-          "doc": "Replace the available colors of this palette with the given varargs ARGB\ncolors and mark the {@code \"Colors\"} property as changed.\n\n<p>Previously selected index is preserved as-is; if it points outside of\nthe new list, {@link #populateData(NbtCompound)} falls back to color\n{@code 0} and index {@code 0}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var palette = ui.colorPalette([0xffff0000, 0xff00ff00]).id(\"color\");\n\n    palette.colors(0xffe74c3c, 0xff3fa34d, 0xff3498db);\n    palette.rxy(0.5, 0.5).wh(120, 60).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param colors the new ARGB colors to display in the palette\n@return this component for chaining",
+          "doc": "Replace the available colors of this palette with the given varargs ARGB\ncolors and mark the {@code \"Colors\"} property as changed.\n\n<p>Previously selected index is preserved as-is; if it points outside of\nthe new list, {@link #populateData(NbtCompound)} falls back to the first\ncolor and index {@code 0}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var palette = ui.colorPalette([0xffff0000, 0xff00ff00]).id(\"color\");\n\n    palette.colors(0xffe74c3c, 0xff3fa34d, 0xff3498db);\n    palette.rxy(0.5, 0.5).wh(120, 60).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param colors the new ARGB colors to display in the palette\n@return this component for chaining",
           "returns": {
             "type": "mchorse.mappet.api.ui.components.UIColorPaletteComponent",
             "doc": "this component for chaining"
@@ -34004,7 +33952,7 @@
         },
         {
           "name": "selected",
-          "doc": "Set the zero-based index of the currently selected color and mark the\n{@code \"Selected\"} property as changed.\n\n<p>This value is used by {@link #populateData(NbtCompound)} to provide\nthe initially selected color and index to the UI handler. The GUI\npalette itself does not display a selection highlight.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var palette = ui.colorPalette([0xffe74c3c, 0xff3fa34d, 0xff3498db]).id(\"color\");\n\n    palette.selected(1);\n    palette.rxy(0.5, 0.5).wh(120, 40).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param selected the zero-based index of the selected color\n@return this component for chaining",
+          "doc": "Set the zero-based index of the currently selected color and mark the\n{@code \"Selected\"} property as changed.\n\n<p>This value is used by {@link #populateData(NbtCompound)} to provide\nthe initially selected color and index to the UI handler, and the\nselected cell is outlined with the primary theme color. Clicking another\nswatch moves the highlight to it.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var palette = ui.colorPalette([0xffe74c3c, 0xff3fa34d, 0xff3498db]).id(\"color\");\n\n    palette.selected(1);\n    palette.rxy(0.5, 0.5).wh(120, 40).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param selected the zero-based index of the selected color\n@return this component for chaining",
           "returns": {
             "type": "mchorse.mappet.api.ui.components.UIColorPaletteComponent",
             "doc": "this component for chaining"
@@ -34036,7 +33984,7 @@
         },
         {
           "name": "create",
-          "doc": "Create the underlying client-side {@link GuiColorPalette} for the given\nMinecraft client and UI context. This internal client method is called\nwhen the UI screen is built. The palette receives all colors from\n{@link #colors} converted from ARGB integers to McLib\n{@link Color} instances and the configured {@link #cellSize} (clamped to\nat least {@code 1}). When the component has a non-empty ID, clicking a\nswatch writes the picked ARGB color under the component ID and its index\nunder {@code id + \".index\"} into the UI context data.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var palette = ui.colorPalette([0xffe74c3c, 0xff3fa34d, 0xff3498db]).id(\"color\");\n\n    palette.cellSize(16);\n    palette.rxy(0.5, 0.5).wh(120, 48).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var uiContext = c.getSubject().getUIContext();\n    var data = uiContext.getData();\n\n    if (uiContext.getLast() === \"color\")\n    {\n        c.send(\"Color: \" + data.getInt(\"color\") + \" (index \" + data.getInt(\"color.index\") + \")\");\n    }\n}\n}</pre>\n\n@param client Minecraft client instance\n@param context UI context used to register the element and receive the picked color\n@return created GUI element",
+          "doc": "Create the underlying client-side {@link GuiColorPaletteElement} for the\ngiven Minecraft client and UI context. This internal client method is\ncalled when the UI screen is built. The palette receives all colors from\n{@link #colors} and the configured {@link #cellSize} (clamped to at\nleast {@code 1}). Colors are drawn in list order from left to right and\ntop to bottom, and the selected cell is highlighted. Clicking a swatch\nwrites the picked ARGB color under the component ID and its exact index\nunder {@code id + \".index\"} into the UI context data.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var palette = ui.colorPalette([0xffe74c3c, 0xff3fa34d, 0xff3498db]).id(\"color\");\n\n    palette.cellSize(16);\n    palette.rxy(0.5, 0.5).wh(120, 48).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var uiContext = c.getSubject().getUIContext();\n    var data = uiContext.getData();\n\n    if (uiContext.getLast() === \"color\")\n    {\n        c.send(\"Color: \" + data.getInt(\"color\") + \" (index \" + data.getInt(\"color.index\") + \")\");\n    }\n}\n}</pre>\n\n@param client Minecraft client instance\n@param context UI context used to register the element and receive the picked color\n@return created GUI element",
           "returns": {
             "type": "mchorse.mclib.client.gui.framework.elements.GuiElement",
             "doc": "created GUI element"
@@ -34061,7 +34009,7 @@
         },
         {
           "name": "populateData",
-          "doc": "Populate the given NBT compound with this palette's current data under\nits component ID when the ID is not empty, after populating the base\ncomponent data.\n\n<p>When {@link #selected} is a valid index into {@link #colors}, the\ncolor at that index is written under {@code id} and the index is written\nunder {@code id + \".index\"}. Otherwise color {@code 0} and index\n{@code 0} are written.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var palette = ui.colorPalette([0xffe74c3c, 0xff3fa34d, 0xff3498db]).id(\"color\");\n    var tag = mappet.createCompound();\n\n    palette.selected(1);\n    palette.rxy(0.5, 0.5).wh(120, 48).anchor(0.5);\n    palette.populateData(tag.getNbtCompound());\n    c.send(\"Initial color: \" + tag.getInt(\"color\") + \" at index \" + tag.getInt(\"color.index\"));\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param tag NBT compound to populate with component data",
+          "doc": "Populate the given NBT compound with this palette's current data under\nits component ID when the ID is not empty, after populating the base\ncomponent data.\n\n<p>When {@link #selected} is a valid index into {@link #colors}, the\ncolor at that index is written under {@code id} and the index is written\nunder {@code id + \".index\"}. Otherwise the first available color (or\n{@code 0} for an empty palette) is written with index {@code 0}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var palette = ui.colorPalette([0xffe74c3c, 0xff3fa34d, 0xff3498db]).id(\"color\");\n    var tag = mappet.createCompound();\n\n    palette.selected(1);\n    palette.rxy(0.5, 0.5).wh(120, 48).anchor(0.5);\n    palette.populateData(tag.getNbtCompound());\n    c.send(\"Initial color: \" + tag.getInt(\"color\") + \" at index \" + tag.getInt(\"color.index\"));\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param tag NBT compound to populate with component data",
           "returns": {
             "type": "void",
             "doc": ""
@@ -38418,338 +38366,6 @@
         {
           "name": "textColor",
           "type": "java.lang.Integer",
-          "doc": ""
-        },
-        {
-          "name": "label",
-          "type": "java.lang.String",
-          "doc": ""
-        },
-        {
-          "name": "showLabel",
-          "type": "boolean",
-          "doc": ""
-        }
-      ]
-    },
-    {
-      "name": "mchorse.mappet.api.ui.components.UIProgressRingComponent",
-      "doc": "Circular progress ring UI component.\n\n<p>Displays a value between {@link #min} and {@link #max} (both default to\n{@code 0..1}) as a ring with a colored arc that fills clockwise starting from\nthe top of the element. The ring thickness, fill and background colors and an\noptional centered label can be customized. When an ID is assigned, the\ncurrent value is written to the UI context data as a number.</p>\n\n<p>Create it through {@code ui.progressRing(...)} on a UI builder obtained\nwith {@code mappet.createUI(...)}, configure its range, colors, thickness and\nlabel, position it with layout methods and open the UI on the player.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing(0.75).id(\"progress\").colors(0xff3fa34d, 0x88000000)\n        .thickness(6).label(\"75%\");\n\n    ring.rxy(0.5, 0.5).wh(80, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>",
-      "superclass": "mchorse.mappet.api.ui.components.UIComponent",
-      "interfaces": [],
-      "methods": [
-        {
-          "name": "value",
-          "doc": "Set the current value displayed by the progress ring. The value is\nnormally between the configured minimum and maximum; when the component\nhas an ID, this value is written to the UI context data. Returns this\ncomponent for chaining.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing().id(\"progress\").value(0.75).label(\"75%\");\n\n    ring.rxy(0.5, 0.5).wh(80, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param value current value\n@return this component",
-          "returns": {
-            "type": "mchorse.mappet.api.ui.components.UIProgressRingComponent",
-            "doc": "this component"
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "type": "double",
-              "doc": "current value"
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "min",
-          "doc": "Set the lower bound of the progress ring's value range. The default\nminimum is 0. Returns this component for chaining.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing().id(\"progress\").min(10).max(50).value(30).label(\"30\");\n\n    ring.rxy(0.5, 0.5).wh(80, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param min lower bound of the value range\n@return this component",
-          "returns": {
-            "type": "mchorse.mappet.api.ui.components.UIProgressRingComponent",
-            "doc": "this component"
-          },
-          "arguments": [
-            {
-              "name": "min",
-              "type": "double",
-              "doc": "lower bound of the value range"
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "max",
-          "doc": "Set the upper bound of the progress ring's value range. The default\nmaximum is 1. Returns this component for chaining.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing(75).id(\"progress\").max(100).label(\"Mana\");\n\n    ring.rxy(0.5, 0.5).wh(80, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param max upper bound of the value range\n@return this component",
-          "returns": {
-            "type": "mchorse.mappet.api.ui.components.UIProgressRingComponent",
-            "doc": "this component"
-          },
-          "arguments": [
-            {
-              "name": "max",
-              "type": "double",
-              "doc": "upper bound of the value range"
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "colors",
-          "doc": "Set the fill and background colors of the progress ring in ARGB\n({@code 0xAARRGGBB}) format. The defaults are {@code 0xff3fa34d} for the\nfilled arc and {@code 0x88000000} for the remaining part of the ring.\nReturns this component for chaining.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing(0.5).id(\"progress\").colors(0xffe74c3c, 0x88000000);\n\n    ring.rxy(0.5, 0.5).wh(80, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param fillColor ARGB color of the filled arc\n@param backgroundColor ARGB color of the unfilled part of the ring\n@return this component",
-          "returns": {
-            "type": "mchorse.mappet.api.ui.components.UIProgressRingComponent",
-            "doc": "this component"
-          },
-          "arguments": [
-            {
-              "name": "fillColor",
-              "type": "int",
-              "doc": "ARGB color of the filled arc"
-            },
-            {
-              "name": "backgroundColor",
-              "type": "int",
-              "doc": "ARGB color of the unfilled part of the ring"
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "hoverColors",
-          "doc": "Set the fill and background colors used while the cursor hovers over\nthe progress ring, in ARGB ({@code 0xAARRGGBB}) format. Returns this\ncomponent for chaining.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing(0.75).colors(0xff3fa34d, 0x88000000)\n        .hoverColors(0xff66ff66, 0xaa333333);\n\n    ring.id(\"progress\").rxy(0.5, 0.5).wh(80, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param fillColor ARGB color of the filled arc while hovered\n@param backgroundColor ARGB color of the unfilled part of the ring while hovered\n@return this component",
-          "returns": {
-            "type": "mchorse.mappet.api.ui.components.UIProgressRingComponent",
-            "doc": "this component"
-          },
-          "arguments": [
-            {
-              "name": "fillColor",
-              "type": "int",
-              "doc": "ARGB color of the filled arc while hovered"
-            },
-            {
-              "name": "backgroundColor",
-              "type": "int",
-              "doc": "ARGB color of the unfilled part of the ring while hovered"
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "disabledColors",
-          "doc": "Set the fill and background colors used while the progress ring is\ndisabled through {@code enabled(false)}, in ARGB ({@code 0xAARRGGBB})\nformat. Returns this component for chaining.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing(0.75).colors(0xff3fa34d, 0x88000000)\n        .disabledColors(0xff555555, 0x88000000).enabled(false);\n\n    ring.id(\"progress\").rxy(0.5, 0.5).wh(80, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param fillColor ARGB color of the filled arc while disabled\n@param backgroundColor ARGB color of the unfilled part of the ring while disabled\n@return this component",
-          "returns": {
-            "type": "mchorse.mappet.api.ui.components.UIProgressRingComponent",
-            "doc": "this component"
-          },
-          "arguments": [
-            {
-              "name": "fillColor",
-              "type": "int",
-              "doc": "ARGB color of the filled arc while disabled"
-            },
-            {
-              "name": "backgroundColor",
-              "type": "int",
-              "doc": "ARGB color of the unfilled part of the ring while disabled"
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "textColor",
-          "doc": "Set the color of the label drawn in the center of this progress ring in\nARGB ({@code 0xAARRGGBB}) format. When not set, the label is drawn\nwhite. Returns this component for chaining.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing(0.75).label(\"75%\").textColor(0xfff1f1f1);\n\n    ring.id(\"progress\").rxy(0.5, 0.5).wh(80, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param color ARGB color of the label text\n@return this component",
-          "returns": {
-            "type": "mchorse.mappet.api.ui.components.UIProgressRingComponent",
-            "doc": "this component"
-          },
-          "arguments": [
-            {
-              "name": "color",
-              "type": "int",
-              "doc": "ARGB color of the label text"
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "thickness",
-          "doc": "Set the thickness of the progress ring in pixels. Values below\n{@code 1} are clamped to {@code 1} so the ring is always visible. The\ndefault thickness is 4. Returns this component for chaining.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing(0.75).id(\"progress\").thickness(6).label(\"75%\");\n\n    ring.rxy(0.5, 0.5).wh(80, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param thickness ring thickness in pixels, clamped to at least 1\n@return this component",
-          "returns": {
-            "type": "mchorse.mappet.api.ui.components.UIProgressRingComponent",
-            "doc": "this component"
-          },
-          "arguments": [
-            {
-              "name": "thickness",
-              "type": "int",
-              "doc": "ring thickness in pixels, clamped to at least 1"
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "label",
-          "doc": "Set the text label displayed in the center of the progress ring.\nPassing {@code null} clears the label. Returns this component for\nchaining.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing(0.5).id(\"progress\").label(\"Loading...\");\n\n    ring.rxy(0.5, 0.5).wh(80, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param label label text, or {@code null} to clear it\n@return this component",
-          "returns": {
-            "type": "mchorse.mappet.api.ui.components.UIProgressRingComponent",
-            "doc": "this component"
-          },
-          "arguments": [
-            {
-              "name": "label",
-              "type": "java.lang.String",
-              "doc": "label text, or {@code null} to clear it"
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "showLabel",
-          "doc": "Set whether the label is drawn in the center of the progress ring.\nEnabled by default. Returns this component for chaining.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing(0.5).id(\"progress\").label(\"Loading...\").showLabel(false);\n\n    ring.rxy(0.5, 0.5).wh(80, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param show true to draw the label, false to hide it\n@return this component",
-          "returns": {
-            "type": "mchorse.mappet.api.ui.components.UIProgressRingComponent",
-            "doc": "this component"
-          },
-          "arguments": [
-            {
-              "name": "show",
-              "type": "boolean",
-              "doc": "true to draw the label, false to hide it"
-            }
-          ],
-          "annotations": []
-        },
-        {
-          "name": "create",
-          "doc": "Create the underlying client-side progress ring GUI element for the\ngiven Minecraft client and UI context. This internal client method is\ncalled when the UI screen is built and returns the progress ring\nconfigured with this component's value, range, colors, thickness, label\nand layout properties.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var ring = ui.progressRing(0.75).id(\"progress\").label(\"75%\");\n\n    ring.rxy(0.5, 0.5).wh(80, 80).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param client Minecraft client instance\n@param context UI context used to create and register the component\n@return created GUI element",
-          "returns": {
-            "type": "mchorse.mclib.client.gui.framework.elements.GuiElement",
-            "doc": "created GUI element"
-          },
-          "arguments": [
-            {
-              "name": "client",
-              "type": "java.lang.Object",
-              "doc": "Minecraft client instance"
-            },
-            {
-              "name": "context",
-              "type": "mchorse.mappet.api.ui.UIContext",
-              "doc": "UI context used to create and register the component"
-            }
-          ],
-          "annotations": [
-            "java.lang.Override",
-            "mchorse.mappet.api.ui.utils.DiscardMethod",
-            "net.fabricmc.api.Environment"
-          ]
-        },
-        {
-          "name": "populateData",
-          "doc": "Write the current progress ring value into the given NBT compound under\nthe component's ID as a double, so the UI handler can read it from the UI\ncontext data. Also populates the base component data.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\");\n    var ring = ui.progressRing(0.75).id(\"progress\");\n    var tag = mappet.createCompound();\n\n    ring.populateData(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to populate with the component data",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": "NBT compound to populate with the component data"
-            }
-          ],
-          "annotations": [
-            "java.lang.Override",
-            "mchorse.mappet.api.ui.utils.DiscardMethod"
-          ]
-        },
-        {
-          "name": "serializeNBT",
-          "doc": "Serialize this component and its progress ring settings ({@code Value},\n{@code Min}, {@code Max}, {@code FillColor}, {@code Background},\n{@code Thickness}, {@code Label} and {@code ShowLabel}) into the given\nNBT compound.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\");\n    var ring = ui.progressRing(0.5).id(\"progress\");\n    var tag = mappet.createCompound();\n\n    ring.min(0).max(100).value(75).colors(0xff3fa34d, 0x88000000).thickness(6).label(\"Health\").showLabel(true);\n    ring.serializeNBT(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": "NBT compound to write this component's data into"
-            }
-          ],
-          "annotations": [
-            "java.lang.Override",
-            "mchorse.mappet.api.ui.utils.DiscardMethod"
-          ]
-        },
-        {
-          "name": "deserializeNBT",
-          "doc": "Load this component's progress ring settings from the given NBT\ncompound when the {@code Value}, {@code Min}, {@code Max},\n{@code FillColor}, {@code Background}, {@code Thickness}, {@code Label}\nand {@code ShowLabel} fields are present.\n\n<pre>{@code\nfunction main(c)\n{\n    var ring = mappet.createUI(c, \"handler\").progressRing().id(\"progress\");\n    var tag = mappet.createCompound();\n\n    tag.setDouble(\"Value\", 75);\n    tag.setDouble(\"Min\", 0);\n    tag.setDouble(\"Max\", 100);\n    tag.setInt(\"FillColor\", 0xff3fa34d);\n    tag.setInt(\"Background\", 0x88000000);\n    tag.setInt(\"Thickness\", 6);\n    tag.setString(\"Label\", \"Health\");\n    tag.setBoolean(\"ShowLabel\", true);\n    ring.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Value: \" + ring.value + \", max: \" + ring.max + \", thickness: \" + ring.thickness);\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
-          "returns": {
-            "type": "void",
-            "doc": ""
-          },
-          "arguments": [
-            {
-              "name": "tag",
-              "type": "net.minecraft.nbt.NbtCompound",
-              "doc": "NBT compound to read this component's data from"
-            }
-          ],
-          "annotations": [
-            "java.lang.Override",
-            "mchorse.mappet.api.ui.utils.DiscardMethod"
-          ]
-        }
-      ],
-      "fields": [
-        {
-          "name": "value",
-          "type": "double",
-          "doc": ""
-        },
-        {
-          "name": "min",
-          "type": "double",
-          "doc": ""
-        },
-        {
-          "name": "max",
-          "type": "double",
-          "doc": ""
-        },
-        {
-          "name": "fillColor",
-          "type": "int",
-          "doc": ""
-        },
-        {
-          "name": "backgroundColor",
-          "type": "int",
-          "doc": ""
-        },
-        {
-          "name": "hoverFillColor",
-          "type": "java.lang.Integer",
-          "doc": ""
-        },
-        {
-          "name": "hoverBackgroundColor",
-          "type": "java.lang.Integer",
-          "doc": ""
-        },
-        {
-          "name": "disabledFillColor",
-          "type": "java.lang.Integer",
-          "doc": ""
-        },
-        {
-          "name": "disabledBackgroundColor",
-          "type": "java.lang.Integer",
-          "doc": ""
-        },
-        {
-          "name": "textColor",
-          "type": "java.lang.Integer",
-          "doc": ""
-        },
-        {
-          "name": "thickness",
-          "type": "int",
           "doc": ""
         },
         {

@@ -99,10 +99,6 @@ public final class UIComponentRegistry
         {
             return new UITabsComponent();
         }
-        else if ("progressring".equals(id))
-        {
-            return new UIProgressRingComponent();
-        }
         else if ("barchart".equals(id))
         {
             return new UIBarChartComponent();
@@ -180,10 +176,6 @@ public final class UIComponentRegistry
         {
             return "tabs";
         }
-        else if (component instanceof UIProgressRingComponent)
-        {
-            return "progressring";
-        }
         else if (component instanceof UIBarChartComponent)
         {
             return "barchart";
@@ -214,7 +206,6 @@ public final class UIComponentRegistry
             factory.register("dropdown", UIDropdownComponent.class, 0xffffff);
             factory.register("multilist", UIMultiSelectComponent.class, 0xffffff);
             factory.register("tabs", UITabsComponent.class, 0xffffff);
-            factory.register("progressring", UIProgressRingComponent.class, 0xffffff);
             factory.register("barchart", UIBarChartComponent.class, 0xffffff);
         }
     }

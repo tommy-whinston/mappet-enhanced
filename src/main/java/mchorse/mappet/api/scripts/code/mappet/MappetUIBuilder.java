@@ -22,7 +22,6 @@ import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
 import mchorse.mappet.api.ui.components.UIProgressBarComponent;
-import mchorse.mappet.api.ui.components.UIProgressRingComponent;
 import mchorse.mappet.api.ui.components.UIRangeComponent;
 import mchorse.mappet.api.ui.components.UISearchListComponent;
 import mchorse.mappet.api.ui.components.UISeparatorComponent;
@@ -710,23 +709,6 @@ public class MappetUIBuilder implements IMappetUIBuilder
         component.tabs(titles);
 
         return this.child(component);
-    }
-
-    @Override
-    public UIProgressRingComponent progressRing(double value)
-    {
-        return this.progressRing(value, 0, 1);
-    }
-
-    @Override
-    public UIProgressRingComponent progressRing(double value, double min, double max)
-    {
-        UIProgressRingComponent component = new UIProgressRingComponent();
-
-        this.current.getChildComponents().add(component);
-        component.value(value).min(min).max(max);
-
-        return component;
     }
 
     @Override

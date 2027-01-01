@@ -540,7 +540,6 @@
         - `IMappetUIBuilder.dropdown()` — создание выпадающего списка.
         - `IMappetUIBuilder.multiList()` — создание списка с множественным выбором.
         - `IMappetUIBuilder.tabs()` — создание контейнера вкладок.
-        - `IMappetUIBuilder.progressRing()` — создание кругового индикатора прогресса.
         - `IMappetUIBuilder.barChart()` — создание столбчатого графика.
         - `IMappetUIContext.getDataJS()` — данные UI, преобразованные в настоящий JS-объект.
         - `IMappetUIContext.getValue()` — текущее значение данных UI по ID в виде JS-значения или запасное значение, если ID отсутствует.
@@ -978,20 +977,6 @@
         - `UIRangeComponent.populateData()` — запись данных компонента в NBT.
         - `UIRangeComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UIRangeComponent.deserializeNBT()` — чтение компонента из NBT.
-        - `UIProgressRingComponent.value()` — текущее значение.
-        - `UIProgressRingComponent.min()` — минимальное значение.
-        - `UIProgressRingComponent.max()` — максимальное значение.
-        - `UIProgressRingComponent.colors()` — цвета заполнения и фона.
-        - `UIProgressRingComponent.hoverColors()` — цвета при наведении.
-        - `UIProgressRingComponent.disabledColors()` — цвета выключенного компонента.
-        - `UIProgressRingComponent.textColor()` — цвет подписи.
-        - `UIProgressRingComponent.thickness()` — толщина кольца.
-        - `UIProgressRingComponent.label()` — подпись в центре.
-        - `UIProgressRingComponent.showLabel()` — показ подписи.
-        - `UIProgressRingComponent.create()` — создание клиентского элемента компонента.
-        - `UIProgressRingComponent.populateData()` — запись данных компонента в NBT.
-        - `UIProgressRingComponent.serializeNBT()` — сериализация компонента в NBT.
-        - `UIProgressRingComponent.deserializeNBT()` — чтение компонента из NBT.
         - `UIMultiSelectComponent.values()` — значения списка.
         - `UIMultiSelectComponent.getValues()` — получение значений списка.
         - `UIMultiSelectComponent.selected()` — выбранные значения.
@@ -1286,7 +1271,6 @@
         - `IMappetUIBuilder.dropdown()` — создание выпадающего списка.
         - `IMappetUIBuilder.multiList()` — создание списка с множественным выбором.
         - `IMappetUIBuilder.tabs()` — создание контейнера вкладок.
-        - `IMappetUIBuilder.progressRing()` — создание кругового индикатора прогресса.
         - `IMappetUIBuilder.barChart()` — создание столбчатого графика.
         - `IMappetUIContext.getDataJS()` — UI-данные в виде обычного объекта JavaScript.
         - `IMappetUIContext.getValue()` — текущее значение данных UI по ID или запасное значение, если ID отсутствует.
@@ -1499,20 +1483,6 @@
         - `UIRangeComponent.populateData()` — запись данных компонента в NBT.
         - `UIRangeComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UIRangeComponent.deserializeNBT()` — чтение компонента из NBT.
-        - `UIProgressRingComponent.value()` — текущее значение.
-        - `UIProgressRingComponent.min()` — минимальное значение.
-        - `UIProgressRingComponent.max()` — максимальное значение.
-        - `UIProgressRingComponent.colors()` — цвета заполнения и фона.
-        - `UIProgressRingComponent.hoverColors()` — цвета при наведении.
-        - `UIProgressRingComponent.disabledColors()` — цвета выключенного компонента.
-        - `UIProgressRingComponent.textColor()` — цвет подписи.
-        - `UIProgressRingComponent.thickness()` — толщина кольца.
-        - `UIProgressRingComponent.label()` — подпись в центре.
-        - `UIProgressRingComponent.showLabel()` — показ подписи.
-        - `UIProgressRingComponent.create()` — создание клиентского элемента компонента.
-        - `UIProgressRingComponent.populateData()` — запись данных компонента в NBT.
-        - `UIProgressRingComponent.serializeNBT()` — сериализация компонента в NBT.
-        - `UIProgressRingComponent.deserializeNBT()` — чтение компонента из NBT.
         - `UIMultiSelectComponent.values()` — значения списка.
         - `UIMultiSelectComponent.getValues()` — получение значений списка.
         - `UIMultiSelectComponent.selected()` — выбранные значения.
@@ -1672,6 +1642,7 @@
         - `c.send()` не падает без сервера.
         - `loadFromFile()` для отсутствующей схемы не ломает последующие операции.
         - В редакторе скриптов методы после строковых аргументов снова подсвечиваются цветом темы.
+        - Палитра цветов в UI API показывает цвета в заданном порядке, подсвечивает выбранный цвет цветом темы и возвращает точный индекс цвета при клике.
 - Документация:
     - Во встроенной документации API у каждого метода и класса появились подробное описание и пример использования.
 
