@@ -39,9 +39,12 @@ import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiCirculateElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
+import mchorse.mclib.client.gui.framework.elements.input.GuiColorElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
 import mchorse.mclib.client.gui.framework.elements.list.GuiStringListElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.GuiUtils;
 import mchorse.mclib.client.gui.utils.Icons;
@@ -123,13 +126,29 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         this.namesList.setFileIcon(Icons.CODE);
 
-        this.leftPanel = new GuiElement(mc);
+        this.leftPanel = new GuiElement(mc)
+        {
+            @Override
+            public void draw(GuiContext context)
+            {
+                GuiDraw.drawRect(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xBB0E131B);
+                super.draw(context);
+            }
+        };
         this.leftPanel.flex().relative(this.editor).x(0).y(0).w(190).h(1F);
 
         this.centerPanel = new GuiElement(mc);
         this.centerPanel.flex().relative(this.editor).x(190).y(0).w(1F, -430).h(1F);
 
-        this.rightPanel = new GuiElement(mc);
+        this.rightPanel = new GuiElement(mc)
+        {
+            @Override
+            public void draw(GuiContext context)
+            {
+                GuiDraw.drawRect(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xBB0E131B);
+                super.draw(context);
+            }
+        };
         this.rightPanel.flex().relative(this.editor).x(1F, -240).y(0).w(240).h(1F);
 
         GuiElement leftBar = new GuiElement(mc);
@@ -175,12 +194,15 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         centerBar.flex().relative(this.centerPanel).xy(8, 4).w(1F, -16).h(20);
 
         this.saveButton = new GuiButtonElement(mc, IKey.str("Save"), b -> this.save());
+        this.saveButton.color(0x15803d);
         this.saveButton.flex().relative(centerBar).x(0).y(0).wh(64, 18);
 
         this.codeButton = new GuiButtonElement(mc, IKey.str("Code"), b -> this.showCode());
+        this.codeButton.color(0x1d4ed8);
         this.codeButton.flex().relative(centerBar).x(68).y(0).wh(64, 18);
 
         this.testButton = new GuiButtonElement(mc, IKey.str("Test"), b -> this.testOpen());
+        this.testButton.color(0x6d28d9);
         this.testButton.flex().relative(centerBar).x(136).y(0).wh(64, 18);
 
         centerBar.add(this.saveButton, this.codeButton, this.testButton);
@@ -212,6 +234,18 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     public String getTitle()
     {
         return "mappet.gui.panels.uis";
+    }
+
+    @Override
+    public boolean needsBackground()
+    {
+        return false;
+    }
+
+    @Override
+    protected boolean drawsPanelBackground()
+    {
+        return false;
     }
 
     @Override
@@ -1206,6 +1240,50 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         return pad;
     }
 
+    private GuiElement colorControl(Integer color, boolean nullable, Consumer<Integer> setter)
+    {
+        GuiColorElement swatch = new GuiColorElement(this.mc, picked ->
+        {
+            setter.accept(picked);
+            this.onPropertyChanged();
+        });
+
+        swatch.picker.editAlpha();
+        swatch.picker.setColor(color == null ? 0 : color);
+        swatch.tooltip(IKey.str("Click to open color picker"));
+
+        if (!nullable)
+        {
+            return swatch;
+        }
+
+        GuiButtonElement reset = new GuiButtonElement(this.mc, IKey.str("×"), b ->
+        {
+            setter.accept(null);
+            swatch.picker.setColor(0);
+            this.onPropertyChanged();
+        });
+
+        reset.tooltip(IKey.str("Reset to default"));
+        reset.color(0x475569);
+        reset.flex().w(20);
+        swatch.flex().w(1F, -22);
+
+        return Elements.row(this.mc, 2, swatch, reset);
+    }
+
+    private static String humanize(String name)
+    {
+        if (name == null || name.isEmpty())
+        {
+            return "";
+        }
+
+        String spaced = name.replaceAll("([a-z0-9])([A-Z])", "$1 $2").replace('_', ' ');
+
+        return Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
+    }
+
     private void buildProjectInspector()
     {
         UIProject project = this.data;
@@ -1241,22 +1319,16 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         this.inspector.add(background);
 
-        GuiTextElement top = this.textControl(project.ui.backgroundTop == null ? "" : UIBuilderCatalog.colorToHex(project.ui.backgroundTop), 20, value ->
+        GuiElement top = this.colorControl(project.ui.backgroundTop, true, color ->
         {
-            Integer color = UIBuilderCatalog.parseColor(value, true);
-
             project.ui.backgroundTop = color;
-            this.onPropertyChanged();
         });
 
         this.addColumn("Background top color", top);
 
-        GuiTextElement bottom = this.textControl(project.ui.backgroundBottom == null ? "" : UIBuilderCatalog.colorToHex(project.ui.backgroundBottom), 20, value ->
+        GuiElement bottom = this.colorControl(project.ui.backgroundBottom, true, color ->
         {
-            Integer color = UIBuilderCatalog.parseColor(value, true);
-
             project.ui.backgroundBottom = color;
-            this.onPropertyChanged();
         });
 
         this.addColumn("Background bottom color", bottom);
@@ -1398,7 +1470,8 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         GuiTrackpadElement marginLeft = this.numberControl(component.marginLeft, -10000, 10000, true, value -> { component.marginLeft = (int) Math.round(value); this.onPropertyChanged(); });
         GuiTrackpadElement marginRight = this.numberControl(component.marginRight, -10000, 10000, true, value -> { component.marginRight = (int) Math.round(value); this.onPropertyChanged(); });
 
-        this.addColumn("Margins (top, bottom, left, right)", Elements.row(this.mc, 2, marginTop, marginBottom, marginLeft, marginRight));
+        this.addColumn("Margin top / bottom", Elements.row(this.mc, 2, marginTop, marginBottom));
+        this.addColumn("Margin left / right", Elements.row(this.mc, 2, marginLeft, marginRight));
 
         /* Geometry */
         this.addHeader("Position & Size");
@@ -1581,11 +1654,11 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     {
         Class<?> type = field.getType();
         Object value = UIBuilderCatalog.getFieldValue(field, component);
-        String fieldLabel = field.getDeclaringClass().getSimpleName().replace("Component", "") + "." + label;
+        String caption = humanize(label);
 
         if (type == boolean.class || type == Boolean.class)
         {
-            GuiToggleElement toggle = new GuiToggleElement(this.mc, IKey.str(label), Boolean.TRUE.equals(value), b ->
+            GuiToggleElement toggle = new GuiToggleElement(this.mc, IKey.str(caption), Boolean.TRUE.equals(value), b ->
             {
                 UIBuilderCatalog.setFieldValue(field, component, b.isToggled());
                 this.onPropertyChanged();
@@ -1615,28 +1688,17 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             }
 
             cycle.setValue(((Enum<?>) value).ordinal());
-            this.addColumn(label, cycle);
+            this.addColumn(caption, cycle);
         }
         else if (UIBuilderCatalog.isColorField(field))
         {
-            String text = value == null ? "" : UIBuilderCatalog.colorToHex(((Number) value).intValue());
-            GuiTextElement control = this.textControl(text, 20, input ->
+            Integer color = value == null ? null : ((Number) value).intValue();
+            GuiElement control = this.colorControl(color, type == Integer.class, picked ->
             {
-                Integer parsed = UIBuilderCatalog.parseColor(input, type == Integer.class);
-
-                if (parsed == null && type == int.class)
-                {
-                    return;
-                }
-
-                if (type == int.class || type == Integer.class)
-                {
-                    UIBuilderCatalog.setFieldValue(field, component, parsed);
-                    this.onPropertyChanged();
-                }
+                UIBuilderCatalog.setFieldValue(field, component, picked);
             });
 
-            this.addColumn(label, control);
+            this.addColumn(caption, control);
         }
         else if (type == String.class)
         {
@@ -1646,7 +1708,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 this.onPropertyChanged();
             });
 
-            this.addColumn(label, control);
+            this.addColumn(caption, control);
         }
         else if (type == int.class || type == Integer.class)
         {
@@ -1672,7 +1734,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                     {}
                 });
 
-                this.addColumn(label, control);
+                this.addColumn(caption, control);
             }
             else
             {
@@ -1682,7 +1744,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                     this.onPropertyChanged();
                 });
 
-                this.addColumn(label, control);
+                this.addColumn(caption, control);
             }
         }
         else if (type == double.class || type == Double.class || type == float.class || type == Float.class)
@@ -1702,7 +1764,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 this.onPropertyChanged();
             });
 
-            this.addColumn(label, control);
+            this.addColumn(caption, control);
         }
         else if (type == List.class && this.isNestedStringListField(field))
         {
@@ -1760,7 +1822,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
             rowsEditor.setText(sb.toString());
             rowsEditor.background().flex().h(96);
-            this.addColumn(label + " (lines, cells with |)", rowsEditor);
+            this.addColumn(caption + " (lines, cells with |)", rowsEditor);
         }
         else if (type == List.class)
         {
@@ -1827,7 +1889,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             });
 
             control.tooltip(IKey.str("Comma-separated values"));
-            this.addColumn(label, control);
+            this.addColumn(caption, control);
         }
     }
 
@@ -1882,14 +1944,11 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         this.addColumn("Anchor X / Y", Elements.row(this.mc, 2, ax, ay));
 
-        GuiTextElement primary = this.textControl(UIBuilderCatalog.colorToHex(graphic.primary), 20, value ->
+        GuiElement primary = this.colorControl(graphic.primary, false, color ->
         {
-            Integer parsed = UIBuilderCatalog.parseColor(value, false);
-
-            if (parsed != null)
+            if (color != null)
             {
-                graphic.primary = parsed;
-                this.graphicChanged(graphic);
+                graphic.primary = color;
             }
         });
 
@@ -1932,10 +1991,11 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     {
         Class<?> type = field.getType();
         Object value = UIBuilderCatalog.getFieldValue(field, owner);
+        String caption = humanize(label);
 
         if (type == boolean.class || type == Boolean.class)
         {
-            GuiToggleElement toggle = new GuiToggleElement(this.mc, IKey.str(label), Boolean.TRUE.equals(value), b ->
+            GuiToggleElement toggle = new GuiToggleElement(this.mc, IKey.str(caption), Boolean.TRUE.equals(value), b ->
             {
                 UIBuilderCatalog.setFieldValue(field, owner, b.isToggled());
                 this.graphicChanged(owner);
@@ -1949,19 +2009,13 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         {
             if (UIBuilderCatalog.isColorName(label))
             {
-                String text = value == null ? "" : UIBuilderCatalog.colorToHex(((Number) value).intValue());
-                GuiTextElement control = this.textControl(text, 20, input ->
+                Integer color = value == null ? null : ((Number) value).intValue();
+                GuiElement control = this.colorControl(color, type == Integer.class, picked ->
                 {
-                    Integer parsed = UIBuilderCatalog.parseColor(input, type == Integer.class);
-
-                    if (parsed != null || type == Integer.class)
-                    {
-                        UIBuilderCatalog.setFieldValue(field, owner, parsed);
-                        this.graphicChanged(owner);
-                    }
+                    UIBuilderCatalog.setFieldValue(field, owner, picked);
                 });
 
-                this.addColumn(label, control);
+                this.addColumn(caption, control);
 
                 return true;
             }
@@ -1973,7 +2027,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 this.graphicChanged(owner);
             });
 
-            this.addColumn(label, control);
+            this.addColumn(caption, control);
 
             return true;
         }
@@ -1994,7 +2048,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 this.graphicChanged(owner);
             });
 
-            this.addColumn(label, control);
+            this.addColumn(caption, control);
 
             return true;
         }
@@ -2006,7 +2060,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 this.graphicChanged(owner);
             });
 
-            this.addColumn(label, control);
+            this.addColumn(caption, control);
 
             return true;
         }
@@ -2020,7 +2074,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 this.graphicChanged(owner);
             });
 
-            this.addColumn(label + " (texture id)", control);
+            this.addColumn(caption + " (texture id)", control);
 
             return true;
         }

@@ -136,11 +136,8 @@ public class GuiUIBuilderPreview extends GuiElement
                     }
                 }
             }
-            else
-            {
-                GuiDraw.drawRect(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xff11151d);
-                GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0x66334159, 1, 0);
-            }
+            /* When UI background is disabled the canvas stays transparent so
+             * the world behind the dashboard is visible through it. */
         }
 
         super.draw(context);

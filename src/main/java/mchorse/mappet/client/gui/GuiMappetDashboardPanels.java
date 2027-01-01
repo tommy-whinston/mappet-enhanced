@@ -1,6 +1,7 @@
 package mchorse.mappet.client.gui;
 
 import mchorse.mappet.client.gui.panels.GuiHUDScenePanel;
+import mchorse.mappet.client.gui.panels.GuiUIBuilderPanel;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
@@ -64,6 +65,13 @@ public class GuiMappetDashboardPanels extends GuiDashboardPanels
     protected void drawBackground(GuiContext context, int x, int y, int w, int h)
     {
         int visibleH = Math.max(0, h - BOTTOM_BAR_HEIGHT);
+
+        /* The UI builder draws its own translucent panels so the live preview
+         * can be seen over the actual game world, like a real Mappet UI. */
+        if (this.view.delegate instanceof GuiUIBuilderPanel)
+        {
+            return;
+        }
 
         if (this.view.delegate instanceof GuiHUDScenePanel)
         {
