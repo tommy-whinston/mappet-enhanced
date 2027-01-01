@@ -40,6 +40,7 @@ import mchorse.mclib.client.gui.framework.elements.buttons.GuiCirculateElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiColorElement;
+import mchorse.mclib.client.gui.framework.elements.input.color.GuiColorPicker;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
 import mchorse.mclib.client.gui.framework.elements.list.GuiStringListElement;
@@ -109,11 +110,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     private final GuiUIBuilderPreview preview;
     private final GuiIconElement componentsTabButton;
     private final GuiIconElement settingsTabButton;
-    private final GuiIconElement hideButton;
     private final GuiIconElement showButton;
-    private final GuiButtonElement saveButton;
-    private final GuiButtonElement codeButton;
-    private final GuiButtonElement testButton;
 
     private final List<NodeEntry> entries = new ArrayList<NodeEntry>();
     private final Map<String, Object> addMap = new LinkedHashMap<String, Object>();
@@ -143,47 +140,53 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             @Override
             public void draw(GuiContext context)
             {
-                GuiDraw.drawRect(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xAA000000);
-                GuiDraw.drawRect(this.area.x, this.area.y, this.area.x + 1, this.area.ey(), 0x44FFFFFF);
+                int contentX = this.area.x + 22;
+
+                GuiDraw.drawRect(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0x88000000);
+                GuiDraw.drawRect(contentX, this.area.y, this.area.ex(), this.area.ey(), 0x88000000);
+                GuiDraw.drawRect(contentX, this.area.y, this.area.ex(), this.area.y + 46, 0x88222222);
                 super.draw(context);
             }
         };
-        this.rightPanel.flex().relative(this.editor).x(1F, -290).y(0).w(290).h(1F);
+        this.rightPanel.flex().relative(this.editor).x(1F, -250).y(0).w(250).h(1F);
 
-        GuiElement topRow = new GuiElement(mc);
-        topRow.flex().relative(this.rightPanel).xy(4, 4).w(1F, -8).h(18);
+        GuiIconElement hideButton = new GuiIconElement(mc, Icons.RIGHTLOAD, b -> this.toggleSidebar());
+        hideButton.tooltip(IKey.str("Hide config panel"));
+        hideButton.flex().relative(this.rightPanel).xy(2, 4).wh(18, 18);
+
+        GuiIconElement iconsButton = new GuiIconElement(mc, Icons.MORE, b -> this.openIconPicker(name -> GuiUtils.setClipboardString(name)));
+        iconsButton.tooltip(IKey.str("Icon IDs (pick to copy)"));
+        iconsButton.flex().relative(this.rightPanel).xy(2, 26).wh(18, 18);
+
+        GuiIconElement colorButton = new GuiIconElement(mc, Icons.MATERIAL, b -> this.openColorPickerTool());
+        colorButton.tooltip(IKey.str("Color picker"));
+        colorButton.flex().relative(this.rightPanel).xy(2, 48).wh(18, 18);
+
+        GuiIconElement codeButton = new GuiIconElement(mc, Icons.PROCESSOR, b -> this.showCode());
+        codeButton.tooltip(IKey.str("Generate code"));
+        codeButton.flex().relative(this.rightPanel).xy(2, 70).wh(18, 18);
+
+        GuiIconElement saveButton = new GuiIconElement(mc, Icons.SAVE, b -> this.save());
+        saveButton.tooltip(IKey.str("Save"));
+        saveButton.flex().relative(this.rightPanel).xy(2, 92).wh(18, 18);
+
+        GuiIconElement testButton = new GuiIconElement(mc, Icons.PLAY, b -> this.testOpen());
+        testButton.tooltip(IKey.str("Test open"));
+        testButton.flex().relative(this.rightPanel).xy(2, 114).wh(18, 18);
+
+        GuiElement configTitle = Elements.label(IKey.str("Config")).color(0xffffffff);
+        configTitle.flex().relative(this.rightPanel).x(30).y(6);
 
         this.componentsTabButton = new GuiIconElement(mc, Icons.FOLDER, b -> this.setTab(false));
         this.componentsTabButton.tooltip(IKey.str("Components"));
-        this.componentsTabButton.flex().relative(topRow).xy(0, 0).wh(16, 16);
+        this.componentsTabButton.flex().relative(this.rightPanel).xy(30, 22).wh(16, 16);
 
         this.settingsTabButton = new GuiIconElement(mc, Icons.GEAR, b -> this.setTab(true));
         this.settingsTabButton.tooltip(IKey.str("Settings"));
-        this.settingsTabButton.flex().relative(topRow).xy(18, 0).wh(16, 16);
-
-        GuiElement title = Elements.label(IKey.str("Config")).color(0xff9aa4b2);
-        title.flex().relative(topRow).x(38).y(4);
-
-        this.saveButton = new GuiButtonElement(mc, IKey.str("Save"), b -> this.save());
-        this.saveButton.color(0x15803d);
-        this.saveButton.flex().relative(topRow).x(72).y(1).wh(54, 16);
-
-        this.codeButton = new GuiButtonElement(mc, IKey.str("Code"), b -> this.showCode());
-        this.codeButton.color(0x1d4ed8);
-        this.codeButton.flex().relative(topRow).x(128).y(1).wh(54, 16);
-
-        this.testButton = new GuiButtonElement(mc, IKey.str("Test"), b -> this.testOpen());
-        this.testButton.color(0x6d28d9);
-        this.testButton.flex().relative(topRow).x(184).y(1).wh(54, 16);
-
-        this.hideButton = new GuiIconElement(mc, Icons.RIGHTLOAD, b -> this.toggleSidebar());
-        this.hideButton.tooltip(IKey.str("Hide config panel"));
-        this.hideButton.flex().relative(topRow).x(1F, -16).y(0).wh(16, 16);
-
-        topRow.add(this.componentsTabButton, this.settingsTabButton, title, this.saveButton, this.codeButton, this.testButton, this.hideButton);
+        this.settingsTabButton.flex().relative(this.rightPanel).xy(48, 22).wh(16, 16);
 
         this.toolbar = new GuiElement(mc);
-        this.toolbar.flex().relative(this.rightPanel).xy(4, 26).w(1F, -8).h(16);
+        this.toolbar.flex().relative(this.rightPanel).xy(26, 48).w(1F, -30).h(16);
 
         GuiIconElement add = new GuiIconElement(mc, Icons.ADD, b -> this.openAddOverlay());
         add.tooltip(IKey.str("Add component"));
@@ -216,14 +219,15 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         this.toolbar.add(add, copy, paste, dupe, remove, up, down);
 
         this.tree = new GuiStringListElement(mc, list -> this.onTreePicked());
-        this.tree.background();
-        this.tree.flex().relative(this.rightPanel).xy(4, 46).w(1F, -8).h(112);
+        this.tree.background(0x22000000);
+        this.tree.flex().relative(this.rightPanel).xy(26, 68).w(1F, -30).h(0.22F);
 
         this.inspector = new GuiScrollElement(mc);
-        this.inspector.flex().relative(this.rightPanel).xy(4, 162).w(1F, -8).h(1F, -166).column(4).vertical().stretch().scroll().padding(4);
+        this.inspector.flex().relative(this.rightPanel).xy(26, 68).w(1F, -30).h(0.22F).column(4).vertical().stretch().scroll().padding(4);
         this.inspector.scroll.scrollSpeed *= 2;
 
-        this.rightPanel.add(topRow, this.toolbar, this.tree, this.inspector);
+        this.rightPanel.add(hideButton, iconsButton, colorButton, codeButton, saveButton, testButton,
+            configTitle, this.componentsTabButton, this.settingsTabButton, this.toolbar, this.tree, this.inspector);
 
         this.showButton = new GuiIconElement(mc, Icons.LEFTLOAD, b -> this.toggleSidebar());
         this.showButton.tooltip(IKey.str("Show config panel"));
@@ -265,12 +269,32 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         if (components)
         {
-            this.inspector.flex().xy(4, 162).w(1F, -8).h(1F, -166);
+            this.inspector.flex().relative(this.rightPanel).x(26).y(0.22F, 72).w(1F, -30).h(0.78F, -76);
         }
         else
         {
-            this.inspector.flex().xy(4, 28).w(1F, -8).h(1F, -32);
+            this.inspector.flex().relative(this.rightPanel).x(26).y(50).w(1F, -30).h(1F, -54);
         }
+    }
+
+    private void openColorPickerTool()
+    {
+        GuiOverlayPanel overlay = new GuiOverlayPanel(this.mc, IKey.str("Color picker"));
+        GuiColorPicker picker = new GuiColorPicker(this.mc, color -> {});
+
+        picker.editAlpha();
+        picker.flex().relative(overlay.content).xy(0.5F, 0).anchor(0.5F, 0).wh(200, 85).bounds(overlay.content, 2);
+
+        GuiButtonElement copy = new GuiButtonElement(this.mc, IKey.str("Copy hex"), b ->
+        {
+            GuiUtils.setClipboardString(UIBuilderCatalog.colorToHex(picker.color.getRGBAColor()));
+        });
+
+        copy.color(0x475569);
+        copy.flex().relative(overlay.content).x(0.5F).y(1F, -20).anchor(0.5F, 0).wh(120, 18);
+
+        overlay.content.add(picker, copy);
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 240, 150);
     }
 
     private void toggleSidebar()
@@ -889,23 +913,80 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         this.addMap.put("Graphic: Rounded Rect", "graphic:rounded_rect");
         this.addMap.put("Graphic: Vignette", "graphic:vignette");
 
-        GuiStringOverlayPanel panel = new GuiStringOverlayPanel(this.mc, IKey.str("Add component"), false,
-            new ArrayList<String>(this.addMap.keySet()), this::onAddPicked);
+        GuiOverlayPanel overlay = new GuiOverlayPanel(this.mc, IKey.str("Add component"));
+        final GuiOverlayPanel[] ref = new GuiOverlayPanel[] { overlay };
+        GuiScrollElement scroll = new GuiScrollElement(this.mc);
 
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), panel, 0.35F, 0.78F);
-    }
+        scroll.flex().relative(overlay.content).wh(1F, 1F).column(2).vertical().stretch().scroll().padding(2);
+        scroll.scroll.scrollSpeed *= 2;
 
-    private void onAddPicked(String label)
-    {
-        Object value = this.addMap.get(label);
-
-        if (value == null)
+        for (UIBuilderCatalog.TypeDef def : UIBuilderCatalog.TYPES)
         {
-            return;
+            this.addPaletteButton(scroll, ref, def.label, def.id);
         }
 
-        String id = String.valueOf(value);
+        GuiElement graphicsTitle = this.sectionStrip("Graphics:");
 
+        graphicsTitle.marginTop(4);
+        scroll.add(graphicsTitle);
+
+        String[] graphicIds = {"rect", "gradient", "shadow", "text", "icon", "image", "outline", "line", "ellipse", "rounded_rect", "vignette"};
+        String[] graphicLabels = {"Rect", "Gradient", "Shadow", "Text", "Icon", "Image", "Outline", "Line", "Ellipse", "Rounded Rect", "Vignette"};
+
+        for (int i = 0; i < graphicIds.length; i++)
+        {
+            this.addPaletteButton(scroll, ref, graphicLabels[i], "graphic:" + graphicIds[i]);
+        }
+
+        overlay.content.add(scroll);
+        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.22F, 0.82F);
+    }
+
+    private void addPaletteButton(GuiScrollElement scroll, GuiOverlayPanel[] ref, String label, String id)
+    {
+        GuiButtonElement button = new GuiButtonElement(this.mc, IKey.str(label), b ->
+        {
+            ref[0].close();
+            this.onAddPickedId(id);
+        });
+
+        button.color(paletteColor(id));
+        button.flex().h(18);
+        scroll.add(button);
+    }
+
+    private static int paletteColor(String id)
+    {
+        switch (id)
+        {
+            case "button": return 0x66adff;
+            case "icon": return 0xff2771;
+            case "toggle": return 0x00a502;
+            case "trackpad": return 0x72a551;
+            case "label": return 0xdfc200;
+            case "text": return 0x668088;
+            case "textbox": return 0x009988;
+            case "textarea": return 0x5b5588;
+            case "clickarea": return 0xff00b8;
+            case "strings": return 0xff5438;
+            case "morph": return 0x5533cc;
+            case "item": return 0x55cc88;
+            case "graphics": return 0xff85ff;
+            case "layout": return 0x003388;
+            case "graphic:rect": return 0xba6ccf;
+            case "graphic:gradient": return 0xff516c;
+            case "graphic:shadow": return 0xe3adff;
+            case "graphic:text": return 0x6633cc;
+            case "graphic:icon": return 0x9d05b9;
+            case "graphic:image": return 0x615188;
+            default:
+                int[] colors = {0x4f7cff, 0x0ea5a4, 0xd97706, 0xdb2777, 0x7c3aed, 0x059669, 0xdc2626, 0x475569};
+                return colors[Math.abs(id.hashCode()) % colors.length];
+        }
+    }
+
+    private void onAddPickedId(String id)
+    {
         if (id.startsWith("graphic:"))
         {
             this.addGraphic(id.substring("graphic:".length()));
@@ -1283,9 +1364,30 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         this.inspector.add(Elements.label(IKey.str(text)).color(0xffffffff).marginTop(4));
     }
 
+    private GuiElement sectionStrip(String text)
+    {
+        GuiElement strip = new GuiElement(this.mc)
+        {
+            @Override
+            public void draw(GuiContext context)
+            {
+                GuiDraw.drawRect(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0x88000000);
+                super.draw(context);
+            }
+        };
+
+        strip.flex().h(12);
+
+        GuiElement label = Elements.label(IKey.str(text)).color(0xffffffff);
+        label.flex().relative(strip).x(3).y(2);
+        strip.add(label);
+
+        return strip;
+    }
+
     private void addColumn(String label, GuiElement control)
     {
-        this.inspector.add(Elements.column(this.mc, 2, Elements.label(IKey.str(label)).color(0xff9aa4b2), control));
+        this.inspector.add(Elements.column(this.mc, 2, this.sectionStrip(label), control));
     }
 
     private GuiTextElement textControl(String value, int maxLength, Consumer<String> callback)
