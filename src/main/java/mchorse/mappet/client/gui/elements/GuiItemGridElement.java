@@ -69,6 +69,13 @@ public class GuiItemGridElement extends GuiElement
     /** Inner padding between the element border and the cells, clamped to {@code 0..32}. */
     public int padding = 4;
 
+    /**
+     * Custom corner radius in pixels for the outer element background, border
+     * and cells. When {@code 0}, the default small rounded corners of cells and
+     * background are kept and the outer border stays square.
+     */
+    public int radius = 0;
+
     /** Optional background color of the whole element, or {@code null} for none. */
     public Integer background;
 
@@ -407,46 +414,6 @@ public class GuiItemGridElement extends GuiElement
     }
 
     /**
-     * Draw a filled rectangle with small pixel-rounded corners.
-     *
-     * @param draw target draw context
-     * @param x1 left coordinate
-     * @param y1 top coordinate
-     * @param x2 right coordinate (exclusive)
-     * @param y2 bottom coordinate (exclusive)
-     * @param color ARGB color
-     * @param radius corner radius in pixels
-     */
-    private static void fillRounded(DrawContext draw, int x1, int y1, int x2, int y2, int color, int radius)
-    {
-        int width = x2 - x1;
-        int height = y2 - y1;
-
-        if (draw == null || width <= 0 || height <= 0)
-        {
-            return;
-        }
-
-        int r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
-
-        if (r <= 0)
-        {
-            draw.fill(x1, y1, x2, y2, color);
-            return;
-        }
-
-        for (int i = 0; i < r; i++)
-        {
-            int inset = r - i - 1;
-
-            draw.fill(x1 + inset, y1 + i, x2 - inset, y1 + i + 1, color);
-            draw.fill(x1 + inset, y2 - i - 1, x2 - inset, y2 - i, color);
-        }
-
-        draw.fill(x1, y1 + r, x2, y2 - r, color);
-    }
-
-    /**
      * Render the grid, its cells, item icons, counts, scrollbar and borders.
      *
      * <p>Item icons are drawn with {@link DrawContext#drawItem(ItemStack, int, int)}
@@ -507,9 +474,14 @@ public class GuiItemGridElement extends GuiElement
             background = this.background;
         }
 
+        int customRadius = Math.max(0, this.radius);
+        int containerRadius = customRadius > 0 ? customRadius : 3;
+        int slotRadius = customRadius > 0 ? customRadius : 2;
+
         if (background != null)
         {
-            fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), normalizeColor(background), 3);
+            GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                normalizeColor(background), containerRadius);
         }
 
         int pad = this.paddingValue();
@@ -564,7 +536,8 @@ public class GuiItemGridElement extends GuiElement
 
                 if (slotBg != null)
                 {
-                    fillRounded(draw, cellX, cellY, cellX + size, cellY + size, normalizeColor(slotBg), 2);
+                    GuiUIUtils.fillRounded(draw, cellX, cellY, cellX + size, cellY + size,
+                        normalizeColor(slotBg), slotRadius);
                 }
 
                 String itemId = this.items.get(i);
@@ -619,8 +592,16 @@ public class GuiItemGridElement extends GuiElement
 
                     if (thickness > 0)
                     {
-                        GuiUIUtils.drawOutline(draw, cellX, cellY, cellX + size, cellY + size,
-                            normalizeColor(this.slotBorderColor), thickness);
+                        if (customRadius > 0)
+                        {
+                            GuiUIUtils.drawRoundedOutline(draw, cellX, cellY, cellX + size, cellY + size,
+                                normalizeColor(this.slotBorderColor), thickness, slotRadius);
+                        }
+                        else
+                        {
+                            GuiUIUtils.drawOutline(draw, cellX, cellY, cellX + size, cellY + size,
+                                normalizeColor(this.slotBorderColor), thickness);
+                        }
                     }
                 }
             }
@@ -644,20 +625,20 @@ public class GuiItemGridElement extends GuiElement
             int contentH = this.contentHeight();
             int thumbH = this.thumbHeight(contentH);
             int thumbY = this.thumbY(contentH, maxScroll);
-            int radius = Math.min(2, scrollbarW / 2);
+            int scrollRadius = Math.min(2, scrollbarW / 2);
 
             if (trackH > 0)
             {
                 if (this.scrollbarTrackColor != null)
                 {
-                    fillRounded(draw, scrollbarX, trackY, scrollbarX + scrollbarW, trackY + trackH,
-                        normalizeColor(this.scrollbarTrackColor), radius);
+                    GuiUIUtils.fillRounded(draw, scrollbarX, trackY, scrollbarX + scrollbarW, trackY + trackH,
+                        normalizeColor(this.scrollbarTrackColor), scrollRadius);
                 }
 
                 if (this.scrollbarColor != null && thumbH > 0)
                 {
-                    fillRounded(draw, scrollbarX, thumbY, scrollbarX + scrollbarW, thumbY + thumbH,
-                        normalizeColor(this.scrollbarColor), radius);
+                    GuiUIUtils.fillRounded(draw, scrollbarX, thumbY, scrollbarX + scrollbarW, thumbY + thumbH,
+                        normalizeColor(this.scrollbarColor), scrollRadius);
                 }
             }
         }
@@ -668,8 +649,16 @@ public class GuiItemGridElement extends GuiElement
 
             if (thickness > 0)
             {
-                GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                    normalizeColor(this.borderColor), thickness);
+                if (customRadius > 0)
+                {
+                    GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(this.borderColor), thickness, customRadius);
+                }
+                else
+                {
+                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(this.borderColor), thickness);
+                }
             }
         }
 

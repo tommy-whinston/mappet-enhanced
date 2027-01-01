@@ -74,6 +74,9 @@ public class UITextboxComponent extends UILabelBaseComponent
     /** Border thickness in pixels. */
     public int borderThickness = 1;
 
+    /** Corner radius in pixels of the background and border, clamped to {@code 0..32}. Zero draws sharp rectangular corners. */
+    public int radius = 0;
+
     /** Placeholder text displayed inside the field while it is empty. */
     public String placeholder = "";
 
@@ -275,6 +278,27 @@ public class UITextboxComponent extends UILabelBaseComponent
     }
 
     /**
+     * Set the corner radius in pixels of the textbox background and border.
+     * Values are clamped to the range from {@code 0} to {@code 32};
+     * {@code 0} draws sharp rectangular corners.
+     *
+     * <pre>{@code
+     * ui.textbox().id("name").background(0xaa1e1e1e).borderColor(0xff777777).radius(4);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component
+     */
+    public UITextboxComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Set placeholder text shown inside the textbox while its value is empty.
      *
      * <pre>{@code
@@ -376,8 +400,8 @@ public class UITextboxComponent extends UILabelBaseComponent
 
     /**
      * Internal helper that copies this component's max length, background,
-     * border, padding, placeholder and hover/disabled text colors onto the
-     * styled text element.
+     * border, corner radius, padding, placeholder and hover/disabled text
+     * colors onto the styled text element.
      *
      * @param text styled textbox element to configure
      */
@@ -393,6 +417,7 @@ public class UITextboxComponent extends UILabelBaseComponent
         text.hoverBorderColor = this.hoverBorderColor;
         text.disabledBorderColor = this.disabledBorderColor;
         text.borderThickness = Math.max(1, this.borderThickness);
+        text.radius = Math.max(0, Math.min(32, this.radius));
         text.placeholder = this.placeholder == null ? "" : TextUtils.processColoredText(this.placeholder);
         text.placeholderColor = this.placeholderColor;
         text.paddingX = Math.max(0, this.paddingX);
@@ -524,9 +549,9 @@ public class UITextboxComponent extends UILabelBaseComponent
 
     /**
      * Serialize this textbox component's properties into the given NBT
-     * compound, writing its maximum length under the {@code "MaxLength"} key.
-     * Used internally when the UI is sent between the server and client or
-     * stored in NBT.
+     * compound, writing its maximum length under the {@code "MaxLength"} key
+     * and its corner radius under the {@code "Radius"} key. Used internally
+     * when the UI is sent between the server and client or stored in NBT.
      *
      * <!-- SERVER -->
      * <pre>{@code
@@ -592,6 +617,8 @@ public class UITextboxComponent extends UILabelBaseComponent
 
         tag.putInt("BorderThickness", this.borderThickness);
 
+        tag.putInt("Radius", this.radius);
+
         tag.putString("Placeholder", this.placeholder == null ? "" : this.placeholder);
         tag.putInt("PlaceholderColor", this.placeholderColor);
         tag.putInt("PaddingX", this.paddingX);
@@ -601,7 +628,7 @@ public class UITextboxComponent extends UILabelBaseComponent
     /**
      * Deserialize this textbox component's properties from the given NBT
      * compound, restoring its maximum length from the {@code "MaxLength"} key
-     * when present.
+     * and its corner radius from the {@code "Radius"} key when present.
      *
      * <!-- SERVER -->
      * <pre>{@code
@@ -670,6 +697,10 @@ public class UITextboxComponent extends UILabelBaseComponent
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
         if (tag.contains("Placeholder"))
         {
             this.placeholder = tag.getString("Placeholder");
@@ -703,6 +734,7 @@ public class UITextboxComponent extends UILabelBaseComponent
         public Integer hoverBorderColor;
         public Integer disabledBorderColor;
         public int borderThickness = 1;
+        public int radius = 0;
         public String placeholder = "";
         public int placeholderColor = 0x808080;
         public int paddingX;
@@ -745,12 +777,28 @@ public class UITextboxComponent extends UILabelBaseComponent
         {
             super.resize();
 
-            int x = this.area.x + 1;
-            int y = this.area.y + 1;
-            int w = Math.max(1, this.area.w - 2);
-            int h = Math.max(1, this.area.h - 2);
+            boolean roundedDefault = this.hasBackground && !this.hasCustomBackground() && this.radius > 0;
+            int x;
+            int y;
+            int w;
+            int h;
 
-            if (!this.field.getEnableBackgroundDrawing())
+            if (this.field.getEnableBackgroundDrawing() || roundedDefault)
+            {
+                x = this.area.x + 1;
+                y = this.area.y + 1;
+                w = Math.max(1, this.area.w - 2);
+                h = Math.max(1, this.area.h - 2);
+
+                /* The rounded replacement background disables the vanilla
+                   field background, so preserve its 4px horizontal margins. */
+                if (!this.field.getEnableBackgroundDrawing())
+                {
+                    x += 4;
+                    w = Math.max(1, w - 8);
+                }
+            }
+            else
             {
                 x = this.area.x;
                 y = this.area.y;
@@ -782,7 +830,11 @@ public class UITextboxComponent extends UILabelBaseComponent
          */
         private void applyStyle()
         {
-            this.field.setEnableBackgroundDrawing(this.hasBackground && !this.hasCustomBackground());
+            boolean defaultBackground = this.hasBackground && !this.hasCustomBackground();
+
+            /* When rounded corners are requested the vanilla square field
+               background is replaced by a rounded fill drawn in draw(). */
+            this.field.setEnableBackgroundDrawing(defaultBackground && this.radius <= 0);
 
             if (this.disabledTextColor != null)
             {
@@ -816,16 +868,18 @@ public class UITextboxComponent extends UILabelBaseComponent
 
                 if (bg != null)
                 {
-                    draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), normalizeColor(bg));
+                    GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(bg), this.radius);
                 }
-                else if (this.hasCustomBackground())
+                else if (this.hasCustomBackground() || this.radius > 0)
                 {
-                    draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xffa0a0a0);
+                    GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        0xffa0a0a0, this.radius);
 
                     if (this.area.w > 2 && this.area.h > 2)
                     {
-                        draw.fill(this.area.x + 1, this.area.y + 1, this.area.ex() - 1, this.area.ey() - 1,
-                            0xff000000);
+                        GuiUIUtils.fillRounded(draw, this.area.x + 1, this.area.y + 1, this.area.ex() - 1,
+                            this.area.ey() - 1, 0xff000000, Math.max(0, this.radius - 1));
                     }
                 }
             }
@@ -867,8 +921,8 @@ public class UITextboxComponent extends UILabelBaseComponent
 
                 if (border != null)
                 {
-                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                        normalizeColor(border), Math.max(1, this.borderThickness));
+                    GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(border), Math.max(1, this.borderThickness), this.radius);
                 }
             }
         }

@@ -113,6 +113,8 @@ public class UIButtonComponent extends UILabelBaseComponent
     public int borderThickness = 1;
     /** Icon size in pixels. */
     public int iconSize = 12;
+    /** Corner radius of the button background and border in pixels, {@code 0} draws sharp corners. */
+    public int radius = 0;
 
     /** Text alignment inside the button: {@code "left"}, {@code "center"} or {@code "right"}. */
     public String textAlign = "center";
@@ -323,6 +325,23 @@ public class UIButtonComponent extends UILabelBaseComponent
     }
 
     /**
+     * Set the corner radius of the button background and border in pixels.
+     * Values are clamped to {@code 0..32}; {@code 0} draws sharp corners.
+     *
+     * <pre>{@code ui.button("Play").background(0x3366cc).radius(6);}</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component
+     */
+    public UIButtonComponent radius(int radius)
+    {
+        this.change("Radius");
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Set text alignment inside the button. Supported values are
      * {@code "left"}, {@code "center"} and {@code "right"}; other values fall
      * back to {@code "center"}.
@@ -413,6 +432,7 @@ public class UIButtonComponent extends UILabelBaseComponent
         button.hoverBorderColor = this.hoverBorderColor;
         button.disabledBorderColor = this.disabledBorderColor;
         button.borderThickness = Math.max(1, this.borderThickness);
+        button.radius = Math.max(0, Math.min(32, this.radius));
         button.textAlign = this.textAlign == null ? "center" : this.textAlign;
 
         if (this.background != null && this.background >= 0)
@@ -567,6 +587,7 @@ public class UIButtonComponent extends UILabelBaseComponent
             tag.putInt("DisabledBorderColor", this.disabledBorderColor);
         }
         tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("Radius", this.radius);
         tag.putString("TextAlign", this.textAlign);
     }
 
@@ -650,6 +671,10 @@ public class UIButtonComponent extends UILabelBaseComponent
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
         if (tag.contains("TextAlign"))
         {
             this.textAlign = tag.getString("TextAlign");
@@ -678,6 +703,8 @@ public class UIButtonComponent extends UILabelBaseComponent
         public Integer hoverBorderColor;
         public Integer disabledBorderColor;
         public int borderThickness = 1;
+        /** Corner radius of the button background and border in pixels. */
+        public int radius;
         public String textAlign = "center";
 
         public StyledButtonElement(MinecraftClient mc, IKey label, Consumer<GuiButtonElement> callback)
@@ -701,9 +728,10 @@ public class UIButtonComponent extends UILabelBaseComponent
                 {
                     int fill = background != null ? GuiUIUtils.solidRgb(background) : 0xff000000;
 
-                    context.drawContext.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), fill);
-                    GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                        GuiUIUtils.solidRgb(border), Math.max(1, this.borderThickness));
+                    GuiUIUtils.fillRounded(context.drawContext, this.area.x, this.area.y, this.area.ex(),
+                        this.area.ey(), fill, this.radius);
+                    GuiUIUtils.drawRoundedOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(),
+                        this.area.ey(), GuiUIUtils.solidRgb(border), Math.max(1, this.borderThickness), this.radius);
                 }
                 else
                 {
@@ -718,7 +746,8 @@ public class UIButtonComponent extends UILabelBaseComponent
                         color = GuiUIUtils.solidRgb(color);
                     }
 
-                    GuiDraw.drawBorder(this.area, color);
+                    GuiUIUtils.fillRounded(context.drawContext, this.area.x, this.area.y, this.area.ex(),
+                        this.area.ey(), color, this.radius);
                 }
             }
 

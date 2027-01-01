@@ -90,6 +90,17 @@ public class UILayoutComponent extends UIParentComponent
     /** Border thickness in pixels. */
     public int borderThickness = 1;
 
+    /**
+     * Corner radius of the layout background, shadow and border in pixels,
+     * clamped to {@code 0..32}. Zero draws sharp rectangular corners. It does
+     * not affect scrolling or the scrollbar.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().radius(6);
+     * }</pre>
+     */
+    public int radius = 0;
+
     /** Optional drop shadow color in ARGB format. */
     public Integer shadowColor;
     /** Drop shadow offset in pixels. */
@@ -435,6 +446,27 @@ public class UILayoutComponent extends UIParentComponent
     {
         this.change("BorderThickness");
         this.borderThickness = Math.max(1, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set the corner radius of the layout background, shadow and border in
+     * pixels and mark the {@code "Radius"} property as changed. Values are
+     * clamped to the {@code 0..32} range; {@code 0} draws sharp rectangular
+     * corners. It does not affect scrolling or the scrollbar.
+     *
+     * <pre>{@code
+     * ui.column(4, 10).getCurrent().background(0x88000000).radius(6);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels, clamped to {@code 0..32}
+     * @return this layout component
+     */
+    public UILayoutComponent radius(int radius)
+    {
+        this.change("Radius");
+        this.radius = Math.max(0, Math.min(32, radius));
 
         return this;
     }
@@ -798,6 +830,7 @@ public class UILayoutComponent extends UIParentComponent
         }
 
         tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("Radius", Math.max(0, Math.min(32, this.radius)));
 
         if (this.shadowColor != null)
         {
@@ -911,6 +944,10 @@ public class UILayoutComponent extends UIParentComponent
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
         if (tag.contains("ShadowColor"))
         {
             this.shadowColor = tag.getInt("ShadowColor");
@@ -944,6 +981,7 @@ public class UILayoutComponent extends UIParentComponent
         public Integer hoverBorderColor;
         public Integer disabledBorderColor;
         public int borderThickness = 1;
+        public int radius;
         public Integer shadowColor;
         public int shadowOffset = 2;
         public Integer scrollbarColor;
@@ -958,6 +996,7 @@ public class UILayoutComponent extends UIParentComponent
             this.hoverBorderColor = component.hoverBorderColor;
             this.disabledBorderColor = component.disabledBorderColor;
             this.borderThickness = Math.max(1, component.borderThickness);
+            this.radius = Math.max(0, Math.min(32, component.radius));
             this.shadowColor = component.shadowColor;
             this.shadowOffset = component.shadowOffset;
             this.scrollbarColor = component.scrollbarColor;
@@ -976,13 +1015,15 @@ public class UILayoutComponent extends UIParentComponent
 
             if (this.shadowColor != null)
             {
-                context.drawContext.fill(area.x + this.shadowOffset, area.y + this.shadowOffset,
-                    area.ex() + this.shadowOffset, area.ey() + this.shadowOffset, normalize(this.shadowColor));
+                GuiUIUtils.fillRounded(context.drawContext, area.x + this.shadowOffset, area.y + this.shadowOffset,
+                    area.ex() + this.shadowOffset, area.ey() + this.shadowOffset, normalize(this.shadowColor),
+                    this.radius);
             }
 
             if (bg != null)
             {
-                context.drawContext.fill(area.x, area.y, area.ex(), area.ey(), normalize(bg));
+                GuiUIUtils.fillRounded(context.drawContext, area.x, area.y, area.ex(), area.ey(),
+                    normalize(bg), this.radius);
             }
         }
 
@@ -998,8 +1039,8 @@ public class UILayoutComponent extends UIParentComponent
 
             if (border != null)
             {
-                GuiUIUtils.drawOutline(context.drawContext, area.x, area.y, area.ex(), area.ey(),
-                    normalize(border), Math.max(1, this.borderThickness));
+                GuiUIUtils.drawRoundedOutline(context.drawContext, area.x, area.y, area.ex(), area.ey(),
+                    normalize(border), Math.max(1, this.borderThickness), this.radius);
             }
         }
 

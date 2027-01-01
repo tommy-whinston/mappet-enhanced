@@ -69,6 +69,19 @@ public class GuiSegmentedElement extends GuiElement
     /** Inner padding between the element edges and the segments in pixels, clamped to {@code 0..32}. */
     public int padding = 2;
 
+    /**
+     * Corner radius of the segments, the outer frame and the selected segment
+     * outline in pixels, clamped to {@code 0..32}. Zero draws sharp corners.
+     *
+     * <pre>{@code
+     * GuiSegmentedElement control = new GuiSegmentedElement(mc);
+     * control.options.add("Day");
+     * control.options.add("Week");
+     * control.radius = 6;
+     * }</pre>
+     */
+    public int radius = 0;
+
     /** Whether segment labels are drawn with a drop shadow. */
     public boolean textShadow = true;
 
@@ -153,6 +166,11 @@ public class GuiSegmentedElement extends GuiElement
     private int borderThicknessValue()
     {
         return clamp(this.borderThickness, 0, 16);
+    }
+
+    private int radiusValue()
+    {
+        return clamp(this.radius, 0, 32);
     }
 
     private int validSelected()
@@ -284,46 +302,6 @@ public class GuiSegmentedElement extends GuiElement
     }
 
     /**
-     * Draw a filled rectangle with small pixel-rounded corners.
-     *
-     * @param draw target draw context
-     * @param x1 left coordinate
-     * @param y1 top coordinate
-     * @param x2 right coordinate (exclusive)
-     * @param y2 bottom coordinate (exclusive)
-     * @param color ARGB color
-     * @param radius corner radius in pixels
-     */
-    private static void fillRounded(DrawContext draw, int x1, int y1, int x2, int y2, int color, int radius)
-    {
-        int width = x2 - x1;
-        int height = y2 - y1;
-
-        if (draw == null || width <= 0 || height <= 0)
-        {
-            return;
-        }
-
-        int r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
-
-        if (r <= 0)
-        {
-            draw.fill(x1, y1, x2, y2, color);
-            return;
-        }
-
-        for (int i = 0; i < r; i++)
-        {
-            int inset = r - i - 1;
-
-            draw.fill(x1 + inset, y1 + i, x2 - inset, y1 + i + 1, color);
-            draw.fill(x1 + inset, y2 - i - 1, x2 - inset, y2 - i, color);
-        }
-
-        draw.fill(x1, y1 + r, x2, y2 - r, color);
-    }
-
-    /**
      * Render the segmented control: segment backgrounds, selected outline,
      * trimmed and centered labels, and the outer frame.
      *
@@ -355,6 +333,7 @@ public class GuiSegmentedElement extends GuiElement
         int pad = this.paddingValue();
         int gap = this.gapValue();
         int thickness = this.borderThicknessValue();
+        int radius = this.radiusValue();
         boolean disabled = !this.isEnabled();
         boolean hovered = !disabled && this.area.isInside(context);
         int selected = this.validSelected();
@@ -401,12 +380,12 @@ public class GuiSegmentedElement extends GuiElement
                         : colorOr(this.background, DEFAULT_BACKGROUND);
                 }
 
-                fillRounded(draw, x1, innerY, x2, innerY + innerH, segmentBackground, 3);
+                GuiUIUtils.fillRounded(draw, x1, innerY, x2, innerY + innerH, segmentBackground, radius);
 
                 if (isSelected && thickness > 0 && this.selectedBorderColor != null)
                 {
-                    GuiUIUtils.drawOutline(draw, x1, innerY, x2, innerY + innerH,
-                        normalizeColor(this.selectedBorderColor), thickness);
+                    GuiUIUtils.drawRoundedOutline(draw, x1, innerY, x2, innerY + innerH,
+                        normalizeColor(this.selectedBorderColor), thickness, radius);
                 }
 
                 if (this.font != null)
@@ -467,7 +446,8 @@ public class GuiSegmentedElement extends GuiElement
                 frameColor = colorOr(this.borderColor, DEFAULT_BORDER_COLOR);
             }
 
-            GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), frameColor, thickness);
+            GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                frameColor, thickness, radius);
         }
 
         super.draw(context);

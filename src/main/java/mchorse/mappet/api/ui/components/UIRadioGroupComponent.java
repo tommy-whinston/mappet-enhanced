@@ -108,6 +108,13 @@ public class UIRadioGroupComponent extends UIComponent
     /** Inner padding between the group edges and the options in pixels. Clamped to {@code 0..32}; default is 4. */
     public int padding = 4;
 
+    /**
+     * Corner radius in pixels used for the group background, border and option
+     * rows. Clamped to {@code 0..32}; {@code 0} keeps the default rounded
+     * corners of the rows and background. Radio circles always stay round.
+     */
+    public int radius = 0;
+
     /** Diameter of the radio circle in pixels. Clamped to {@code 8..24}; default is 12. */
     public int radioSize = 12;
 
@@ -439,6 +446,29 @@ public class UIRadioGroupComponent extends UIComponent
         this.change("Padding");
 
         this.padding = clamp(padding, 0, 32);
+
+        return this;
+    }
+
+    /**
+     * Set the corner radius used for the group background, border and option
+     * rows in pixels and mark the {@code "Radius"} property as changed. Values
+     * are clamped to {@code 0..32}. When set to {@code 0} (the default) the
+     * option rows use their default small rounded corners and the outer border
+     * stays square. Radio circles always stay round.
+     *
+     * <pre>{@code
+     * ui.radioGroup("Low", "Medium", "High").background(0xCC101820).radius(6);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels, clamped to {@code 0..32}
+     * @return this component for chaining
+     */
+    public UIRadioGroupComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = Math.max(0, Math.min(32, radius));
 
         return this;
     }
@@ -1122,8 +1152,8 @@ public class UIRadioGroupComponent extends UIComponent
      *
      * <p>When the changed key is one of this component's properties
      * ({@code "Options"}, {@code "Selected"}, {@code "Horizontal"},
-     * {@code "Gap"}, {@code "Padding"}, {@code "RadioSize"},
-     * {@code "Background"}, {@code "HoverBackground"},
+     * {@code "Gap"}, {@code "Padding"}, {@code "Radius"},
+     * {@code "RadioSize"}, {@code "Background"}, {@code "HoverBackground"},
      * {@code "DisabledBackground"}, {@code "OptionBackground"},
      * {@code "OptionSelectedBackground"}, {@code "OptionDisabledBackground"},
      * {@code "RadioColor"}, {@code "RadioHoverColor"},
@@ -1232,8 +1262,8 @@ public class UIRadioGroupComponent extends UIComponent
      * <p>In addition to the base component properties, the following keys are
      * written: {@code "Options"} (list of strings), {@code "Selected"},
      * {@code "Horizontal"}, {@code "Gap"}, {@code "Padding"},
-     * {@code "RadioSize"}, {@code "TextShadow"}, {@code "BorderThickness"} and
-     * {@code "ScrollbarWidth"}. Optional keys {@code "Background"},
+     * {@code "Radius"}, {@code "RadioSize"}, {@code "TextShadow"},
+     * {@code "BorderThickness"} and {@code "ScrollbarWidth"}. Optional keys {@code "Background"},
      * {@code "HoverBackground"}, {@code "DisabledBackground"},
      * {@code "OptionBackground"}, {@code "OptionSelectedBackground"},
      * {@code "OptionDisabledBackground"}, {@code "RadioColor"},
@@ -1278,6 +1308,7 @@ public class UIRadioGroupComponent extends UIComponent
         tag.putBoolean("Horizontal", this.horizontal);
         tag.putInt("Gap", this.gap);
         tag.putInt("Padding", this.padding);
+        tag.putInt("Radius", this.radius);
         tag.putInt("RadioSize", this.radioSize);
         tag.putBoolean("TextShadow", this.textShadow);
         tag.putInt("BorderThickness", this.borderThickness);
@@ -1433,6 +1464,10 @@ public class UIRadioGroupComponent extends UIComponent
         {
             this.padding = clamp(tag.getInt("Padding"), 0, 32);
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = clamp(tag.getInt("Radius"), 0, 32);
+        }
         if (tag.contains("RadioSize"))
         {
             this.radioSize = clamp(tag.getInt("RadioSize"), 8, 24);
@@ -1549,6 +1584,7 @@ public class UIRadioGroupComponent extends UIComponent
         radio.horizontal = this.horizontal;
         radio.gap = clamp(this.gap, 0, 32);
         radio.padding = clamp(this.padding, 0, 32);
+        radio.radius = clamp(this.radius, 0, 32);
         radio.radioSize = clamp(this.radioSize, 8, 24);
         radio.background = this.background;
         radio.hoverBackground = this.hoverBackground;
@@ -1604,6 +1640,7 @@ public class UIRadioGroupComponent extends UIComponent
             case "Horizontal":
             case "Gap":
             case "Padding":
+            case "Radius":
             case "RadioSize":
             case "Background":
             case "HoverBackground":

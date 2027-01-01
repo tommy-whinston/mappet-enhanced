@@ -90,6 +90,9 @@ public class UITrackpadComponent extends UIComponent
     /** Border thickness in pixels. */
     public int borderThickness = 1;
 
+    /** Corner radius in pixels of the background and border, clamped to {@code 0..32}. Zero draws sharp rectangular corners. */
+    public int radius = 0;
+
     /** Optional normal value text color (RGB hex). */
     public Integer color;
 
@@ -624,6 +627,27 @@ public class UITrackpadComponent extends UIComponent
     }
 
     /**
+     * Set the corner radius in pixels of the trackpad background and border.
+     * Values are clamped to the range from {@code 0} to {@code 32};
+     * {@code 0} draws sharp rectangular corners.
+     *
+     * <pre>{@code
+     * ui.trackpad(5).background(0xaa1e1e1e).borderColor(0xff777777).radius(4);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component
+     */
+    public UITrackpadComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Set the normal value text color of the trackpad (RGB hex).
      *
      * <pre>{@code
@@ -768,8 +792,8 @@ public class UITrackpadComponent extends UIComponent
     }
 
     /**
-     * Internal helper that copies this component's background, border and text
-     * colors onto the given styled trackpad element.
+     * Internal helper that copies this component's background, border, corner
+     * radius and text colors onto the given styled trackpad element.
      *
      * @param trackpad styled trackpad element to configure
      */
@@ -784,6 +808,7 @@ public class UITrackpadComponent extends UIComponent
         trackpad.hoverBorderColor = this.hoverBorderColor;
         trackpad.disabledBorderColor = this.disabledBorderColor;
         trackpad.borderThickness = Math.max(1, this.borderThickness);
+        trackpad.radius = Math.max(0, Math.min(32, this.radius));
         trackpad.normalTextColor = this.color;
         trackpad.hoverTextColor = this.hoverColor;
         trackpad.disabledTextColor = this.disabledColor;
@@ -965,8 +990,10 @@ public class UITrackpadComponent extends UIComponent
      * compound, writing its value, range, integer flag, amplitudes and
      * increment under the {@code "Value"}, {@code "Min"}, {@code "Max"},
      * {@code "Integer"}, {@code "Normal"}, {@code "Weak"}, {@code "Strong"}
-     * and {@code "Increment"} keys when set. Used internally when the UI is
-     * sent between the server and client or stored in NBT.
+     * and {@code "Increment"} keys when set. Style properties including the
+     * corner radius under the {@code "Radius"} key are also written. Used
+     * internally when the UI is sent between the server and client or stored
+     * in NBT.
      *
      * <!-- SERVER -->
      * <pre>{@code
@@ -1062,6 +1089,8 @@ public class UITrackpadComponent extends UIComponent
 
         tag.putInt("BorderThickness", this.borderThickness);
 
+        tag.putInt("Radius", this.radius);
+
         if (this.color != null)
         {
             tag.putInt("Color", this.color);
@@ -1081,7 +1110,8 @@ public class UITrackpadComponent extends UIComponent
      * compound, restoring its value, range, integer flag, amplitudes and
      * increment from the {@code "Value"}, {@code "Min"}, {@code "Max"},
      * {@code "Integer"}, {@code "Normal"}, {@code "Weak"}, {@code "Strong"}
-     * and {@code "Increment"} keys when present.
+     * and {@code "Increment"} keys when present, along with style properties
+     * including the corner radius from the {@code "Radius"} key.
      *
      * <!-- SERVER -->
      * <pre>{@code
@@ -1178,6 +1208,10 @@ public class UITrackpadComponent extends UIComponent
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
         if (tag.contains("Color"))
         {
             this.color = tag.getInt("Color");
@@ -1206,12 +1240,14 @@ public class UITrackpadComponent extends UIComponent
         public Integer hoverBorderColor;
         public Integer disabledBorderColor;
         public int borderThickness = 1;
+        public int radius = 0;
         public Integer normalTextColor;
         public Integer hoverTextColor;
         public Integer disabledTextColor;
         private int baseFieldTextColor = 0xe0e0e0;
         private boolean styleDisabled;
         private boolean styleHovered;
+        private DrawContext frameDraw;
 
         StyledTrackpadElement(MinecraftClient mc)
         {
@@ -1263,12 +1299,16 @@ public class UITrackpadComponent extends UIComponent
                 swapped = true;
             }
 
+            this.frameDraw = context.drawContext;
+
             try
             {
                 super.draw(context);
             }
             finally
             {
+                this.frameDraw = null;
+
                 if (swapped)
                 {
                     this.field.setTextColor(this.baseFieldTextColor);
@@ -1284,8 +1324,8 @@ public class UITrackpadComponent extends UIComponent
 
                 if (border != null)
                 {
-                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                        normalizeColor(border), Math.max(1, this.borderThickness));
+                    GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(border), Math.max(1, this.borderThickness), this.radius);
                 }
             }
         }
@@ -1309,6 +1349,8 @@ public class UITrackpadComponent extends UIComponent
             @Override
             public void draw(int color)
             {
+                int target = color;
+
                 if (color == 0xff000000)
                 {
                     Integer bg = GuiUIUtils.stateColor(StyledTrackpadElement.this.normalBackground,
@@ -1319,13 +1361,19 @@ public class UITrackpadComponent extends UIComponent
 
                     if (bg != null)
                     {
-                        super.draw(normalizeColor(bg));
-
-                        return;
+                        target = normalizeColor(bg);
                     }
                 }
 
-                super.draw(color);
+                if (StyledTrackpadElement.this.radius > 0 && StyledTrackpadElement.this.frameDraw != null)
+                {
+                    GuiUIUtils.fillRounded(StyledTrackpadElement.this.frameDraw, this.x, this.y, this.ex(), this.ey(),
+                        target, StyledTrackpadElement.this.radius);
+
+                    return;
+                }
+
+                super.draw(target);
             }
         }
     }

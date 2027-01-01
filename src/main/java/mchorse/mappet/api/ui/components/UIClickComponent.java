@@ -97,6 +97,9 @@ public class UIClickComponent extends UIComponent
     /** Border thickness in pixels. */
     public int borderThickness = 1;
 
+    /** Corner radius of the click area background and border in pixels, {@code 0} draws sharp corners. */
+    public int radius = 0;
+
     /**
      * Set the click area background color in ARGB ({@code 0xAARRGGBB}) format.
      * By default the click area is transparent and only captures clicks.
@@ -268,6 +271,23 @@ public class UIClickComponent extends UIComponent
     }
 
     /**
+     * Set the corner radius of the click area background and border in pixels.
+     * Values are clamped to {@code 0..32}; {@code 0} draws sharp corners.
+     *
+     * <pre>{@code ui.click().background(0x44000000).borderColor(0xffffffff).radius(6);}</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component
+     */
+    public UIClickComponent radius(int radius)
+    {
+        this.change("Radius");
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Create the underlying client-side click area GUI element for the given
      * Minecraft client and UI context. This internal client method is called
      * when the UI screen is built and returns the click area configured with
@@ -339,8 +359,13 @@ public class UIClickComponent extends UIComponent
     protected void applyProperty(UIContext context, String key, GuiElement element)
     {
         super.applyProperty(context, key, element);
-        /* Style properties are read directly from the component by
-           StyledClickElement#draw, so no per-property copying is needed. */
+
+        if (element instanceof StyledClickElement click)
+        {
+            click.radius = Math.max(0, Math.min(32, this.radius));
+        }
+        /* The rest of the style properties are read directly from the component
+           by StyledClickElement#draw, so only the radius copy is refreshed here. */
     }
 
     /**
@@ -422,6 +447,7 @@ public class UIClickComponent extends UIComponent
             tag.putInt("DisabledBorderColor", this.disabledBorderColor);
         }
         tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("Radius", this.radius);
     }
 
     /**
@@ -468,16 +494,24 @@ public class UIClickComponent extends UIComponent
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
     }
 
     @Environment(EnvType.CLIENT)
     private class StyledClickElement extends GuiClick
     {
         private boolean pressed;
+        /** Corner radius of the click area background and border in pixels. */
+        public int radius;
 
         public StyledClickElement(MinecraftClient mc, UIClickComponent component, UIContext context)
         {
             super(mc, component, context);
+
+            this.radius = Math.max(0, Math.min(32, component.radius));
         }
 
         @Override
@@ -532,7 +566,8 @@ public class UIClickComponent extends UIComponent
 
                 if (bg != null)
                 {
-                    draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), normalize(bg));
+                    GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalize(bg), this.radius);
                 }
 
                 Integer border = GuiUIUtils.stateColor(UIClickComponent.this.borderColor,
@@ -541,8 +576,8 @@ public class UIClickComponent extends UIComponent
 
                 if (border != null)
                 {
-                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                        normalize(border), Math.max(1, UIClickComponent.this.borderThickness));
+                    GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalize(border), Math.max(1, UIClickComponent.this.borderThickness), this.radius);
                 }
             }
 

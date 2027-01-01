@@ -199,6 +199,17 @@ public class UISegmentedComponent extends UIComponent
     public int padding = 2;
 
     /**
+     * Corner radius of the segments, the outer frame and the selected segment
+     * outline in pixels. Clamped to {@code 0..32}; the default is {@code 0}
+     * (sharp rectangular corners).
+     *
+     * <pre>{@code
+     * ui.segmented("Day", "Week", "Month").radius(6);
+     * }</pre>
+     */
+    public int radius = 0;
+
+    /**
      * Whether segment labels are drawn with a drop shadow. Enabled by
      * default.
      */
@@ -649,6 +660,28 @@ public class UISegmentedComponent extends UIComponent
     }
 
     /**
+     * Set the corner radius of the segments, the outer frame and the selected
+     * segment outline in pixels and mark the {@code "Radius"} property as
+     * changed. Values are clamped to {@code 0..32}; {@code 0} draws sharp
+     * rectangular corners. The default is {@code 0}.
+     *
+     * <pre>{@code
+     * ui.segmented("Day", "Week", "Month").radius(6);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels, clamped to {@code 0..32}
+     * @return this component for chaining
+     */
+    public UISegmentedComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = clamp(radius, 0, 32);
+
+        return this;
+    }
+
+    /**
      * Enable or disable the drop shadow behind segment labels and mark the
      * {@code "TextShadow"} property as changed. Enabled by default; set to
      * {@code false} for flat text.
@@ -734,8 +767,8 @@ public class UISegmentedComponent extends UIComponent
      * {@code "TextSelectedColor"}, {@code "TextDisabledColor"},
      * {@code "BorderColor"}, {@code "HoverBorderColor"},
      * {@code "DisabledBorderColor"}, {@code "SelectedBorderColor"},
-     * {@code "BorderThickness"}, {@code "Gap"}, {@code "Padding"} or
-     * {@code "TextShadow"}) all style and data fields are re-applied from
+     * {@code "BorderThickness"}, {@code "Gap"}, {@code "Padding"},
+     * {@code "Radius"} or {@code "TextShadow"}) all style and data fields are re-applied from
      * this component to the element. All other properties are delegated to
      * the base component implementation.</p>
      *
@@ -833,8 +866,8 @@ public class UISegmentedComponent extends UIComponent
      *
      * <p>In addition to the base component properties, the following keys are
      * written: {@code "Options"} (list of strings), {@code "Selected"},
-     * {@code "Gap"}, {@code "Padding"}, {@code "TextShadow"} and
-     * {@code "BorderThickness"}. Optional keys {@code "Background"},
+     * {@code "Gap"}, {@code "Padding"}, {@code "Radius"},
+     * {@code "TextShadow"} and {@code "BorderThickness"}. Optional keys {@code "Background"},
      * {@code "HoverBackground"}, {@code "DisabledBackground"},
      * {@code "SelectedBackground"}, {@code "SelectedHoverBackground"},
      * {@code "TextColor"}, {@code "TextHoverColor"},
@@ -875,6 +908,7 @@ public class UISegmentedComponent extends UIComponent
         tag.putInt("Selected", this.selected);
         tag.putInt("Gap", this.gap);
         tag.putInt("Padding", this.padding);
+        tag.putInt("Radius", clamp(this.radius, 0, 32));
         tag.putBoolean("TextShadow", this.textShadow);
         tag.putInt("BorderThickness", this.borderThickness);
 
@@ -996,6 +1030,10 @@ public class UISegmentedComponent extends UIComponent
         {
             this.padding = clamp(tag.getInt("Padding"), 0, 32);
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = clamp(tag.getInt("Radius"), 0, 32);
+        }
         if (tag.contains("TextShadow"))
         {
             this.textShadow = tag.getBoolean("TextShadow");
@@ -1073,6 +1111,7 @@ public class UISegmentedComponent extends UIComponent
         segmented.selected = this.normalizeSelected(this.selected);
         segmented.gap = clamp(this.gap, 0, 32);
         segmented.padding = clamp(this.padding, 0, 32);
+        segmented.radius = clamp(this.radius, 0, 32);
         segmented.textShadow = this.textShadow;
         segmented.background = this.background;
         segmented.hoverBackground = this.hoverBackground;
@@ -1132,6 +1171,7 @@ public class UISegmentedComponent extends UIComponent
             case "BorderThickness":
             case "Gap":
             case "Padding":
+            case "Radius":
             case "TextShadow":
                 return true;
             default:

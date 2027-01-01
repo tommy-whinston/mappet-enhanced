@@ -85,6 +85,15 @@ public class UIStackComponent extends UIComponent
     public Integer disabledBorderColor;
     /** Slot border thickness in pixels. */
     public int borderThickness = 1;
+    /**
+     * Corner radius of the slot background and border in pixels, clamped to
+     * {@code 0..32}. Zero draws sharp rectangular corners.
+     *
+     * <pre>{@code
+     * ui.item().radius(6);
+     * }</pre>
+     */
+    public int radius = 0;
     /** Whether the item count is drawn on top of the item icon. */
     public boolean showCount = true;
 
@@ -256,6 +265,26 @@ public class UIStackComponent extends UIComponent
     }
 
     /**
+     * Set the corner radius of the slot background and border in pixels and
+     * mark the {@code "Radius"} property as changed. Values are clamped to the
+     * {@code 0..32} range; {@code 0} draws sharp rectangular corners.
+     *
+     * <pre>{@code
+     * ui.item().background(0xcc15181d).borderColor(0xff3a4150).radius(6);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels, clamped to {@code 0..32}
+     * @return this component
+     */
+    public UIStackComponent radius(int radius)
+    {
+        this.change("Radius");
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Enable or disable drawing the item count on top of the item icon.
      * Enabled by default.
      *
@@ -413,8 +442,8 @@ public class UIStackComponent extends UIComponent
         {
             ((GuiSlotElement) element).setStack(this.stack);
         }
-        /* Background, border and showCount changes are read directly from
-           this component by StyledSlotElement#drawSkin on every frame. */
+        /* Background, border, radius and showCount changes are read directly
+           from this component by StyledSlotElement#drawSkin on every frame. */
     }
 
     /**
@@ -566,6 +595,7 @@ public class UIStackComponent extends UIComponent
         }
 
         tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("Radius", Math.max(0, Math.min(32, this.radius)));
         tag.putBoolean("ShowCount", this.showCount);
     }
 
@@ -635,6 +665,10 @@ public class UIStackComponent extends UIComponent
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
         if (tag.contains("ShowCount"))
         {
             this.showCount = tag.getBoolean("ShowCount");
@@ -654,14 +688,21 @@ public class UIStackComponent extends UIComponent
             super(mc, 0, null);
         }
 
+        private int radiusValue()
+        {
+            return Math.max(0, Math.min(32, UIStackComponent.this.radius));
+        }
+
         @Override
         protected void drawSkin(GuiContext context)
         {
+            int radius = this.radiusValue();
             boolean customBg = UIStackComponent.this.background != null
                 || UIStackComponent.this.hoverBackground != null
                 || UIStackComponent.this.disabledBackground != null
                 || UIStackComponent.this.pressedBackground != null
-                || !UIStackComponent.this.showCount;
+                || !UIStackComponent.this.showCount
+                || radius > 0;
             boolean customBorder = UIStackComponent.this.borderColor != null
                 || UIStackComponent.this.hoverBorderColor != null
                 || UIStackComponent.this.disabledBorderColor != null;
@@ -703,7 +744,8 @@ public class UIStackComponent extends UIComponent
             {
                 int fill = bg != null ? normalizeColor(bg) : 0xffc6c6c6;
 
-                draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), fill);
+                GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    fill, radius);
 
                 ItemStack stack = this.getStack();
                 int itemX = this.area.mx() - 8;
@@ -748,8 +790,9 @@ public class UIStackComponent extends UIComponent
 
             if (border != null && context.drawContext != null)
             {
-                GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                    normalizeColor(border), Math.max(1, UIStackComponent.this.borderThickness));
+                GuiUIUtils.drawRoundedOutline(context.drawContext, this.area.x, this.area.y,
+                    this.area.ex(), this.area.ey(), normalizeColor(border),
+                    Math.max(1, UIStackComponent.this.borderThickness), this.radiusValue());
             }
         }
     }

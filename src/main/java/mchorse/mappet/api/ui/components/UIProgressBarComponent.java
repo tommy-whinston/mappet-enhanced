@@ -88,6 +88,13 @@ public class UIProgressBarComponent extends UIComponent
     public boolean reverse = false;
 
     /**
+     * Corner radius of the progress bar in pixels. The value is clamped to
+     * {@code 0..32}. The background, filled part and border are all rounded
+     * using this radius; {@code 0} (the default) draws square corners.
+     */
+    public int radius = 0;
+
+    /**
      * Set the current value displayed by the progress bar. The value is
      * normally between the configured minimum and maximum; when the component
      * has an ID, this value is written to the UI context data. Returns this
@@ -720,6 +727,49 @@ public class UIProgressBarComponent extends UIComponent
     }
 
     /**
+     * Set the corner radius of the progress bar in pixels. The value is clamped
+     * to the {@code 0..32} range; {@code 0} draws square corners. The
+     * background, filled part and border are all rounded using this radius.
+     * Returns this component for chaining.
+     *
+     * <!-- SERVER -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).id("progress").label("Loading...").radius(6);
+     *
+     *     bar.rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /SERVER -->
+     * <!-- CLIENT -->
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).id("progress").label("Loading...").radius(6);
+     *
+     *     bar.rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getClient().openUI(ui);
+     * }
+     * }</pre>
+     * <!-- /CLIENT -->
+     *
+     * @param radius corner radius in pixels, clamped to {@code 0..32}
+     * @return this component
+     */
+    public UIProgressBarComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Create the underlying client-side progress bar GUI element for the given
      * Minecraft client and UI context. This internal client method is called
      * when the UI screen is built and returns the progress bar configured with
@@ -788,6 +838,7 @@ public class UIProgressBarComponent extends UIComponent
         element.labelScale = Math.max(0.25f, Math.min(4f, this.labelScale));
         element.vertical = this.vertical;
         element.reverse = this.reverse;
+        element.radius = Math.max(0, Math.min(32, this.radius));
     }
 
     @Override
@@ -835,7 +886,8 @@ public class UIProgressBarComponent extends UIComponent
     /**
      * Serialize this component and its progress bar settings ({@code Value},
      * {@code Min}, {@code Max}, {@code FillColor}, {@code Background},
-     * {@code Label} and {@code ShowLabel}) into the given NBT compound.
+     * {@code Label}, {@code ShowLabel} and {@code Radius}) into the given NBT
+     * compound.
      *
      * <pre>{@code
      * function main(c)
@@ -868,6 +920,7 @@ public class UIProgressBarComponent extends UIComponent
         tag.putBoolean("Vertical", this.vertical);
         tag.putBoolean("Reverse", this.reverse);
         tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("Radius", this.radius);
 
         if (this.fillColor2 != null)
         {
@@ -914,8 +967,8 @@ public class UIProgressBarComponent extends UIComponent
     /**
      * Load this component's progress bar settings from the given NBT compound
      * when the {@code Value}, {@code Min}, {@code Max}, {@code FillColor},
-     * {@code Background}, {@code Label} and {@code ShowLabel} fields are
-     * present.
+     * {@code Background}, {@code Label}, {@code ShowLabel} and {@code Radius}
+     * fields are present.
      *
      * <pre>{@code
      * function main(c)
@@ -1000,6 +1053,10 @@ public class UIProgressBarComponent extends UIComponent
         if (tag.contains("BorderThickness"))
         {
             this.borderThickness = Math.max(0, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
         }
         if (tag.contains("HoverBorderColor"))
         {

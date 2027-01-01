@@ -147,6 +147,12 @@ public final class UIMorphComponentRenderer
         public Integer disabledBorderColor;
         public int borderThickness = 1;
 
+        /**
+         * Corner radius in pixels used for the morph viewport background and
+         * border; {@code 0} draws square corners.
+         */
+        public int radius = 0;
+
         StyledMorphRenderer(MinecraftClient mc)
         {
             super(mc);
@@ -161,6 +167,7 @@ public final class UIMorphComponentRenderer
             this.hoverBorderColor = component.hoverBorderColor;
             this.disabledBorderColor = component.disabledBorderColor;
             this.borderThickness = Math.max(1, component.borderThickness);
+            this.radius = Math.max(0, Math.min(32, component.radius));
         }
 
         @Override
@@ -199,7 +206,8 @@ public final class UIMorphComponentRenderer
 
                 if (bg != null)
                 {
-                    draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), normalize(bg));
+                    GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalize(bg), this.radius);
                 }
             }
 
@@ -212,8 +220,8 @@ public final class UIMorphComponentRenderer
 
                 if (border != null)
                 {
-                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                        normalize(border), Math.max(1, this.borderThickness));
+                    GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalize(border), Math.max(1, this.borderThickness), this.radius);
                 }
             }
         }

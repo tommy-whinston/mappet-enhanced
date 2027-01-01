@@ -101,6 +101,12 @@ public class UIMorphComponent extends UIComponent
     public int borderThickness = 1;
 
     /**
+     * Corner radius of the morph viewport background and border in pixels.
+     * Clamped to {@code 0..32}; {@code 0} (the default) draws square corners.
+     */
+    public int radius = 0;
+
+    /**
      * Set display morph.
      *
      * <pre>{@code
@@ -387,6 +393,25 @@ public class UIMorphComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set the corner radius of the morph viewport background and border in
+     * pixels. Values are clamped to {@code 0..32}; zero draws square corners.
+     *
+     * <pre>{@code
+     * ui.morph(morph).background(0xcc15181d).borderColor(0xff3a4150).radius(8);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels, clamped to {@code 0..32}
+     * @return this component
+     */
+    public UIMorphComponent radius(int radius)
+    {
+        this.change("Radius");
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
     @Override
     @DiscardMethod
     protected int getDefaultUpdateDelay()
@@ -519,8 +544,9 @@ public class UIMorphComponent extends UIComponent
     /**
      * Serialize this morph component's properties into the given NBT compound,
      * writing the morph under the {@code "Morph"} key along with the
-     * {@code "Editing"} flag and optional camera {@code "Position"},
-     * {@code "Rotation"}, {@code "Distance"} and {@code "Fov"} settings. Used
+     * {@code "Editing"} flag, optional camera {@code "Position"},
+     * {@code "Rotation"}, {@code "Distance"} and {@code "Fov"} settings and the
+     * {@code "Radius"} corner radius. Used
      * internally when the UI is sent between the server and client or stored
      * in NBT.
      *
@@ -614,13 +640,15 @@ public class UIMorphComponent extends UIComponent
         }
 
         tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("Radius", this.radius);
     }
 
     /**
      * Deserialize this morph component's properties from the given NBT
      * compound, restoring the morph from the {@code "Morph"} key and its
      * {@code "Editing"}, {@code "Position"}, {@code "Rotation"},
-     * {@code "Distance"} and {@code "Fov"} settings when those keys are present.
+     * {@code "Distance"}, {@code "Fov"} and {@code "Radius"} settings when
+     * those keys are present.
      *
      * <!-- SERVER -->
      * <pre>{@code
@@ -728,6 +756,10 @@ public class UIMorphComponent extends UIComponent
         if (tag.contains("BorderThickness"))
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
         }
     }
 }

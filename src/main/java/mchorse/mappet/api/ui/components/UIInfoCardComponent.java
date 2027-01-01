@@ -122,6 +122,12 @@ public class UIInfoCardComponent extends UIComponent
     public float valueScale = 1.25f;
 
     /**
+     * Corner radius of the card background, border and drop shadow in pixels.
+     * Clamped to {@code 0..32}; {@code 0} (the default) draws square corners.
+     */
+    public int radius = 0;
+
+    /**
      * Set the card title text.
      *
      * <pre>{@code ui.infoCard().title("Balance");}</pre>
@@ -558,6 +564,23 @@ public class UIInfoCardComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set the corner radius of the card background, border and drop shadow in
+     * pixels. Values are clamped to {@code 0..32}; zero draws square corners.
+     *
+     * <pre>{@code ui.infoCard().background(0xcc141a24).radius(8);}</pre>
+     *
+     * @param radius corner radius in pixels, clamped to {@code 0..32}
+     * @return this component
+     */
+    public UIInfoCardComponent radius(int radius)
+    {
+        this.change("Radius");
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
     @DiscardMethod
     private static String normalizeIconPosition(String position)
     {
@@ -669,6 +692,7 @@ public class UIInfoCardComponent extends UIComponent
         card.textAlign = normalizeTextAlign(this.textAlign);
         card.textShadow = this.textShadow;
         card.valueScale = Float.isNaN(this.valueScale) ? 1f : Math.max(0.5f, Math.min(3f, this.valueScale));
+        card.radius = Math.max(0, Math.min(32, this.radius));
     }
 
     /**
@@ -752,6 +776,7 @@ public class UIInfoCardComponent extends UIComponent
         tag.putString("TextAlign", normalizeTextAlign(this.textAlign));
         tag.putBoolean("TextShadow", this.textShadow);
         tag.putFloat("ValueScale", this.valueScale);
+        tag.putInt("Radius", this.radius);
     }
 
     /**
@@ -881,6 +906,10 @@ public class UIInfoCardComponent extends UIComponent
 
             this.valueScale = Float.isNaN(scale) ? 1f : Math.max(0.5f, Math.min(3f, scale));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
     }
 
     /**
@@ -915,6 +944,12 @@ public class UIInfoCardComponent extends UIComponent
         public String textAlign = "left";
         public boolean textShadow = true;
         public float valueScale = 1.25f;
+
+        /**
+         * Corner radius in pixels used for the card background, border and drop
+         * shadow; {@code 0} draws square corners.
+         */
+        public int radius = 0;
 
         public InfoCardElement(MinecraftClient mc)
         {
@@ -1143,15 +1178,16 @@ public class UIInfoCardComponent extends UIComponent
                 {
                     int off = Math.max(0, Math.min(16, this.shadowOffset));
 
-                    draw.fill(this.area.x + off, this.area.y + off, this.area.ex() + off, this.area.ey() + off,
-                        this.shadowColor);
+                    GuiUIUtils.fillRounded(draw, this.area.x + off, this.area.y + off,
+                        this.area.ex() + off, this.area.ey() + off, this.shadowColor, this.radius);
                 }
 
                 Integer bg = hovered && this.hoverBackground != null ? this.hoverBackground : this.background;
 
                 if (bg != null)
                 {
-                    draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), bg);
+                    GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        bg, this.radius);
                 }
 
                 int accentW = this.accentColor != null ? Math.max(0, Math.min(16, this.accentWidth)) : 0;
@@ -1166,8 +1202,8 @@ public class UIInfoCardComponent extends UIComponent
 
                 if (border != null && bt > 0)
                 {
-                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                        border, bt);
+                    GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        border, bt, this.radius);
                 }
 
                 int innerX = this.area.x + bt + accentW + pad;

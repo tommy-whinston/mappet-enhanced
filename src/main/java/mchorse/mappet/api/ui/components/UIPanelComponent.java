@@ -65,6 +65,9 @@ public class UIPanelComponent extends UIParentComponent
     /** Drop shadow offset in pixels. */
     public int shadowOffset = 2;
 
+    /** Corner radius of the panel background, border and shadow in pixels, {@code 0} draws sharp corners. */
+    public int radius = 0;
+
     /**
      * Set the panel background color in ARGB ({@code 0xAARRGGBB}) format.
      *
@@ -203,6 +206,24 @@ public class UIPanelComponent extends UIParentComponent
     }
 
     /**
+     * Set the corner radius of the panel background, border and drop shadow
+     * in pixels. Values are clamped to {@code 0..32}; {@code 0} draws sharp
+     * corners.
+     *
+     * <pre>{@code ui.panel(0xcc15181d).radius(8);}</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component
+     */
+    public UIPanelComponent radius(int radius)
+    {
+        this.change("Radius");
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Create the client-side panel element with its styled background and
      * child components for the given Minecraft client and UI context.
      *
@@ -280,6 +301,7 @@ public class UIPanelComponent extends UIParentComponent
         panel.borderThickness = Math.max(1, this.borderThickness);
         panel.shadowColor = this.shadowColor;
         panel.shadowOffset = this.shadowOffset;
+        panel.radius = Math.max(0, Math.min(32, this.radius));
     }
 
     /**
@@ -338,6 +360,7 @@ public class UIPanelComponent extends UIParentComponent
             tag.putInt("ShadowColor", this.shadowColor);
         }
         tag.putInt("ShadowOffset", this.shadowOffset);
+        tag.putInt("Radius", this.radius);
     }
 
     /**
@@ -404,6 +427,10 @@ public class UIPanelComponent extends UIParentComponent
         {
             this.shadowOffset = tag.getInt("ShadowOffset");
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
     }
 
     @Environment(EnvType.CLIENT)
@@ -419,6 +446,8 @@ public class UIPanelComponent extends UIParentComponent
         public int borderThickness = 1;
         public Integer shadowColor;
         public int shadowOffset = 2;
+        /** Corner radius of the panel background, border and shadow in pixels. */
+        public int radius;
 
         public PanelElement(MinecraftClient mc, int padding)
         {
@@ -448,19 +477,21 @@ public class UIPanelComponent extends UIParentComponent
 
                 if (this.shadowColor != null)
                 {
-                    context.drawContext.fill(this.area.x + this.shadowOffset, this.area.y + this.shadowOffset,
-                        this.area.ex() + this.shadowOffset, this.area.ey() + this.shadowOffset, this.shadowColor);
+                    GuiUIUtils.fillRounded(context.drawContext, this.area.x + this.shadowOffset,
+                        this.area.y + this.shadowOffset, this.area.ex() + this.shadowOffset,
+                        this.area.ey() + this.shadowOffset, this.shadowColor, this.radius);
                 }
 
                 if (bg != null)
                 {
-                    context.drawContext.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), bg);
+                    GuiUIUtils.fillRounded(context.drawContext, this.area.x, this.area.y, this.area.ex(),
+                        this.area.ey(), bg, this.radius);
                 }
 
                 if (border != null)
                 {
-                    GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y,
-                        this.area.ex(), this.area.ey(), border, Math.max(1, this.borderThickness));
+                    GuiUIUtils.drawRoundedOutline(context.drawContext, this.area.x, this.area.y,
+                        this.area.ex(), this.area.ey(), border, Math.max(1, this.borderThickness), this.radius);
                 }
             }
 

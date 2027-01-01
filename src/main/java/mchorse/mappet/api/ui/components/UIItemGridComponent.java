@@ -120,6 +120,13 @@ public class UIItemGridComponent extends UIComponent
     /** Inner padding between the grid edges and the cells in pixels. Clamped to {@code 0..32}; default is 4. */
     public int padding = 4;
 
+    /**
+     * Corner radius in pixels used for the outer grid background, border and
+     * cells. Clamped to {@code 0..32}; {@code 0} keeps the default rounded
+     * corners of the cells and outer background.
+     */
+    public int radius = 0;
+
     /** Optional background color of the whole grid, or {@code null} for no outer background. */
     public Integer background;
 
@@ -459,6 +466,29 @@ public class UIItemGridComponent extends UIComponent
         this.change("Padding");
 
         this.padding = clamp(padding, 0, 32);
+
+        return this;
+    }
+
+    /**
+     * Set the corner radius used for the outer grid background, border and
+     * cells in pixels and mark the {@code "Radius"} property as changed. Values
+     * are clamped to {@code 0..32}. When set to {@code 0} (the default) the
+     * cells use their default small rounded corners and the outer border stays
+     * square.
+     *
+     * <pre>{@code
+     * ui.itemGrid("minecraft:diamond", "minecraft:gold_ingot").background(0xCC101820).radius(6);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels, clamped to {@code 0..32}
+     * @return this component for chaining
+     */
+    public UIItemGridComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = Math.max(0, Math.min(32, radius));
 
         return this;
     }
@@ -881,7 +911,7 @@ public class UIItemGridComponent extends UIComponent
      * <p>When the changed key is one of this component's properties
      * ({@code "Items"}, {@code "ItemCounts"}, {@code "Selected"},
      * {@code "Columns"}, {@code "CellSize"}, {@code "Gap"}, {@code "Padding"},
-     * {@code "Background"}, {@code "HoverBackground"},
+     * {@code "Radius"}, {@code "Background"}, {@code "HoverBackground"},
      * {@code "SelectedBackground"}, {@code "DisabledBackground"},
      * {@code "SlotBackground"}, {@code "SlotHoverBackground"},
      * {@code "SlotSelectedBackground"}, {@code "BorderColor"},
@@ -992,8 +1022,9 @@ public class UIItemGridComponent extends UIComponent
      * <p>In addition to the base component properties, the following keys are
      * written: {@code "Items"} (list of strings), {@code "ItemCounts"} (list
      * of integers), {@code "Selected"}, {@code "Columns"}, {@code "CellSize"},
-     * {@code "Gap"}, {@code "Padding"}, {@code "SlotBackground"},
-     * {@code "SlotHoverBackground"}, {@code "SlotSelectedBackground"},
+     * {@code "Gap"}, {@code "Padding"}, {@code "Radius"},
+     * {@code "SlotBackground"}, {@code "SlotHoverBackground"},
+     * {@code "SlotSelectedBackground"},
      * {@code "BorderThickness"}, {@code "SlotBorderThickness"},
      * {@code "ScrollbarColor"}, {@code "ScrollbarTrackColor"} and
      * {@code "ScrollbarWidth"}. Optional keys {@code "Background"},
@@ -1045,6 +1076,7 @@ public class UIItemGridComponent extends UIComponent
         tag.putInt("CellSize", this.cellSize);
         tag.putInt("Gap", this.gap);
         tag.putInt("Padding", this.padding);
+        tag.putInt("Radius", this.radius);
         tag.putInt("BorderThickness", this.borderThickness);
         tag.putInt("SlotBorderThickness", this.slotBorderThickness);
         tag.putInt("ScrollbarWidth", this.scrollbarWidth);
@@ -1181,6 +1213,10 @@ public class UIItemGridComponent extends UIComponent
         {
             this.padding = clamp(tag.getInt("Padding"), 0, 32);
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = clamp(tag.getInt("Radius"), 0, 32);
+        }
 
         if (tag.contains("Background"))
         {
@@ -1260,6 +1296,7 @@ public class UIItemGridComponent extends UIComponent
         grid.cellSize = clamp(this.cellSize, 12, 64);
         grid.gap = clamp(this.gap, 0, 32);
         grid.padding = clamp(this.padding, 0, 32);
+        grid.radius = clamp(this.radius, 0, 32);
         grid.background = this.background;
         grid.hoverBackground = this.hoverBackground;
         grid.selectedBackground = this.selectedBackground;
@@ -1341,6 +1378,7 @@ public class UIItemGridComponent extends UIComponent
             case "CellSize":
             case "Gap":
             case "Padding":
+            case "Radius":
             case "Background":
             case "HoverBackground":
             case "SelectedBackground":

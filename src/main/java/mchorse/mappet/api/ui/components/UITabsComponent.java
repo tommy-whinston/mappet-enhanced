@@ -5,6 +5,7 @@ import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
 import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mappet.compat.Constants;
+import mchorse.mclib.McLib;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
@@ -150,6 +151,9 @@ public class UITabsComponent extends UIParentComponent
 
     /** Border thickness in pixels. */
     public int borderThickness = 1;
+
+    /** Corner radius in pixels applied to tab buttons and the tab content area, {@code 0} draws sharp corners. */
+    public int radius = 0;
 
     /** Horizontal alignment of tab icons and labels: {@code left}, {@code center} or {@code right}. */
     public String tabAlign = "center";
@@ -682,6 +686,35 @@ public class UITabsComponent extends UIParentComponent
     }
 
     /**
+     * Set the corner radius in pixels used for tab button backgrounds, the tab
+     * content background and the outer border. Values are clamped to
+     * {@code 0..32}; {@code 0} draws sharp corners.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs("General", "Advanced");
+     *
+     *     tabs.getCurrent().tabColors(0x2a2f3a, 0x3a4150, 0x3fa34d)
+     *         .contentBackground(0x15181d).borderColor(0x444444).radius(8);
+     *     tabs.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component for chaining
+     */
+    public UITabsComponent radius(int radius)
+    {
+        this.change("Radius");
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Set the horizontal alignment of tab icons and labels inside each tab
      * button. Supported values are {@code "left"}, {@code "center"} and
      * {@code "right"}; any other value falls back to {@code "center"}.
@@ -918,7 +951,7 @@ public class UITabsComponent extends UIParentComponent
             || key.equals("HoverTabIconColor") || key.equals("SelectedTabIconColor")
             || key.equals("TabIconSize") || key.equals("ContentBackground")
             || key.equals("BorderColor") || key.equals("BorderThickness")
-            || key.equals("TabAlign");
+            || key.equals("Radius") || key.equals("TabAlign");
     }
 
     /**
@@ -1097,6 +1130,7 @@ public class UITabsComponent extends UIParentComponent
         }
 
         tag.putInt("BorderThickness", Math.max(1, this.borderThickness));
+        tag.putInt("Radius", this.radius);
         tag.putString("TabAlign", UITabsComponent.normalizeTabAlign(this.tabAlign));
     }
 
@@ -1234,6 +1268,10 @@ public class UITabsComponent extends UIParentComponent
         if (tag.contains("BorderThickness"))
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
         }
         if (tag.contains("TabAlign"))
         {
@@ -1389,11 +1427,13 @@ public class UITabsComponent extends UIParentComponent
     private void applyTabsStyle(UITabsElement element)
     {
         int height = UITabsComponent.clampTabHeight(this.tabHeight);
+        int radius = Math.max(0, Math.min(32, this.radius));
 
         element.tabHeight = height;
         element.contentBackground = this.contentBackground;
         element.borderColor = this.borderColor;
         element.borderThickness = Math.max(1, this.borderThickness);
+        element.radius = radius;
         element.bar.flex().x(0).y(0).w(1F).h(height);
         element.content.flex().x(0).y(height).w(1F).h(1F, -height);
 
@@ -1417,6 +1457,7 @@ public class UITabsComponent extends UIParentComponent
             button.selectedIconColor = this.selectedTabIconColor;
             button.iconSize = iconSize;
             button.textAlign = align;
+            button.radius = radius;
             button.background(true);
         }
     }
@@ -1486,6 +1527,8 @@ public class UITabsComponent extends UIParentComponent
         private Integer selectedIconColor;
         private int iconSize = 12;
         private String textAlign = "center";
+        /** Corner radius in pixels applied to the tab button background. */
+        public int radius;
 
         private StyledTabButton(MinecraftClient mc, IKey label, Consumer<GuiButtonElement> callback)
         {
@@ -1516,7 +1559,25 @@ public class UITabsComponent extends UIParentComponent
 
             if (this.background)
             {
-                GuiDraw.drawBorder(this.area, backgroundArgb);
+                if (this.radius > 0 && context.drawContext != null)
+                {
+                    if (McLib.enableBorders.get())
+                    {
+                        GuiUIUtils.fillRounded(context.drawContext, this.area.x, this.area.y, this.area.ex(),
+                            this.area.ey(), 0xff000000, this.radius);
+                        GuiUIUtils.fillRounded(context.drawContext, this.area.x + 1, this.area.y + 1,
+                            this.area.ex() - 1, this.area.ey() - 1, backgroundArgb, Math.max(0, this.radius - 1));
+                    }
+                    else
+                    {
+                        GuiUIUtils.fillRounded(context.drawContext, this.area.x, this.area.y, this.area.ex(),
+                            this.area.ey(), backgroundArgb, this.radius);
+                    }
+                }
+                else
+                {
+                    GuiDraw.drawBorder(this.area, backgroundArgb);
+                }
             }
 
             int baseText = this.selected && this.selectedTextColor != null ? this.selectedTextColor
@@ -1598,6 +1659,8 @@ public class UITabsComponent extends UIParentComponent
         private Integer contentBackground;
         private Integer borderColor;
         private int borderThickness = 1;
+        /** Corner radius in pixels applied to the content background and outer border. */
+        public int radius;
 
         private UITabsElement(MinecraftClient mc)
         {
@@ -1619,16 +1682,18 @@ public class UITabsComponent extends UIParentComponent
         {
             if (this.contentBackground != null && context.drawContext != null)
             {
-                context.drawContext.fill(this.content.area.x, this.content.area.y, this.content.area.ex(),
-                    this.content.area.ey(), GuiUIUtils.solidRgb(this.contentBackground));
+                GuiUIUtils.fillRounded(context.drawContext, this.content.area.x, this.content.area.y,
+                    this.content.area.ex(), this.content.area.ey(),
+                    GuiUIUtils.solidRgb(this.contentBackground), this.radius);
             }
 
             super.draw(context);
 
             if (this.borderColor != null)
             {
-                GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                    GuiUIUtils.solidRgb(this.borderColor), Math.max(1, this.borderThickness));
+                GuiUIUtils.drawRoundedOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(),
+                    this.area.ey(), GuiUIUtils.solidRgb(this.borderColor), Math.max(1, this.borderThickness),
+                    this.radius);
             }
         }
     }

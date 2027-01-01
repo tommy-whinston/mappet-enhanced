@@ -88,6 +88,9 @@ public class UIStepperComponent extends UIComponent
     /** Border thickness in pixels. Zero disables the border. */
     public int borderThickness = 1;
 
+    /** Corner radius in pixels of the field, buttons and border, clamped to {@code 0..32}. Zero draws sharp rectangular corners. */
+    public int radius = 0;
+
     /** Value text color in ARGB format. */
     public int textColor = 0xfff0f3f8;
     /** Whether the value and label are drawn with a drop shadow. */
@@ -411,6 +414,26 @@ public class UIStepperComponent extends UIComponent
         this.change("BorderThickness");
 
         this.borderThickness = Math.max(0, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set the corner radius in pixels of the stepper field, its minus/plus
+     * buttons and its border. Values are clamped to the range from {@code 0}
+     * to {@code 32}; {@code 0} draws sharp rectangular corners. Returns this
+     * component for chaining.
+     *
+     * <pre>{@code ui.stepper(5).background(0xff1b2029).borderColor(0xff343d4d).radius(4);}</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component
+     */
+    public UIStepperComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = Math.max(0, Math.min(32, radius));
 
         return this;
     }
@@ -866,6 +889,7 @@ public class UIStepperComponent extends UIComponent
         element.hoverBorderColor = this.hoverBorderColor;
         element.disabledBorderColor = this.disabledBorderColor;
         element.borderThickness = Math.max(0, this.borderThickness);
+        element.radius = Math.max(0, Math.min(32, this.radius));
         element.textColor = this.textColor;
         element.textShadow = this.textShadow;
         element.labelColor = this.labelColor;
@@ -935,8 +959,8 @@ public class UIStepperComponent extends UIComponent
     }
 
     /**
-     * Serialize this stepper component and all of its settings into the given
-     * NBT compound.
+     * Serialize this stepper component and all of its settings, including the
+     * {@code "Radius"} corner radius, into the given NBT compound.
      *
      * <pre>{@code
      * function main(c)
@@ -971,6 +995,7 @@ public class UIStepperComponent extends UIComponent
         tag.putInt("HoverBorderColor", this.hoverBorderColor);
         tag.putInt("DisabledBorderColor", this.disabledBorderColor);
         tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("Radius", this.radius);
         tag.putInt("TextColor", this.textColor);
         tag.putBoolean("TextShadow", this.textShadow);
         tag.putInt("LabelColor", this.labelColor);
@@ -986,8 +1011,9 @@ public class UIStepperComponent extends UIComponent
     }
 
     /**
-     * Load this stepper component's settings from the given NBT compound when
-     * the corresponding keys are present.
+     * Load this stepper component's settings, including the {@code "Radius"}
+     * corner radius, from the given NBT compound when the corresponding keys
+     * are present.
      *
      * <pre>{@code
      * function main(c)
@@ -1070,6 +1096,10 @@ public class UIStepperComponent extends UIComponent
         {
             this.borderThickness = Math.max(0, tag.getInt("BorderThickness"));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
         if (tag.contains("TextColor"))
         {
             this.textColor = tag.getInt("TextColor");
@@ -1142,6 +1172,7 @@ public class UIStepperComponent extends UIComponent
         public int hoverBorderColor = 0xff4a566b;
         public int disabledBorderColor = 0xff232a35;
         public int borderThickness = 1;
+        public int radius = 0;
         public int textColor = 0xfff0f3f8;
         public boolean textShadow = true;
         public int labelColor = 0xffa4adbd;
@@ -1310,7 +1341,7 @@ public class UIStepperComponent extends UIComponent
         {
             int bg = disabled ? this.disabledButtonColor : (hovered ? this.hoverButtonColor : this.buttonColor);
 
-            draw.fill(x1, y1, x2, y2, bg);
+            GuiUIUtils.fillRounded(draw, x1, y1, x2, y2, bg, this.radius);
 
             int color = disabled ? this.disabledIconColor : (hovered ? this.hoverIconColor : this.iconColor);
             int cx = (x1 + x2) / 2;
@@ -1342,7 +1373,7 @@ public class UIStepperComponent extends UIComponent
                 boolean hovered = !disabled && this.area.isInside(context);
                 int bg = disabled ? this.disabledBackground : (hovered ? this.hoverBackground : this.background);
 
-                draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), bg);
+                GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), bg, this.radius);
 
                 int bw = this.showButtons ? this.buttonWidth() : 0;
 
@@ -1363,9 +1394,10 @@ public class UIStepperComponent extends UIComponent
                     if (this.borderThickness > 0)
                     {
                         int separator = this.resolveBorder(disabled, false);
+                        int sepInset = Math.min(Math.max(0, this.radius), this.area.h / 2);
 
-                        draw.fill(leftX2 - 1, this.area.y, leftX2, this.area.ey(), separator);
-                        draw.fill(rightX1, this.area.y, rightX1 + 1, this.area.ey(), separator);
+                        draw.fill(leftX2 - 1, this.area.y + sepInset, leftX2, this.area.ey() - sepInset, separator);
+                        draw.fill(rightX1, this.area.y + sepInset, rightX1 + 1, this.area.ey() - sepInset, separator);
                     }
                 }
 
@@ -1403,8 +1435,8 @@ public class UIStepperComponent extends UIComponent
 
                 if (this.borderThickness > 0)
                 {
-                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                        this.resolveBorder(disabled, hovered), this.borderThickness);
+                    GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        this.resolveBorder(disabled, hovered), this.borderThickness, this.radius);
                 }
             }
 

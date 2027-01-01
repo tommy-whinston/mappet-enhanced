@@ -3,11 +3,13 @@ package mchorse.mappet.api.ui.components;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
 import mchorse.mappet.client.gui.elements.GuiImageElement;
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.nbt.NbtCompound;
 
 /**
@@ -99,6 +101,17 @@ public class UIImageComponent extends UIComponent
 
     /** Border thickness in pixels. */
     public int borderThickness = 1;
+
+    /**
+     * Corner radius of the background and border in pixels, clamped to
+     * {@code 0..32}. Zero draws sharp rectangular corners. The texture itself
+     * is not clipped to the rounded shape.
+     *
+     * <pre>{@code
+     * ui.image("minecraft:textures/item/diamond.png").radius(6);
+     * }</pre>
+     */
+    public int radius = 0;
 
     /** Horizontal offset in pixels of the texture region inside the source texture. */
     public int regionX;
@@ -602,6 +615,29 @@ public class UIImageComponent extends UIComponent
     }
 
     /**
+     * Set the corner radius of the background and border in pixels and mark
+     * the {@code "Radius"} property as changed. Values are clamped to the
+     * {@code 0..32} range; {@code 0} draws sharp rectangular corners. The
+     * texture itself is not clipped to the rounded shape.
+     *
+     * <pre>{@code
+     * ui.image("minecraft:textures/item/diamond.png")
+     *     .background(0xff202020).borderColor(0xffffffff).radius(6);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels, clamped to {@code 0..32}
+     * @return this component
+     */
+    public UIImageComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Create the underlying client-side image GUI element for the given
      * Minecraft client and UI context. This internal client method is called
      * when the UI screen is built and returns the image element configured
@@ -676,6 +712,7 @@ public class UIImageComponent extends UIComponent
         {
             styled.hoverColor = this.hoverColor;
             styled.disabledColor = this.disabledColor;
+            styled.radius = Math.max(0, Math.min(32, this.radius));
         }
     }
 
@@ -765,6 +802,7 @@ public class UIImageComponent extends UIComponent
             tag.putInt("DisabledBorderColor", this.disabledBorderColor);
         }
         tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("Radius", Math.max(0, Math.min(32, this.radius)));
     }
 
     /**
@@ -871,6 +909,10 @@ public class UIImageComponent extends UIComponent
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
     }
 
     /**
@@ -882,33 +924,103 @@ public class UIImageComponent extends UIComponent
     {
         public Integer hoverColor;
         public Integer disabledColor;
+        public int radius = 0;
 
         public StyledImageElement(MinecraftClient mc)
         {
             super(mc);
         }
 
+        private static int normalizeColor(int color)
+        {
+            return (color & 0xFF000000) == 0 ? (0xFF000000 | color) : color;
+        }
+
         @Override
         public void draw(GuiContext context)
         {
             int originalColor = this.color;
+            int radius = Math.max(0, Math.min(32, this.radius));
+
+            if (radius <= 0)
+            {
+                try
+                {
+                    if (!this.isEnabled() && this.disabledColor != null)
+                    {
+                        this.color = this.disabledColor;
+                    }
+                    else if (this.area.isInside(context) && this.hoverColor != null)
+                    {
+                        this.color = this.hoverColor;
+                    }
+
+                    super.draw(context);
+                }
+                finally
+                {
+                    this.color = originalColor;
+                }
+
+                return;
+            }
+
+            DrawContext draw = context.drawContext;
+            boolean disabled = !this.isEnabled();
+            boolean hovered = this.area.isInside(context);
+            Integer background = GuiUIUtils.stateColor(this.background, this.hoverBackground,
+                this.disabledBackground, disabled, hovered);
+            Integer border = GuiUIUtils.stateColor(this.borderColor, this.hoverBorderColor,
+                this.disabledBorderColor, disabled, hovered);
+            int thickness = Math.max(1, this.borderThickness);
+            Integer originalBackground = this.background;
+            Integer originalHoverBackground = this.hoverBackground;
+            Integer originalDisabledBackground = this.disabledBackground;
+            Integer originalBorderColor = this.borderColor;
+            Integer originalHoverBorderColor = this.hoverBorderColor;
+            Integer originalDisabledBorderColor = this.disabledBorderColor;
 
             try
             {
-                if (!this.isEnabled() && this.disabledColor != null)
+                if (disabled && this.disabledColor != null)
                 {
                     this.color = this.disabledColor;
                 }
-                else if (this.area.isInside(context) && this.hoverColor != null)
+                else if (hovered && this.hoverColor != null)
                 {
                     this.color = this.hoverColor;
                 }
 
+                this.background = null;
+                this.hoverBackground = null;
+                this.disabledBackground = null;
+                this.borderColor = null;
+                this.hoverBorderColor = null;
+                this.disabledBorderColor = null;
+
+                if (draw != null && this.area.w > 0 && this.area.h > 0 && background != null)
+                {
+                    GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(background), radius);
+                }
+
                 super.draw(context);
+
+                if (draw != null && this.area.w > 0 && this.area.h > 0 && border != null)
+                {
+                    GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(border), thickness, radius);
+                }
             }
             finally
             {
                 this.color = originalColor;
+                this.background = originalBackground;
+                this.hoverBackground = originalHoverBackground;
+                this.disabledBackground = originalDisabledBackground;
+                this.borderColor = originalBorderColor;
+                this.hoverBorderColor = originalHoverBorderColor;
+                this.disabledBorderColor = originalDisabledBorderColor;
             }
         }
     }

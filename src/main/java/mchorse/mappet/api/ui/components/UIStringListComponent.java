@@ -106,6 +106,9 @@ public class UIStringListComponent extends UIComponent
     /** Border thickness in pixels. */
     public int borderThickness = 1;
 
+    /** Corner radius in pixels applied to the list and row backgrounds and borders, {@code 0} draws sharp corners. */
+    public int radius = 0;
+
     /** Horizontal text padding inside each row in pixels. */
     public int padding = 4;
 
@@ -610,6 +613,27 @@ public class UIStringListComponent extends UIComponent
     }
 
     /**
+     * Set the corner radius in pixels used for the list background, border and
+     * row backgrounds. Values are clamped to {@code 0..32}; {@code 0} draws
+     * sharp corners.
+     *
+     * <pre>{@code
+     * ui.stringList(["Apple", "Orange"]).background(0x88000000)
+     *     .borderColor(0x555555).radius(6);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component
+     */
+    public UIStringListComponent radius(int radius)
+    {
+        this.change("Radius");
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Set the horizontal padding in pixels between the row edge and its label.
      * Default is {@code 4}; values are clamped to {@code 0..64}.
      *
@@ -930,6 +954,7 @@ public class UIStringListComponent extends UIComponent
         }
 
         tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("Radius", this.radius);
         tag.putInt("Padding", this.padding);
 
         if (this.scrollbarColor != null)
@@ -1051,6 +1076,10 @@ public class UIStringListComponent extends UIComponent
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
         if (tag.contains("Padding"))
         {
             this.padding = Math.max(0, Math.min(64, tag.getInt("Padding")));
@@ -1083,6 +1112,8 @@ public class UIStringListComponent extends UIComponent
         {
             element.background(this.background);
         }
+
+        element.radius = Math.max(0, Math.min(32, this.radius));
 
         element.update();
         element.resize();
@@ -1122,6 +1153,7 @@ public class UIStringListComponent extends UIComponent
             case "HoverBorderColor":
             case "DisabledBorderColor":
             case "BorderThickness":
+            case "Radius":
             case "Padding":
             case "ScrollbarColor":
             case "ScrollbarTrackColor":
@@ -1135,6 +1167,10 @@ public class UIStringListComponent extends UIComponent
     @Environment(EnvType.CLIENT)
     private class CustomStringListElement extends GuiStringListElement
     {
+        /** Corner radius in pixels applied to the list background, border and row backgrounds. */
+        public int radius;
+        private GuiContext renderingContext;
+
         CustomStringListElement(MinecraftClient mc, java.util.function.Consumer<List<String>> callback)
         {
             super(mc, callback);
@@ -1148,16 +1184,37 @@ public class UIStringListComponent extends UIComponent
         @Override
         public void draw(GuiContext context)
         {
-            super.draw(context);
+            DrawContext draw = context.drawContext;
+            boolean roundedBackground = draw != null && this.radius > 0 && this.background;
+            boolean savedBackground = this.background;
+
+            if (roundedBackground)
+            {
+                GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    this.color, this.radius);
+                this.background = false;
+            }
+
+            this.renderingContext = context;
+
+            try
+            {
+                super.draw(context);
+            }
+            finally
+            {
+                this.background = savedBackground;
+                this.renderingContext = null;
+            }
 
             Integer border = GuiUIUtils.stateColor(UIStringListComponent.this.borderColor,
                 UIStringListComponent.this.hoverBorderColor, UIStringListComponent.this.disabledBorderColor,
                 !this.isEnabled(), this.area.isInside(context));
 
-            if (border != null && context.drawContext != null)
+            if (border != null && draw != null)
             {
-                GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                    normalizeColor(border), Math.max(1, UIStringListComponent.this.borderThickness));
+                GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    normalizeColor(border), Math.max(1, UIStringListComponent.this.borderThickness), this.radius);
             }
         }
 
@@ -1181,7 +1238,7 @@ public class UIStringListComponent extends UIComponent
             boolean shadow = UIStringListComponent.this.textShadow;
             int padding = UIStringListComponent.this.padding;
 
-            if (!customRows && !customText && shadow && padding == 4)
+            if (!customRows && !customText && shadow && padding == 4 && this.radius <= 0)
             {
                 super.drawListElement(element, i, x, y, hover, selected);
                 return;
@@ -1194,7 +1251,16 @@ public class UIStringListComponent extends UIComponent
 
             if (background != null)
             {
-                GuiDraw.drawRect(x, y, x + width, y + height, normalizeColor(background));
+                DrawContext draw = this.renderingContext == null ? null : this.renderingContext.drawContext;
+
+                if (this.radius > 0 && draw != null)
+                {
+                    GuiUIUtils.fillRounded(draw, x, y, x + width, y + height, normalizeColor(background), this.radius);
+                }
+                else
+                {
+                    GuiDraw.drawRect(x, y, x + width, y + height, normalizeColor(background));
+                }
             }
 
             String text = this.elementToString(element);

@@ -83,6 +83,13 @@ public class UIRangeComponent extends UIComponent
     public boolean labelShadow = true;
 
     /**
+     * Corner radius of the range slider track in pixels. The value is clamped
+     * to {@code 0..32}. The track background, selected segment and border are
+     * rounded using this radius; {@code 0} (the default) draws square corners.
+     */
+    public int radius = 0;
+
+    /**
      * Set the lower bound of this range slider's scale. The currently selected
      * values are clamped to the new bounds when the GUI element is updated.
      * Returns this component for chaining.
@@ -806,6 +813,35 @@ public class UIRangeComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set the corner radius of the range slider track in pixels. The value is
+     * clamped to the {@code 0..32} range; {@code 0} draws square corners. The
+     * track background, selected segment and border are rounded using this
+     * radius. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80).label("Temperature").radius(6);
+     *
+     *     range.id("temperature").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param radius corner radius in pixels, clamped to {@code 0..32}
+     * @return this component
+     */
+    public UIRangeComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
     @Override
     @DiscardMethod
     protected int getDefaultUpdateDelay()
@@ -901,6 +937,7 @@ public class UIRangeComponent extends UIComponent
         element.showLabel = this.showLabel;
         element.showValues = this.showValues;
         element.labelShadow = this.labelShadow;
+        element.radius = Math.max(0, Math.min(32, this.radius));
         element.setValuesInternal(this.valueMin, this.valueMax);
     }
 
@@ -958,8 +995,8 @@ public class UIRangeComponent extends UIComponent
      * Serialize this component and its range slider settings (scale bounds,
      * selected values, step, label and colors) into the given NBT compound
      * using the keys {@code Min}, {@code Max}, {@code ValueMin},
-     * {@code ValueMax}, {@code Step}, {@code Label}, {@code FillColor} and
-     * {@code Background}.
+     * {@code ValueMax}, {@code Step}, {@code Label}, {@code FillColor},
+     * {@code Background} and {@code Radius}.
      *
      * <pre>{@code
      * function main(c)
@@ -996,6 +1033,7 @@ public class UIRangeComponent extends UIComponent
         tag.putBoolean("ShowLabel", this.showLabel);
         tag.putBoolean("ShowValues", this.showValues);
         tag.putBoolean("LabelShadow", this.labelShadow);
+        tag.putInt("Radius", this.radius);
 
         if (this.fillColor2 != null)
         {
@@ -1053,7 +1091,8 @@ public class UIRangeComponent extends UIComponent
 
     /**
      * Load this component's range slider settings (scale bounds, selected
-     * values, step, label and colors) from the given NBT compound. Only the
+     * values, step, label, colors and corner radius) from the given NBT
+     * compound. Only the
      * fields whose keys are present in the compound are overwritten, so partial
      * updates received from the server leave the remaining settings intact.
      *
@@ -1188,6 +1227,10 @@ public class UIRangeComponent extends UIComponent
         if (tag.contains("LabelShadow"))
         {
             this.labelShadow = tag.getBoolean("LabelShadow");
+        }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
         }
     }
 }

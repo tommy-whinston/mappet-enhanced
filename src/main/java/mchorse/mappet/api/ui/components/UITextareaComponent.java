@@ -82,6 +82,9 @@ public class UITextareaComponent extends UILabelBaseComponent
     /** Border thickness in pixels. */
     public int borderThickness = 1;
 
+    /** Corner radius in pixels of the background and border, clamped to {@code 0..32}. Zero draws sharp rectangular corners. */
+    public int radius = 0;
+
     /** Placeholder text displayed inside the textarea while it is empty. */
     public String placeholder = "";
 
@@ -274,6 +277,27 @@ public class UITextareaComponent extends UILabelBaseComponent
     }
 
     /**
+     * Set the corner radius in pixels of the textarea background and border.
+     * Values are clamped to the range from {@code 0} to {@code 32};
+     * {@code 0} draws sharp rectangular corners.
+     *
+     * <pre>{@code
+     * ui.textarea("Notes").background(0xaa1e1e1e).borderColor(0xff777777).radius(4);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component
+     */
+    public UITextareaComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Set placeholder text shown inside the textarea while it is empty.
      *
      * <pre>{@code
@@ -393,8 +417,8 @@ public class UITextareaComponent extends UILabelBaseComponent
 
     /**
      * Internal helper that copies this component's background, border,
-     * padding, placeholder, max length, scroll and hover/disabled colors onto
-     * the given styled textarea element.
+     * corner radius, padding, placeholder, max length, scroll and
+     * hover/disabled colors onto the given styled textarea element.
      *
      * @param element styled textarea element to configure
      */
@@ -410,6 +434,7 @@ public class UITextareaComponent extends UILabelBaseComponent
         element.hoverBorderColor = this.hoverBorderColor;
         element.disabledBorderColor = this.disabledBorderColor;
         element.borderThickness = Math.max(1, this.borderThickness);
+        element.radius = Math.max(0, Math.min(32, this.radius));
         element.placeholder = this.placeholder == null ? "" : TextUtils.processColoredText(this.placeholder);
         element.placeholderColor = this.placeholderColor;
         element.maxLength = this.maxLength;
@@ -540,8 +565,9 @@ public class UITextareaComponent extends UILabelBaseComponent
     }
 
     /**
-     * Serialize this textarea component's text, styling and scrolling options
-     * into the given NBT compound.
+     * Serialize this textarea component's text, styling (including the
+     * {@code "Radius"} corner radius) and scrolling options into the given NBT
+     * compound.
      *
      * <pre>{@code
      * function main(c)
@@ -589,6 +615,8 @@ public class UITextareaComponent extends UILabelBaseComponent
 
         tag.putInt("BorderThickness", this.borderThickness);
 
+        tag.putInt("Radius", this.radius);
+
         tag.putString("Placeholder", this.placeholder == null ? "" : this.placeholder);
         tag.putInt("PlaceholderColor", this.placeholderColor);
         tag.putInt("Padding", this.padding);
@@ -598,8 +626,9 @@ public class UITextareaComponent extends UILabelBaseComponent
     }
 
     /**
-     * Restore this textarea component's text, styling and scrolling options
-     * from the given NBT compound when the corresponding keys are present.
+     * Restore this textarea component's text, styling (including the
+     * {@code "Radius"} corner radius) and scrolling options from the given NBT
+     * compound when the corresponding keys are present.
      *
      * <pre>{@code
      * function main(c)
@@ -649,6 +678,10 @@ public class UITextareaComponent extends UILabelBaseComponent
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
         if (tag.contains("Placeholder"))
         {
             this.placeholder = tag.getString("Placeholder");
@@ -689,6 +722,7 @@ public class UITextareaComponent extends UILabelBaseComponent
         public Integer hoverBorderColor;
         public Integer disabledBorderColor;
         public int borderThickness = 1;
+        public int radius = 0;
         public Integer hoverTextColor;
         public Integer disabledTextColor;
         public String placeholder = "";
@@ -698,6 +732,7 @@ public class UITextareaComponent extends UILabelBaseComponent
         public int scrollY;
         private boolean styleDisabled;
         private boolean styleHovered;
+        private DrawContext currentDraw;
 
         StyledTextAreaElement(MinecraftClient mc, java.util.function.Consumer<String> callback)
         {
@@ -734,18 +769,44 @@ public class UITextareaComponent extends UILabelBaseComponent
         {
             Integer bg = GuiUIUtils.stateColor(this.normalBackground, this.hoverBackground,
                 this.disabledBackground, this.styleDisabled, this.styleHovered);
+            DrawContext draw = this.currentDraw;
+
+            if (draw == null)
+            {
+                if (bg != null)
+                {
+                    this.area.draw(normalizeColor(bg));
+                }
+                else
+                {
+                    this.area.draw(0xffa0a0a0);
+
+                    if (this.borderColor == null && this.hoverBorderColor == null && this.disabledBorderColor == null)
+                    {
+                        this.area.draw(0xff000000, 1);
+                    }
+                }
+
+                return;
+            }
+
+            int x1 = this.area.x;
+            int y1 = this.area.y;
+            int x2 = this.area.ex();
+            int y2 = this.area.ey();
 
             if (bg != null)
             {
-                this.area.draw(normalizeColor(bg));
+                GuiUIUtils.fillRounded(draw, x1, y1, x2, y2, normalizeColor(bg), this.radius);
             }
             else
             {
-                this.area.draw(0xffa0a0a0);
+                GuiUIUtils.fillRounded(draw, x1, y1, x2, y2, 0xffa0a0a0, this.radius);
 
                 if (this.borderColor == null && this.hoverBorderColor == null && this.disabledBorderColor == null)
                 {
-                    this.area.draw(0xff000000, 1);
+                    GuiUIUtils.fillRounded(draw, x1 + 1, y1 + 1, x2 - 1, y2 - 1, 0xff000000,
+                        Math.max(0, this.radius - 1));
                 }
             }
         }
@@ -780,12 +841,16 @@ public class UITextareaComponent extends UILabelBaseComponent
                 swapped = true;
             }
 
+            this.currentDraw = context.drawContext;
+
             try
             {
                 super.draw(context);
             }
             finally
             {
+                this.currentDraw = null;
+
                 if (swapped)
                 {
                     this.textColor = originalColor;
@@ -849,8 +914,8 @@ public class UITextareaComponent extends UILabelBaseComponent
 
             if (border != null)
             {
-                GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                    normalizeColor(border), Math.max(1, this.borderThickness));
+                GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    normalizeColor(border), Math.max(1, this.borderThickness), this.radius);
             }
         }
 

@@ -67,6 +67,13 @@ public class UISliderComponent extends UIComponent
     public boolean labelShadow = true;
 
     /**
+     * Corner radius of the slider track in pixels. The value is clamped to
+     * {@code 0..32}. The track background, filled part and border are rounded
+     * using this radius; {@code 0} (the default) draws square corners.
+     */
+    public int radius = 0;
+
+    /**
      * Set the minimum value of this slider. Returns this component for chaining.
      *
      * <pre>{@code
@@ -640,6 +647,35 @@ public class UISliderComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set the corner radius of the slider track in pixels. The value is clamped
+     * to the {@code 0..32} range; {@code 0} draws square corners. The track
+     * background, filled part and border are rounded using this radius.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).label("Volume").radius(6);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param radius corner radius in pixels, clamped to {@code 0..32}
+     * @return this component
+     */
+    public UISliderComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
     @Override
     @DiscardMethod
     protected int getDefaultUpdateDelay()
@@ -717,6 +753,7 @@ public class UISliderComponent extends UIComponent
         element.textColor = this.textColor;
         element.showLabel = this.showLabel;
         element.labelShadow = this.labelShadow;
+        element.radius = Math.max(0, Math.min(32, this.radius));
         element.setValueInternal(this.value);
     }
 
@@ -761,7 +798,7 @@ public class UISliderComponent extends UIComponent
     }
 
     /**
-     * Serialize this component and its slider settings (min, max, value, step, label and colors) into the given NBT compound.
+     * Serialize this component and its slider settings (min, max, value, step, label, colors and corner radius) into the given NBT compound.
      *
      * <pre>{@code
      * function main(c)
@@ -793,6 +830,7 @@ public class UISliderComponent extends UIComponent
         tag.putInt("BorderThickness", this.borderThickness);
         tag.putBoolean("ShowLabel", this.showLabel);
         tag.putBoolean("LabelShadow", this.labelShadow);
+        tag.putInt("Radius", this.radius);
 
         if (this.fillColor2 != null)
         {
@@ -845,7 +883,7 @@ public class UISliderComponent extends UIComponent
     }
 
     /**
-     * Load this component's slider settings (min, max, value, step, label and colors) from the given NBT compound when those fields are present.
+     * Load this component's slider settings (min, max, value, step, label, colors and corner radius) from the given NBT compound when those fields are present.
      *
      * <pre>{@code
      * function main(c)
@@ -960,6 +998,10 @@ public class UISliderComponent extends UIComponent
         if (tag.contains("LabelShadow"))
         {
             this.labelShadow = tag.getBoolean("LabelShadow");
+        }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
         }
     }
 }

@@ -39,6 +39,12 @@ public class GuiProgressBarElement extends GuiElement
     public boolean vertical = false;
     public boolean reverse = false;
 
+    /**
+     * Corner radius of the progress bar in pixels. The background, filled part
+     * and border are rounded using this radius; {@code 0} draws square corners.
+     */
+    public int radius = 0;
+
     public GuiProgressBarElement(MinecraftClient mc)
     {
         super(mc);
@@ -82,6 +88,117 @@ public class GuiProgressBarElement extends GuiElement
         draw.fillGradient(x1, y1, x2, y2, colorTop, colorBottom);
     }
 
+    private static int cornerInset(int distanceFromEdge, int radius)
+    {
+        if (radius <= 0 || distanceFromEdge >= radius)
+        {
+            return 0;
+        }
+
+        double d = radius - distanceFromEdge - 0.5;
+        double inner = Math.max(0.0, (double) radius * radius - d * d);
+
+        return radius - (int) Math.round(Math.sqrt(inner));
+    }
+
+    private static int rowInset(int rowFromTop, int height, int radius)
+    {
+        if (radius <= 0)
+        {
+            return 0;
+        }
+
+        if (rowFromTop < radius)
+        {
+            return cornerInset(rowFromTop, radius);
+        }
+
+        int fromBottom = height - 1 - rowFromTop;
+
+        return fromBottom < radius ? cornerInset(fromBottom, radius) : 0;
+    }
+
+    private static void drawRoundedHorizontalGradient(DrawContext draw, int x1, int y1, int x2, int y2, int color1, int color2, int radius)
+    {
+        int width = x2 - x1;
+        int height = y2 - y1;
+
+        if (draw == null || width <= 0 || height <= 0)
+        {
+            return;
+        }
+
+        int r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
+
+        if (r <= 0)
+        {
+            drawHorizontalGradient(draw, x1, y1, x2, y2, color1, color2);
+
+            return;
+        }
+
+        for (int row = 0; row < height; row++)
+        {
+            int inset = rowInset(row, height, r);
+
+            if (width - inset * 2 > 0)
+            {
+                drawHorizontalGradient(draw, x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color1, color2);
+            }
+        }
+    }
+
+    private static int lerpColor(int color1, int color2, float t)
+    {
+        int a1 = (color1 >>> 24) & 0xFF;
+        int r1 = (color1 >> 16) & 0xFF;
+        int g1 = (color1 >> 8) & 0xFF;
+        int b1 = color1 & 0xFF;
+        int a2 = (color2 >>> 24) & 0xFF;
+        int r2 = (color2 >> 16) & 0xFF;
+        int g2 = (color2 >> 8) & 0xFF;
+        int b2 = color2 & 0xFF;
+        int a = Math.round(a1 + (a2 - a1) * t);
+        int r = Math.round(r1 + (r2 - r1) * t);
+        int g = Math.round(g1 + (g2 - g1) * t);
+        int b = Math.round(b1 + (b2 - b1) * t);
+
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    private static void drawRoundedVerticalGradient(DrawContext draw, int x1, int y1, int x2, int y2, int colorTop, int colorBottom, int radius)
+    {
+        int width = x2 - x1;
+        int height = y2 - y1;
+
+        if (draw == null || width <= 0 || height <= 0)
+        {
+            return;
+        }
+
+        int r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
+
+        if (r <= 0)
+        {
+            drawVerticalGradient(draw, x1, y1, x2, y2, colorTop, colorBottom);
+
+            return;
+        }
+
+        for (int row = 0; row < height; row++)
+        {
+            int inset = rowInset(row, height, r);
+
+            if (width - inset * 2 > 0)
+            {
+                float t = height <= 1 ? 0f : row / (float) (height - 1);
+                int color = lerpColor(colorTop, colorBottom, t);
+
+                draw.fill(x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color);
+            }
+        }
+    }
+
     private void drawFill(DrawContext draw, int fillColor)
     {
         int fill;
@@ -102,11 +219,11 @@ public class GuiProgressBarElement extends GuiElement
 
                 if (this.fillColor2 != null)
                 {
-                    drawVerticalGradient(draw, this.area.x, top, this.area.ex(), bottom, fillColor, this.fillColor2);
+                    drawRoundedVerticalGradient(draw, this.area.x, top, this.area.ex(), bottom, fillColor, this.fillColor2, this.radius);
                 }
                 else
                 {
-                    draw.fill(this.area.x, top, this.area.ex(), bottom, fillColor);
+                    GuiUIUtils.fillRounded(draw, this.area.x, top, this.area.ex(), bottom, fillColor, this.radius);
                 }
             }
             else
@@ -116,11 +233,11 @@ public class GuiProgressBarElement extends GuiElement
 
                 if (this.fillColor2 != null)
                 {
-                    drawVerticalGradient(draw, this.area.x, top, this.area.ex(), bottom, this.fillColor2, fillColor);
+                    drawRoundedVerticalGradient(draw, this.area.x, top, this.area.ex(), bottom, this.fillColor2, fillColor, this.radius);
                 }
                 else
                 {
-                    draw.fill(this.area.x, top, this.area.ex(), bottom, fillColor);
+                    GuiUIUtils.fillRounded(draw, this.area.x, top, this.area.ex(), bottom, fillColor, this.radius);
                 }
             }
         }
@@ -140,11 +257,11 @@ public class GuiProgressBarElement extends GuiElement
 
                 if (this.fillColor2 != null)
                 {
-                    drawHorizontalGradient(draw, left, this.area.y, right, this.area.ey(), this.fillColor2, fillColor);
+                    drawRoundedHorizontalGradient(draw, left, this.area.y, right, this.area.ey(), this.fillColor2, fillColor, this.radius);
                 }
                 else
                 {
-                    draw.fill(left, this.area.y, right, this.area.ey(), fillColor);
+                    GuiUIUtils.fillRounded(draw, left, this.area.y, right, this.area.ey(), fillColor, this.radius);
                 }
             }
             else
@@ -154,11 +271,11 @@ public class GuiProgressBarElement extends GuiElement
 
                 if (this.fillColor2 != null)
                 {
-                    drawHorizontalGradient(draw, left, this.area.y, right, this.area.ey(), fillColor, this.fillColor2);
+                    drawRoundedHorizontalGradient(draw, left, this.area.y, right, this.area.ey(), fillColor, this.fillColor2, this.radius);
                 }
                 else
                 {
-                    draw.fill(left, this.area.y, right, this.area.ey(), fillColor);
+                    GuiUIUtils.fillRounded(draw, left, this.area.y, right, this.area.ey(), fillColor, this.radius);
                 }
             }
         }
@@ -202,12 +319,12 @@ public class GuiProgressBarElement extends GuiElement
             Integer borderColor = GuiUIUtils.stateColor(this.borderColor, this.hoverBorderColor, this.disabledBorderColor, disabled, hovered);
             int textColor = this.textColor == null ? 0xffffff : this.textColor;
 
-            draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), backgroundColor);
+            GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), backgroundColor, this.radius);
             this.drawFill(draw, fillColor);
 
             if (borderColor != null && this.borderThickness > 0)
             {
-                GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), borderColor, this.borderThickness);
+                GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), borderColor, this.borderThickness, this.radius);
             }
 
             if (this.showLabel && this.label != null && !this.label.isEmpty() && this.mc.textRenderer != null)

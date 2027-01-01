@@ -93,6 +93,9 @@ public class UIKeybindComponent extends UIComponent
     /** Border thickness in pixels. */
     public int borderThickness = 1;
 
+    /** Corner radius in pixels of the background and border, clamped to {@code 0..32}. Zero draws sharp rectangular corners. */
+    public int radius = 0;
+
     /** Optional normal key name text color (RGB hex). */
     public Integer color;
 
@@ -301,6 +304,27 @@ public class UIKeybindComponent extends UIComponent
     }
 
     /**
+     * Set the corner radius in pixels of the keybind background and border.
+     * Values are clamped to the range from {@code 0} to {@code 32};
+     * {@code 0} draws sharp rectangular corners.
+     *
+     * <pre>{@code
+     * ui.keybind(30).background(0xaa1e1e1e).borderColor(0xff777777).radius(4);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component
+     */
+    public UIKeybindComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Set the normal key name text color (RGB hex).
      *
      * <pre>{@code
@@ -473,8 +497,8 @@ public class UIKeybindComponent extends UIComponent
     }
 
     /**
-     * Internal helper that copies this component's background, border and text
-     * colors onto the given styled keybind element.
+     * Internal helper that copies this component's background, border, corner
+     * radius and text colors onto the given styled keybind element.
      *
      * @param keybind styled keybind element to configure
      */
@@ -489,6 +513,7 @@ public class UIKeybindComponent extends UIComponent
         keybind.hoverBorderColor = this.hoverBorderColor;
         keybind.disabledBorderColor = this.disabledBorderColor;
         keybind.borderThickness = Math.max(1, this.borderThickness);
+        keybind.radius = Math.max(0, Math.min(32, this.radius));
         keybind.normalTextColor = this.color;
         keybind.hoverTextColor = this.hoverColor;
         keybind.disabledTextColor = this.disabledColor;
@@ -523,7 +548,9 @@ public class UIKeybindComponent extends UIComponent
     }
 
     /**
-     * Serialize this component and its keybind settings (key code and modifier flag) into the given NBT compound.
+     * Serialize this component and its keybind settings (key code, modifier
+     * flag and styling including the {@code "Radius"} corner radius) into the
+     * given NBT compound.
      *
      * <pre>{@code
      * function main(c)
@@ -575,6 +602,8 @@ public class UIKeybindComponent extends UIComponent
 
         tag.putInt("BorderThickness", this.borderThickness);
 
+        tag.putInt("Radius", this.radius);
+
         if (this.color != null)
         {
             tag.putInt("Color", this.color);
@@ -590,7 +619,8 @@ public class UIKeybindComponent extends UIComponent
     }
 
     /**
-     * Load this component's key code and modifier setting from the given NBT compound when those fields are present.
+     * Load this component's key code, modifier setting, styling and corner
+     * radius from the given NBT compound when those fields are present.
      *
      * <pre>{@code
      * function main(c)
@@ -648,6 +678,10 @@ public class UIKeybindComponent extends UIComponent
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
         if (tag.contains("Color"))
         {
             this.color = tag.getInt("Color");
@@ -676,6 +710,7 @@ public class UIKeybindComponent extends UIComponent
         public Integer hoverBorderColor;
         public Integer disabledBorderColor;
         public int borderThickness = 1;
+        public int radius = 0;
         public Integer normalTextColor;
         public Integer hoverTextColor;
         public Integer disabledTextColor;
@@ -707,12 +742,29 @@ public class UIKeybindComponent extends UIComponent
 
             if (editing)
             {
-                if (bg != null && draw != null)
+                if (draw != null && this.area.w > 0 && this.area.h > 0)
                 {
-                    draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), normalizeColor(bg));
-                }
+                    if (bg != null)
+                    {
+                        GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                            normalizeColor(bg), this.radius);
+                    }
 
-                GuiDraw.drawBorder(this.area, 0xff000000 | (McLib.primaryColor.get() & 0xffffff));
+                    int editColor = 0xff000000 | (McLib.primaryColor.get() & 0xffffff);
+
+                    if (McLib.enableBorders.get())
+                    {
+                        GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                            0xff000000, this.radius);
+                        GuiUIUtils.fillRounded(draw, this.area.x + 1, this.area.y + 1, this.area.ex() - 1,
+                            this.area.ey() - 1, editColor, Math.max(0, this.radius - 1));
+                    }
+                    else
+                    {
+                        GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                            editColor, this.radius);
+                    }
+                }
 
                 int mx = this.area.mx();
                 int my = this.area.my();
@@ -731,15 +783,16 @@ public class UIKeybindComponent extends UIComponent
 
                 if (draw != null && this.area.w > 0 && this.area.h > 0)
                 {
-                    draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), fill);
+                    GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        fill, this.radius);
 
                     Integer border = GuiUIUtils.stateColor(this.borderColor, this.hoverBorderColor,
                         this.disabledBorderColor, componentDisabled, hovered);
 
                     if (border != null)
                     {
-                        GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                            normalizeColor(border), Math.max(1, this.borderThickness));
+                        GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                            normalizeColor(border), Math.max(1, this.borderThickness), this.radius);
                     }
                 }
 

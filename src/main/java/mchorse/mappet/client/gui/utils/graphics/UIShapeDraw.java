@@ -1,17 +1,27 @@
 package mchorse.mappet.client.gui.utils.graphics;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
+import org.joml.Matrix4f;
 
 /**
  * Client-side shape rasterization helpers used by the advanced graphics
  * primitives ({@link LineGraphic}, {@link EllipseGraphic},
  * {@link RoundedRectGraphic}, {@link VignetteGraphic}).
  *
- * <p>All methods draw pixel-perfect shapes using solid rectangle fills, which
- * keeps them compatible with McLib's {@link GuiDraw} pipeline and the rest of
- * Mappet's graphics component.</p>
+ * <p>All methods draw pixel-perfect shapes using solid rectangle fills. Spans
+ * of a single shape are batched into one vertex buffer and submitted in a
+ * single draw call, which keeps complex interface backgrounds and rounded
+ * cards cheap to render.</p>
  */
 @Environment(EnvType.CLIENT)
 public final class UIShapeDraw
@@ -19,12 +29,103 @@ public final class UIShapeDraw
     private UIShapeDraw()
     {}
 
-    private static void fillSpan(int x1, int x2, int y, int color)
+    private static final class Batch
     {
-        if (x2 > x1)
+        final BufferBuilder builder;
+        final Matrix4f matrix;
+        final float red;
+        final float green;
+        final float blue;
+        final float alpha;
+
+        Batch(BufferBuilder builder, Matrix4f matrix, int color)
         {
-            GuiDraw.drawRect(x1, y, x2, y + 1, color);
+            this.builder = builder;
+            this.matrix = matrix;
+            this.alpha = ((color >>> 24) & 0xFF) / 255F;
+            this.red = ((color >>> 16) & 0xFF) / 255F;
+            this.green = ((color >>> 8) & 0xFF) / 255F;
+            this.blue = (color & 0xFF) / 255F;
         }
+
+        void rect(int x1, int y1, int x2, int y2)
+        {
+            if (x2 <= x1 || y2 <= y1)
+            {
+                return;
+            }
+
+            this.builder.vertex(this.matrix, (float) x1, (float) y2, 0F).color(this.red, this.green, this.blue, this.alpha).next();
+            this.builder.vertex(this.matrix, (float) x2, (float) y2, 0F).color(this.red, this.green, this.blue, this.alpha).next();
+            this.builder.vertex(this.matrix, (float) x2, (float) y1, 0F).color(this.red, this.green, this.blue, this.alpha).next();
+            this.builder.vertex(this.matrix, (float) x1, (float) y1, 0F).color(this.red, this.green, this.blue, this.alpha).next();
+        }
+    }
+
+    private static Batch begin(int color)
+    {
+        DrawContext context = GuiDraw.getDrawContext();
+
+        if (context == null || (color >>> 24) == 0)
+        {
+            return null;
+        }
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+
+        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+
+        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+
+        return new Batch(builder, context.getMatrices().peek().getPositionMatrix(), color);
+    }
+
+    private static void flush(Batch batch)
+    {
+        if (batch == null)
+        {
+            return;
+        }
+
+        BufferRenderer.drawWithGlobalProgram(batch.builder.end());
+        RenderSystem.disableBlend();
+    }
+
+    private static int cornerInset(int distanceFromEdge, int radius)
+    {
+        if (radius <= 0 || distanceFromEdge >= radius)
+        {
+            return 0;
+        }
+
+        double d = radius - distanceFromEdge - 0.5;
+        double inner = Math.max(0.0, (double) radius * radius - d * d);
+
+        return radius - (int) Math.round(Math.sqrt(inner));
+    }
+
+    private static int rowInset(int rowFromTop, int height, int radius)
+    {
+        if (radius <= 0)
+        {
+            return 0;
+        }
+
+        if (rowFromTop < radius)
+        {
+            return cornerInset(rowFromTop, radius);
+        }
+
+        int fromBottom = height - 1 - rowFromTop;
+
+        if (fromBottom < radius)
+        {
+            return cornerInset(fromBottom, radius);
+        }
+
+        return 0;
     }
 
     /**
@@ -39,8 +140,21 @@ public final class UIShapeDraw
 
         if (steps == 0)
         {
-            GuiDraw.drawRect(x1 - t / 2, y1 - t / 2, x1 - t / 2 + t, y1 - t / 2 + t, color);
+            Batch batch = begin(color);
 
+            if (batch != null)
+            {
+                batch.rect(x1 - t / 2, y1 - t / 2, x1 - t / 2 + t, y1 - t / 2 + t);
+                flush(batch);
+            }
+
+            return;
+        }
+
+        Batch batch = begin(color);
+
+        if (batch == null)
+        {
             return;
         }
 
@@ -51,8 +165,10 @@ public final class UIShapeDraw
             int x = Math.round(x1 + dx * (i / (float) steps));
             int y = Math.round(y1 + dy * (i / (float) steps));
 
-            GuiDraw.drawRect(x - half, y - half, x - half + t, y - half + t, color);
+            batch.rect(x - half, y - half, x - half + t, y - half + t);
         }
+
+        flush(batch);
     }
 
     /**
@@ -63,6 +179,13 @@ public final class UIShapeDraw
     public static void ellipse(int x, int y, int w, int h, int color, int thickness)
     {
         if (w <= 0 || h <= 0)
+        {
+            return;
+        }
+
+        Batch batch = begin(color);
+
+        if (batch == null)
         {
             return;
         }
@@ -91,7 +214,7 @@ public final class UIShapeDraw
 
             if (t <= 0 || innerRx <= 0 || innerRy <= 0)
             {
-                fillSpan(outerLeft, outerRight, row, color);
+                batch.rect(outerLeft, row, outerRight, row + 1);
                 continue;
             }
 
@@ -109,51 +232,16 @@ public final class UIShapeDraw
 
             if (innerLeft >= innerRight)
             {
-                fillSpan(outerLeft, outerRight, row, color);
+                batch.rect(outerLeft, row, outerRight, row + 1);
             }
             else
             {
-                fillSpan(outerLeft, innerLeft, row, color);
-                fillSpan(innerRight, outerRight, row, color);
+                batch.rect(outerLeft, row, innerLeft, row + 1);
+                batch.rect(innerRight, row, outerRight, row + 1);
             }
         }
-    }
 
-    private static int[] roundedSpan(int row, int x, int y, int w, int h, int radius)
-    {
-        if (row < y || row >= y + h)
-        {
-            return null;
-        }
-
-        int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
-        int dy = 0;
-
-        if (row < y + r)
-        {
-            dy = y + r - row;
-        }
-        else if (row >= y + h - r)
-        {
-            dy = row - (y + h - r - 1);
-        }
-
-        int inset = 0;
-
-        if (r > 0 && dy > 0)
-        {
-            /* Distance from the corner circle center along Y; 0 at the
-               outermost corner row and r at the straight section. */
-            double d = dy - 0.5;
-            double inner = Math.max(0.0, r * r - d * d);
-
-            inset = r - (int) Math.round(Math.sqrt(inner));
-        }
-
-        int left = x + inset;
-        int right = x + w - inset;
-
-        return right > left ? new int[] {left, right} : null;
+        flush(batch);
     }
 
     /**
@@ -168,36 +256,152 @@ public final class UIShapeDraw
             return;
         }
 
+        Batch batch = begin(color);
+
+        if (batch == null)
+        {
+            return;
+        }
+
+        roundedRect(batch, x, y, w, h, radius, thickness);
+        flush(batch);
+    }
+
+    private static void roundedRect(Batch batch, int x, int y, int w, int h, int radius, int thickness)
+    {
         int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
         int t = Math.max(0, thickness);
 
-        for (int row = y; row < y + h; row++)
+        if (t <= 0)
         {
-            int[] outer = roundedSpan(row, x, y, w, h, r);
-
-            if (outer == null)
+            if (r <= 0)
             {
-                continue;
+                batch.rect(x, y, x + w, y + h);
+
+                return;
             }
 
-            if (t <= 0 || w - t * 2 <= 0 || h - t * 2 <= 0)
+            if (h > r * 2)
             {
-                fillSpan(outer[0], outer[1], row, color);
-                continue;
+                batch.rect(x, y + r, x + w, y + h - r);
             }
 
-            int innerRadius = Math.max(0, r - t);
-            int[] inner = roundedSpan(row, x + t, y + t, w - t * 2, h - t * 2, innerRadius);
-
-            if (inner == null)
+            for (int i = 0; i < r; i++)
             {
-                fillSpan(outer[0], outer[1], row, color);
+                int inset = cornerInset(i, r);
+
+                batch.rect(x + inset, y + i, x + w - inset, y + i + 1);
+                batch.rect(x + inset, y + h - 1 - i, x + w - inset, y + h - i);
+            }
+
+            return;
+        }
+
+        if (t * 2 >= w || t * 2 >= h)
+        {
+            batch.rect(x, y, x + w, y + h);
+
+            return;
+        }
+
+        if (r <= 0)
+        {
+            batch.rect(x, y, x + w, y + t);
+            batch.rect(x, y + h - t, x + w, y + h);
+            batch.rect(x, y + t, x + t, y + h - t);
+            batch.rect(x + w - t, y + t, x + w, y + h - t);
+
+            return;
+        }
+
+        int innerX = x + t;
+        int innerY = y + t;
+        int innerW = w - t * 2;
+        int innerH = h - t * 2;
+        int innerR = Math.max(0, r - t);
+
+        for (int i = 0; i < r; i++)
+        {
+            int outerInset = cornerInset(i, r);
+            int outerL = x + outerInset;
+            int outerR = x + w - outerInset;
+
+            if (i < t)
+            {
+                batch.rect(outerL, y + i, outerR, y + i + 1);
             }
             else
             {
-                fillSpan(outer[0], inner[0], row, color);
-                fillSpan(inner[1], outer[1], row, color);
+                int innerRowTop = i - t;
+
+                if (innerRowTop >= 0 && innerRowTop < innerH)
+                {
+                    int innerInset = rowInset(innerRowTop, innerH, innerR);
+                    int innerL = innerX + innerInset;
+                    int innerRt = innerX + innerW - innerInset;
+
+                    if (innerRt > innerL)
+                    {
+                        batch.rect(outerL, y + i, innerL, y + i + 1);
+                        batch.rect(innerRt, y + i, outerR, y + i + 1);
+                    }
+                    else
+                    {
+                        batch.rect(outerL, y + i, outerR, y + i + 1);
+                    }
+                }
+                else
+                {
+                    batch.rect(outerL, y + i, outerR, y + i + 1);
+                }
             }
+
+            int bottomRow = y + h - 1 - i;
+
+            if (i < t)
+            {
+                batch.rect(outerL, bottomRow, outerR, bottomRow + 1);
+            }
+            else
+            {
+                int fromInnerBottom = i - t;
+
+                if (fromInnerBottom >= 0 && fromInnerBottom < innerH)
+                {
+                    int innerRowTop = innerH - 1 - fromInnerBottom;
+                    int innerInset = rowInset(innerRowTop, innerH, innerR);
+                    int innerL = innerX + innerInset;
+                    int innerRt = innerX + innerW - innerInset;
+
+                    if (innerRt > innerL)
+                    {
+                        batch.rect(outerL, bottomRow, innerL, bottomRow + 1);
+                        batch.rect(innerRt, bottomRow, outerR, bottomRow + 1);
+                    }
+                    else
+                    {
+                        batch.rect(outerL, bottomRow, outerR, bottomRow + 1);
+                    }
+                }
+                else
+                {
+                    batch.rect(outerL, bottomRow, outerR, bottomRow + 1);
+                }
+            }
+        }
+
+        if (t > r)
+        {
+            batch.rect(x, y + r, x + w, y + t);
+            batch.rect(x, y + h - t, x + w, y + h - r);
+        }
+
+        int sideMargin = Math.max(r, t);
+
+        if (h > sideMargin * 2)
+        {
+            batch.rect(x, y + sideMargin, x + t, y + h - sideMargin);
+            batch.rect(x + w - t, y + sideMargin, x + w, y + h - sideMargin);
         }
     }
 

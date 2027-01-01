@@ -89,6 +89,8 @@ public class UIMultiSelectComponent extends UIComponent
     public Integer background;
     public Integer borderColor;
     public int borderThickness = 1;
+    /** Corner radius in pixels applied to the list container, rows and checkboxes, {@code 0} draws sharp corners. */
+    public int radius = 0;
     public int rowHeight;
     public Integer rowColor;
     public Integer rowHoverColor;
@@ -487,6 +489,28 @@ public class UIMultiSelectComponent extends UIComponent
         this.change("BorderThickness");
 
         this.borderThickness = Math.max(1, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set the corner radius in pixels used for the list container background,
+     * border, row backgrounds and checkboxes. Values are clamped to
+     * {@code 0..32}; {@code 0} draws sharp corners.
+     *
+     * <pre>{@code
+     * ui.multiList(["PvP", "Quest"]).background(0x88000000)
+     *     .borderColor(0x555555).rowColor(0x222222).radius(6);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component for chaining
+     */
+    public UIMultiSelectComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = Math.max(0, Math.min(32, radius));
 
         return this;
     }
@@ -1393,6 +1417,7 @@ public class UIMultiSelectComponent extends UIComponent
         {
             tag.putInt("BorderThickness", this.borderThickness);
         }
+        tag.putInt("Radius", this.radius);
         if (this.rowHeight > 0)
         {
             tag.putInt("RowHeight", this.rowHeight);
@@ -1602,6 +1627,10 @@ public class UIMultiSelectComponent extends UIComponent
         if (tag.contains("BorderThickness"))
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
         }
         if (tag.contains("RowHeight"))
         {
@@ -1851,6 +1880,7 @@ public class UIMultiSelectComponent extends UIComponent
             case "Background":
             case "BorderColor":
             case "BorderThickness":
+            case "Radius":
             case "RowHeight":
             case "RowColor":
             case "RowHoverColor":
@@ -1893,6 +1923,8 @@ public class UIMultiSelectComponent extends UIComponent
     private class GuiMultiSelectList extends GuiScrollElement
     {
         public final List<GuiToggleElement> toggles = new ArrayList<GuiToggleElement>();
+        /** Corner radius in pixels applied to the list container background, border and rows. */
+        public int radius;
         private final ColumnResizer column;
 
         public GuiMultiSelectList(MinecraftClient mc)
@@ -1919,7 +1951,9 @@ public class UIMultiSelectComponent extends UIComponent
             int gap = UIMultiSelectComponent.this.getSpacingValue();
             int height = UIMultiSelectComponent.this.getRowHeightValue();
             int width = UIMultiSelectComponent.this.scrollbarWidth;
+            int radius = Math.max(0, Math.min(32, UIMultiSelectComponent.this.radius));
 
+            this.radius = radius;
             this.column.padding(pad);
             this.column.margin = gap;
             this.scroll.scrollbarWidth = width > 0 ? width : -1;
@@ -1927,6 +1961,11 @@ public class UIMultiSelectComponent extends UIComponent
             for (GuiToggleElement toggle : this.toggles)
             {
                 toggle.flex().h(height);
+
+                if (toggle instanceof MultiSelectToggleElement custom)
+                {
+                    custom.radius = radius;
+                }
             }
 
             this.resize();
@@ -1940,7 +1979,8 @@ public class UIMultiSelectComponent extends UIComponent
 
             if (background != null && draw != null)
             {
-                draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), normalizeColor(background));
+                GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    normalizeColor(background), this.radius);
             }
 
             super.draw(context);
@@ -1949,8 +1989,8 @@ public class UIMultiSelectComponent extends UIComponent
 
             if (border != null && draw != null)
             {
-                GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                    normalizeColor(border), Math.max(1, UIMultiSelectComponent.this.borderThickness));
+                GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    normalizeColor(border), Math.max(1, UIMultiSelectComponent.this.borderThickness), this.radius);
             }
         }
 
@@ -1980,6 +2020,7 @@ public class UIMultiSelectComponent extends UIComponent
                 );
 
                 toggle.flex().h(UIMultiSelectComponent.this.getRowHeightValue());
+                toggle.radius = Math.max(0, Math.min(32, UIMultiSelectComponent.this.radius));
 
                 this.toggles.add(toggle);
                 this.add(toggle);
@@ -2005,6 +2046,9 @@ public class UIMultiSelectComponent extends UIComponent
     @Environment(EnvType.CLIENT)
     private class MultiSelectToggleElement extends GuiToggleElement
     {
+        /** Corner radius in pixels applied to the row background and checkbox. */
+        public int radius;
+
         MultiSelectToggleElement(MinecraftClient mc, IKey label, boolean state, Consumer<GuiToggleElement> callback)
         {
             super(mc, label, state, callback);
@@ -2015,8 +2059,9 @@ public class UIMultiSelectComponent extends UIComponent
         {
             boolean rowCustom = this.hasCustomRowBackground();
             boolean skinCustom = this.hasCustomCheckboxOrText();
+            boolean rounded = this.radius > 0;
 
-            if (!rowCustom && !skinCustom)
+            if (!rowCustom && !skinCustom && !rounded)
             {
                 super.drawSkin(context);
                 return;
@@ -2032,12 +2077,12 @@ public class UIMultiSelectComponent extends UIComponent
 
                 if (background != null && context.drawContext != null)
                 {
-                    context.drawContext.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                        normalizeColor(background));
+                    GuiUIUtils.fillRounded(context.drawContext, this.area.x, this.area.y, this.area.ex(),
+                        this.area.ey(), normalizeColor(background), this.radius);
                 }
             }
 
-            if (!skinCustom)
+            if (!skinCustom && !rounded)
             {
                 super.drawSkin(context);
                 return;
@@ -2058,8 +2103,8 @@ public class UIMultiSelectComponent extends UIComponent
 
             if (draw != null)
             {
-                draw.fill(boxX, boxY, boxX + size, boxY + size, boxColor);
-                GuiUIUtils.drawOutline(draw, boxX, boxY, boxX + size, boxY + size, 0xff000000, 1);
+                GuiUIUtils.fillRounded(draw, boxX, boxY, boxX + size, boxY + size, boxColor, this.radius);
+                GuiUIUtils.drawRoundedOutline(draw, boxX, boxY, boxX + size, boxY + size, 0xff000000, 1, this.radius);
             }
 
             boolean shadow = UIMultiSelectComponent.this.textShadow;

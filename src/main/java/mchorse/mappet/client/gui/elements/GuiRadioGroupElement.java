@@ -55,6 +55,14 @@ public class GuiRadioGroupElement extends GuiElement
     /** Inner padding between the element border and the options in pixels. */
     public int padding = 4;
 
+    /**
+     * Custom corner radius in pixels for the outer element background, border
+     * and option rows. When {@code 0}, the default small rounded corners of the
+     * rows and background are kept and the outer border stays square. Radio
+     * circles always stay round.
+     */
+    public int radius = 0;
+
     /** Diameter of the radio circle in pixels, clamped to {@code 8..24}. */
     public int radioSize = 12;
 
@@ -393,46 +401,6 @@ public class GuiRadioGroupElement extends GuiElement
     }
 
     /**
-     * Draw a filled rectangle with small pixel-rounded corners.
-     *
-     * @param draw target draw context
-     * @param x1 left coordinate
-     * @param y1 top coordinate
-     * @param x2 right coordinate (exclusive)
-     * @param y2 bottom coordinate (exclusive)
-     * @param color ARGB color
-     * @param radius corner radius in pixels
-     */
-    private static void fillRounded(DrawContext draw, int x1, int y1, int x2, int y2, int color, int radius)
-    {
-        int width = x2 - x1;
-        int height = y2 - y1;
-
-        if (draw == null || width <= 0 || height <= 0)
-        {
-            return;
-        }
-
-        int r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
-
-        if (r <= 0)
-        {
-            draw.fill(x1, y1, x2, y2, color);
-            return;
-        }
-
-        for (int i = 0; i < r; i++)
-        {
-            int inset = r - i - 1;
-
-            draw.fill(x1 + inset, y1 + i, x2 - inset, y1 + i + 1, color);
-            draw.fill(x1 + inset, y2 - i - 1, x2 - inset, y2 - i, color);
-        }
-
-        draw.fill(x1, y1 + r, x2, y2 - r, color);
-    }
-
-    /**
      * Draw a filled pixel circle as a series of horizontal spans.
      *
      * @param draw target draw context
@@ -509,9 +477,14 @@ public class GuiRadioGroupElement extends GuiElement
             ? (this.disabledBackground != null ? this.disabledBackground : this.background)
             : this.background;
 
+        int customRadius = Math.max(0, this.radius);
+        int containerRadius = customRadius > 0 ? customRadius : 3;
+        int rowRadius = customRadius > 0 ? customRadius : 2;
+
         if (background != null)
         {
-            fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), normalizeColor(background), 3);
+            GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                normalizeColor(background), containerRadius);
         }
 
         if (layout.innerH > 0 && layout.innerW > 0)
@@ -524,7 +497,7 @@ public class GuiRadioGroupElement extends GuiElement
             }
 
             int size = this.radioSizeValue();
-            float radius = size / 2f;
+            float circleRadius = size / 2f;
             float ringThickness = Math.max(1f, size / 8f);
             float dotRadius = Math.max(1.5f, size * 0.2f);
 
@@ -564,7 +537,8 @@ public class GuiRadioGroupElement extends GuiElement
 
                 if (rowBackground != null)
                 {
-                    fillRounded(draw, box[0], box[1], box[0] + box[2], box[1] + box[3], normalizeColor(rowBackground), 2);
+                    GuiUIUtils.fillRounded(draw, box[0], box[1], box[0] + box[2], box[1] + box[3],
+                        normalizeColor(rowBackground), rowRadius);
                 }
 
                 Integer fill;
@@ -593,8 +567,8 @@ public class GuiRadioGroupElement extends GuiElement
                 float centerX = circleX + size / 2f;
                 float centerY = circleY + size / 2f;
 
-                fillCircle(draw, centerX, centerY, radius, ringColor);
-                fillCircle(draw, centerX, centerY, Math.max(0f, radius - ringThickness), fillColor);
+                fillCircle(draw, centerX, centerY, circleRadius, ringColor);
+                fillCircle(draw, centerX, centerY, Math.max(0f, circleRadius - ringThickness), fillColor);
 
                 if (isSelected)
                 {
@@ -627,20 +601,20 @@ public class GuiRadioGroupElement extends GuiElement
             int trackH = this.trackHeight(layout);
             int thumbH = this.thumbHeight(layout);
             int thumbY = this.thumbY(layout);
-            int radius = Math.min(2, scrollbarW / 2);
+            int scrollRadius = Math.min(2, scrollbarW / 2);
 
             if (trackH > 0)
             {
                 if (this.scrollbarTrackColor != null)
                 {
-                    fillRounded(draw, scrollbarX, trackY, scrollbarX + scrollbarW, trackY + trackH,
-                        normalizeColor(this.scrollbarTrackColor), radius);
+                    GuiUIUtils.fillRounded(draw, scrollbarX, trackY, scrollbarX + scrollbarW, trackY + trackH,
+                        normalizeColor(this.scrollbarTrackColor), scrollRadius);
                 }
 
                 if (this.scrollbarColor != null && thumbH > 0)
                 {
-                    fillRounded(draw, scrollbarX, thumbY, scrollbarX + scrollbarW, thumbY + thumbH,
-                        normalizeColor(this.scrollbarColor), radius);
+                    GuiUIUtils.fillRounded(draw, scrollbarX, thumbY, scrollbarX + scrollbarW, thumbY + thumbH,
+                        normalizeColor(this.scrollbarColor), scrollRadius);
                 }
             }
         }
@@ -651,8 +625,16 @@ public class GuiRadioGroupElement extends GuiElement
 
             if (thickness > 0)
             {
-                GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                    normalizeColor(this.borderColor), thickness);
+                if (customRadius > 0)
+                {
+                    GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(this.borderColor), thickness, customRadius);
+                }
+                else
+                {
+                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(this.borderColor), thickness);
+                }
             }
         }
 

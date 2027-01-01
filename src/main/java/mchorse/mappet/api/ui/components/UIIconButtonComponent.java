@@ -85,6 +85,8 @@ public class UIIconButtonComponent extends UIComponent
     public int borderThickness = 1;
     /** Icon size in pixels. */
     public int iconSize = 16;
+    /** Corner radius of the icon button background and border in pixels, {@code 0} draws sharp corners. */
+    public int radius = 0;
 
     public UIIconButtonComponent()
     {}
@@ -388,6 +390,23 @@ public class UIIconButtonComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set the corner radius of the icon button background and border in pixels.
+     * Values are clamped to {@code 0..32}; {@code 0} draws sharp corners.
+     *
+     * <pre>{@code ui.icon("gear").background(0x2a2f3a).radius(4);}</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component
+     */
+    public UIIconButtonComponent radius(int radius)
+    {
+        this.change("Radius");
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -480,6 +499,10 @@ public class UIIconButtonComponent extends UIComponent
             {
                 styled.iconSize = Math.max(4, Math.min(64, this.iconSize));
             }
+            else if (key.equals("Radius"))
+            {
+                styled.radius = Math.max(0, Math.min(32, this.radius));
+            }
         }
     }
 
@@ -561,6 +584,7 @@ public class UIIconButtonComponent extends UIComponent
         button.disabledBorderColor = this.disabledBorderColor;
         button.borderThickness = Math.max(1, this.borderThickness);
         button.iconSize = Math.max(4, Math.min(64, this.iconSize));
+        button.radius = Math.max(0, Math.min(32, this.radius));
 
         return this.apply(button, context);
     }
@@ -579,6 +603,8 @@ public class UIIconButtonComponent extends UIComponent
         public Integer disabledBorderColor;
         public int borderThickness = 1;
         public int iconSize = 16;
+        /** Corner radius of the icon button background and border in pixels. */
+        public int radius;
 
         public StyledIconElement(MinecraftClient mc, Icon icon, java.util.function.Consumer<GuiIconElement> callback)
         {
@@ -597,14 +623,14 @@ public class UIIconButtonComponent extends UIComponent
 
             if (bg != null)
             {
-                context.drawContext.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                    GuiUIUtils.solidRgb(bg));
+                GuiUIUtils.fillRounded(context.drawContext, this.area.x, this.area.y, this.area.ex(),
+                    this.area.ey(), GuiUIUtils.solidRgb(bg), this.radius);
             }
 
             if (border != null)
             {
-                GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(),
-                    this.area.ey(), GuiUIUtils.solidRgb(border), Math.max(1, this.borderThickness));
+                GuiUIUtils.drawRoundedOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(),
+                    this.area.ey(), GuiUIUtils.solidRgb(border), Math.max(1, this.borderThickness), this.radius);
             }
 
             Icon active = hovered && this.hoverIcon != null ? this.hoverIcon : this.icon;
@@ -745,6 +771,7 @@ public class UIIconButtonComponent extends UIComponent
         }
         tag.putInt("BorderThickness", this.borderThickness);
         tag.putInt("IconSize", this.iconSize);
+        tag.putInt("Radius", this.radius);
     }
 
     /**
@@ -826,6 +853,10 @@ public class UIIconButtonComponent extends UIComponent
         if (tag.contains("IconSize"))
         {
             this.iconSize = Math.max(4, Math.min(64, tag.getInt("IconSize")));
+        }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
         }
     }
 }

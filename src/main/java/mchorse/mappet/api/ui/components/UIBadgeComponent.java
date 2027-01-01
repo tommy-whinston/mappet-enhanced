@@ -56,6 +56,8 @@ public class UIBadgeComponent extends UIComponent
     public int iconSize = 12;
     /** Whether the label is drawn with a text shadow. */
     public boolean textShadow = true;
+    /** Corner radius of the badge background and border in pixels, {@code 0} draws sharp corners. */
+    public int radius = 0;
 
     /**
      * Set the text displayed inside the badge.
@@ -237,6 +239,23 @@ public class UIBadgeComponent extends UIComponent
     }
 
     /**
+     * Set the corner radius of the badge background and border in pixels.
+     * Values are clamped to {@code 0..32}; {@code 0} draws sharp corners.
+     *
+     * <pre>{@code ui.badge("NEW").background(0xccaa3333).borderColor(0xffffdd88).radius(6);}</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component
+     */
+    public UIBadgeComponent radius(int radius)
+    {
+        this.change("Radius");
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Create the client-side badge element for the given Minecraft client and
      * UI context.
      *
@@ -292,6 +311,7 @@ public class UIBadgeComponent extends UIComponent
         badge.iconColor = this.iconColor;
         badge.iconSize = Math.max(4, Math.min(32, this.iconSize));
         badge.textShadow = this.textShadow;
+        badge.radius = Math.max(0, Math.min(32, this.radius));
     }
 
     /**
@@ -341,6 +361,7 @@ public class UIBadgeComponent extends UIComponent
         }
         tag.putInt("IconSize", this.iconSize);
         tag.putBoolean("TextShadow", this.textShadow);
+        tag.putInt("Radius", this.radius);
     }
 
     /**
@@ -409,6 +430,10 @@ public class UIBadgeComponent extends UIComponent
         {
             this.textShadow = tag.getBoolean("TextShadow");
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
     }
 
     @Environment(EnvType.CLIENT)
@@ -425,6 +450,8 @@ public class UIBadgeComponent extends UIComponent
         public Integer iconColor;
         public int iconSize = 12;
         public boolean textShadow = true;
+        /** Corner radius of the badge background and border in pixels. */
+        public int radius;
 
         public BadgeElement(MinecraftClient mc)
         {
@@ -441,13 +468,14 @@ public class UIBadgeComponent extends UIComponent
 
                 if (bg != null)
                 {
-                    context.drawContext.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), bg);
+                    GuiUIUtils.fillRounded(context.drawContext, this.area.x, this.area.y, this.area.ex(),
+                        this.area.ey(), bg, this.radius);
                 }
 
                 if (this.borderColor != null)
                 {
-                    GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y,
-                        this.area.ex(), this.area.ey(), this.borderColor, Math.max(1, this.borderThickness));
+                    GuiUIUtils.drawRoundedOutline(context.drawContext, this.area.x, this.area.y,
+                        this.area.ex(), this.area.ey(), this.borderColor, Math.max(1, this.borderThickness), this.radius);
                 }
 
                 String text = this.label == null ? "" : this.label;

@@ -160,46 +160,6 @@ public class GuiAlertElement extends GuiElement
         return normalizeColor(color != null ? color : fallback);
     }
 
-    /**
-     * Draw a filled rectangle with pixel-rounded corners.
-     *
-     * @param draw target draw context
-     * @param x1 left coordinate
-     * @param y1 top coordinate
-     * @param x2 right coordinate (exclusive)
-     * @param y2 bottom coordinate (exclusive)
-     * @param color ARGB color
-     * @param radius corner radius in pixels
-     */
-    private static void fillRounded(DrawContext draw, int x1, int y1, int x2, int y2, int color, int radius)
-    {
-        int width = x2 - x1;
-        int height = y2 - y1;
-
-        if (draw == null || width <= 0 || height <= 0)
-        {
-            return;
-        }
-
-        int r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
-
-        if (r <= 0)
-        {
-            draw.fill(x1, y1, x2, y2, color);
-            return;
-        }
-
-        for (int i = 0; i < r; i++)
-        {
-            int inset = r - i - 1;
-
-            draw.fill(x1 + inset, y1 + i, x2 - inset, y1 + i + 1, color);
-            draw.fill(x1 + inset, y2 - i - 1, x2 - inset, y2 - i, color);
-        }
-
-        draw.fill(x1, y1 + r, x2, y2 - r, color);
-    }
-
     private static int roundedInset(int y, int y1, int y2, int r)
     {
         if (r <= 0)
@@ -241,52 +201,6 @@ public class GuiAlertElement extends GuiElement
             if (sx2 > sx1)
             {
                 draw.fill(sx1, y, sx2, y + 1, color);
-            }
-        }
-    }
-
-    private static void drawRoundedOutline(DrawContext draw, int x1, int y1, int x2, int y2, int color, int thickness, int radius)
-    {
-        int w = x2 - x1;
-        int h = y2 - y1;
-
-        if (draw == null || w <= 0 || h <= 0 || thickness <= 0)
-        {
-            return;
-        }
-
-        int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
-
-        if (r <= 0)
-        {
-            GuiUIUtils.drawOutline(draw, x1, y1, x2, y2, color, thickness);
-            return;
-        }
-
-        int t = Math.min(thickness, Math.min(w, h));
-
-        for (int y = y1; y < y2; y++)
-        {
-            int inset = roundedInset(y, y1, y2, r);
-            int sx1 = x1 + inset;
-            int sx2 = x2 - inset;
-
-            if (sx2 <= sx1)
-            {
-                continue;
-            }
-
-            if (y < y1 + t || y >= y2 - t)
-            {
-                draw.fill(sx1, y, sx2, y + 1, color);
-            }
-            else
-            {
-                int leftEnd = Math.min(sx1 + t, sx2);
-                int rightStart = Math.max(sx2 - t, sx1);
-
-                draw.fill(sx1, y, leftEnd, y + 1, color);
-                draw.fill(rightStart, y, sx2, y + 1, color);
             }
         }
     }
@@ -526,10 +440,10 @@ public class GuiAlertElement extends GuiElement
 
         if (this.shadow)
         {
-            fillRounded(draw, x1 + 2, y1 + 2, x2 + 2, y2 + 2, 0x44000000, r);
+            GuiUIUtils.fillRounded(draw, x1 + 2, y1 + 2, x2 + 2, y2 + 2, 0x44000000, r);
         }
 
-        fillRounded(draw, x1, y1, x2, y2, background, r);
+        GuiUIUtils.fillRounded(draw, x1, y1, x2, y2, background, r);
 
         if (accentW > 0)
         {
@@ -538,7 +452,7 @@ public class GuiAlertElement extends GuiElement
 
         if (bt > 0)
         {
-            drawRoundedOutline(draw, x1, y1, x2, y2, border, bt, r);
+            GuiUIUtils.drawRoundedOutline(draw, x1, y1, x2, y2, border, bt, r);
         }
 
         int innerX = x1 + bt + accentW + pad;

@@ -17088,6 +17088,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the badge background and border in pixels.\nValues are clamped to {@code 0..32}; {@code 0} draws sharp corners.\n\n<pre>{@code ui.badge(\"NEW\").background(0xccaa3333).borderColor(0xffffdd88).radius(6);}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIBadgeComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "create",
           "doc": "Create the client-side badge element for the given Minecraft client and\nUI context.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var badge = ui.badge(\"NEW\").background(0xccaa3333).padding(4);\n\n    badge.rxy(0.5, 0.5).wh(80, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>",
           "returns": {
@@ -17206,6 +17222,11 @@
           "name": "textShadow",
           "type": "boolean",
           "doc": "Whether the label is drawn with a text shadow."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the badge background and border in pixels, {@code 0} draws sharp corners."
         }
       ]
     },
@@ -17912,6 +17933,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the button background and border in pixels.\nValues are clamped to {@code 0..32}; {@code 0} draws sharp corners.\n\n<pre>{@code ui.button(\"Play\").background(0x3366cc).radius(6);}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIButtonComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "textAlign",
           "doc": "Set text alignment inside the button. Supported values are\n{@code \"left\"}, {@code \"center\"} and {@code \"right\"}; other values fall\nback to {@code \"center\"}.\n\n<pre>{@code ui.button(\"Menu\").textAlign(\"left\");}</pre>\n\n@param align text alignment inside the button\n@return this component",
           "returns": {
@@ -18085,6 +18122,11 @@
           "doc": "Icon size in pixels."
         },
         {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the button background and border in pixels, {@code 0} draws sharp corners."
+        },
+        {
           "name": "textAlign",
           "type": "java.lang.String",
           "doc": "Text alignment inside the button: {@code \"left\"}, {@code \"center\"} or {@code \"right\"}."
@@ -18252,6 +18294,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the click area background and border in pixels.\nValues are clamped to {@code 0..32}; {@code 0} draws sharp corners.\n\n<pre>{@code ui.click().background(0x44000000).borderColor(0xffffffff).radius(6);}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIClickComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "create",
           "doc": "Create the underlying client-side click area GUI element for the given\nMinecraft client and UI context. This internal client method is called\nwhen the UI screen is built and returns the click area configured with\nthis component's layout and bounds.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var click = ui.click().id(\"click\");\n\n    click.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var uiContext = c.getClient().getUIContext();\n    var data = uiContext.getData();\n\n    if (uiContext.getLast() === \"click\")\n    {\n        var list = data.getList(\"click\");\n\n        c.send(\"Clicked at \" + Math.floor(list.getFloat(0)) + \", \" + Math.floor(list.getFloat(1)));\n    }\n}\n}</pre>",
           "returns": {
@@ -18374,6 +18432,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the click area background and border in pixels, {@code 0} draws sharp corners."
         }
       ]
     },
@@ -18511,6 +18574,22 @@
               "name": "thickness",
               "type": "int",
               "doc": "border thickness in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "radius",
+          "doc": "Set the corner radius in pixels used for the header background, content\nbackground and outer border. Values are clamped to {@code 0..32};\n{@code 0} draws sharp corners.\n\n<pre>{@code ui.collapse(\"Settings\").headerColors(0x2a2f3a, 0x3a4150, 0x1a1d24).contentBackground(0x15181d).borderColor(0x444444).radius(6);}</pre>\n\n@param radius corner radius in pixels\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UICollapseComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
             }
           ],
           "annotations": []
@@ -18743,6 +18822,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": ""
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels applied to the header background, content background and outer border, {@code 0} draws sharp corners."
         },
         {
           "name": "openIcon",
@@ -20613,6 +20697,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius in pixels of the cycle button background and\nborder. Values are clamped to the range from {@code 0} to {@code 32};\n{@code 0} draws sharp rectangular corners.\n\n<pre>{@code\nui.cycle(\"Low\", \"High\").background(0x3a4a5a).borderColor(0x555555).radius(4);\n}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UICycleComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "iconSize",
           "doc": "Set the icon size in pixels. Values are clamped to {@code 4..48}.\n\n<pre>{@code ui.cycle(\"Low\", \"High\").icon(\"gear\").iconSize(16);}</pre>\n\n@param size icon size in pixels\n@return this component",
           "returns": {
@@ -20674,7 +20774,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this cycle component's state into the given NBT compound.\n\n<p>In addition to the base component properties, the {@code \"Values\"}\nkey always receives an {@link NbtList} of {@link NbtString} entries and\nthe {@code \"Selected\"} key receives the selected index as an integer when\nit is not {@code null}. Optional style properties\n({@code \"Background\"}, {@code \"HoverBackground\"},\n{@code \"DisabledBackground\"}, {@code \"TextColor\"}, {@code \"HoverColor\"}\nand {@code \"DisabledColor\"}) are written only when their corresponding\ncolor fields are not {@code null}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var cycle = ui.cycle(\"Low\", \"Medium\", \"High\").id(\"quality\");\n    var tag = mappet.createCompound();\n\n    cycle.selected(1);\n    cycle.serializeNBT(tag.getNbtCompound());\n    c.send(\"Serialized: \" + tag.stringify());\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag the NBT compound to write this component's data into",
+          "doc": "Serialize this cycle component's state into the given NBT compound.\n\n<p>In addition to the base component properties, the {@code \"Values\"}\nkey always receives an {@link NbtList} of {@link NbtString} entries and\nthe {@code \"Selected\"} key receives the selected index as an integer when\nit is not {@code null}. Optional style properties\n({@code \"Background\"}, {@code \"HoverBackground\"},\n{@code \"DisabledBackground\"}, {@code \"TextColor\"}, {@code \"HoverColor\"}\nand {@code \"DisabledColor\"}) are written only when their corresponding\ncolor fields are not {@code null}; the corner radius is always written\nunder the {@code \"Radius\"} key.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var cycle = ui.cycle(\"Low\", \"Medium\", \"High\").id(\"quality\");\n    var tag = mappet.createCompound();\n\n    cycle.selected(1);\n    cycle.serializeNBT(tag.getNbtCompound());\n    c.send(\"Serialized: \" + tag.stringify());\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag the NBT compound to write this component's data into",
           "returns": {
             "type": "void",
             "doc": ""
@@ -20693,7 +20793,7 @@
         },
         {
           "name": "deserializeNBT",
-          "doc": "Deserialize this cycle component's state from the given NBT compound.\n\n<p>Base component properties are restored first. When the compound\ncontains {@code \"Values\"}, the current values list is replaced with the\nstrings from that list. When it contains {@code \"Selected\"}, the selected\nindex is restored as an integer. Optional style colors are restored when\ntheir corresponding keys are present. Missing keys leave the\ncorresponding field unchanged, which allows partial UI updates from the\nserver.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var cycle = ui.cycle(\"Low\", \"Medium\", \"High\").id(\"quality\");\n    var tag = mappet.createCompound();\n    var values = tag.getOrCreateList(\"Values\");\n\n    values.addString(\"Fast\");\n    values.addString(\"Balanced\");\n    values.addString(\"Fancy\");\n    tag.setInt(\"Selected\", 2);\n\n    cycle.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Loaded options: \" + cycle.getValues());\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag the NBT compound to read this component's data from",
+          "doc": "Deserialize this cycle component's state from the given NBT compound.\n\n<p>Base component properties are restored first. When the compound\ncontains {@code \"Values\"}, the current values list is replaced with the\nstrings from that list. When it contains {@code \"Selected\"}, the selected\nindex is restored as an integer. Optional style colors, including the\n{@code \"Radius\"} corner radius, are restored when their corresponding\nkeys are present. Missing keys leave the corresponding field unchanged,\nwhich allows partial UI updates from the server.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var cycle = ui.cycle(\"Low\", \"Medium\", \"High\").id(\"quality\");\n    var tag = mappet.createCompound();\n    var values = tag.getOrCreateList(\"Values\");\n\n    values.addString(\"Fast\");\n    values.addString(\"Balanced\");\n    values.addString(\"Fancy\");\n    tag.setInt(\"Selected\", 2);\n\n    cycle.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Loaded options: \" + cycle.getValues());\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag the NBT compound to read this component's data from",
           "returns": {
             "type": "void",
             "doc": ""
@@ -20791,6 +20891,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels of the button background and border, clamped to {@code 0..32}. Zero draws sharp rectangular corners."
         },
         {
           "name": "iconSize",
@@ -21118,6 +21223,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius in pixels of the dropdown button background and\nborder. Values are clamped to the range from {@code 0} to {@code 32};\n{@code 0} draws sharp rectangular corners.\n\n<pre>{@code\nui.dropdown([\"Low\", \"High\"]).background(0x3a4a5a).borderColor(0x555555).radius(4);\n}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIDropdownComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "iconSize",
           "doc": "Set the size in pixels of the left icon and right arrow icon. Values\nare clamped to the range from {@code 4} to {@code 48}.\n\n<pre>{@code ui.dropdown([\"Low\", \"High\"]).icon(\"gear\").iconSize(16);}</pre>\n\n@param size icon size in pixels\n@return this component",
           "returns": {
@@ -21179,7 +21300,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this dropdown component's state into the given NBT compound.\n\n<p>In addition to the base component properties, the {@code \"Values\"}\nkey always receives an {@link NbtList} of {@link NbtString} entries and\nthe {@code \"Selected\"} key receives the selected index as an integer when\nit is not {@code null}. Optional style properties ({@code \"Background\"},\n{@code \"HoverBackground\"}, {@code \"DisabledBackground\"}, {@code \"Color\"},\n{@code \"HoverColor\"}, {@code \"DisabledColor\"} and {@code \"TextShadow\"})\nare written only when their corresponding fields are not {@code null}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var dropdown = ui.dropdown([\"Low\", \"Medium\", \"High\"]).id(\"quality\");\n    var tag = mappet.createCompound();\n\n    dropdown.selected(1);\n    dropdown.serializeNBT(tag.getNbtCompound());\n    c.send(\"Serialized: \" + tag.stringify());\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag the NBT compound to write this component's data into",
+          "doc": "Serialize this dropdown component's state into the given NBT compound.\n\n<p>In addition to the base component properties, the {@code \"Values\"}\nkey always receives an {@link NbtList} of {@link NbtString} entries and\nthe {@code \"Selected\"} key receives the selected index as an integer when\nit is not {@code null}. Optional style properties ({@code \"Background\"},\n{@code \"HoverBackground\"}, {@code \"DisabledBackground\"}, {@code \"Color\"},\n{@code \"HoverColor\"}, {@code \"DisabledColor\"} and {@code \"TextShadow\"})\nare written only when their corresponding fields are not {@code null};\nthe corner radius is always written under the {@code \"Radius\"} key.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var dropdown = ui.dropdown([\"Low\", \"Medium\", \"High\"]).id(\"quality\");\n    var tag = mappet.createCompound();\n\n    dropdown.selected(1);\n    dropdown.serializeNBT(tag.getNbtCompound());\n    c.send(\"Serialized: \" + tag.stringify());\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag the NBT compound to write this component's data into",
           "returns": {
             "type": "void",
             "doc": ""
@@ -21198,7 +21319,7 @@
         },
         {
           "name": "deserializeNBT",
-          "doc": "Deserialize this dropdown component's state from the given NBT compound.\n\n<p>Base component properties are restored first. When the compound\ncontains {@code \"Values\"}, the current values list is replaced with the\nstrings from that list. When it contains {@code \"Selected\"}, the selected\nindex is restored as an integer. Optional style properties are restored\nwhen their corresponding keys are present. Missing keys leave the\ncorresponding field unchanged, which allows partial UI updates from the\nserver.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var dropdown = ui.dropdown([\"Default\"]).id(\"quality\");\n    var tag = mappet.createCompound();\n    var values = tag.getOrCreateList(\"Values\");\n\n    values.addString(\"Fast\");\n    values.addString(\"Balanced\");\n    values.addString(\"Fancy\");\n    tag.setInt(\"Selected\", 2);\n\n    dropdown.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Loaded options: \" + dropdown.getValues());\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag the NBT compound to read this component's data from",
+          "doc": "Deserialize this dropdown component's state from the given NBT compound.\n\n<p>Base component properties are restored first. When the compound\ncontains {@code \"Values\"}, the current values list is replaced with the\nstrings from that list. When it contains {@code \"Selected\"}, the selected\nindex is restored as an integer. Optional style properties, including\nthe {@code \"Radius\"} corner radius, are restored when their corresponding\nkeys are present. Missing keys leave the corresponding field unchanged,\nwhich allows partial UI updates from the server.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var dropdown = ui.dropdown([\"Default\"]).id(\"quality\");\n    var tag = mappet.createCompound();\n    var values = tag.getOrCreateList(\"Values\");\n\n    values.addString(\"Fast\");\n    values.addString(\"Balanced\");\n    values.addString(\"Fancy\");\n    tag.setInt(\"Selected\", 2);\n\n    dropdown.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Loaded options: \" + dropdown.getValues());\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag the NBT compound to read this component's data from",
           "returns": {
             "type": "void",
             "doc": ""
@@ -21326,6 +21447,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels of the button background and border, clamped to {@code 0..32}. Zero draws sharp rectangular corners."
         },
         {
           "name": "iconSize",
@@ -22871,6 +22997,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the icon button background and border in pixels.\nValues are clamped to {@code 0..32}; {@code 0} draws sharp corners.\n\n<pre>{@code ui.icon(\"gear\").background(0x2a2f3a).radius(4);}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIIconButtonComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "create",
           "doc": "Create the underlying client-side icon button widget for the given\nMinecraft client and UI context. This is an internal client method called\nby the UI framework when the screen is built; it returns the GUI element\nconfigured with this component's icon and layout properties.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var button = ui.icon(\"more\").id(\"icon\");\n\n    button.rxy(0.5, 0.5).wh(20, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param client Minecraft client instance\n@param context UI context used to apply this component's properties\n@return created GUI element",
           "returns": {
@@ -23018,6 +23160,11 @@
           "name": "iconSize",
           "type": "int",
           "doc": "Icon size in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the icon button background and border in pixels, {@code 0} draws sharp corners."
         }
       ]
     },
@@ -23330,6 +23477,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the background and border in pixels and mark\nthe {@code \"Radius\"} property as changed. Values are clamped to the\n{@code 0..32} range; {@code 0} draws sharp rectangular corners. The\ntexture itself is not clipped to the rounded shape.\n\n<pre>{@code\nui.image(\"minecraft:textures/item/diamond.png\")\n    .background(0xff202020).borderColor(0xffffffff).radius(6);\n}</pre>\n\n@param radius corner radius in pixels, clamped to {@code 0..32}\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIImageComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "create",
           "doc": "Create the underlying client-side image GUI element for the given\nMinecraft client and UI context. This internal client method is called\nwhen the UI screen is built and returns the image element configured\nwith this component's texture, tint, texture size and layout properties.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var image = ui.image(\"minecraft:textures/item/diamond.png\").id(\"icon\");\n\n    image.rxy(0.5, 0.5).wh(32, 32).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>",
           "returns": {
@@ -23458,6 +23621,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the background and border in pixels, clamped to\n{@code 0..32}. Zero draws sharp rectangular corners. The texture itself\nis not clipped to the rounded shape.\n\n<pre>{@code\nui.image(\"minecraft:textures/item/diamond.png\").radius(6);\n}</pre>"
         },
         {
           "name": "regionX",
@@ -23919,6 +24087,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the card background, border and drop shadow in\npixels. Values are clamped to {@code 0..32}; zero draws square corners.\n\n<pre>{@code ui.infoCard().background(0xcc141a24).radius(8);}</pre>\n\n@param radius corner radius in pixels, clamped to {@code 0..32}\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIInfoCardComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "create",
           "doc": "Create the client-side info card element for the given Minecraft client\nand UI context.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var card = ui.infoCard().title(\"Balance\").value(\"$1,250\")\n        .subtitle(\"Updated just now\").icon(\"server\");\n\n    card.rxy(0.5, 0.5).wh(180, 70).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param client Minecraft client instance\n@param context UI context used to apply base properties to the element\n@return created GUI element",
           "returns": {
@@ -24107,6 +24291,11 @@
           "name": "valueScale",
           "type": "float",
           "doc": "Scale factor applied to the value text."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the card background, border and drop shadow in pixels.\nClamped to {@code 0..32}; {@code 0} (the default) draws square corners."
         }
       ]
     },
@@ -24276,6 +24465,22 @@
               "name": "padding",
               "type": "int",
               "doc": "inner padding in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "radius",
+          "doc": "Set the corner radius used for the outer grid background, border and\ncells in pixels and mark the {@code \"Radius\"} property as changed. Values\nare clamped to {@code 0..32}. When set to {@code 0} (the default) the\ncells use their default small rounded corners and the outer border stays\nsquare.\n\n<pre>{@code\nui.itemGrid(\"minecraft:diamond\", \"minecraft:gold_ingot\").background(0xCC101820).radius(6);\n}</pre>\n\n@param radius corner radius in pixels, clamped to {@code 0..32}\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIItemGridComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels, clamped to {@code 0..32}"
             }
           ],
           "annotations": []
@@ -24607,7 +24812,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this item grid component and all of its settings into the\ngiven NBT compound.\n\n<p>In addition to the base component properties, the following keys are\nwritten: {@code \"Items\"} (list of strings), {@code \"ItemCounts\"} (list\nof integers), {@code \"Selected\"}, {@code \"Columns\"}, {@code \"CellSize\"},\n{@code \"Gap\"}, {@code \"Padding\"}, {@code \"SlotBackground\"},\n{@code \"SlotHoverBackground\"}, {@code \"SlotSelectedBackground\"},\n{@code \"BorderThickness\"}, {@code \"SlotBorderThickness\"},\n{@code \"ScrollbarColor\"}, {@code \"ScrollbarTrackColor\"} and\n{@code \"ScrollbarWidth\"}. Optional keys {@code \"Background\"},\n{@code \"HoverBackground\"}, {@code \"SelectedBackground\"},\n{@code \"DisabledBackground\"}, {@code \"BorderColor\"} and\n{@code \"SlotBorderColor\"} are written only when their field is not\n{@code null}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var grid = ui.itemGrid(\"minecraft:diamond\", \"minecraft:gold_ingot\").id(\"shop\")\n        .itemCounts(16, 8).selected(1).columns(2).cellSize(24);\n    var tag = mappet.createCompound();\n\n    grid.serializeNBT(tag.getNbtCompound());\n    c.send(\"Serialized: \" + tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
+          "doc": "Serialize this item grid component and all of its settings into the\ngiven NBT compound.\n\n<p>In addition to the base component properties, the following keys are\nwritten: {@code \"Items\"} (list of strings), {@code \"ItemCounts\"} (list\nof integers), {@code \"Selected\"}, {@code \"Columns\"}, {@code \"CellSize\"},\n{@code \"Gap\"}, {@code \"Padding\"}, {@code \"Radius\"},\n{@code \"SlotBackground\"}, {@code \"SlotHoverBackground\"},\n{@code \"SlotSelectedBackground\"},\n{@code \"BorderThickness\"}, {@code \"SlotBorderThickness\"},\n{@code \"ScrollbarColor\"}, {@code \"ScrollbarTrackColor\"} and\n{@code \"ScrollbarWidth\"}. Optional keys {@code \"Background\"},\n{@code \"HoverBackground\"}, {@code \"SelectedBackground\"},\n{@code \"DisabledBackground\"}, {@code \"BorderColor\"} and\n{@code \"SlotBorderColor\"} are written only when their field is not\n{@code null}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var grid = ui.itemGrid(\"minecraft:diamond\", \"minecraft:gold_ingot\").id(\"shop\")\n        .itemCounts(16, 8).selected(1).columns(2).cellSize(24);\n    var tag = mappet.createCompound();\n\n    grid.serializeNBT(tag.getNbtCompound());\n    c.send(\"Serialized: \" + tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
           "returns": {
             "type": "void",
             "doc": ""
@@ -24679,6 +24884,11 @@
           "name": "padding",
           "type": "int",
           "doc": "Inner padding between the grid edges and the cells in pixels. Clamped to {@code 0..32}; default is 4."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels used for the outer grid background, border and\ncells. Clamped to {@code 0..32}; {@code 0} keeps the default rounded\ncorners of the cells and outer background."
         },
         {
           "name": "background",
@@ -24929,6 +25139,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius in pixels of the keybind background and border.\nValues are clamped to the range from {@code 0} to {@code 32};\n{@code 0} draws sharp rectangular corners.\n\n<pre>{@code\nui.keybind(30).background(0xaa1e1e1e).borderColor(0xff777777).radius(4);\n}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIKeybindComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "textColor",
           "doc": "Set the normal key name text color (RGB hex).\n\n<pre>{@code\nui.keybind(30).textColor(0xffffcc00);}</pre>\n\n@param color RGB text color\n@return this component",
           "returns": {
@@ -25064,7 +25290,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this component and its keybind settings (key code and modifier flag) into the given NBT compound.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\");\n    var keybind = ui.keybind(30);\n    var tag = mappet.createCompound();\n\n    keybind.allowModifiers(false);\n    keybind.id(\"key\");\n    keybind.serializeNBT(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>",
+          "doc": "Serialize this component and its keybind settings (key code, modifier\nflag and styling including the {@code \"Radius\"} corner radius) into the\ngiven NBT compound.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\");\n    var keybind = ui.keybind(30);\n    var tag = mappet.createCompound();\n\n    keybind.allowModifiers(false);\n    keybind.id(\"key\");\n    keybind.serializeNBT(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -25083,7 +25309,7 @@
         },
         {
           "name": "deserializeNBT",
-          "doc": "Load this component's key code and modifier setting from the given NBT compound when those fields are present.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\");\n    var keybind = ui.keybind();\n    var tag = mappet.createCompound();\n\n    tag.setInt(\"KeyCode\", 30);\n    tag.setBoolean(\"AllowModifiers\", false);\n    keybind.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Loaded key code: \" + keybind.keyCode);\n}\n}</pre>",
+          "doc": "Load this component's key code, modifier setting, styling and corner\nradius from the given NBT compound when those fields are present.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\");\n    var keybind = ui.keybind();\n    var tag = mappet.createCompound();\n\n    tag.setInt(\"KeyCode\", 30);\n    tag.setBoolean(\"AllowModifiers\", false);\n    keybind.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Loaded key code: \" + keybind.keyCode);\n}\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -25146,6 +25372,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels of the background and border, clamped to {@code 0..32}. Zero draws sharp rectangular corners."
         },
         {
           "name": "color",
@@ -25534,6 +25765,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the label background and border in pixels.\nValues are clamped to {@code 0..32}; {@code 0} draws sharp corners.\n\n<pre>{@code ui.label(\"Status\").background(0x88000000).radius(6);}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UILabelComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "icon",
           "doc": "Set an icon ID from McLib's icon registry to draw next to the label\ntext. Passing {@code null} or an empty string removes the icon.\n\n<pre>{@code\nui.label(\"Settings\").icon(\"gear\").iconColor(0xffffcc00);}</pre>\n\n@param icon icon ID from McLib's icon registry\n@return this component",
           "returns": {
@@ -25829,6 +26076,11 @@
           "doc": "Border thickness in pixels."
         },
         {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the label background and border in pixels, {@code 0} draws sharp corners."
+        },
+        {
           "name": "icon",
           "type": "java.lang.String",
           "doc": "Optional McLib icon ID drawn next to the label text."
@@ -26078,6 +26330,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the layout background, shadow and border in\npixels and mark the {@code \"Radius\"} property as changed. Values are\nclamped to the {@code 0..32} range; {@code 0} draws sharp rectangular\ncorners. It does not affect scrolling or the scrollbar.\n\n<pre>{@code\nui.column(4, 10).getCurrent().background(0x88000000).radius(6);\n}</pre>\n\n@param radius corner radius in pixels, clamped to {@code 0..32}\n@return this layout component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UILayoutComponent",
+            "doc": "this layout component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "shadow",
           "doc": "Set the drop shadow color with the default offset of {@code 2} pixels.\n\n<pre>{@code\nui.column(4, 10).getCurrent().background(0xcc15181d).shadow(0x66000000);\n}</pre>\n\n@param color shadow ARGB color\n@return this layout component",
           "returns": {
@@ -26322,6 +26590,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the layout background, shadow and border in pixels,\nclamped to {@code 0..32}. Zero draws sharp rectangular corners. It does\nnot affect scrolling or the scrollbar.\n\n<pre>{@code\nui.column(4, 10).getCurrent().radius(6);\n}</pre>"
         },
         {
           "name": "shadowColor",
@@ -27258,6 +27531,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the morph viewport background and border in\npixels. Values are clamped to {@code 0..32}; zero draws square corners.\n\n<pre>{@code\nui.morph(morph).background(0xcc15181d).borderColor(0xff3a4150).radius(8);\n}</pre>\n\n@param radius corner radius in pixels, clamped to {@code 0..32}\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIMorphComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "create",
           "doc": "Create the underlying client-side morph preview element for the given\nMinecraft client and UI context. This internal client method is called\nwhen the UI screen is built and returns the configured morph widget\nusing this component's morph, camera position, rotation, distance, FOV\nand editing flag.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var morph = ui.morph(mappet.createMorph('{Name:\"blockbuster.alex\"}')).id(\"morph\");\n\n    morph.position(0, 1.5, 0).rotation(-11, 24).distance(4).fov(50);\n    morph.rxy(0.5, 0.5).wh(160, 160).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param client Minecraft client instance\n@param context UI context for the created element\n@return created GUI element",
           "returns": {
@@ -27303,7 +27592,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this morph component's properties into the given NBT compound,\nwriting the morph under the {@code \"Morph\"} key along with the\n{@code \"Editing\"} flag and optional camera {@code \"Position\"},\n{@code \"Rotation\"}, {@code \"Distance\"} and {@code \"Fov\"} settings. Used\ninternally when the UI is sent between the server and client or stored\nin NBT.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var morph = ui.morph(mappet.createMorph('{Name:\"blockbuster.alex\"}')).id(\"morph\");\n\n    // Morph, Editing, Position, Rotation, Distance and Fov are serialized with the component\n    morph.position(0, 1.5, 0).rotation(-11, 24).distance(4).fov(50);\n    morph.rxy(0.5, 0.5).wh(160, 160).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
+          "doc": "Serialize this morph component's properties into the given NBT compound,\nwriting the morph under the {@code \"Morph\"} key along with the\n{@code \"Editing\"} flag, optional camera {@code \"Position\"},\n{@code \"Rotation\"}, {@code \"Distance\"} and {@code \"Fov\"} settings and the\n{@code \"Radius\"} corner radius. Used\ninternally when the UI is sent between the server and client or stored\nin NBT.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var morph = ui.morph(mappet.createMorph('{Name:\"blockbuster.alex\"}')).id(\"morph\");\n\n    // Morph, Editing, Position, Rotation, Distance and Fov are serialized with the component\n    morph.position(0, 1.5, 0).rotation(-11, 24).distance(4).fov(50);\n    morph.rxy(0.5, 0.5).wh(160, 160).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
           "returns": {
             "type": "void",
             "doc": ""
@@ -27322,7 +27611,7 @@
         },
         {
           "name": "deserializeNBT",
-          "doc": "Deserialize this morph component's properties from the given NBT\ncompound, restoring the morph from the {@code \"Morph\"} key and its\n{@code \"Editing\"}, {@code \"Position\"}, {@code \"Rotation\"},\n{@code \"Distance\"} and {@code \"Fov\"} settings when those keys are present.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var morph = ui.morph(mappet.createMorph('{Name:\"blockbuster.alex\"}')).id(\"morph\");\n    var tag = mappet.createCompound();\n\n    tag.setFloat(\"Distance\", 5);\n    tag.setFloat(\"Fov\", 40);\n    morph.deserializeNBT(tag.getNbtCompound());\n    morph.rxy(0.5, 0.5).wh(160, 160).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
+          "doc": "Deserialize this morph component's properties from the given NBT\ncompound, restoring the morph from the {@code \"Morph\"} key and its\n{@code \"Editing\"}, {@code \"Position\"}, {@code \"Rotation\"},\n{@code \"Distance\"}, {@code \"Fov\"} and {@code \"Radius\"} settings when\nthose keys are present.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var morph = ui.morph(mappet.createMorph('{Name:\"blockbuster.alex\"}')).id(\"morph\");\n    var tag = mappet.createCompound();\n\n    tag.setFloat(\"Distance\", 5);\n    tag.setFloat(\"Fov\", 40);\n    morph.deserializeNBT(tag.getNbtCompound());\n    morph.rxy(0.5, 0.5).wh(160, 160).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
           "returns": {
             "type": "void",
             "doc": ""
@@ -27405,6 +27694,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the morph viewport background and border in pixels.\nClamped to {@code 0..32}; {@code 0} (the default) draws square corners."
         }
       ]
     },
@@ -27552,6 +27846,22 @@
               "name": "thickness",
               "type": "int",
               "doc": "border thickness in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "radius",
+          "doc": "Set the corner radius in pixels used for the list container background,\nborder, row backgrounds and checkboxes. Values are clamped to\n{@code 0..32}; {@code 0} draws sharp corners.\n\n<pre>{@code\nui.multiList([\"PvP\", \"Quest\"]).background(0x88000000)\n    .borderColor(0x555555).rowColor(0x222222).radius(6);\n}</pre>\n\n@param radius corner radius in pixels\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIMultiSelectComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
             }
           ],
           "annotations": []
@@ -28233,6 +28543,11 @@
           "doc": ""
         },
         {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels applied to the list container, rows and checkboxes, {@code 0} draws sharp corners."
+        },
+        {
           "name": "rowHeight",
           "type": "int",
           "doc": ""
@@ -28723,6 +29038,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the buttons and their borders in pixels and\nmark the {@code \"Radius\"} property as changed. Values are clamped to\n{@code 0..32}; {@code 0} draws sharp rectangular corners. The default\nis {@code 0}.\n\n<pre>{@code\nui.pagination(10).radius(4);\n}</pre>\n\n@param radius corner radius in pixels, clamped to {@code 0..32}\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "textShadow",
           "doc": "Enable or disable the drop shadow behind button labels and mark the\n{@code \"TextShadow\"} property as changed. Enabled by default; set to\n{@code false} for flat text.\n\n<pre>{@code\nui.pagination(10).textShadow(false);\n}</pre>\n\n@param shadow true to draw text with a shadow, false for flat text\n@return this component for chaining",
           "returns": {
@@ -28784,7 +29115,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this pagination component and all of its settings into the\ngiven NBT compound.\n\n<p>In addition to the base component properties, the following keys are\nalways written: {@code \"Pages\"}, {@code \"Current\"}, {@code \"ShowEdges\"},\n{@code \"PrevLabel\"}, {@code \"NextLabel\"}, {@code \"BorderThickness\"},\n{@code \"Gap\"}, {@code \"Padding\"} and {@code \"TextShadow\"}. Optional keys\n{@code \"Background\"}, {@code \"HoverBackground\"},\n{@code \"DisabledBackground\"}, {@code \"ActiveBackground\"},\n{@code \"ActiveHoverBackground\"}, {@code \"TextColor\"},\n{@code \"TextHoverColor\"}, {@code \"TextActiveColor\"},\n{@code \"TextDisabledColor\"}, {@code \"BorderColor\"},\n{@code \"HoverBorderColor\"}, {@code \"DisabledBorderColor\"} and\n{@code \"ActiveBorderColor\"} are written only when their field is not\n{@code null}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var pages = ui.pagination(12).id(\"pages\").current(2).gap(4).padding(3);\n    var tag = mappet.createCompound();\n\n    pages.serializeNBT(tag.getNbtCompound());\n    c.send(\"Serialized: \" + tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
+          "doc": "Serialize this pagination component and all of its settings into the\ngiven NBT compound.\n\n<p>In addition to the base component properties, the following keys are\nalways written: {@code \"Pages\"}, {@code \"Current\"}, {@code \"ShowEdges\"},\n{@code \"PrevLabel\"}, {@code \"NextLabel\"}, {@code \"BorderThickness\"},\n{@code \"Gap\"}, {@code \"Padding\"}, {@code \"Radius\"} and\n{@code \"TextShadow\"}. Optional keys\n{@code \"Background\"}, {@code \"HoverBackground\"},\n{@code \"DisabledBackground\"}, {@code \"ActiveBackground\"},\n{@code \"ActiveHoverBackground\"}, {@code \"TextColor\"},\n{@code \"TextHoverColor\"}, {@code \"TextActiveColor\"},\n{@code \"TextDisabledColor\"}, {@code \"BorderColor\"},\n{@code \"HoverBorderColor\"}, {@code \"DisabledBorderColor\"} and\n{@code \"ActiveBorderColor\"} are written only when their field is not\n{@code null}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var pages = ui.pagination(12).id(\"pages\").current(2).gap(4).padding(3);\n    var tag = mappet.createCompound();\n\n    pages.serializeNBT(tag.getNbtCompound());\n    c.send(\"Serialized: \" + tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
           "returns": {
             "type": "void",
             "doc": ""
@@ -28926,6 +29257,11 @@
           "name": "padding",
           "type": "int",
           "doc": "Inner padding between the component edges and the buttons in pixels.\nClamped to {@code 0..32}; default is 2."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the buttons and their borders in pixels. Clamped to\n{@code 0..32}; the default is {@code 0} (sharp rectangular corners).\n\n<pre>{@code\nui.pagination(10).radius(4);\n}</pre>"
         },
         {
           "name": "textShadow",
@@ -29084,6 +29420,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the panel background, border and drop shadow\nin pixels. Values are clamped to {@code 0..32}; {@code 0} draws sharp\ncorners.\n\n<pre>{@code ui.panel(0xcc15181d).radius(8);}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPanelComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "create",
           "doc": "Create the client-side panel element with its styled background and\nchild components for the given Minecraft client and UI context.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var panel = ui.panel(0xcc15181d);\n\n    panel.getCurrent().padding(8).rxy(0.5, 0.5).wh(200, 120).anchor(0.5);\n    panel.label(\"Inside panel\").xy(0, 0).wh(184, 12);\n    panel.end();\n    c.getClient().openUI(ui);\n}\n}</pre>",
           "returns": {
@@ -29197,6 +29549,11 @@
           "name": "shadowOffset",
           "type": "int",
           "doc": "Drop shadow offset in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the panel background, border and shadow in pixels, {@code 0} draws sharp corners."
         }
       ]
     },
@@ -29592,6 +29949,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the progress bar in pixels. The value is clamped\nto the {@code 0..32} range; {@code 0} draws square corners. The\nbackground, filled part and border are all rounded using this radius.\nReturns this component for chaining.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var bar = ui.progressBar(0.75).id(\"progress\").label(\"Loading...\").radius(6);\n\n    bar.rxy(0.5, 0.5).wh(200, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param radius corner radius in pixels, clamped to {@code 0..32}\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIProgressBarComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "create",
           "doc": "Create the underlying client-side progress bar GUI element for the given\nMinecraft client and UI context. This internal client method is called\nwhen the UI screen is built and returns the progress bar configured with\nthis component's value, range, colors, label and layout properties.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var bar = ui.progressBar(0.5).id(\"progress\").label(\"Loading...\");\n\n    bar.rxy(0.5, 0.5).wh(200, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>",
           "returns": {
@@ -29637,7 +30010,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this component and its progress bar settings ({@code Value},\n{@code Min}, {@code Max}, {@code FillColor}, {@code Background},\n{@code Label} and {@code ShowLabel}) into the given NBT compound.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\");\n    var bar = ui.progressBar(0.5).id(\"progress\");\n    var tag = mappet.createCompound();\n\n    bar.min(0).max(100).value(75).colors(0xff3fa34d, 0x88000000).label(\"Health\").showLabel(true);\n    bar.serializeNBT(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>",
+          "doc": "Serialize this component and its progress bar settings ({@code Value},\n{@code Min}, {@code Max}, {@code FillColor}, {@code Background},\n{@code Label}, {@code ShowLabel} and {@code Radius}) into the given NBT\ncompound.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\");\n    var bar = ui.progressBar(0.5).id(\"progress\");\n    var tag = mappet.createCompound();\n\n    bar.min(0).max(100).value(75).colors(0xff3fa34d, 0x88000000).label(\"Health\").showLabel(true);\n    bar.serializeNBT(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -29656,7 +30029,7 @@
         },
         {
           "name": "deserializeNBT",
-          "doc": "Load this component's progress bar settings from the given NBT compound\nwhen the {@code Value}, {@code Min}, {@code Max}, {@code FillColor},\n{@code Background}, {@code Label} and {@code ShowLabel} fields are\npresent.\n\n<pre>{@code\nfunction main(c)\n{\n    var bar = mappet.createUI(c, \"handler\").progressBar().id(\"progress\");\n    var tag = mappet.createCompound();\n\n    tag.setDouble(\"Value\", 75);\n    tag.setDouble(\"Min\", 0);\n    tag.setDouble(\"Max\", 100);\n    tag.setInt(\"FillColor\", 0xff3fa34d);\n    tag.setInt(\"Background\", 0x88000000);\n    tag.setString(\"Label\", \"Health\");\n    tag.setBoolean(\"ShowLabel\", true);\n    bar.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Value: \" + bar.value + \", max: \" + bar.max);\n}\n}</pre>",
+          "doc": "Load this component's progress bar settings from the given NBT compound\nwhen the {@code Value}, {@code Min}, {@code Max}, {@code FillColor},\n{@code Background}, {@code Label}, {@code ShowLabel} and {@code Radius}\nfields are present.\n\n<pre>{@code\nfunction main(c)\n{\n    var bar = mappet.createUI(c, \"handler\").progressBar().id(\"progress\");\n    var tag = mappet.createCompound();\n\n    tag.setDouble(\"Value\", 75);\n    tag.setDouble(\"Min\", 0);\n    tag.setDouble(\"Max\", 100);\n    tag.setInt(\"FillColor\", 0xff3fa34d);\n    tag.setInt(\"Background\", 0x88000000);\n    tag.setString(\"Label\", \"Health\");\n    tag.setBoolean(\"ShowLabel\", true);\n    bar.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Value: \" + bar.value + \", max: \" + bar.max);\n}\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -29784,6 +30157,11 @@
           "name": "reverse",
           "type": "boolean",
           "doc": ""
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the progress bar in pixels. The value is clamped to\n{@code 0..32}. The background, filled part and border are all rounded\nusing this radius; {@code 0} (the default) draws square corners."
         }
       ]
     },
@@ -30653,6 +31031,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius used for the group background, border and option\nrows in pixels and mark the {@code \"Radius\"} property as changed. Values\nare clamped to {@code 0..32}. When set to {@code 0} (the default) the\noption rows use their default small rounded corners and the outer border\nstays square. Radio circles always stay round.\n\n<pre>{@code\nui.radioGroup(\"Low\", \"Medium\", \"High\").background(0xCC101820).radius(6);\n}</pre>\n\n@param radius corner radius in pixels, clamped to {@code 0..32}\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIRadioGroupComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "radioSize",
           "doc": "Set the diameter of the radio circle in pixels and mark the\n{@code \"RadioSize\"} property as changed. The option row height adapts\nto the circle size. Values are clamped to {@code 8..24}; the default is\n12 pixels.\n\n<pre>{@code\nui.radioGroup(\"Low\", \"Medium\", \"High\").radioSize(16);\n}</pre>\n\n@param size radio circle diameter in pixels, clamped to {@code 8..24}\n@return this component for chaining",
           "returns": {
@@ -31206,7 +31600,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this radio group component and all of its settings into the\ngiven NBT compound.\n\n<p>In addition to the base component properties, the following keys are\nwritten: {@code \"Options\"} (list of strings), {@code \"Selected\"},\n{@code \"Horizontal\"}, {@code \"Gap\"}, {@code \"Padding\"},\n{@code \"RadioSize\"}, {@code \"TextShadow\"}, {@code \"BorderThickness\"} and\n{@code \"ScrollbarWidth\"}. Optional keys {@code \"Background\"},\n{@code \"HoverBackground\"}, {@code \"DisabledBackground\"},\n{@code \"OptionBackground\"}, {@code \"OptionSelectedBackground\"},\n{@code \"OptionDisabledBackground\"}, {@code \"RadioColor\"},\n{@code \"RadioHoverColor\"}, {@code \"RadioDisabledColor\"},\n{@code \"RadioSelectedColor\"}, {@code \"CircleColor\"},\n{@code \"SelectedColor\"}, {@code \"CheckColor\"}, {@code \"TextColor\"},\n{@code \"TextHoverColor\"}, {@code \"TextSelectedColor\"},\n{@code \"TextDisabledColor\"}, {@code \"BorderColor\"},\n{@code \"ScrollbarColor\"} and {@code \"ScrollbarTrackColor\"} are written\nonly when their field is not {@code null}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var quality = ui.radioGroup(\"Low\", \"Medium\", \"High\").id(\"quality\")\n        .selected(1).horizontal(true).gap(6).padding(8).radioSize(14);\n    var tag = mappet.createCompound();\n\n    quality.serializeNBT(tag.getNbtCompound());\n    c.send(\"Serialized: \" + tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
+          "doc": "Serialize this radio group component and all of its settings into the\ngiven NBT compound.\n\n<p>In addition to the base component properties, the following keys are\nwritten: {@code \"Options\"} (list of strings), {@code \"Selected\"},\n{@code \"Horizontal\"}, {@code \"Gap\"}, {@code \"Padding\"},\n{@code \"Radius\"}, {@code \"RadioSize\"}, {@code \"TextShadow\"},\n{@code \"BorderThickness\"} and {@code \"ScrollbarWidth\"}. Optional keys {@code \"Background\"},\n{@code \"HoverBackground\"}, {@code \"DisabledBackground\"},\n{@code \"OptionBackground\"}, {@code \"OptionSelectedBackground\"},\n{@code \"OptionDisabledBackground\"}, {@code \"RadioColor\"},\n{@code \"RadioHoverColor\"}, {@code \"RadioDisabledColor\"},\n{@code \"RadioSelectedColor\"}, {@code \"CircleColor\"},\n{@code \"SelectedColor\"}, {@code \"CheckColor\"}, {@code \"TextColor\"},\n{@code \"TextHoverColor\"}, {@code \"TextSelectedColor\"},\n{@code \"TextDisabledColor\"}, {@code \"BorderColor\"},\n{@code \"ScrollbarColor\"} and {@code \"ScrollbarTrackColor\"} are written\nonly when their field is not {@code null}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var quality = ui.radioGroup(\"Low\", \"Medium\", \"High\").id(\"quality\")\n        .selected(1).horizontal(true).gap(6).padding(8).radioSize(14);\n    var tag = mappet.createCompound();\n\n    quality.serializeNBT(tag.getNbtCompound());\n    c.send(\"Serialized: \" + tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
           "returns": {
             "type": "void",
             "doc": ""
@@ -31268,6 +31662,11 @@
           "name": "padding",
           "type": "int",
           "doc": "Inner padding between the group edges and the options in pixels. Clamped to {@code 0..32}; default is 4."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels used for the group background, border and option\nrows. Clamped to {@code 0..32}; {@code 0} keeps the default rounded\ncorners of the rows and background. Radio circles always stay round."
         },
         {
           "name": "radioSize",
@@ -31828,6 +32227,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the range slider track in pixels. The value is\nclamped to the {@code 0..32} range; {@code 0} draws square corners. The\ntrack background, selected segment and border are rounded using this\nradius. Returns this component for chaining.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var range = ui.range(0, 100, 20, 80).label(\"Temperature\").radius(6);\n\n    range.id(\"temperature\").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param radius corner radius in pixels, clamped to {@code 0..32}\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIRangeComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "create",
           "doc": "Create the underlying client-side range slider GUI element for the given\nMinecraft client and UI context. This is an internal client method called\nwhen the UI screen is built. When the player drags a handle (or scrolls\nthe mouse wheel over the element), the new values are stored in this\ncomponent and, if an ID is assigned, written into the UI context data as\n{@code <id>.min} and {@code <id>.max} doubles followed by a dirty\nnotification using this component's update delay.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var range = ui.range(0, 100, 20, 80).step(5).label(\"Temperature\");\n\n    range.id(\"temperature\").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var context = c.getClient().getUIContext();\n    var data = context.getData();\n\n    if (context.getLast() === \"temperature\")\n    {\n        c.send(\"Range: \" + data.getDouble(\"temperature.min\") + \" - \" + data.getDouble(\"temperature.max\"));\n    }\n}\n}</pre>\n\n@param client Minecraft client instance\n@param context UI context used to create and register the element\n@return created and configured GUI element",
           "returns": {
@@ -31873,7 +32288,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this component and its range slider settings (scale bounds,\nselected values, step, label and colors) into the given NBT compound\nusing the keys {@code Min}, {@code Max}, {@code ValueMin},\n{@code ValueMax}, {@code Step}, {@code Label}, {@code FillColor} and\n{@code Background}.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var range = ui.range(0, 100, 20, 80);\n    var tag = mappet.createCompound();\n\n    range.min(0).max(100).values(20, 80).step(5).label(\"Temperature\").colors(0xff3fa34d, 0x88000000);\n    range.id(\"temperature\");\n    range.serializeNBT(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
+          "doc": "Serialize this component and its range slider settings (scale bounds,\nselected values, step, label and colors) into the given NBT compound\nusing the keys {@code Min}, {@code Max}, {@code ValueMin},\n{@code ValueMax}, {@code Step}, {@code Label}, {@code FillColor},\n{@code Background} and {@code Radius}.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var range = ui.range(0, 100, 20, 80);\n    var tag = mappet.createCompound();\n\n    range.min(0).max(100).values(20, 80).step(5).label(\"Temperature\").colors(0xff3fa34d, 0x88000000);\n    range.id(\"temperature\");\n    range.serializeNBT(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
           "returns": {
             "type": "void",
             "doc": ""
@@ -31892,7 +32307,7 @@
         },
         {
           "name": "deserializeNBT",
-          "doc": "Load this component's range slider settings (scale bounds, selected\nvalues, step, label and colors) from the given NBT compound. Only the\nfields whose keys are present in the compound are overwritten, so partial\nupdates received from the server leave the remaining settings intact.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var range = ui.range(0, 1, 0, 1);\n    var tag = mappet.createCompound();\n\n    tag.setDouble(\"Min\", 0);\n    tag.setDouble(\"Max\", 100);\n    tag.setDouble(\"ValueMin\", 20);\n    tag.setDouble(\"ValueMax\", 80);\n    tag.setDouble(\"Step\", 5);\n    tag.setString(\"Label\", \"Temperature\");\n    tag.setInt(\"FillColor\", 0xff3fa34d);\n    tag.setInt(\"Background\", 0x88000000);\n    range.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Loaded range: \" + range.valueMin + \" - \" + range.valueMax);\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
+          "doc": "Load this component's range slider settings (scale bounds, selected\nvalues, step, label, colors and corner radius) from the given NBT\ncompound. Only the\nfields whose keys are present in the compound are overwritten, so partial\nupdates received from the server leave the remaining settings intact.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var range = ui.range(0, 1, 0, 1);\n    var tag = mappet.createCompound();\n\n    tag.setDouble(\"Min\", 0);\n    tag.setDouble(\"Max\", 100);\n    tag.setDouble(\"ValueMin\", 20);\n    tag.setDouble(\"ValueMax\", 80);\n    tag.setDouble(\"Step\", 5);\n    tag.setString(\"Label\", \"Temperature\");\n    tag.setInt(\"FillColor\", 0xff3fa34d);\n    tag.setInt(\"Background\", 0x88000000);\n    range.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Loaded range: \" + range.valueMin + \" - \" + range.valueMax);\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
           "returns": {
             "type": "void",
             "doc": ""
@@ -32040,6 +32455,11 @@
           "name": "labelShadow",
           "type": "boolean",
           "doc": ""
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the range slider track in pixels. The value is clamped\nto {@code 0..32}. The track background, selected segment and border are\nrounded using this radius; {@code 0} (the default) draws square corners."
         }
       ]
     },
@@ -32362,6 +32782,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius in pixels used for the list and search field\nbackgrounds and borders. Values are clamped to {@code 0..32}; {@code 0}\ndraws sharp corners.\n\n<pre>{@code\nui.searchList([\"Apple\", \"Orange\"]).background(0x88000000)\n    .borderColor(0x555555).searchBackground(0x222831).radius(6);\n}</pre>\n\n@param radius corner radius in pixels\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISearchListComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "searchBackground",
           "doc": "Set a custom background color for the search field as an ARGB or RGB hex\ninteger. Passing a color replaces the default Minecraft text field\nbackground with a solid fill.\n\n<pre>{@code\nui.searchList([\"Apple\", \"Orange\"]).searchBackground(0x222831);\n}</pre>\n\n@param color search field background color\n@return this component",
           "returns": {
@@ -32588,7 +33024,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this component's state, including its values, selected index\nand search field label, into the given NBT compound.\n\n<pre>{@code\n   function main(c)\n   {\n       var list = mappet.createUI(c, \"handler\")\n           .searchList([\"Apple\", \"Orange\", \"Pineapple\"]);\n       var tag = mappet.createCompound();\n\n       list.id(\"fruit\");\n       list.selected(0);\n       list.searchLabel(\"Search fruits...\");\n       list.serializeNBT(tag.getNbtCompound());\n       c.send(tag.stringify());\n   }\n}</pre>\n\n@param tag NBT compound to write this component's data into",
+          "doc": "Serialize this component's state, including its values, selected index,\nsearch field label and style properties such as corner radius, into the\ngiven NBT compound.\n\n<pre>{@code\n   function main(c)\n   {\n       var list = mappet.createUI(c, \"handler\")\n           .searchList([\"Apple\", \"Orange\", \"Pineapple\"]);\n       var tag = mappet.createCompound();\n\n       list.id(\"fruit\");\n       list.selected(0);\n       list.searchLabel(\"Search fruits...\");\n       list.serializeNBT(tag.getNbtCompound());\n       c.send(tag.stringify());\n   }\n}</pre>\n\n@param tag NBT compound to write this component's data into",
           "returns": {
             "type": "void",
             "doc": ""
@@ -32607,7 +33043,7 @@
         },
         {
           "name": "deserializeNBT",
-          "doc": "Replace this component's values, selected index and search field label\nfrom the given NBT compound when those fields are present.\n\n<pre>{@code\n   function main(c)\n   {\n       var list = mappet.createUI(c, \"handler\")\n           .searchList([\"Apple\", \"Orange\", \"Pineapple\"]);\n       var tag = mappet.createCompound();\n       var values = tag.getOrCreateList(\"Values\");\n\n       values.addString(\"Tomato\");\n       values.addString(\"Cucumber\");\n       tag.setInt(\"Selected\", 1);\n       tag.setString(\"SearchLabel\", \"Search vegetables...\");\n\n       list.id(\"vegetables\");\n       list.deserializeNBT(tag.getNbtCompound());\n       c.send(\"Loaded values: \" + list.getValues());\n   }\n}</pre>\n\n@param tag NBT compound to read this component's data from",
+          "doc": "Replace this component's values, selected index, search field label and\nstyle properties from the given NBT compound when those fields are\npresent.\n\n<pre>{@code\n   function main(c)\n   {\n       var list = mappet.createUI(c, \"handler\")\n           .searchList([\"Apple\", \"Orange\", \"Pineapple\"]);\n       var tag = mappet.createCompound();\n       var values = tag.getOrCreateList(\"Values\");\n\n       values.addString(\"Tomato\");\n       values.addString(\"Cucumber\");\n       tag.setInt(\"Selected\", 1);\n       tag.setString(\"SearchLabel\", \"Search vegetables...\");\n\n       list.id(\"vegetables\");\n       list.deserializeNBT(tag.getNbtCompound());\n       c.send(\"Loaded values: \" + list.getValues());\n   }\n}</pre>\n\n@param tag NBT compound to read this component's data from",
           "returns": {
             "type": "void",
             "doc": ""
@@ -32695,6 +33131,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": ""
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels applied to the list and search field backgrounds and borders, {@code 0} draws sharp corners."
         },
         {
           "name": "searchBackground",
@@ -33059,6 +33500,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the segments, the outer frame and the selected\nsegment outline in pixels and mark the {@code \"Radius\"} property as\nchanged. Values are clamped to {@code 0..32}; {@code 0} draws sharp\nrectangular corners. The default is {@code 0}.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").radius(6);\n}</pre>\n\n@param radius corner radius in pixels, clamped to {@code 0..32}\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "textShadow",
           "doc": "Enable or disable the drop shadow behind segment labels and mark the\n{@code \"TextShadow\"} property as changed. Enabled by default; set to\n{@code false} for flat text.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").textShadow(false);\n}</pre>\n\n@param shadow true to draw text with a shadow, false for flat text\n@return this component for chaining",
           "returns": {
@@ -33120,7 +33577,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this segmented control component and all of its settings into\nthe given NBT compound.\n\n<p>In addition to the base component properties, the following keys are\nwritten: {@code \"Options\"} (list of strings), {@code \"Selected\"},\n{@code \"Gap\"}, {@code \"Padding\"}, {@code \"TextShadow\"} and\n{@code \"BorderThickness\"}. Optional keys {@code \"Background\"},\n{@code \"HoverBackground\"}, {@code \"DisabledBackground\"},\n{@code \"SelectedBackground\"}, {@code \"SelectedHoverBackground\"},\n{@code \"TextColor\"}, {@code \"TextHoverColor\"},\n{@code \"TextSelectedColor\"}, {@code \"TextDisabledColor\"},\n{@code \"BorderColor\"}, {@code \"HoverBorderColor\"},\n{@code \"DisabledBorderColor\"} and {@code \"SelectedBorderColor\"} are\nwritten only when their field is not {@code null}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var mode = ui.segmented(\"Day\", \"Week\", \"Month\").id(\"mode\")\n        .selected(1).gap(4).padding(3).borderThickness(1);\n    var tag = mappet.createCompound();\n\n    mode.serializeNBT(tag.getNbtCompound());\n    c.send(\"Serialized: \" + tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
+          "doc": "Serialize this segmented control component and all of its settings into\nthe given NBT compound.\n\n<p>In addition to the base component properties, the following keys are\nwritten: {@code \"Options\"} (list of strings), {@code \"Selected\"},\n{@code \"Gap\"}, {@code \"Padding\"}, {@code \"Radius\"},\n{@code \"TextShadow\"} and {@code \"BorderThickness\"}. Optional keys {@code \"Background\"},\n{@code \"HoverBackground\"}, {@code \"DisabledBackground\"},\n{@code \"SelectedBackground\"}, {@code \"SelectedHoverBackground\"},\n{@code \"TextColor\"}, {@code \"TextHoverColor\"},\n{@code \"TextSelectedColor\"}, {@code \"TextDisabledColor\"},\n{@code \"BorderColor\"}, {@code \"HoverBorderColor\"},\n{@code \"DisabledBorderColor\"} and {@code \"SelectedBorderColor\"} are\nwritten only when their field is not {@code null}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var mode = ui.segmented(\"Day\", \"Week\", \"Month\").id(\"mode\")\n        .selected(1).gap(4).padding(3).borderThickness(1);\n    var tag = mappet.createCompound();\n\n    mode.serializeNBT(tag.getNbtCompound());\n    c.send(\"Serialized: \" + tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
           "returns": {
             "type": "void",
             "doc": ""
@@ -33247,6 +33704,11 @@
           "name": "padding",
           "type": "int",
           "doc": "Inner padding between the component edges and the segments in pixels.\nClamped to {@code 0..32}; the default is 2 pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the segments, the outer frame and the selected segment\noutline in pixels. Clamped to {@code 0..32}; the default is {@code 0}\n(sharp rectangular corners).\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").radius(6);\n}</pre>"
         },
         {
           "name": "textShadow",
@@ -33864,6 +34326,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the slider track in pixels. The value is clamped\nto the {@code 0..32} range; {@code 0} draws square corners. The track\nbackground, filled part and border are rounded using this radius.\nReturns this component for chaining.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var slider = ui.slider(0, 100, 50).label(\"Volume\").radius(6);\n\n    slider.id(\"volume\").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param radius corner radius in pixels, clamped to {@code 0..32}\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISliderComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "create",
           "doc": "Create the underlying client-side slider GUI element for the given Minecraft client and UI context. This is an internal client method called when the UI screen is built, and slider changes are written to the UI context data under the component's ID.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var slider = ui.slider(0, 100, 50).step(5).label(\"Volume\");\n\n    slider.id(\"volume\").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var data = c.getClient().getUIContext().getData();\n\n    c.send(\"Volume: \" + data.getDouble(\"volume\"));\n}\n}</pre>",
           "returns": {
@@ -33909,7 +34387,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this component and its slider settings (min, max, value, step, label and colors) into the given NBT compound.\n\n<pre>{@code\nfunction main(c)\n{\n    var slider = mappet.createUI(c, \"handler\").slider(0, 100, 50);\n    var tag = mappet.createCompound();\n\n    slider.min(0).max(100).value(75).step(5).label(\"Volume\").colors(0xff3fa34d, 0x88000000);\n    slider.id(\"volume\");\n    slider.serializeNBT(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>",
+          "doc": "Serialize this component and its slider settings (min, max, value, step, label, colors and corner radius) into the given NBT compound.\n\n<pre>{@code\nfunction main(c)\n{\n    var slider = mappet.createUI(c, \"handler\").slider(0, 100, 50);\n    var tag = mappet.createCompound();\n\n    slider.min(0).max(100).value(75).step(5).label(\"Volume\").colors(0xff3fa34d, 0x88000000);\n    slider.id(\"volume\");\n    slider.serializeNBT(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -33928,7 +34406,7 @@
         },
         {
           "name": "deserializeNBT",
-          "doc": "Load this component's slider settings (min, max, value, step, label and colors) from the given NBT compound when those fields are present.\n\n<pre>{@code\nfunction main(c)\n{\n    var slider = mappet.createUI(c, \"handler\").slider(0, 1, 0);\n    var tag = mappet.createCompound();\n\n    tag.setDouble(\"Min\", 0);\n    tag.setDouble(\"Max\", 100);\n    tag.setDouble(\"Value\", 75);\n    tag.setDouble(\"Step\", 5);\n    tag.setString(\"Label\", \"Volume\");\n    slider.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Loaded value: \" + slider.value);\n}\n}</pre>",
+          "doc": "Load this component's slider settings (min, max, value, step, label, colors and corner radius) from the given NBT compound when those fields are present.\n\n<pre>{@code\nfunction main(c)\n{\n    var slider = mappet.createUI(c, \"handler\").slider(0, 1, 0);\n    var tag = mappet.createCompound();\n\n    tag.setDouble(\"Min\", 0);\n    tag.setDouble(\"Max\", 100);\n    tag.setDouble(\"Value\", 75);\n    tag.setDouble(\"Step\", 5);\n    tag.setString(\"Label\", \"Volume\");\n    slider.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Loaded value: \" + slider.value);\n}\n}</pre>",
           "returns": {
             "type": "void",
             "doc": ""
@@ -34061,6 +34539,11 @@
           "name": "labelShadow",
           "type": "boolean",
           "doc": ""
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the slider track in pixels. The value is clamped to\n{@code 0..32}. The track background, filled part and border are rounded\nusing this radius; {@code 0} (the default) draws square corners."
         }
       ]
     },
@@ -34220,6 +34703,22 @@
               "name": "thickness",
               "type": "int",
               "doc": "border thickness in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "radius",
+          "doc": "Set the corner radius of the slot background and border in pixels and\nmark the {@code \"Radius\"} property as changed. Values are clamped to the\n{@code 0..32} range; {@code 0} draws sharp rectangular corners.\n\n<pre>{@code\nui.item().background(0xcc15181d).borderColor(0xff3a4150).radius(6);\n}</pre>\n\n@param radius corner radius in pixels, clamped to {@code 0..32}\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIStackComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels, clamped to {@code 0..32}"
             }
           ],
           "annotations": []
@@ -34416,6 +34915,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Slot border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the slot background and border in pixels, clamped to\n{@code 0..32}. Zero draws sharp rectangular corners.\n\n<pre>{@code\nui.item().radius(6);\n}</pre>"
         },
         {
           "name": "showCount",
@@ -34696,6 +35200,22 @@
               "name": "thickness",
               "type": "int",
               "doc": "border thickness in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "radius",
+          "doc": "Set the corner radius in pixels of the stepper field, its minus/plus\nbuttons and its border. Values are clamped to the range from {@code 0}\nto {@code 32}; {@code 0} draws sharp rectangular corners. Returns this\ncomponent for chaining.\n\n<pre>{@code ui.stepper(5).background(0xff1b2029).borderColor(0xff343d4d).radius(4);}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIStepperComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
             }
           ],
           "annotations": []
@@ -35006,7 +35526,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this stepper component and all of its settings into the given\nNBT compound.\n\n<pre>{@code\nfunction main(c)\n{\n    var stepper = mappet.createUI(c, \"handler\").stepper(5).id(\"amount\").min(0).max(64).step(1).integer();\n    var tag = mappet.createCompound();\n\n    stepper.serializeNBT(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
+          "doc": "Serialize this stepper component and all of its settings, including the\n{@code \"Radius\"} corner radius, into the given NBT compound.\n\n<pre>{@code\nfunction main(c)\n{\n    var stepper = mappet.createUI(c, \"handler\").stepper(5).id(\"amount\").min(0).max(64).step(1).integer();\n    var tag = mappet.createCompound();\n\n    stepper.serializeNBT(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
           "returns": {
             "type": "void",
             "doc": ""
@@ -35025,7 +35545,7 @@
         },
         {
           "name": "deserializeNBT",
-          "doc": "Load this stepper component's settings from the given NBT compound when\nthe corresponding keys are present.\n\n<pre>{@code\nfunction main(c)\n{\n    var stepper = mappet.createUI(c, \"handler\").stepper(0).id(\"amount\");\n    var tag = mappet.createCompound();\n\n    tag.setDouble(\"Min\", 0);\n    tag.setDouble(\"Max\", 64);\n    tag.setDouble(\"Value\", 10);\n    tag.setDouble(\"Step\", 1);\n    tag.setBoolean(\"Integer\", true);\n    stepper.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Loaded value: \" + stepper.value);\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
+          "doc": "Load this stepper component's settings, including the {@code \"Radius\"}\ncorner radius, from the given NBT compound when the corresponding keys\nare present.\n\n<pre>{@code\nfunction main(c)\n{\n    var stepper = mappet.createUI(c, \"handler\").stepper(0).id(\"amount\");\n    var tag = mappet.createCompound();\n\n    tag.setDouble(\"Min\", 0);\n    tag.setDouble(\"Max\", 64);\n    tag.setDouble(\"Value\", 10);\n    tag.setDouble(\"Step\", 1);\n    tag.setBoolean(\"Integer\", true);\n    stepper.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Loaded value: \" + stepper.value);\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
           "returns": {
             "type": "void",
             "doc": ""
@@ -35113,6 +35633,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels. Zero disables the border."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels of the field, buttons and border, clamped to {@code 0..32}. Zero draws sharp rectangular corners."
         },
         {
           "name": "textColor",
@@ -35647,6 +36172,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius in pixels used for the list background, border and\nrow backgrounds. Values are clamped to {@code 0..32}; {@code 0} draws\nsharp corners.\n\n<pre>{@code\nui.stringList([\"Apple\", \"Orange\"]).background(0x88000000)\n    .borderColor(0x555555).radius(6);\n}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIStringListComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "padding",
           "doc": "Set the horizontal padding in pixels between the row edge and its label.\nDefault is {@code 4}; values are clamped to {@code 0..64}.\n\n<pre>{@code\nui.stringList([\"Apple\", \"Orange\"]).padding(8);\n}</pre>\n\n@param padding horizontal text padding in pixels\n@return this component",
           "returns": {
@@ -35899,6 +36440,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels applied to the list and row backgrounds and borders, {@code 0} draws sharp corners."
         },
         {
           "name": "padding",
@@ -36333,6 +36879,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius in pixels used for the table background, header\nbackground and outer border. Values are clamped to {@code 0..32};\n{@code 0} draws sharp corners.\n\n<pre>{@code ui.table().background(0xcc141a24).borderColor(0x66334155).radius(6);}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UITableComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "rowHeight",
           "doc": "Set the height of each data row in pixels. Values are clamped to the\n{@code 8..48} range.\n\n<pre>{@code ui.table().rowHeight(16);}</pre>\n\n@param height row height in pixels\n@return this component",
           "returns": {
@@ -36672,6 +37234,11 @@
           "doc": "Border thickness in pixels."
         },
         {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels applied to the table background, header and border, {@code 0} draws sharp corners."
+        },
+        {
           "name": "rowHeight",
           "type": "int",
           "doc": "Height of each data row in pixels."
@@ -36993,6 +37560,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius in pixels used for tab button backgrounds, the tab\ncontent background and the outer border. Values are clamped to\n{@code 0..32}; {@code 0} draws sharp corners.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var tabs = ui.tabs(\"General\", \"Advanced\");\n\n    tabs.getCurrent().tabColors(0x2a2f3a, 0x3a4150, 0x3fa34d)\n        .contentBackground(0x15181d).borderColor(0x444444).radius(8);\n    tabs.end();\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param radius corner radius in pixels\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UITabsComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "tabAlign",
           "doc": "Set the horizontal alignment of tab icons and labels inside each tab\nbutton. Supported values are {@code \"left\"}, {@code \"center\"} and\n{@code \"right\"}; any other value falls back to {@code \"center\"}.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var tabs = ui.tabs(\"General\", \"Advanced\");\n\n    tabs.getCurrent().tabIcons(\"gear\", \"code\").tabAlign(\"left\");\n    tabs.end();\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param align tab content alignment: {@code left}, {@code center} or {@code right}\n@return this component for chaining",
           "returns": {
@@ -37176,6 +37759,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels applied to tab buttons and the tab content area, {@code 0} draws sharp corners."
         },
         {
           "name": "tabAlign",
@@ -37382,6 +37970,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the text component background and border in\npixels. Values are clamped to {@code 0..32}; {@code 0} draws sharp\ncorners.\n\n<pre>{@code ui.text(\"Notice\").background(0x88000000).radius(6);}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UITextComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "create",
           "doc": "Create the client-side GUI widget for this text component.\n\n<p>Called on the client by the UI framework with the current\n{@code MinecraftClient} and UI context. The created text widget uses this\ncomponent's label and horizontal anchor and then receives the remaining\ncomponent properties. You normally create text components through\n{@link IMappetUIBuilder#text(String)} instead of calling this method.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var text = ui.text(\"Hello, world!\").id(\"message\");\n\n    text.textAnchor(0.5).rxy(0.5, 0.5).wh(200, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param client Minecraft client instance\n@param context UI context used to apply this component's properties\n@return created GUI element",
           "returns": {
@@ -37493,6 +38097,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the text component background and border in pixels, {@code 0} draws sharp corners."
         }
       ]
     },
@@ -37651,6 +38260,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius in pixels of the textarea background and border.\nValues are clamped to the range from {@code 0} to {@code 32};\n{@code 0} draws sharp rectangular corners.\n\n<pre>{@code\nui.textarea(\"Notes\").background(0xaa1e1e1e).borderColor(0xff777777).radius(4);\n}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UITextareaComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "placeholder",
           "doc": "Set placeholder text shown inside the textarea while it is empty.\n\n<pre>{@code\nui.textarea(\"\").id(\"notes\").placeholder(\"Write your notes here...\");}</pre>\n\n@param placeholder placeholder text, or null/empty to remove it\n@return this component",
           "returns": {
@@ -37781,7 +38406,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this textarea component's text, styling and scrolling options\ninto the given NBT compound.\n\n<pre>{@code\nfunction main(c)\n{\n    var area = mappet.createUI(c, \"handler\").textarea(\"Hello\").id(\"notes\");\n    var tag = mappet.createCompound();\n\n    area.serializeNBT(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
+          "doc": "Serialize this textarea component's text, styling (including the\n{@code \"Radius\"} corner radius) and scrolling options into the given NBT\ncompound.\n\n<pre>{@code\nfunction main(c)\n{\n    var area = mappet.createUI(c, \"handler\").textarea(\"Hello\").id(\"notes\");\n    var tag = mappet.createCompound();\n\n    area.serializeNBT(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
           "returns": {
             "type": "void",
             "doc": ""
@@ -37800,7 +38425,7 @@
         },
         {
           "name": "deserializeNBT",
-          "doc": "Restore this textarea component's text, styling and scrolling options\nfrom the given NBT compound when the corresponding keys are present.\n\n<pre>{@code\nfunction main(c)\n{\n    var area = mappet.createUI(c, \"handler\").textarea(\"\");\n    var tag = mappet.createCompound();\n\n    tag.setString(\"Label\", \"Restored text\");\n    tag.setInt(\"Background\", 0xcc15181d);\n    area.deserializeNBT(tag.getNbtCompound());\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
+          "doc": "Restore this textarea component's text, styling (including the\n{@code \"Radius\"} corner radius) and scrolling options from the given NBT\ncompound when the corresponding keys are present.\n\n<pre>{@code\nfunction main(c)\n{\n    var area = mappet.createUI(c, \"handler\").textarea(\"\");\n    var tag = mappet.createCompound();\n\n    tag.setString(\"Label\", \"Restored text\");\n    tag.setInt(\"Background\", 0xcc15181d);\n    area.deserializeNBT(tag.getNbtCompound());\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
           "returns": {
             "type": "void",
             "doc": ""
@@ -37853,6 +38478,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels of the background and border, clamped to {@code 0..32}. Zero draws sharp rectangular corners."
         },
         {
           "name": "placeholder",
@@ -38057,6 +38687,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius in pixels of the textbox background and border.\nValues are clamped to the range from {@code 0} to {@code 32};\n{@code 0} draws sharp rectangular corners.\n\n<pre>{@code\nui.textbox().id(\"name\").background(0xaa1e1e1e).borderColor(0xff777777).radius(4);\n}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UITextboxComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "placeholder",
           "doc": "Set placeholder text shown inside the textbox while its value is empty.\n\n<pre>{@code\nui.textbox().id(\"name\").placeholder(\"Enter your name...\");}</pre>\n\n@param placeholder placeholder text, or null/empty to remove it\n@return this component",
           "returns": {
@@ -38171,7 +38817,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this textbox component's properties into the given NBT\ncompound, writing its maximum length under the {@code \"MaxLength\"} key.\nUsed internally when the UI is sent between the server and client or\nstored in NBT.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var name = ui.textbox(\"\", 32).id(\"name\");\n\n    // MaxLength is serialized with the component's other properties\n    name.maxLength(68).rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
+          "doc": "Serialize this textbox component's properties into the given NBT\ncompound, writing its maximum length under the {@code \"MaxLength\"} key\nand its corner radius under the {@code \"Radius\"} key. Used internally\nwhen the UI is sent between the server and client or stored in NBT.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var name = ui.textbox(\"\", 32).id(\"name\");\n\n    // MaxLength is serialized with the component's other properties\n    name.maxLength(68).rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
           "returns": {
             "type": "void",
             "doc": ""
@@ -38190,7 +38836,7 @@
         },
         {
           "name": "deserializeNBT",
-          "doc": "Deserialize this textbox component's properties from the given NBT\ncompound, restoring its maximum length from the {@code \"MaxLength\"} key\nwhen present.\n\n<pre>{@code\nfunction main(c)\n{\n    var uiContext = c.getClient().getUIContext();\n\n    if (uiContext !== null && uiContext.getLast() === \"name\")\n    {\n        uiContext.get(\"name\").maxLength(68);\n    }\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
+          "doc": "Deserialize this textbox component's properties from the given NBT\ncompound, restoring its maximum length from the {@code \"MaxLength\"} key\nand its corner radius from the {@code \"Radius\"} key when present.\n\n<pre>{@code\nfunction main(c)\n{\n    var uiContext = c.getClient().getUIContext();\n\n    if (uiContext !== null && uiContext.getLast() === \"name\")\n    {\n        uiContext.get(\"name\").maxLength(68);\n    }\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
           "returns": {
             "type": "void",
             "doc": ""
@@ -38248,6 +38894,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels of the background and border, clamped to {@code 0..32}. Zero draws sharp rectangular corners."
         },
         {
           "name": "placeholder",
@@ -38580,6 +39231,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius of the background and border in pixels and mark\nthe {@code \"Radius\"} property as changed. Values are clamped to the\n{@code 0..32} range; {@code 0} draws sharp rectangular corners. The\ntexture itself is not clipped to the rounded shape.\n\n<pre>{@code\nui.texture(\"minecraft:textures/block/stone.png\")\n    .background(0xff202020).borderColor(0xffffffff).radius(6);\n}</pre>\n\n@param radius corner radius in pixels, clamped to {@code 0..32}\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UITextureComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "create",
           "doc": "Create the underlying client-side image GUI element for the given\nMinecraft client and UI context. The created element is configured with\nthis component's texture, tint color, source texture size and layout\nproperties, and clicking it opens Mappet's texture picker. Choosing a new\ntexture in the picker updates the element and, if this component has an\nID, writes the new resource location into the UI data and marks the\ncomponent as dirty so the handler can react to the change.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var picker = ui.texture(\"minecraft:textures/block/stone.png\").id(\"texture\");\n\n    picker.rxy(0.5, 0.5).wh(64, 64).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param client Minecraft client instance\n@param context UI context used to apply this component's properties\n@return created GUI element",
           "returns": {
@@ -38727,6 +39394,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius of the background and border in pixels, clamped to\n{@code 0..32}. Zero draws sharp rectangular corners. The texture itself\nis not clipped to the rounded shape.\n\n<pre>{@code\nui.texture(\"minecraft:textures/block/stone.png\").radius(6);\n}</pre>"
         },
         {
           "name": "regionX",
@@ -39607,6 +40279,22 @@
           "annotations": []
         },
         {
+          "name": "radius",
+          "doc": "Set the corner radius in pixels of the trackpad background and border.\nValues are clamped to the range from {@code 0} to {@code 32};\n{@code 0} draws sharp rectangular corners.\n\n<pre>{@code\nui.trackpad(5).background(0xaa1e1e1e).borderColor(0xff777777).radius(4);\n}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UITrackpadComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "textColor",
           "doc": "Set the normal value text color of the trackpad (RGB hex).\n\n<pre>{@code\nui.trackpad(5).textColor(0xffffcc00);}</pre>\n\n@param color RGB text color\n@return this component",
           "returns": {
@@ -39742,7 +40430,7 @@
         },
         {
           "name": "serializeNBT",
-          "doc": "Serialize this trackpad component's properties into the given NBT\ncompound, writing its value, range, integer flag, amplitudes and\nincrement under the {@code \"Value\"}, {@code \"Min\"}, {@code \"Max\"},\n{@code \"Integer\"}, {@code \"Normal\"}, {@code \"Weak\"}, {@code \"Strong\"}\nand {@code \"Increment\"} keys when set. Used internally when the UI is\nsent between the server and client or stored in NBT.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var trackpad = ui.trackpad(5).id(\"number\").limit(0, 25, true).increment(1);\n\n    // Value, Min, Max, Integer and Increment are serialized with the component\n    trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
+          "doc": "Serialize this trackpad component's properties into the given NBT\ncompound, writing its value, range, integer flag, amplitudes and\nincrement under the {@code \"Value\"}, {@code \"Min\"}, {@code \"Max\"},\n{@code \"Integer\"}, {@code \"Normal\"}, {@code \"Weak\"}, {@code \"Strong\"}\nand {@code \"Increment\"} keys when set. Style properties including the\ncorner radius under the {@code \"Radius\"} key are also written. Used\ninternally when the UI is sent between the server and client or stored\nin NBT.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var trackpad = ui.trackpad(5).id(\"number\").limit(0, 25, true).increment(1);\n\n    // Value, Min, Max, Integer and Increment are serialized with the component\n    trackpad.rxy(0.5, 0.5).wh(160, 20).anchor(0.5);\n    c.getClient().openUI(ui);\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
           "returns": {
             "type": "void",
             "doc": ""
@@ -39761,7 +40449,7 @@
         },
         {
           "name": "deserializeNBT",
-          "doc": "Deserialize this trackpad component's properties from the given NBT\ncompound, restoring its value, range, integer flag, amplitudes and\nincrement from the {@code \"Value\"}, {@code \"Min\"}, {@code \"Max\"},\n{@code \"Integer\"}, {@code \"Normal\"}, {@code \"Weak\"}, {@code \"Strong\"}\nand {@code \"Increment\"} keys when present.\n\n<pre>{@code\nfunction main(c)\n{\n    var uiContext = c.getClient().getUIContext();\n\n    if (uiContext !== null && uiContext.getLast() === \"number\")\n    {\n        uiContext.get(\"number\").limit(0, 25, true);\n    }\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
+          "doc": "Deserialize this trackpad component's properties from the given NBT\ncompound, restoring its value, range, integer flag, amplitudes and\nincrement from the {@code \"Value\"}, {@code \"Min\"}, {@code \"Max\"},\n{@code \"Integer\"}, {@code \"Normal\"}, {@code \"Weak\"}, {@code \"Strong\"}\nand {@code \"Increment\"} keys when present, along with style properties\nincluding the corner radius from the {@code \"Radius\"} key.\n\n<pre>{@code\nfunction main(c)\n{\n    var uiContext = c.getClient().getUIContext();\n\n    if (uiContext !== null && uiContext.getLast() === \"number\")\n    {\n        uiContext.get(\"number\").limit(0, 25, true);\n    }\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
           "returns": {
             "type": "void",
             "doc": ""
@@ -39854,6 +40542,11 @@
           "name": "borderThickness",
           "type": "int",
           "doc": "Border thickness in pixels."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels of the background and border, clamped to {@code 0..32}. Zero draws sharp rectangular corners."
         },
         {
           "name": "color",

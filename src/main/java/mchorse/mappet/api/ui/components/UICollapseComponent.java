@@ -85,6 +85,8 @@ public class UICollapseComponent extends UIParentComponent
     public Integer contentBackground;
     public Integer borderColor;
     public int borderThickness = 1;
+    /** Corner radius in pixels applied to the header background, content background and outer border, {@code 0} draws sharp corners. */
+    public int radius = 0;
     public String openIcon = "";
     public String closedIcon = "";
     public Integer iconColor;
@@ -257,6 +259,24 @@ public class UICollapseComponent extends UIParentComponent
     }
 
     /**
+     * Set the corner radius in pixels used for the header background, content
+     * background and outer border. Values are clamped to {@code 0..32};
+     * {@code 0} draws sharp corners.
+     *
+     * <pre>{@code ui.collapse("Settings").headerColors(0x2a2f3a, 0x3a4150, 0x1a1d24).contentBackground(0x15181d).borderColor(0x444444).radius(6);}</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component for chaining
+     */
+    public UICollapseComponent radius(int radius)
+    {
+        this.change("Radius");
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Set the icon ID shown in the header when the section is expanded. An
      * empty string uses McLib's default down arrow.
      *
@@ -389,6 +409,7 @@ public class UICollapseComponent extends UIParentComponent
         section.contentBackground = this.contentBackground;
         section.borderColor = this.borderColor;
         section.borderThickness = Math.max(1, this.borderThickness);
+        section.radius = Math.max(0, Math.min(32, this.radius));
         section.openIcon = this.openIcon == null ? "" : this.openIcon;
         section.closedIcon = this.closedIcon == null ? "" : this.closedIcon;
         section.iconColor = this.iconColor;
@@ -662,6 +683,7 @@ public class UICollapseComponent extends UIParentComponent
         }
 
         tag.putInt("BorderThickness", Math.max(1, this.borderThickness));
+        tag.putInt("Radius", this.radius);
         tag.putString("OpenIcon", this.openIcon == null ? "" : this.openIcon);
         tag.putString("ClosedIcon", this.closedIcon == null ? "" : this.closedIcon);
 
@@ -762,6 +784,10 @@ public class UICollapseComponent extends UIParentComponent
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
         if (tag.contains("OpenIcon"))
         {
             this.openIcon = tag.getString("OpenIcon");
@@ -814,6 +840,8 @@ public class UICollapseComponent extends UIParentComponent
         private Integer contentBackground;
         private Integer borderColor;
         private int borderThickness = 1;
+        /** Corner radius in pixels applied to the header, content and border. */
+        public int radius;
         private String openIcon = "";
         private String closedIcon = "";
         private Integer iconColor;
@@ -866,8 +894,9 @@ public class UICollapseComponent extends UIParentComponent
             if (context.drawContext != null && this.contentBackground != null && !this.collapsed
                 && this.fields != null && this.fields.area.h > 0)
             {
-                context.drawContext.fill(this.fields.area.x, this.fields.area.y, this.fields.area.ex(),
-                    this.fields.area.ey(), GuiUIUtils.solidRgb(this.contentBackground));
+                GuiUIUtils.fillRounded(context.drawContext, this.fields.area.x, this.fields.area.y,
+                    this.fields.area.ex(), this.fields.area.ey(),
+                    GuiUIUtils.solidRgb(this.contentBackground), this.radius);
             }
 
             boolean customHeader = this.hasCustomHeader();
@@ -883,8 +912,9 @@ public class UICollapseComponent extends UIParentComponent
 
                 if (background != null)
                 {
-                    context.drawContext.fill(this.title.area.x, this.title.area.y, this.title.area.ex(),
-                        this.title.area.ey(), GuiUIUtils.solidRgb(background));
+                    GuiUIUtils.fillRounded(context.drawContext, this.title.area.x, this.title.area.y,
+                        this.title.area.ex(), this.title.area.ey(),
+                        GuiUIUtils.solidRgb(background), this.radius);
                 }
             }
 
@@ -916,8 +946,8 @@ public class UICollapseComponent extends UIParentComponent
 
             if (this.borderColor != null)
             {
-                GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                    GuiUIUtils.solidRgb(this.borderColor), Math.max(1, this.borderThickness));
+                GuiUIUtils.drawRoundedOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(),
+                    this.area.ey(), GuiUIUtils.solidRgb(this.borderColor), Math.max(1, this.borderThickness), this.radius);
             }
         }
 

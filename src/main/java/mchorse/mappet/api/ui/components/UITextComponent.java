@@ -86,6 +86,9 @@ public class UITextComponent extends UILabelBaseComponent
     /** Border thickness in pixels. */
     public int borderThickness = 1;
 
+    /** Corner radius of the text component background and border in pixels, {@code 0} draws sharp corners. */
+    public int radius = 0;
+
     /**
      * Change text's anchor point which determines where text will
      * be rendered relative to component's frame horizontally.
@@ -293,6 +296,25 @@ public class UITextComponent extends UILabelBaseComponent
     }
 
     /**
+     * Set the corner radius of the text component background and border in
+     * pixels. Values are clamped to {@code 0..32}; {@code 0} draws sharp
+     * corners.
+     *
+     * <pre>{@code ui.text("Notice").background(0x88000000).radius(6);}</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component
+     */
+    public UITextComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Create the client-side GUI widget for this text component.
      *
      * <p>Called on the client by the UI framework with the current
@@ -386,6 +408,7 @@ public class UITextComponent extends UILabelBaseComponent
         text.hoverBorderColor = this.hoverBorderColor;
         text.disabledBorderColor = this.disabledBorderColor;
         text.borderThickness = Math.max(1, this.borderThickness);
+        text.radius = Math.max(0, Math.min(32, this.radius));
     }
 
     /**
@@ -457,6 +480,7 @@ public class UITextComponent extends UILabelBaseComponent
         }
 
         tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("Radius", this.radius);
         tag.putFloat("TextAnchor", this.textAnchor);
     }
 
@@ -536,6 +560,11 @@ public class UITextComponent extends UILabelBaseComponent
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
 
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
+
         if (tag.contains("TextAnchor"))
         {
             this.textAnchor = tag.getFloat("TextAnchor");
@@ -560,6 +589,8 @@ public class UITextComponent extends UILabelBaseComponent
         private Integer hoverBorderColor;
         private Integer disabledBorderColor;
         private int borderThickness = 1;
+        /** Corner radius of the text component background and border in pixels. */
+        public int radius;
 
         public StyledText(MinecraftClient mc)
         {
@@ -600,7 +631,8 @@ public class UITextComponent extends UILabelBaseComponent
 
                 if (background != null)
                 {
-                    draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), normalizeColor(background));
+                    GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(background), this.radius);
                 }
             }
 
@@ -631,8 +663,8 @@ public class UITextComponent extends UILabelBaseComponent
 
                 if (border != null)
                 {
-                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                        normalizeColor(border), Math.max(1, this.borderThickness));
+                    GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(border), Math.max(1, this.borderThickness), this.radius);
                 }
             }
         }

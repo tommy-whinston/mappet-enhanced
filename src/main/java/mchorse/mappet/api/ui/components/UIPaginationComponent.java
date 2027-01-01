@@ -205,6 +205,16 @@ public class UIPaginationComponent extends UIComponent
     public int padding = 2;
 
     /**
+     * Corner radius of the buttons and their borders in pixels. Clamped to
+     * {@code 0..32}; the default is {@code 0} (sharp rectangular corners).
+     *
+     * <pre>{@code
+     * ui.pagination(10).radius(4);
+     * }</pre>
+     */
+    public int radius = 0;
+
+    /**
      * Whether button labels are drawn with a drop shadow. Enabled by default.
      */
     public boolean textShadow = true;
@@ -704,6 +714,28 @@ public class UIPaginationComponent extends UIComponent
     }
 
     /**
+     * Set the corner radius of the buttons and their borders in pixels and
+     * mark the {@code "Radius"} property as changed. Values are clamped to
+     * {@code 0..32}; {@code 0} draws sharp rectangular corners. The default
+     * is {@code 0}.
+     *
+     * <pre>{@code
+     * ui.pagination(10).radius(4);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels, clamped to {@code 0..32}
+     * @return this component for chaining
+     */
+    public UIPaginationComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = clamp(radius, 0, 32);
+
+        return this;
+    }
+
+    /**
      * Enable or disable the drop shadow behind button labels and mark the
      * {@code "TextShadow"} property as changed. Enabled by default; set to
      * {@code false} for flat text.
@@ -783,8 +815,8 @@ public class UIPaginationComponent extends UIComponent
      * <p>When the changed key belongs to this component (for example
      * {@code "Pages"}, {@code "Current"}, {@code "ShowEdges"},
      * {@code "PrevLabel"}, {@code "NextLabel"}, any color property,
-     * {@code "BorderThickness"}, {@code "Gap"}, {@code "Padding"} or
-     * {@code "TextShadow"}) all page and style fields are re-applied from this
+     * {@code "BorderThickness"}, {@code "Gap"}, {@code "Padding"},
+     * {@code "Radius"} or {@code "TextShadow"}) all page and style fields are re-applied from this
      * component to the element. All other properties are delegated to the base
      * component implementation.</p>
      *
@@ -876,7 +908,8 @@ public class UIPaginationComponent extends UIComponent
      * <p>In addition to the base component properties, the following keys are
      * always written: {@code "Pages"}, {@code "Current"}, {@code "ShowEdges"},
      * {@code "PrevLabel"}, {@code "NextLabel"}, {@code "BorderThickness"},
-     * {@code "Gap"}, {@code "Padding"} and {@code "TextShadow"}. Optional keys
+     * {@code "Gap"}, {@code "Padding"}, {@code "Radius"} and
+     * {@code "TextShadow"}. Optional keys
      * {@code "Background"}, {@code "HoverBackground"},
      * {@code "DisabledBackground"}, {@code "ActiveBackground"},
      * {@code "ActiveHoverBackground"}, {@code "TextColor"},
@@ -917,6 +950,7 @@ public class UIPaginationComponent extends UIComponent
         tag.putInt("BorderThickness", clamp(this.borderThickness, 0, 16));
         tag.putInt("Gap", clamp(this.gap, 0, 32));
         tag.putInt("Padding", clamp(this.padding, 0, 32));
+        tag.putInt("Radius", clamp(this.radius, 0, 32));
         tag.putBoolean("TextShadow", this.textShadow);
 
         if (this.background != null)
@@ -1041,6 +1075,10 @@ public class UIPaginationComponent extends UIComponent
         {
             this.padding = clamp(tag.getInt("Padding"), 0, 32);
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = clamp(tag.getInt("Radius"), 0, 32);
+        }
         if (tag.contains("TextShadow"))
         {
             this.textShadow = tag.getBoolean("TextShadow");
@@ -1133,6 +1171,7 @@ public class UIPaginationComponent extends UIComponent
         pagination.borderThickness = clamp(this.borderThickness, 0, 16);
         pagination.gap = clamp(this.gap, 0, 32);
         pagination.padding = clamp(this.padding, 0, 32);
+        pagination.radius = clamp(this.radius, 0, 32);
         pagination.textShadow = this.textShadow;
     }
 

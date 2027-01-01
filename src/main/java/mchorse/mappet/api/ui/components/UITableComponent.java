@@ -127,6 +127,9 @@ public class UITableComponent extends UIComponent
     /** Border thickness in pixels. */
     public int borderThickness = 1;
 
+    /** Corner radius in pixels applied to the table background, header and border, {@code 0} draws sharp corners. */
+    public int radius = 0;
+
     /** Height of each data row in pixels. */
     public int rowHeight = 16;
 
@@ -675,6 +678,24 @@ public class UITableComponent extends UIComponent
     }
 
     /**
+     * Set the corner radius in pixels used for the table background, header
+     * background and outer border. Values are clamped to {@code 0..32};
+     * {@code 0} draws sharp corners.
+     *
+     * <pre>{@code ui.table().background(0xcc141a24).borderColor(0x66334155).radius(6);}</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component
+     */
+    public UITableComponent radius(int radius)
+    {
+        this.change("Radius");
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Set the height of each data row in pixels. Values are clamped to the
      * {@code 8..48} range.
      *
@@ -952,6 +973,7 @@ public class UITableComponent extends UIComponent
         table.gridThickness = Math.max(0, Math.min(8, this.gridThickness));
         table.borderColor = this.borderColor;
         table.borderThickness = Math.max(0, Math.min(8, this.borderThickness));
+        table.radius = Math.max(0, Math.min(32, this.radius));
         table.rowHeight = Math.max(8, Math.min(48, this.rowHeight));
         table.headerHeight = Math.max(8, Math.min(48, this.headerHeight));
         table.padding = Math.max(0, Math.min(32, this.padding));
@@ -1158,6 +1180,7 @@ public class UITableComponent extends UIComponent
         }
 
         tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("Radius", this.radius);
         tag.putInt("RowHeight", this.rowHeight);
         tag.putInt("HeaderHeight", this.headerHeight);
         tag.putInt("Padding", this.padding);
@@ -1318,6 +1341,10 @@ public class UITableComponent extends UIComponent
         {
             this.borderThickness = Math.max(0, Math.min(8, tag.getInt("BorderThickness")));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
         if (tag.contains("RowHeight"))
         {
             this.rowHeight = Math.max(8, Math.min(48, tag.getInt("RowHeight")));
@@ -1394,6 +1421,8 @@ public class UITableComponent extends UIComponent
         private int gridThickness;
         private Integer borderColor;
         private int borderThickness;
+        /** Corner radius in pixels applied to the table background, header and outer border. */
+        public int radius;
         private int rowHeight;
         private int headerHeight;
         private int padding;
@@ -1661,7 +1690,8 @@ public class UITableComponent extends UIComponent
 
                 if (this.background != null)
                 {
-                    draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), this.background);
+                    GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        this.background, this.radius);
                 }
 
                 int hoveredRow = this.getHoveredRow(context);
@@ -1673,8 +1703,23 @@ public class UITableComponent extends UIComponent
                 {
                     if (this.headerBackground != null)
                     {
-                        draw.fill(this.innerX, this.innerY, this.innerX + this.innerW,
-                            this.innerY + this.headerHeightPx, this.headerBackground);
+                        int headerRadius = this.radius > 0
+                            ? Math.max(0, Math.min(this.radius - Math.max(0, this.borderThickness),
+                                Math.min(this.innerW, this.headerHeightPx) / 2))
+                            : 0;
+
+                        if (headerRadius > 0)
+                        {
+                            GuiUIUtils.fillRounded(draw, this.innerX, this.innerY, this.innerX + this.innerW,
+                                this.innerY + this.headerHeightPx, this.headerBackground, headerRadius);
+                            draw.fill(this.innerX, this.innerY + this.headerHeightPx - headerRadius,
+                                this.innerX + this.innerW, this.innerY + this.headerHeightPx, this.headerBackground);
+                        }
+                        else
+                        {
+                            draw.fill(this.innerX, this.innerY, this.innerX + this.innerW,
+                                this.innerY + this.headerHeightPx, this.headerBackground);
+                        }
                     }
 
                     int headerText = this.headerColor != null ? this.headerColor : 0xfff1f5f9;
@@ -1854,8 +1899,8 @@ public class UITableComponent extends UIComponent
                 /* Outer border */
                 if (this.borderColor != null && this.borderThickness > 0)
                 {
-                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                        this.borderColor, clampInt(this.borderThickness, 0, 8));
+                    GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        this.borderColor, clampInt(this.borderThickness, 0, 8), this.radius);
                 }
             }
 

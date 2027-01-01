@@ -90,6 +90,8 @@ public class UISearchListComponent extends UIComponent
     public int rowHeight;
     public Integer borderColor;
     public int borderThickness = 1;
+    /** Corner radius in pixels applied to the list and search field backgrounds and borders, {@code 0} draws sharp corners. */
+    public int radius = 0;
     public Integer searchBackground;
     public Integer searchTextColor;
     public Integer searchPlaceholderColor;
@@ -531,6 +533,28 @@ public class UISearchListComponent extends UIComponent
     }
 
     /**
+     * Set the corner radius in pixels used for the list and search field
+     * backgrounds and borders. Values are clamped to {@code 0..32}; {@code 0}
+     * draws sharp corners.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).background(0x88000000)
+     *     .borderColor(0x555555).searchBackground(0x222831).radius(6);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component for chaining
+     */
+    public UISearchListComponent radius(int radius)
+    {
+        this.change("Radius");
+
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Set a custom background color for the search field as an ARGB or RGB hex
      * integer. Passing a color replaces the default Minecraft text field
      * background with a solid fill.
@@ -902,8 +926,9 @@ public class UISearchListComponent extends UIComponent
     }
 
     /**
-     * Serialize this component's state, including its values, selected index
-     * and search field label, into the given NBT compound.
+     * Serialize this component's state, including its values, selected index,
+     * search field label and style properties such as corner radius, into the
+     * given NBT compound.
      *
      * <pre>{@code
      *    function main(c)
@@ -995,6 +1020,7 @@ public class UISearchListComponent extends UIComponent
         {
             tag.putInt("BorderThickness", this.borderThickness);
         }
+        tag.putInt("Radius", this.radius);
         if (this.searchBackground != null)
         {
             tag.putInt("SearchBackground", this.searchBackground);
@@ -1038,8 +1064,9 @@ public class UISearchListComponent extends UIComponent
     }
 
     /**
-     * Replace this component's values, selected index and search field label
-     * from the given NBT compound when those fields are present.
+     * Replace this component's values, selected index, search field label and
+     * style properties from the given NBT compound when those fields are
+     * present.
      *
      * <pre>{@code
      *    function main(c)
@@ -1136,6 +1163,10 @@ public class UISearchListComponent extends UIComponent
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
         if (tag.contains("SearchBackground"))
         {
             this.searchBackground = tag.getInt("SearchBackground");
@@ -1186,6 +1217,7 @@ public class UISearchListComponent extends UIComponent
     {
         GuiListElement<String> list = element.list;
         int height = this.getRowHeightValue();
+        int radius = Math.max(0, Math.min(32, this.radius));
 
         list.scroll.scrollItemSize = height;
         list.scroll.scrollbarWidth = this.scrollbarWidth > 0 ? this.scrollbarWidth : -1;
@@ -1195,9 +1227,17 @@ public class UISearchListComponent extends UIComponent
             list.background(this.background);
         }
 
+        element.radius = radius;
+
+        if (list instanceof CustomStringListElement customList)
+        {
+            customList.radius = radius;
+        }
+
         StyledSearchTextElement search = (StyledSearchTextElement) element.search;
         boolean customBackground = this.searchBackground != null;
 
+        search.radius = radius;
         search.background(!customBackground);
 
         if (this.searchTextColor != null)
@@ -1273,6 +1313,7 @@ public class UISearchListComponent extends UIComponent
             case "TextShadow":
             case "BorderColor":
             case "BorderThickness":
+            case "Radius":
             case "SearchBackground":
             case "SearchTextColor":
             case "SearchPlaceholderColor":
@@ -1292,6 +1333,9 @@ public class UISearchListComponent extends UIComponent
     @Environment(EnvType.CLIENT)
     private class CustomSearchListElement extends GuiStringSearchListElement
     {
+        /** Corner radius in pixels applied to the embedded list and search field. */
+        public int radius;
+
         CustomSearchListElement(MinecraftClient mc, Consumer<List<String>> callback)
         {
             super(mc, callback);
@@ -1343,6 +1387,9 @@ public class UISearchListComponent extends UIComponent
     @Environment(EnvType.CLIENT)
     private class StyledSearchTextElement extends GuiTextElement
     {
+        /** Corner radius in pixels applied to the custom search field background and border. */
+        public int radius;
+
         StyledSearchTextElement(MinecraftClient mc, int maxLength, Consumer<String> callback)
         {
             super(mc, maxLength, callback);
@@ -1375,12 +1422,13 @@ public class UISearchListComponent extends UIComponent
 
             if (custom && draw != null)
             {
-                draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), normalizeColor(background));
+                GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    normalizeColor(background), this.radius);
 
                 if (border != null)
                 {
-                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                        normalizeColor(border), thickness);
+                    GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(border), thickness, this.radius);
                 }
             }
 
@@ -1388,8 +1436,8 @@ public class UISearchListComponent extends UIComponent
 
             if (!custom && border != null && draw != null)
             {
-                GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                    normalizeColor(border), thickness);
+                GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    normalizeColor(border), thickness, this.radius);
             }
         }
     }
@@ -1397,6 +1445,10 @@ public class UISearchListComponent extends UIComponent
     @Environment(EnvType.CLIENT)
     private class CustomStringListElement extends GuiStringListElement
     {
+        /** Corner radius in pixels applied to the list background, border and row backgrounds. */
+        public int radius;
+        private GuiContext renderingContext;
+
         CustomStringListElement(MinecraftClient mc, Consumer<List<String>> callback)
         {
             super(mc, callback);
@@ -1410,14 +1462,35 @@ public class UISearchListComponent extends UIComponent
         @Override
         public void draw(GuiContext context)
         {
-            super.draw(context);
+            DrawContext draw = context.drawContext;
+            boolean roundedBackground = draw != null && this.radius > 0 && this.background;
+            boolean savedBackground = this.background;
+
+            if (roundedBackground)
+            {
+                GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    this.color, this.radius);
+                this.background = false;
+            }
+
+            this.renderingContext = context;
+
+            try
+            {
+                super.draw(context);
+            }
+            finally
+            {
+                this.background = savedBackground;
+                this.renderingContext = null;
+            }
 
             Integer border = UISearchListComponent.this.borderColor;
 
-            if (border != null && context.drawContext != null)
+            if (border != null && draw != null)
             {
-                GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                    normalizeColor(border), Math.max(1, UISearchListComponent.this.borderThickness));
+                GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    normalizeColor(border), Math.max(1, UISearchListComponent.this.borderThickness), this.radius);
             }
         }
 
@@ -1432,7 +1505,7 @@ public class UISearchListComponent extends UIComponent
                 || UISearchListComponent.this.textSelectedColor != null;
             boolean shadow = UISearchListComponent.this.textShadow;
 
-            if (!customRows && !customText && shadow)
+            if (!customRows && !customText && shadow && this.radius <= 0)
             {
                 super.drawListElement(element, i, x, y, hover, selected);
                 return;
@@ -1453,7 +1526,16 @@ public class UISearchListComponent extends UIComponent
 
             if (background != null)
             {
-                GuiDraw.drawRect(x, y, x + width, y + height, normalizeColor(background));
+                DrawContext draw = this.renderingContext == null ? null : this.renderingContext.drawContext;
+
+                if (this.radius > 0 && draw != null)
+                {
+                    GuiUIUtils.fillRounded(draw, x, y, x + width, y + height, normalizeColor(background), this.radius);
+                }
+                else
+                {
+                    GuiDraw.drawRect(x, y, x + width, y + height, normalizeColor(background));
+                }
             }
 
             String text = this.elementToString(element);

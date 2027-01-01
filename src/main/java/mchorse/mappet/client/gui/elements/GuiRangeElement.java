@@ -45,6 +45,14 @@ public class GuiRangeElement extends GuiElement
     public boolean showLabel = true;
     public boolean showValues = false;
     public boolean labelShadow = true;
+
+    /**
+     * Corner radius of the range slider track in pixels. The track background,
+     * selected segment and border are rounded using this radius; {@code 0}
+     * draws square corners.
+     */
+    public int radius = 0;
+
     public BiConsumer<Double, Double> callback;
 
     /**
@@ -324,6 +332,66 @@ public class GuiRangeElement extends GuiElement
         GuiDraw.bindDrawContext(previous);
     }
 
+    private static int cornerInset(int distanceFromEdge, int radius)
+    {
+        if (radius <= 0 || distanceFromEdge >= radius)
+        {
+            return 0;
+        }
+
+        double d = radius - distanceFromEdge - 0.5;
+        double inner = Math.max(0.0, (double) radius * radius - d * d);
+
+        return radius - (int) Math.round(Math.sqrt(inner));
+    }
+
+    private static int rowInset(int rowFromTop, int height, int radius)
+    {
+        if (radius <= 0)
+        {
+            return 0;
+        }
+
+        if (rowFromTop < radius)
+        {
+            return cornerInset(rowFromTop, radius);
+        }
+
+        int fromBottom = height - 1 - rowFromTop;
+
+        return fromBottom < radius ? cornerInset(fromBottom, radius) : 0;
+    }
+
+    private static void drawRoundedHorizontalGradient(DrawContext draw, int x1, int y1, int x2, int y2, int color1, int color2, int radius)
+    {
+        int width = x2 - x1;
+        int height = y2 - y1;
+
+        if (draw == null || width <= 0 || height <= 0)
+        {
+            return;
+        }
+
+        int r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
+
+        if (r <= 0)
+        {
+            drawHorizontalGradient(draw, x1, y1, x2, y2, color1, color2);
+
+            return;
+        }
+
+        for (int row = 0; row < height; row++)
+        {
+            int inset = rowInset(row, height, r);
+
+            if (width - inset * 2 > 0)
+            {
+                drawHorizontalGradient(draw, x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color1, color2);
+            }
+        }
+    }
+
     private static String formatValue(double value)
     {
         if (Double.isNaN(value) || Double.isInfinite(value))
@@ -400,7 +468,7 @@ public class GuiRangeElement extends GuiElement
             int textColor = this.textColor == null ? 0xffffff : this.textColor;
             int valueTextColor = this.valueColor == null ? textColor : this.valueColor;
 
-            draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), backgroundColor);
+            GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), backgroundColor, this.radius);
 
             double ratioMin = this.valueToRatio(this.valueMin);
             double ratioMax = this.valueToRatio(this.valueMax);
@@ -411,11 +479,11 @@ public class GuiRangeElement extends GuiElement
             {
                 if (this.fillColor2 != null)
                 {
-                    drawHorizontalGradient(draw, left, this.area.y, right, this.area.ey(), fillColor, this.fillColor2);
+                    drawRoundedHorizontalGradient(draw, left, this.area.y, right, this.area.ey(), fillColor, this.fillColor2, this.radius);
                 }
                 else
                 {
-                    draw.fill(left, this.area.y, right, this.area.ey(), fillColor);
+                    GuiUIUtils.fillRounded(draw, left, this.area.y, right, this.area.ey(), fillColor, this.radius);
                 }
             }
 
@@ -427,7 +495,7 @@ public class GuiRangeElement extends GuiElement
 
             if (borderColor != null && this.borderThickness > 0)
             {
-                GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), borderColor, this.borderThickness);
+                GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), borderColor, this.borderThickness, this.radius);
             }
 
             String text = this.label == null ? "" : this.label;

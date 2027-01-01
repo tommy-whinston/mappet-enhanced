@@ -18,6 +18,7 @@ import mchorse.mclib.utils.TextUtils;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
@@ -161,6 +162,8 @@ public class UIDropdownComponent extends UIComponent
     public Integer disabledBorderColor;
     /** Border thickness in pixels. */
     public int borderThickness = 1;
+    /** Corner radius in pixels of the button background and border, clamped to {@code 0..32}. Zero draws sharp rectangular corners. */
+    public int radius = 0;
     /** Size of the left icon and right arrow in pixels. */
     public int iconSize = 12;
 
@@ -724,6 +727,26 @@ public class UIDropdownComponent extends UIComponent
     }
 
     /**
+     * Set the corner radius in pixels of the dropdown button background and
+     * border. Values are clamped to the range from {@code 0} to {@code 32};
+     * {@code 0} draws sharp rectangular corners.
+     *
+     * <pre>{@code
+     * ui.dropdown(["Low", "High"]).background(0x3a4a5a).borderColor(0x555555).radius(4);
+     * }</pre>
+     *
+     * @param radius corner radius in pixels
+     * @return this component
+     */
+    public UIDropdownComponent radius(int radius)
+    {
+        this.change("Radius");
+        this.radius = Math.max(0, Math.min(32, radius));
+
+        return this;
+    }
+
+    /**
      * Set the size in pixels of the left icon and right arrow icon. Values
      * are clamped to the range from {@code 4} to {@code 48}.
      *
@@ -876,6 +899,7 @@ public class UIDropdownComponent extends UIComponent
         button.hoverBorderColor = this.hoverBorderColor;
         button.disabledBorderColor = this.disabledBorderColor;
         button.borderThickness = Math.max(1, this.borderThickness);
+        button.radius = Math.max(0, Math.min(32, this.radius));
         button.iconSize = Math.max(4, Math.min(48, this.iconSize));
 
         if (this.textShadow != null)
@@ -1005,7 +1029,8 @@ public class UIDropdownComponent extends UIComponent
      * it is not {@code null}. Optional style properties ({@code "Background"},
      * {@code "HoverBackground"}, {@code "DisabledBackground"}, {@code "Color"},
      * {@code "HoverColor"}, {@code "DisabledColor"} and {@code "TextShadow"})
-     * are written only when their corresponding fields are not {@code null}.</p>
+     * are written only when their corresponding fields are not {@code null};
+     * the corner radius is always written under the {@code "Radius"} key.</p>
      *
      * <pre>{@code
      * function main(c)
@@ -1127,6 +1152,7 @@ public class UIDropdownComponent extends UIComponent
             tag.putInt("DisabledBorderColor", this.disabledBorderColor);
         }
         tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("Radius", this.radius);
         tag.putInt("IconSize", this.iconSize);
     }
 
@@ -1136,10 +1162,10 @@ public class UIDropdownComponent extends UIComponent
      * <p>Base component properties are restored first. When the compound
      * contains {@code "Values"}, the current values list is replaced with the
      * strings from that list. When it contains {@code "Selected"}, the selected
-     * index is restored as an integer. Optional style properties are restored
-     * when their corresponding keys are present. Missing keys leave the
-     * corresponding field unchanged, which allows partial UI updates from the
-     * server.</p>
+     * index is restored as an integer. Optional style properties, including
+     * the {@code "Radius"} corner radius, are restored when their corresponding
+     * keys are present. Missing keys leave the corresponding field unchanged,
+     * which allows partial UI updates from the server.</p>
      *
      * <pre>{@code
      * function main(c)
@@ -1271,6 +1297,10 @@ public class UIDropdownComponent extends UIComponent
         {
             this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
+        if (tag.contains("Radius"))
+        {
+            this.radius = Math.max(0, Math.min(32, tag.getInt("Radius")));
+        }
         if (tag.contains("IconSize"))
         {
             this.iconSize = Math.max(4, Math.min(48, tag.getInt("IconSize")));
@@ -1303,6 +1333,7 @@ public class UIDropdownComponent extends UIComponent
         public Integer hoverBorderColor;
         public Integer disabledBorderColor;
         public int borderThickness = 1;
+        public int radius = 0;
         public int iconSize = 12;
 
         StyledButtonElement(MinecraftClient mc, IKey label, Consumer<GuiButtonElement> callback)
@@ -1319,6 +1350,7 @@ public class UIDropdownComponent extends UIComponent
                 this.disabledBackgroundColor, disabled, hovered);
             Integer border = GuiUIUtils.stateColor(this.borderColor, this.hoverBorderColor,
                 this.disabledBorderColor, disabled, hovered);
+            DrawContext draw = context.drawContext;
 
             if (this.background)
             {
@@ -1326,9 +1358,9 @@ public class UIDropdownComponent extends UIComponent
                 {
                     int fill = background != null ? GuiUIUtils.solidRgb(background) : 0xff000000;
 
-                    context.drawContext.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), fill);
-                    GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                        GuiUIUtils.solidRgb(border), Math.max(1, this.borderThickness));
+                    GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), fill, this.radius);
+                    GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        GuiUIUtils.solidRgb(border), Math.max(1, this.borderThickness), this.radius);
                 }
                 else
                 {
@@ -1340,7 +1372,17 @@ public class UIDropdownComponent extends UIComponent
                         argb = ColorUtils.multiplyColor(argb, 0.85F);
                     }
 
-                    GuiDraw.drawBorder(this.area, argb);
+                    if (McLib.enableBorders.get())
+                    {
+                        GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                            0xff000000, this.radius);
+                        GuiUIUtils.fillRounded(draw, this.area.x + 1, this.area.y + 1, this.area.ex() - 1,
+                            this.area.ey() - 1, argb, Math.max(0, this.radius - 1));
+                    }
+                    else
+                    {
+                        GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), argb, this.radius);
+                    }
                 }
             }
 

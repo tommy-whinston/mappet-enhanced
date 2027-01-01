@@ -146,6 +146,18 @@ public class GuiPaginationElement extends GuiElement
     /** Inner padding between the element edges and the buttons in pixels, clamped to {@code 0..32}. */
     public int padding = 2;
 
+    /**
+     * Corner radius of the buttons and their borders in pixels, clamped to
+     * {@code 0..32}. Zero draws sharp rectangular corners.
+     *
+     * <pre>{@code
+     * GuiPaginationElement pagination = new GuiPaginationElement(mc);
+     * pagination.pages = 12;
+     * pagination.radius = 4;
+     * }</pre>
+     */
+    public int radius = 0;
+
     /** Whether button labels are drawn with a drop shadow. */
     public boolean textShadow = true;
 
@@ -175,6 +187,11 @@ public class GuiPaginationElement extends GuiElement
     private static int clamp(int value, int min, int max)
     {
         return Math.max(min, Math.min(max, value));
+    }
+
+    private int radiusValue()
+    {
+        return clamp(this.radius, 0, 32);
     }
 
     private static int normalizeColor(int color)
@@ -521,6 +538,7 @@ public class GuiPaginationElement extends GuiElement
             {
                 boolean panelDisabled = !this.isEnabled();
                 int thickness = clamp(this.borderThickness, 0, 16);
+                int radius = this.radiusValue();
 
                 GuiDraw.bindDrawContext(draw);
                 draw.draw();
@@ -576,11 +594,12 @@ public class GuiPaginationElement extends GuiElement
                             : this.color(this.textColor, DEFAULT_TEXT_COLOR);
                     }
 
-                    draw.fill(button.x1, button.y1, button.x2, button.y2, background);
+                    GuiUIUtils.fillRounded(draw, button.x1, button.y1, button.x2, button.y2, background, radius);
 
                     if (thickness > 0)
                     {
-                        GuiUIUtils.drawOutline(draw, button.x1, button.y1, button.x2, button.y2, border, thickness);
+                        GuiUIUtils.drawRoundedOutline(draw, button.x1, button.y1, button.x2, button.y2, border,
+                            thickness, radius);
                     }
 
                     this.drawLabel(draw, button, button.label, text);
