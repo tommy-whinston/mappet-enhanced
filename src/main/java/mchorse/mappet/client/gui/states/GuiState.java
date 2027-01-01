@@ -10,11 +10,13 @@ import mchorse.mappet.api.states.States;
 import mchorse.mappet.utils.Colors;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
+import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.utils.Icons;
+import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
 
 import java.util.ArrayList;
@@ -123,11 +125,24 @@ public class GuiState extends GuiElement
             element.setText(new Gson().toJson(object));
             this.value = element;
         }
-        else
+        else if (object instanceof Boolean)
+        {
+            GuiToggleElement element = new GuiToggleElement(this.mc, IKey.str(""), (Boolean) object, (b) -> this.updateBoolean(b.isToggled()));
+
+            this.value = element;
+        }
+        else if (object instanceof Number)
         {
             GuiTrackpadElement element = new GuiTrackpadElement(this.mc, this::updateNumber);
 
             element.setValue(((Number) object).doubleValue());
+            this.value = element;
+        }
+        else
+        {
+            GuiTextElement element = new GuiTextElement(this.mc, 10000, this::updateString);
+
+            element.setText(object == null ? "" : String.valueOf(object));
             this.value = element;
         }
 
@@ -230,6 +245,11 @@ public class GuiState extends GuiElement
     }
 
     private void updateNumber(double v)
+    {
+        this.states.values.put(this.key, v);
+    }
+
+    private void updateBoolean(boolean v)
     {
         this.states.values.put(this.key, v);
     }

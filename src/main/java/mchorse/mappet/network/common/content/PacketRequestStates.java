@@ -25,6 +25,6 @@ public class PacketRequestStates implements IMessage
     @Override
     public void toBytes(ByteBuf buf)
     {
-        ForgeByteBufUtils.writeUTF8String(buf, this.target);
+        ForgeByteBufUtils.writeUTF8String(buf, this.target == null ? "" : this.target);
     }
 }

@@ -30,7 +30,7 @@ public class PacketStates implements IMessage
     @Override
     public void toBytes(ByteBuf buf)
     {
-        ForgeByteBufUtils.writeUTF8String(buf, this.target);
-        ForgeByteBufUtils.writeTag(buf, this.states);
+        ForgeByteBufUtils.writeUTF8String(buf, this.target == null ? "" : this.target);
+        ForgeByteBufUtils.writeTag(buf, this.states == null ? new NbtCompound() : this.states);
     }
 }

@@ -405,10 +405,10 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     {
         States states = new States();
 
+        this.lastTarget = target;
         this.statesTitle.label = target.equals("~") ? IKey.lang("mappet.gui.states.server") : IKey.format("mappet.gui.states.player", target);
         states.deserializeNBT(data);
         this.statesEditor.set(states);
-        this.lastTarget = target;
     }
 
     public void saveSettings()
@@ -427,7 +427,7 @@ public class GuiServerSettingsPanel extends GuiDashboardPanel<GuiMappetDashboard
     {
         this.saveSettings();
 
-        if (this.statesEditor.get() != null)
+        if (this.lastTarget != null && this.statesEditor.get() != null)
         {
             Dispatcher.sendToServer(new PacketStates(this.lastTarget, this.statesEditor.get().serializeNBT()));
         }

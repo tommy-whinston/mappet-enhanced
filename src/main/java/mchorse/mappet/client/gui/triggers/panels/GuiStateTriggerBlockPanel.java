@@ -6,6 +6,7 @@ import mchorse.mappet.client.gui.utils.GuiTargetElement;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiCirculateElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
+import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiLabel;
@@ -93,26 +94,29 @@ public class GuiStateTriggerBlockPanel extends GuiAbstractTriggerBlockPanel<Stat
     {
         Object object = this.block.value;
 
-        if (object instanceof String)
+        if (this.block.mode == StateTriggerBlock.StateMode.ADD && !(object instanceof Number))
         {
-            if (this.block.mode == StateTriggerBlock.StateMode.ADD)
-            {
-                this.block.value = object = 0D;
-            }
-            else
-            {
-                GuiTextElement element = new GuiTextElement(this.mc, 10000, this::updateString);
-
-                element.setText((String) object);
-                this.value = element;
-            }
+            this.block.value = object = 0D;
         }
 
-        if (object instanceof Number)
+        if (object instanceof String)
+        {
+            GuiTextElement element = new GuiTextElement(this.mc, 10000, this::updateString);
+
+            element.setText((String) object);
+            this.value = element;
+        }
+        else if (object instanceof Number)
         {
             GuiTrackpadElement element = new GuiTrackpadElement(this.mc, this::updateNumber);
 
             element.setValue(((Number) object).doubleValue());
+            this.value = element;
+        }
+        else if (object instanceof Boolean)
+        {
+            GuiToggleElement element = new GuiToggleElement(this.mc, IKey.str(""), (Boolean) object, (b) -> this.updateBoolean(b.isToggled()));
+
             this.value = element;
         }
 
@@ -142,6 +146,12 @@ public class GuiStateTriggerBlockPanel extends GuiAbstractTriggerBlockPanel<Stat
     }
 
     private void updateNumber(double v)
+    {
+        this.block.value = v;
+        this.changed();
+    }
+
+    private void updateBoolean(boolean v)
     {
         this.block.value = v;
         this.changed();
