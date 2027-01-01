@@ -2,14 +2,24 @@ package mchorse.mappet.api.ui.components;
 
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mappet.compat.Constants;
+import mchorse.mclib.McLib;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
+import mchorse.mclib.client.gui.framework.elements.input.GuiTextElement;
+import mchorse.mclib.client.gui.framework.elements.list.GuiListElement;
+import mchorse.mclib.client.gui.framework.elements.list.GuiStringListElement;
 import mchorse.mclib.client.gui.framework.elements.list.GuiStringSearchListElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
+import mchorse.mclib.client.gui.utils.ScrollArea;
+import mchorse.mclib.client.gui.utils.ScrollDirection;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.utils.ColorUtils;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
@@ -17,6 +27,7 @@ import net.minecraft.nbt.NbtString;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Searchable string list UI component.
@@ -68,6 +79,27 @@ public class UISearchListComponent extends UIComponent
     public Integer selected;
     public String searchLabel = "Search...";
     public Integer background;
+
+    public Integer rowColor;
+    public Integer rowHoverColor;
+    public Integer rowSelectedColor;
+    public Integer textColor;
+    public Integer textHoverColor;
+    public Integer textSelectedColor;
+    public boolean textShadow = true;
+    public int rowHeight;
+    public Integer borderColor;
+    public int borderThickness = 1;
+    public Integer searchBackground;
+    public Integer searchTextColor;
+    public Integer searchPlaceholderColor;
+    public Integer searchBorderColor;
+    public int searchBorderThickness = 1;
+    public int searchHeight;
+    public boolean searchVisible = true;
+    public Integer scrollbarColor;
+    public Integer scrollbarTrackColor;
+    public int scrollbarWidth;
 
     /**
      * Replace the values displayed by this searchable list.
@@ -257,6 +289,471 @@ public class UISearchListComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set the normal (unhovered, unselected) row background color as an ARGB
+     * or RGB hex integer.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).rowColor(0x222222);
+     * }</pre>
+     *
+     * @param color row background color
+     * @return this component
+     */
+    public UISearchListComponent rowColor(int color)
+    {
+        this.change("RowColor");
+
+        this.rowColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the hovered row background color as an ARGB or RGB hex integer.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).rowHoverColor(0x334455);
+     * }</pre>
+     *
+     * @param color hovered row background color
+     * @return this component
+     */
+    public UISearchListComponent rowHoverColor(int color)
+    {
+        this.change("RowHoverColor");
+
+        this.rowHoverColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the selected row background color as an ARGB or RGB hex integer.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).rowSelectedColor(0x3fa34d);
+     * }</pre>
+     *
+     * @param color selected row background color
+     * @return this component
+     */
+    public UISearchListComponent rowSelectedColor(int color)
+    {
+        this.change("RowSelectedColor");
+
+        this.rowSelectedColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and selected row background colors at once.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).rowColors(0x222222, 0x334455, 0x3fa34d);
+     * }</pre>
+     *
+     * @param normal normal row background color
+     * @param hover hovered row background color
+     * @param selected selected row background color
+     * @return this component
+     */
+    public UISearchListComponent rowColors(int normal, int hover, int selected)
+    {
+        this.change("RowColor", "RowHoverColor", "RowSelectedColor");
+
+        this.rowColor = normal;
+        this.rowHoverColor = hover;
+        this.rowSelectedColor = selected;
+
+        return this;
+    }
+
+    /**
+     * Set the normal row text color as an RGB hex integer.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).textColor(0xffffff);
+     * }</pre>
+     *
+     * @param color normal text color
+     * @return this component
+     */
+    public UISearchListComponent textColor(int color)
+    {
+        this.change("TextColor");
+
+        this.textColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the hovered row text color as an RGB hex integer.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).textHoverColor(0xffdd88);
+     * }</pre>
+     *
+     * @param color hovered text color
+     * @return this component
+     */
+    public UISearchListComponent textHoverColor(int color)
+    {
+        this.change("TextHoverColor");
+
+        this.textHoverColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the selected row text color as an RGB hex integer.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).textSelectedColor(0xffffaa);
+     * }</pre>
+     *
+     * @param color selected text color
+     * @return this component
+     */
+    public UISearchListComponent textSelectedColor(int color)
+    {
+        this.change("TextSelectedColor");
+
+        this.textSelectedColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and selected row text colors at once.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).textColors(0xffffff, 0xffdd88, 0xffffaa);
+     * }</pre>
+     *
+     * @param normal normal text color
+     * @param hover hovered text color
+     * @param selected selected text color
+     * @return this component
+     */
+    public UISearchListComponent textColors(int normal, int hover, int selected)
+    {
+        this.change("TextColor", "TextHoverColor", "TextSelectedColor");
+
+        this.textColor = normal;
+        this.textHoverColor = hover;
+        this.textSelectedColor = selected;
+
+        return this;
+    }
+
+    /**
+     * Enable or disable the text shadow behind list row labels.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).textShadow(false);
+     * }</pre>
+     *
+     * @param shadow {@code true} to draw a text shadow
+     * @return this component
+     */
+    public UISearchListComponent textShadow(boolean shadow)
+    {
+        this.change("TextShadow");
+
+        this.textShadow = shadow;
+
+        return this;
+    }
+
+    /**
+     * Set the height of every list row in pixels. Values are clamped to
+     * {@code 8..64}; a value of {@code 0} or less restores the default height
+     * of {@code 20}.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).rowHeight(24);
+     * }</pre>
+     *
+     * @param height row height in pixels
+     * @return this component
+     */
+    public UISearchListComponent rowHeight(int height)
+    {
+        this.change("RowHeight");
+
+        this.rowHeight = height <= 0 ? 0 : Math.max(8, Math.min(64, height));
+
+        return this;
+    }
+
+    /**
+     * Set the color of the border drawn around the list as an ARGB or RGB hex
+     * integer.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).borderColor(0x555555).borderThickness(2);
+     * }</pre>
+     *
+     * @param color border color
+     * @return this component
+     */
+    public UISearchListComponent borderColor(int color)
+    {
+        this.change("BorderColor");
+
+        this.borderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the thickness of the list border in pixels. Values below {@code 1}
+     * are clamped to {@code 1}.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).borderColor(0x555555).borderThickness(2);
+     * }</pre>
+     *
+     * @param thickness border thickness in pixels
+     * @return this component
+     */
+    public UISearchListComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+
+        this.borderThickness = Math.max(1, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set a custom background color for the search field as an ARGB or RGB hex
+     * integer. Passing a color replaces the default Minecraft text field
+     * background with a solid fill.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).searchBackground(0x222831);
+     * }</pre>
+     *
+     * @param color search field background color
+     * @return this component
+     */
+    public UISearchListComponent searchBackground(int color)
+    {
+        this.change("SearchBackground");
+
+        this.searchBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the text typed into the search field as an RGB hex
+     * integer.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).searchTextColor(0xffffff);
+     * }</pre>
+     *
+     * @param color search input text color
+     * @return this component
+     */
+    public UISearchListComponent searchTextColor(int color)
+    {
+        this.change("SearchTextColor");
+
+        this.searchTextColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the placeholder label shown inside the search field
+     * while it is empty.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).searchLabel("Search...").searchPlaceholderColor(0x888888);
+     * }</pre>
+     *
+     * @param color placeholder text color
+     * @return this component
+     */
+    public UISearchListComponent searchPlaceholderColor(int color)
+    {
+        this.change("SearchPlaceholderColor");
+
+        this.searchPlaceholderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the border drawn around the search field as an ARGB or
+     * RGB hex integer.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).searchBorderColor(0x555555).searchBorderThickness(1);
+     * }</pre>
+     *
+     * @param color search field border color
+     * @return this component
+     */
+    public UISearchListComponent searchBorderColor(int color)
+    {
+        this.change("SearchBorderColor");
+
+        this.searchBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the thickness of the search field border in pixels. Values below
+     * {@code 1} are clamped to {@code 1}.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).searchBorderColor(0x555555).searchBorderThickness(2);
+     * }</pre>
+     *
+     * @param thickness search field border thickness in pixels
+     * @return this component
+     */
+    public UISearchListComponent searchBorderThickness(int thickness)
+    {
+        this.change("SearchBorderThickness");
+
+        this.searchBorderThickness = Math.max(1, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set the height of the search field in pixels. Values are clamped to
+     * {@code 12..48}; a value of {@code 0} or less restores the default height
+     * of {@code 20}. The list below automatically occupies the remaining
+     * height.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).searchHeight(24);
+     * }</pre>
+     *
+     * @param height search field height in pixels
+     * @return this component
+     */
+    public UISearchListComponent searchHeight(int height)
+    {
+        this.change("SearchHeight");
+
+        this.searchHeight = height <= 0 ? 0 : Math.max(12, Math.min(48, height));
+
+        return this;
+    }
+
+    /**
+     * Show or hide the search field. When hidden, the list expands to use the
+     * full component height and the filter text is no longer displayed.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).searchVisible(false);
+     * }</pre>
+     *
+     * @param visible {@code true} to show the search field
+     * @return this component
+     */
+    public UISearchListComponent searchVisible(boolean visible)
+    {
+        this.change("SearchVisible");
+
+        this.searchVisible = visible;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the scrollbar thumb as an ARGB or RGB hex integer.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).scrollbarColor(0xffffff);
+     * }</pre>
+     *
+     * @param color scrollbar thumb color
+     * @return this component
+     */
+    public UISearchListComponent scrollbarColor(int color)
+    {
+        this.change("ScrollbarColor");
+
+        this.scrollbarColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the background color of the scrollbar track as an ARGB or RGB hex
+     * integer.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).scrollbarTrackColor(0x222222);
+     * }</pre>
+     *
+     * @param color scrollbar track color
+     * @return this component
+     */
+    public UISearchListComponent scrollbarTrackColor(int color)
+    {
+        this.change("ScrollbarTrackColor");
+
+        this.scrollbarTrackColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set both scrollbar track and thumb colors at once.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).scrollbarColors(0x222222, 0xffffff);
+     * }</pre>
+     *
+     * @param track scrollbar track color
+     * @param thumb scrollbar thumb color
+     * @return this component
+     */
+    public UISearchListComponent scrollbarColors(int track, int thumb)
+    {
+        this.change("ScrollbarTrackColor", "ScrollbarColor");
+
+        this.scrollbarTrackColor = track;
+        this.scrollbarColor = thumb;
+
+        return this;
+    }
+
+    /**
+     * Set the width of the scrollbar in pixels. Values are clamped to
+     * {@code 1..16}; a value of {@code 0} or less restores McLib's configured
+     * scrollbar width.
+     *
+     * <pre>{@code
+     * ui.searchList(["Apple", "Orange"]).scrollbarWidth(6);
+     * }</pre>
+     *
+     * @param width scrollbar width in pixels
+     * @return this component
+     */
+    public UISearchListComponent scrollbarWidth(int width)
+    {
+        this.change("ScrollbarWidth");
+
+        this.scrollbarWidth = width <= 0 ? 0 : Math.max(1, Math.min(16, width));
+
+        return this;
+    }
+
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -282,6 +779,12 @@ public class UISearchListComponent extends UIComponent
         else if (key.equals("Background") && this.background != null)
         {
             list.list.background(this.background);
+        }
+
+        if (list instanceof CustomSearchListElement custom && isCustomProperty(key))
+        {
+            this.applyTo(custom);
+            custom.resize();
         }
     }
 
@@ -325,7 +828,7 @@ public class UISearchListComponent extends UIComponent
     public GuiElement create(Object client, UIContext context)
     {
         MinecraftClient mc = (MinecraftClient) client;
-        GuiStringSearchListElement element = new GuiStringSearchListElement(mc, (list) ->
+        CustomSearchListElement element = new CustomSearchListElement(mc, (list) ->
         {
             if (!this.id.isEmpty() && !list.isEmpty())
             {
@@ -350,6 +853,8 @@ public class UISearchListComponent extends UIComponent
         {
             element.list.background(this.background);
         }
+
+        this.applyTo(element);
 
         return this.apply(element, context);
     }
@@ -449,6 +954,87 @@ public class UISearchListComponent extends UIComponent
         {
             tag.putInt("Background", this.background);
         }
+
+        if (this.rowColor != null)
+        {
+            tag.putInt("RowColor", this.rowColor);
+        }
+        if (this.rowHoverColor != null)
+        {
+            tag.putInt("RowHoverColor", this.rowHoverColor);
+        }
+        if (this.rowSelectedColor != null)
+        {
+            tag.putInt("RowSelectedColor", this.rowSelectedColor);
+        }
+        if (this.textColor != null)
+        {
+            tag.putInt("TextColor", this.textColor);
+        }
+        if (this.textHoverColor != null)
+        {
+            tag.putInt("TextHoverColor", this.textHoverColor);
+        }
+        if (this.textSelectedColor != null)
+        {
+            tag.putInt("TextSelectedColor", this.textSelectedColor);
+        }
+        if (!this.textShadow)
+        {
+            tag.putBoolean("TextShadow", this.textShadow);
+        }
+        if (this.rowHeight > 0)
+        {
+            tag.putInt("RowHeight", this.rowHeight);
+        }
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.borderThickness != 1)
+        {
+            tag.putInt("BorderThickness", this.borderThickness);
+        }
+        if (this.searchBackground != null)
+        {
+            tag.putInt("SearchBackground", this.searchBackground);
+        }
+        if (this.searchTextColor != null)
+        {
+            tag.putInt("SearchTextColor", this.searchTextColor);
+        }
+        if (this.searchPlaceholderColor != null)
+        {
+            tag.putInt("SearchPlaceholderColor", this.searchPlaceholderColor);
+        }
+        if (this.searchBorderColor != null)
+        {
+            tag.putInt("SearchBorderColor", this.searchBorderColor);
+        }
+        if (this.searchBorderThickness != 1)
+        {
+            tag.putInt("SearchBorderThickness", this.searchBorderThickness);
+        }
+        if (this.searchHeight > 0)
+        {
+            tag.putInt("SearchHeight", this.searchHeight);
+        }
+        if (!this.searchVisible)
+        {
+            tag.putBoolean("SearchVisible", this.searchVisible);
+        }
+        if (this.scrollbarColor != null)
+        {
+            tag.putInt("ScrollbarColor", this.scrollbarColor);
+        }
+        if (this.scrollbarTrackColor != null)
+        {
+            tag.putInt("ScrollbarTrackColor", this.scrollbarTrackColor);
+        }
+        if (this.scrollbarWidth > 0)
+        {
+            tag.putInt("ScrollbarWidth", this.scrollbarWidth);
+        }
     }
 
     /**
@@ -507,6 +1093,473 @@ public class UISearchListComponent extends UIComponent
         if (tag.contains("Background"))
         {
             this.background = tag.getInt("Background");
+        }
+
+        if (tag.contains("RowColor"))
+        {
+            this.rowColor = tag.getInt("RowColor");
+        }
+        if (tag.contains("RowHoverColor"))
+        {
+            this.rowHoverColor = tag.getInt("RowHoverColor");
+        }
+        if (tag.contains("RowSelectedColor"))
+        {
+            this.rowSelectedColor = tag.getInt("RowSelectedColor");
+        }
+        if (tag.contains("TextColor"))
+        {
+            this.textColor = tag.getInt("TextColor");
+        }
+        if (tag.contains("TextHoverColor"))
+        {
+            this.textHoverColor = tag.getInt("TextHoverColor");
+        }
+        if (tag.contains("TextSelectedColor"))
+        {
+            this.textSelectedColor = tag.getInt("TextSelectedColor");
+        }
+        if (tag.contains("TextShadow"))
+        {
+            this.textShadow = tag.getBoolean("TextShadow");
+        }
+        if (tag.contains("RowHeight"))
+        {
+            int height = tag.getInt("RowHeight");
+            this.rowHeight = height <= 0 ? 0 : Math.max(8, Math.min(64, height));
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("SearchBackground"))
+        {
+            this.searchBackground = tag.getInt("SearchBackground");
+        }
+        if (tag.contains("SearchTextColor"))
+        {
+            this.searchTextColor = tag.getInt("SearchTextColor");
+        }
+        if (tag.contains("SearchPlaceholderColor"))
+        {
+            this.searchPlaceholderColor = tag.getInt("SearchPlaceholderColor");
+        }
+        if (tag.contains("SearchBorderColor"))
+        {
+            this.searchBorderColor = tag.getInt("SearchBorderColor");
+        }
+        if (tag.contains("SearchBorderThickness"))
+        {
+            this.searchBorderThickness = Math.max(1, tag.getInt("SearchBorderThickness"));
+        }
+        if (tag.contains("SearchHeight"))
+        {
+            int height = tag.getInt("SearchHeight");
+            this.searchHeight = height <= 0 ? 0 : Math.max(12, Math.min(48, height));
+        }
+        if (tag.contains("SearchVisible"))
+        {
+            this.searchVisible = tag.getBoolean("SearchVisible");
+        }
+        if (tag.contains("ScrollbarColor"))
+        {
+            this.scrollbarColor = tag.getInt("ScrollbarColor");
+        }
+        if (tag.contains("ScrollbarTrackColor"))
+        {
+            this.scrollbarTrackColor = tag.getInt("ScrollbarTrackColor");
+        }
+        if (tag.contains("ScrollbarWidth"))
+        {
+            int width = tag.getInt("ScrollbarWidth");
+            this.scrollbarWidth = width <= 0 ? 0 : Math.max(1, Math.min(16, width));
+        }
+    }
+
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    private void applyTo(CustomSearchListElement element)
+    {
+        GuiListElement<String> list = element.list;
+        int height = this.getRowHeightValue();
+
+        list.scroll.scrollItemSize = height;
+        list.scroll.scrollbarWidth = this.scrollbarWidth > 0 ? this.scrollbarWidth : -1;
+
+        if (this.background != null)
+        {
+            list.background(this.background);
+        }
+
+        StyledSearchTextElement search = (StyledSearchTextElement) element.search;
+        boolean customBackground = this.searchBackground != null;
+
+        search.background(!customBackground);
+
+        if (this.searchTextColor != null)
+        {
+            int color = normalizeColor(this.searchTextColor);
+
+            search.field.setTextColor(color);
+            search.field.setDisabledTextColour(color);
+        }
+        else
+        {
+            search.field.setTextColor(0xFFE0E0E0);
+            search.field.setDisabledTextColour(0xFF707070);
+        }
+
+        int searchH = this.getSearchHeightValue();
+
+        if (this.searchVisible)
+        {
+            search.setVisible(true);
+            search.flex().y(0).h(searchH);
+            list.flex().y(searchH).h(1f, -searchH);
+        }
+        else
+        {
+            search.setVisible(false);
+            search.flex().y(0).h(0);
+            list.flex().y(0).h(1f, 0);
+
+            if (element.search.field != null && !element.search.field.getText().isEmpty())
+            {
+                element.filter("", true);
+            }
+        }
+
+        list.update();
+        list.resize();
+        search.resize();
+    }
+
+    @DiscardMethod
+    private int getRowHeightValue()
+    {
+        return this.rowHeight <= 0 ? 20 : Math.max(8, Math.min(64, this.rowHeight));
+    }
+
+    @DiscardMethod
+    private int getSearchHeightValue()
+    {
+        return this.searchHeight <= 0 ? 20 : Math.max(12, Math.min(48, this.searchHeight));
+    }
+
+    @DiscardMethod
+    private static int normalizeColor(int color)
+    {
+        return (color & 0xFF000000) == 0 ? (0xFF000000 | color) : color;
+    }
+
+    @DiscardMethod
+    private static boolean isCustomProperty(String key)
+    {
+        switch (key)
+        {
+            case "Values":
+            case "Background":
+            case "RowColor":
+            case "RowHoverColor":
+            case "RowSelectedColor":
+            case "RowHeight":
+            case "TextColor":
+            case "TextHoverColor":
+            case "TextSelectedColor":
+            case "TextShadow":
+            case "BorderColor":
+            case "BorderThickness":
+            case "SearchBackground":
+            case "SearchTextColor":
+            case "SearchPlaceholderColor":
+            case "SearchBorderColor":
+            case "SearchBorderThickness":
+            case "SearchHeight":
+            case "SearchVisible":
+            case "ScrollbarColor":
+            case "ScrollbarTrackColor":
+            case "ScrollbarWidth":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    @Environment(EnvType.CLIENT)
+    private class CustomSearchListElement extends GuiStringSearchListElement
+    {
+        CustomSearchListElement(MinecraftClient mc, Consumer<List<String>> callback)
+        {
+            super(mc, callback);
+
+            GuiTextElement oldSearch = this.search;
+            StyledSearchTextElement styled = new StyledSearchTextElement(mc, 100,
+                text -> this.filter(text, false));
+
+            this.remove(oldSearch);
+            this.search = styled;
+            styled.flex().relative(this).set(0, 0, 0, 20).w(1, 0);
+            this.prepend(styled);
+        }
+
+        @Override
+        protected GuiListElement<String> createList(MinecraftClient mc, Consumer<List<String>> callback)
+        {
+            return new CustomStringListElement(mc, callback);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            IKey original = this.label;
+            boolean shown = this.search.isVisible();
+            boolean empty = !this.search.field.isFocused() && this.search.field.getText().isEmpty();
+            String text = original == null ? "" : original.get();
+            boolean drawPlaceholder = shown && empty && !text.isEmpty();
+
+            this.label = IKey.EMPTY;
+            super.draw(context);
+            this.label = original;
+
+            if (drawPlaceholder && this.font != null)
+            {
+                Integer placeholder = UISearchListComponent.this.searchPlaceholderColor;
+                int color = placeholder != null ? normalizeColor(placeholder) : 0x888888;
+                int lineHeight = UISearchListComponent.this.searchBackground != null
+                    ? GuiDraw.fontHeight(this.font) : 10;
+
+                GuiDraw.drawStringWithShadow(this.font, text,
+                    this.search.area.x + 5,
+                    this.search.area.y + 1 + (this.search.area.h - lineHeight) / 2,
+                    color);
+            }
+        }
+    }
+
+    @Environment(EnvType.CLIENT)
+    private class StyledSearchTextElement extends GuiTextElement
+    {
+        StyledSearchTextElement(MinecraftClient mc, int maxLength, Consumer<String> callback)
+        {
+            super(mc, maxLength, callback);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            Integer background = UISearchListComponent.this.searchBackground;
+            Integer border = UISearchListComponent.this.searchBorderColor;
+            int thickness = Math.max(1, UISearchListComponent.this.searchBorderThickness);
+            DrawContext draw = context.drawContext;
+            boolean custom = background != null;
+
+            if (custom && draw != null)
+            {
+                draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), normalizeColor(background));
+
+                if (border != null)
+                {
+                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(border), thickness);
+                }
+            }
+
+            super.draw(context);
+
+            if (!custom && border != null && draw != null)
+            {
+                GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    normalizeColor(border), thickness);
+            }
+        }
+    }
+
+    @Environment(EnvType.CLIENT)
+    private class CustomStringListElement extends GuiStringListElement
+    {
+        CustomStringListElement(MinecraftClient mc, Consumer<List<String>> callback)
+        {
+            super(mc, callback);
+
+            StyledScrollArea styled = new StyledScrollArea(20);
+
+            this.scroll = styled;
+            this.area = styled;
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            super.draw(context);
+
+            Integer border = UISearchListComponent.this.borderColor;
+
+            if (border != null && context.drawContext != null)
+            {
+                GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    normalizeColor(border), Math.max(1, UISearchListComponent.this.borderThickness));
+            }
+        }
+
+        @Override
+        public void drawListElement(String element, int i, int x, int y, boolean hover, boolean selected)
+        {
+            boolean customRows = UISearchListComponent.this.rowColor != null
+                || UISearchListComponent.this.rowHoverColor != null
+                || UISearchListComponent.this.rowSelectedColor != null;
+            boolean customText = UISearchListComponent.this.textColor != null
+                || UISearchListComponent.this.textHoverColor != null
+                || UISearchListComponent.this.textSelectedColor != null;
+            boolean shadow = UISearchListComponent.this.textShadow;
+
+            if (!customRows && !customText && shadow)
+            {
+                super.drawListElement(element, i, x, y, hover, selected);
+                return;
+            }
+
+            int width = this.isHorizontal() ? this.scroll.scrollItemSize : this.scroll.w;
+            int height = this.isHorizontal() ? this.scroll.h : this.scroll.scrollItemSize;
+            Integer background = null;
+
+            if (customRows)
+            {
+                background = this.resolveRowBackground(hover, selected);
+            }
+            else if (selected)
+            {
+                background = 0x88000000 + McLib.primaryColor.get();
+            }
+
+            if (background != null)
+            {
+                GuiDraw.drawRect(x, y, x + width, y + height, normalizeColor(background));
+            }
+
+            String text = this.elementToString(element);
+            int color = this.resolveTextColor(hover, selected);
+            int textY = y + this.scroll.scrollItemSize / 2 - GuiDraw.fontHeight(this.font) / 2;
+
+            GuiDraw.drawString(this.font, text, x + 4, textY, normalizeColor(color), shadow);
+        }
+
+        private Integer resolveRowBackground(boolean hover, boolean selected)
+        {
+            if (selected)
+            {
+                if (UISearchListComponent.this.rowSelectedColor != null)
+                {
+                    return UISearchListComponent.this.rowSelectedColor;
+                }
+                if (UISearchListComponent.this.rowColor != null)
+                {
+                    return UISearchListComponent.this.rowColor;
+                }
+
+                return 0x88000000 + McLib.primaryColor.get();
+            }
+
+            if (hover && UISearchListComponent.this.rowHoverColor != null)
+            {
+                return UISearchListComponent.this.rowHoverColor;
+            }
+
+            return UISearchListComponent.this.rowColor;
+        }
+
+        private int resolveTextColor(boolean hover, boolean selected)
+        {
+            Integer color = null;
+
+            if (selected && UISearchListComponent.this.textSelectedColor != null)
+            {
+                color = UISearchListComponent.this.textSelectedColor;
+            }
+            else if (hover && UISearchListComponent.this.textHoverColor != null)
+            {
+                color = UISearchListComponent.this.textHoverColor;
+            }
+            else if (UISearchListComponent.this.textColor != null)
+            {
+                color = UISearchListComponent.this.textColor;
+            }
+
+            if (color == null)
+            {
+                color = hover ? 0xfffff0 : 0xffffff;
+            }
+
+            return color;
+        }
+    }
+
+    @Environment(EnvType.CLIENT)
+    private class StyledScrollArea extends ScrollArea
+    {
+        StyledScrollArea(int scrollItemSize)
+        {
+            super(scrollItemSize);
+        }
+
+        @Override
+        public void drawScrollbar()
+        {
+            Integer thumb = UISearchListComponent.this.scrollbarColor;
+            Integer track = UISearchListComponent.this.scrollbarTrackColor;
+
+            if (thumb == null && track == null)
+            {
+                super.drawScrollbar();
+                return;
+            }
+
+            int side = this.direction.getSide(this);
+
+            if (this.scrollSize <= side)
+            {
+                return;
+            }
+
+            int width = this.getScrollbarWidth();
+            int bar = this.getScrollBar(side / 2);
+            int x1;
+            int y1;
+            int x2;
+            int y2;
+
+            if (this.direction == ScrollDirection.VERTICAL)
+            {
+                x1 = this.opposite ? this.x : this.ex() - width;
+                x2 = x1 + width;
+                y1 = this.y + (int) ((float) this.scroll / (float) (this.scrollSize - this.h) * (float) (this.h - bar));
+                y2 = y1 + bar;
+            }
+            else
+            {
+                y1 = this.opposite ? this.y : this.ey() - width;
+                y2 = y1 + width;
+                x1 = this.x + (int) ((float) this.scroll / (float) (this.scrollSize - this.w) * (float) (this.w - bar));
+                x2 = x1 + bar;
+            }
+
+            if (track != null)
+            {
+                if (this.direction == ScrollDirection.VERTICAL)
+                {
+                    GuiDraw.drawRect(x1, this.y, x2, this.ey(), normalizeColor(track));
+                }
+                else
+                {
+                    GuiDraw.drawRect(this.x, y1, this.ex(), y2, normalizeColor(track));
+                }
+            }
+
+            GuiDraw.drawRect(x1, y1, x2, y2,
+                thumb != null ? normalizeColor(thumb) : 0xffa0a0a0);
         }
     }
 }

@@ -10,6 +10,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtDouble;
+import net.minecraft.nbt.NbtInt;
 import net.minecraft.nbt.NbtList;
 
 import java.util.ArrayList;
@@ -60,6 +61,16 @@ public class UIBarChartComponent extends UIComponent
     public boolean horizontal = false;
     public String label = "";
     public boolean showLabel = true;
+    public List<Integer> barColors = new ArrayList<Integer>();
+    public Integer borderColor;
+    public int borderThickness = 0;
+    public boolean showValues = false;
+    public Integer valueColor;
+    public Integer labelColor;
+    public boolean labelShadow = true;
+    public Integer gridColor;
+    public int gridLines = 0;
+    public Integer baselineColor;
 
     /**
      * Replace the bars displayed by this chart with the given values. Each
@@ -388,6 +399,406 @@ public class UIBarChartComponent extends UIComponent
     }
 
     /**
+     * Set a per-bar color palette for this chart in ARGB
+     * ({@code 0xAARRGGBB}) format. Colors are assigned to bars by index and
+     * repeat cyclically when the chart has more bars than colors; bars beyond
+     * the palette reuse colors from its beginning. Passing no colors clears the
+     * palette so every bar uses {@link #fillColor}. Returns this component for
+     * chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.barChart([10, 25, 40, 15]).id("stats")
+     *         .barColors(0xffe74c3c, 0xfff1c40f, 0xff2ecc71);
+     *
+     *     chart.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param colors ARGB colors assigned to bars cyclically
+     * @return this component
+     */
+    public UIBarChartComponent barColors(int... colors)
+    {
+        this.change("BarColors");
+
+        this.barColors.clear();
+
+        if (colors != null)
+        {
+            for (int color : colors)
+            {
+                this.barColors.add(color);
+            }
+        }
+
+        return this;
+    }
+
+    /**
+     * Set a per-bar color palette for this chart from the given list. Each
+     * list element may be a number or a string containing a decimal, {@code #}
+     * or {@code 0x} prefixed ARGB color. Colors are assigned to bars by index
+     * and repeat cyclically; invalid entries are skipped. Passing {@code null}
+     * or an empty list clears the palette. Returns this component for
+     * chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var palette = [0xffe74c3c, 0xfff1c40f, 0xff2ecc71];
+     *     var chart = ui.barChart([10, 25, 40, 15]).id("stats").barColors(palette);
+     *
+     *     chart.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param colors list of ARGB colors assigned to bars cyclically
+     * @return this component
+     */
+    public UIBarChartComponent barColors(List<Integer> colors)
+    {
+        this.change("BarColors");
+
+        this.barColors.clear();
+
+        if (colors != null)
+        {
+            for (Object color : colors)
+            {
+                if (color instanceof Number)
+                {
+                    this.barColors.add(((Number) color).intValue());
+                }
+                else if (color instanceof CharSequence)
+                {
+                    String text = color.toString().trim();
+
+                    try
+                    {
+                        if (text.startsWith("0x") || text.startsWith("0X"))
+                        {
+                            this.barColors.add((int) Long.parseLong(text.substring(2), 16));
+                        }
+                        else if (text.startsWith("#"))
+                        {
+                            this.barColors.add((int) Long.parseLong(text.substring(1), 16));
+                        }
+                        else
+                        {
+                            this.barColors.add((int) Long.parseLong(text));
+                        }
+                    }
+                    catch (NumberFormatException ignored)
+                    {}
+                }
+            }
+        }
+
+        return this;
+    }
+
+    /**
+     * Get the mutable list of per-bar colors currently assigned to this chart.
+     * The returned list is the live backing list, so modifying it directly does
+     * not notify the UI; prefer {@link #barColors(List)} when updating the
+     * chart through the UI context.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.barChart([10, 25, 40, 15]).id("stats")
+     *         .barColors(0xffe74c3c, 0xff2ecc71);
+     *
+     *     c.send("Palette size: " + chart.getBarColors().size());
+     *     chart.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return list of per-bar colors assigned to this chart
+     */
+    public List<Integer> getBarColors()
+    {
+        return this.barColors;
+    }
+
+    /**
+     * Set the color of the border drawn around this chart in ARGB
+     * ({@code 0xAARRGGBB}) format. The border is only visible when a border
+     * thickness greater than zero is set with {@link #borderThickness(int)}.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.barChart([10, 25, 40, 15]).id("stats")
+     *         .borderColor(0xff000000).borderThickness(1);
+     *
+     *     chart.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the border
+     * @return this component
+     */
+    public UIBarChartComponent borderColor(int color)
+    {
+        this.change("BorderColor");
+
+        this.borderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the thickness of the border drawn around this chart in pixels.
+     * Negative values are clamped to {@code 0}, which disables the border.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.barChart([10, 25, 40, 15]).id("stats")
+     *         .borderColor(0xff000000).borderThickness(2);
+     *
+     *     chart.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param thickness border thickness in pixels, clamped to at least 0
+     * @return this component
+     */
+    public UIBarChartComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+
+        this.borderThickness = Math.max(0, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set whether the numeric value of every bar is drawn next to it. Disabled
+     * by default; when enabled, values are drawn above vertical bars and to
+     * the right of (or inside, when there is no room) horizontal bars. Returns
+     * this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.barChart([10, 25, 40, 15]).id("stats").showValues(true);
+     *
+     *     chart.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param show true to draw numeric value labels for bars
+     * @return this component
+     */
+    public UIBarChartComponent showValues(boolean show)
+    {
+        this.change("ShowValues");
+
+        this.showValues = show;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the numeric value labels drawn when
+     * {@link #showValues(boolean)} is enabled, in ARGB
+     * ({@code 0xAARRGGBB}) format. When not set, values are drawn white.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.barChart([10, 25, 40, 15]).id("stats")
+     *         .showValues(true).valueColor(0xfff1c40f);
+     *
+     *     chart.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the value labels
+     * @return this component
+     */
+    public UIBarChartComponent valueColor(int color)
+    {
+        this.change("ValueColor");
+
+        this.valueColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the chart title label in ARGB
+     * ({@code 0xAARRGGBB}) format. When not set, the title is drawn white.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.barChart([10, 25, 40, 15]).id("stats")
+     *         .label("Resources").labelColor(0xfff1c40f);
+     *
+     *     chart.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the title label
+     * @return this component
+     */
+    public UIBarChartComponent labelColor(int color)
+    {
+        this.change("LabelColor");
+
+        this.labelColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set whether the title label and value labels of this chart are drawn
+     * with a drop shadow. Enabled by default; set to {@code false} for flat
+     * text. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.barChart([10, 25, 40, 15]).id("stats")
+     *         .label("Resources").showValues(true).labelShadow(false);
+     *
+     *     chart.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param shadow true to draw text with a shadow, false without
+     * @return this component
+     */
+    public UIBarChartComponent labelShadow(boolean shadow)
+    {
+        this.change("LabelShadow");
+
+        this.labelShadow = shadow;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the optional grid lines drawn inside the chart's
+     * plotting area, in ARGB ({@code 0xAARRGGBB}) format. Grid lines are only
+     * drawn when this color is set and {@link #gridLines(int)} is greater than
+     * zero. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.barChart([10, 25, 40, 15]).id("stats")
+     *         .gridColor(0x55ffffff).gridLines(4);
+     *
+     *     chart.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the grid lines
+     * @return this component
+     */
+    public UIBarChartComponent gridColor(int color)
+    {
+        this.change("GridColor");
+
+        this.gridColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the number of equal divisions used for the optional grid of this
+     * chart. Negative values are clamped to {@code 0}, which disables the
+     * grid. Grid lines are drawn at every division boundary except the
+     * starting baseline: horizontally across the plot for vertical bars, and
+     * vertically across the plot for horizontal bars. Returns this component
+     * for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.barChart([10, 25, 40, 15]).id("stats")
+     *         .gridColor(0x55ffffff).gridLines(4);
+     *
+     *     chart.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param lines number of grid divisions, clamped to at least 0
+     * @return this component
+     */
+    public UIBarChartComponent gridLines(int lines)
+    {
+        this.change("GridLines");
+
+        this.gridLines = Math.max(0, lines);
+
+        return this;
+    }
+
+    /**
+     * Set the color of the optional baseline drawn along the value axis of
+     * this chart, in ARGB ({@code 0xAARRGGBB}) format. The baseline is drawn
+     * along the bottom edge for vertical bars and along the left edge for
+     * horizontal bars. When not set, no baseline is drawn. Returns this
+     * component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var chart = ui.barChart([10, 25, 40, 15]).id("stats")
+     *         .baselineColor(0xffffffff);
+     *
+     *     chart.rxy(0.5, 0.5).wh(200, 100).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the baseline
+     * @return this component
+     */
+    public UIBarChartComponent baselineColor(int color)
+    {
+        this.change("BaselineColor");
+
+        this.baselineColor = color;
+
+        return this;
+    }
+
+    /**
      * Create the underlying client-side bar chart GUI element for the given
      * Minecraft client and UI context. This internal client method is called
      * when the UI screen is built and returns the bar chart configured with
@@ -436,6 +847,17 @@ public class UIBarChartComponent extends UIComponent
         element.horizontal = this.horizontal;
         element.label = this.label == null ? "" : this.label;
         element.showLabel = this.showLabel;
+        element.barColors.clear();
+        element.barColors.addAll(this.barColors);
+        element.borderColor = this.borderColor;
+        element.borderThickness = Math.max(0, this.borderThickness);
+        element.showValues = this.showValues;
+        element.valueColor = this.valueColor;
+        element.labelColor = this.labelColor;
+        element.labelShadow = this.labelShadow;
+        element.gridColor = this.gridColor;
+        element.gridLines = Math.max(0, this.gridLines);
+        element.baselineColor = this.baselineColor;
     }
 
     @Override
@@ -483,6 +905,47 @@ public class UIBarChartComponent extends UIComponent
             else if (key.equals("ShowLabel"))
             {
                 chart.showLabel = this.showLabel;
+            }
+            else if (key.equals("BarColors"))
+            {
+                chart.barColors.clear();
+                chart.barColors.addAll(this.barColors);
+            }
+            else if (key.equals("BorderColor"))
+            {
+                chart.borderColor = this.borderColor;
+            }
+            else if (key.equals("BorderThickness"))
+            {
+                chart.borderThickness = Math.max(0, this.borderThickness);
+            }
+            else if (key.equals("ShowValues"))
+            {
+                chart.showValues = this.showValues;
+            }
+            else if (key.equals("ValueColor"))
+            {
+                chart.valueColor = this.valueColor;
+            }
+            else if (key.equals("LabelColor"))
+            {
+                chart.labelColor = this.labelColor;
+            }
+            else if (key.equals("LabelShadow"))
+            {
+                chart.labelShadow = this.labelShadow;
+            }
+            else if (key.equals("GridColor"))
+            {
+                chart.gridColor = this.gridColor;
+            }
+            else if (key.equals("GridLines"))
+            {
+                chart.gridLines = Math.max(0, this.gridLines);
+            }
+            else if (key.equals("BaselineColor"))
+            {
+                chart.baselineColor = this.baselineColor;
             }
 
             if (key.equals("Values") || key.equals("Spacing") || key.equals("Horizontal")
@@ -581,6 +1044,43 @@ public class UIBarChartComponent extends UIComponent
         tag.putBoolean("Horizontal", this.horizontal);
         tag.putString("Label", this.label);
         tag.putBoolean("ShowLabel", this.showLabel);
+        tag.putInt("BorderThickness", this.borderThickness);
+        tag.putBoolean("ShowValues", this.showValues);
+        tag.putBoolean("LabelShadow", this.labelShadow);
+        tag.putInt("GridLines", this.gridLines);
+
+        NbtList colorList = new NbtList();
+
+        for (Integer color : this.barColors)
+        {
+            colorList.add(NbtInt.of(color == null ? 0 : color));
+        }
+
+        if (!colorList.isEmpty() || this.changedProperties.contains("BarColors"))
+        {
+            tag.put("BarColors", colorList);
+        }
+
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.valueColor != null)
+        {
+            tag.putInt("ValueColor", this.valueColor);
+        }
+        if (this.labelColor != null)
+        {
+            tag.putInt("LabelColor", this.labelColor);
+        }
+        if (this.gridColor != null)
+        {
+            tag.putInt("GridColor", this.gridColor);
+        }
+        if (this.baselineColor != null)
+        {
+            tag.putInt("BaselineColor", this.baselineColor);
+        }
     }
 
     /**
@@ -665,6 +1165,53 @@ public class UIBarChartComponent extends UIComponent
         if (tag.contains("ShowLabel"))
         {
             this.showLabel = tag.getBoolean("ShowLabel");
+        }
+        if (tag.contains("BarColors"))
+        {
+            this.barColors.clear();
+
+            NbtList colorList = tag.getList("BarColors", Constants.NBT.TAG_INT);
+
+            for (int i = 0, c = colorList.size(); i < c; i++)
+            {
+                this.barColors.add(colorList.getInt(i));
+            }
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(0, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("ShowValues"))
+        {
+            this.showValues = tag.getBoolean("ShowValues");
+        }
+        if (tag.contains("ValueColor"))
+        {
+            this.valueColor = tag.getInt("ValueColor");
+        }
+        if (tag.contains("LabelColor"))
+        {
+            this.labelColor = tag.getInt("LabelColor");
+        }
+        if (tag.contains("LabelShadow"))
+        {
+            this.labelShadow = tag.getBoolean("LabelShadow");
+        }
+        if (tag.contains("GridColor"))
+        {
+            this.gridColor = tag.getInt("GridColor");
+        }
+        if (tag.contains("GridLines"))
+        {
+            this.gridLines = Math.max(0, tag.getInt("GridLines"));
+        }
+        if (tag.contains("BaselineColor"))
+        {
+            this.baselineColor = tag.getInt("BaselineColor");
         }
     }
 }

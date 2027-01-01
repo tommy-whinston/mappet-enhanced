@@ -55,6 +55,116 @@ public class UISeparatorComponent extends UIComponent
     public int thickness = 1;
     public boolean vertical = false;
 
+    /** Whether the line color fades out towards both ends. */
+    public boolean fade;
+
+    /** Whether the separator is drawn as a dashed line. */
+    public boolean dashed;
+
+    /** Length of each dash in pixels when dashed mode is enabled. */
+    public int dashSize = 4;
+
+    /** Length of the gap between dashes in pixels when dashed mode is enabled. */
+    public int gapSize = 4;
+
+    /** Number of pixels trimmed from both ends of the separator line. */
+    public int inset;
+
+    /**
+     * Enable or disable fading of the line color towards both ends of the
+     * separator (a gradient that becomes transparent at the ends).
+     *
+     * <pre>{@code
+     * ui.separator(0xffffffff).fade(true);}</pre>
+     *
+     * @param fade {@code true} to fade the ends, {@code false} for a solid line
+     * @return this component
+     */
+    public UISeparatorComponent fade(boolean fade)
+    {
+        this.change("Fade");
+
+        this.fade = fade;
+
+        return this;
+    }
+
+    /**
+     * Enable or disable dashed drawing of the separator line.
+     *
+     * <pre>{@code
+     * ui.separator(0xffffffff).dashed(true).dashSize(6).gapSize(3);}</pre>
+     *
+     * @param dashed {@code true} for a dashed line, {@code false} for a solid one
+     * @return this component
+     */
+    public UISeparatorComponent dashed(boolean dashed)
+    {
+        this.change("Dashed");
+
+        this.dashed = dashed;
+
+        return this;
+    }
+
+    /**
+     * Set the length of dashes in pixels when {@link #dashed(boolean)} is
+     * enabled. Values below {@code 1} are clamped to {@code 1}.
+     *
+     * <pre>{@code
+     * ui.separator(0xffffffff).dashed(true).dashSize(6);}</pre>
+     *
+     * @param dashSize dash length in pixels
+     * @return this component
+     */
+    public UISeparatorComponent dashSize(int dashSize)
+    {
+        this.change("DashSize");
+
+        this.dashSize = Math.max(1, dashSize);
+
+        return this;
+    }
+
+    /**
+     * Set the length of gaps between dashes in pixels when
+     * {@link #dashed(boolean)} is enabled. Values below {@code 1} are clamped
+     * to {@code 1}.
+     *
+     * <pre>{@code
+     * ui.separator(0xffffffff).dashed(true).gapSize(3);}</pre>
+     *
+     * @param gapSize gap length in pixels
+     * @return this component
+     */
+    public UISeparatorComponent gapSize(int gapSize)
+    {
+        this.change("GapSize");
+
+        this.gapSize = Math.max(1, gapSize);
+
+        return this;
+    }
+
+    /**
+     * Set visual inset in pixels trimmed from both ends of the separator line.
+     * Useful to leave a small gap between the divider and surrounding content.
+     *
+     * <pre>{@code
+     * ui.separator(0xffffffff).inset(8);}</pre>
+     *
+     * @param inset inset in pixels, clamped to at least 0
+     * @return this component
+     */
+    public UISeparatorComponent inset(int inset)
+    {
+        this.change("Inset");
+
+        this.inset = Math.max(0, inset);
+
+        return this;
+    }
+
     /**
      * Set the color of the separator line in ARGB ({@code 0xAARRGGBB})
      * format. The default color is {@code 0xffaaaaaa}. Returns this component
@@ -176,6 +286,11 @@ public class UISeparatorComponent extends UIComponent
         element.color = this.color;
         element.thickness = Math.max(1, this.thickness);
         element.vertical = this.vertical;
+        element.fade = this.fade;
+        element.dashed = this.dashed;
+        element.dashSize = Math.max(1, this.dashSize);
+        element.gapSize = Math.max(1, this.gapSize);
+        element.inset = Math.max(0, this.inset);
     }
 
     @Override
@@ -187,18 +302,7 @@ public class UISeparatorComponent extends UIComponent
 
         if (element instanceof GuiSeparatorElement separator)
         {
-            if (key.equals("Color"))
-            {
-                separator.color = this.color;
-            }
-            else if (key.equals("Thickness"))
-            {
-                separator.thickness = Math.max(1, this.thickness);
-            }
-            else if (key.equals("Vertical"))
-            {
-                separator.vertical = this.vertical;
-            }
+            this.applyTo(separator);
         }
     }
 
@@ -228,6 +332,11 @@ public class UISeparatorComponent extends UIComponent
         tag.putInt("Color", this.color);
         tag.putInt("Thickness", this.thickness);
         tag.putBoolean("Vertical", this.vertical);
+        tag.putBoolean("Fade", this.fade);
+        tag.putBoolean("Dashed", this.dashed);
+        tag.putInt("DashSize", this.dashSize);
+        tag.putInt("GapSize", this.gapSize);
+        tag.putInt("Inset", this.inset);
     }
 
     /**
@@ -269,6 +378,26 @@ public class UISeparatorComponent extends UIComponent
         {
             this.vertical = tag.getBoolean("Vertical");
         }
+        if (tag.contains("Fade"))
+        {
+            this.fade = tag.getBoolean("Fade");
+        }
+        if (tag.contains("Dashed"))
+        {
+            this.dashed = tag.getBoolean("Dashed");
+        }
+        if (tag.contains("DashSize"))
+        {
+            this.dashSize = Math.max(1, tag.getInt("DashSize"));
+        }
+        if (tag.contains("GapSize"))
+        {
+            this.gapSize = Math.max(1, tag.getInt("GapSize"));
+        }
+        if (tag.contains("Inset"))
+        {
+            this.inset = Math.max(0, tag.getInt("Inset"));
+        }
     }
 
     /**
@@ -280,6 +409,11 @@ public class UISeparatorComponent extends UIComponent
         public int color = 0xffaaaaaa;
         public int thickness = 1;
         public boolean vertical = false;
+        public boolean fade;
+        public boolean dashed;
+        public int dashSize = 4;
+        public int gapSize = 4;
+        public int inset;
 
         public GuiSeparatorElement(MinecraftClient mc)
         {
@@ -298,18 +432,74 @@ public class UISeparatorComponent extends UIComponent
                 if (this.vertical)
                 {
                     int x = this.area.x + (this.area.w - line) / 2;
+                    int start = this.area.y + Math.max(0, this.inset);
+                    int end = this.area.ey() - Math.max(0, this.inset);
 
-                    draw.fill(x, this.area.y, x + line, this.area.ey(), this.color);
+                    this.drawLine(draw, x, start, x + line, end, true);
                 }
                 else
                 {
                     int y = this.area.y + (this.area.h - line) / 2;
+                    int start = this.area.x + Math.max(0, this.inset);
+                    int end = this.area.ex() - Math.max(0, this.inset);
 
-                    draw.fill(this.area.x, y, this.area.ex(), y + line, this.color);
+                    this.drawLine(draw, start, y, end, y + line, false);
                 }
             }
 
             super.draw(context);
+        }
+
+        private void drawLine(DrawContext draw, int x1, int y1, int x2, int y2, boolean isVertical)
+        {
+            int length = isVertical ? y2 - y1 : x2 - x1;
+
+            if (length <= 0)
+            {
+                return;
+            }
+
+            if (!this.fade && !this.dashed)
+            {
+                draw.fill(x1, y1, x2, y2, this.color);
+
+                return;
+            }
+
+            int dash = Math.max(1, this.dashSize);
+            int gap = Math.max(1, this.gapSize);
+            int period = dash + gap;
+            int baseAlpha = (this.color >>> 24) & 0xff;
+            int rgb = this.color & 0x00ffffff;
+
+            for (int i = 0; i < length; i++)
+            {
+                if (this.dashed && (i % period) >= dash)
+                {
+                    continue;
+                }
+
+                int alpha = baseAlpha;
+
+                if (this.fade)
+                {
+                    double t = (i + 0.5) / (double) length;
+                    double factor = Math.sin(Math.PI * t);
+
+                    alpha = (int) Math.round(baseAlpha * factor);
+                }
+
+                int argb = (alpha << 24) | rgb;
+
+                if (isVertical)
+                {
+                    draw.fill(x1, y1 + i, x2, y1 + i + 1, argb);
+                }
+                else
+                {
+                    draw.fill(x1 + i, y1, x1 + i + 1, y2, argb);
+                }
+            }
         }
     }
 }

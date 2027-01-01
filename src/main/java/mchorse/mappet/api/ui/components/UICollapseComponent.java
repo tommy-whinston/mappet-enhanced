@@ -2,9 +2,14 @@ package mchorse.mappet.api.ui.components;
 
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mclib.client.gui.framework.elements.GuiCollapseSection;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
+import mchorse.mclib.client.gui.framework.elements.utils.IconContainer;
+import mchorse.mclib.client.gui.utils.Icon;
+import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import mchorse.mclib.utils.TextUtils;
 import net.fabricmc.api.EnvType;
@@ -70,6 +75,23 @@ public class UICollapseComponent extends UIParentComponent
      * Whether this section is currently collapsed.
      */
     public boolean collapsed = false;
+
+    public Integer headerBackground;
+    public Integer headerHoverBackground;
+    public Integer headerDisabledBackground;
+    public Integer headerTextColor;
+    public Integer headerHoverTextColor;
+    public Integer headerDisabledTextColor;
+    public Integer contentBackground;
+    public Integer borderColor;
+    public int borderThickness = 1;
+    public String openIcon = "";
+    public String closedIcon = "";
+    public Integer iconColor;
+    public Integer hoverIconColor;
+    public Integer disabledIconColor;
+    public int iconSize = 12;
+    public Integer headerHeight;
 
     /**
      * Change the title text displayed in the section header.
@@ -143,6 +165,261 @@ public class UICollapseComponent extends UIParentComponent
     }
 
     /**
+     * Set normal, hover and disabled header background colors as RGB hex
+     * integers.
+     *
+     * <pre>{@code ui.collapse("Settings").headerColors(0x2a2f3a, 0x3a4150, 0x1a1d24);}</pre>
+     *
+     * @param normal normal header background color
+     * @param hover hover header background color
+     * @param disabled disabled header background color
+     * @return this component
+     */
+    public UICollapseComponent headerColors(int normal, int hover, int disabled)
+    {
+        this.change("HeaderBackground", "HeaderHoverBackground", "HeaderDisabledBackground");
+        this.headerBackground = normal;
+        this.headerHoverBackground = hover;
+        this.headerDisabledBackground = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled header text colors as RGB hex integers.
+     *
+     * <pre>{@code ui.collapse("Settings").headerTextColors(0xffffff, 0xffdd88, 0x888888);}</pre>
+     *
+     * @param normal normal header text color
+     * @param hover hover header text color
+     * @param disabled disabled header text color
+     * @return this component
+     */
+    public UICollapseComponent headerTextColors(int normal, int hover, int disabled)
+    {
+        this.change("HeaderTextColor", "HeaderHoverTextColor", "HeaderDisabledTextColor");
+        this.headerTextColor = normal;
+        this.headerHoverTextColor = hover;
+        this.headerDisabledTextColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the background color painted behind the expanded content of the
+     * section as an RGB hex integer or {@code null} for no background.
+     *
+     * <pre>{@code ui.collapse("Settings").contentBackground(0x15181d);}</pre>
+     *
+     * @param color content background color
+     * @return this component
+     */
+    public UICollapseComponent contentBackground(int color)
+    {
+        this.change("ContentBackground");
+        this.contentBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color of the whole collapsible section as an RGB hex
+     * integer or {@code null} for no border.
+     *
+     * <pre>{@code ui.collapse("Settings").borderColor(0x444444).borderThickness(1);}</pre>
+     *
+     * @param color border color
+     * @return this component
+     */
+    public UICollapseComponent borderColor(int color)
+    {
+        this.change("BorderColor");
+        this.borderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border thickness in pixels. Values below {@code 1} are clamped
+     * to {@code 1}.
+     *
+     * <pre>{@code ui.collapse("Settings").borderColor(0x444444).borderThickness(2);}</pre>
+     *
+     * @param thickness border thickness in pixels
+     * @return this component
+     */
+    public UICollapseComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+        this.borderThickness = Math.max(1, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set the icon ID shown in the header when the section is expanded. An
+     * empty string uses McLib's default down arrow.
+     *
+     * <pre>{@code ui.collapse("Settings").openIcon("move_down");}</pre>
+     *
+     * @param icon icon ID from McLib's icon registry, or empty string for default
+     * @return this component
+     */
+    public UICollapseComponent openIcon(String icon)
+    {
+        this.change("OpenIcon");
+        this.openIcon = icon == null ? "" : icon;
+
+        return this;
+    }
+
+    /**
+     * Set the icon ID shown in the header when the section is collapsed. An
+     * empty string uses McLib's default right arrow.
+     *
+     * <pre>{@code ui.collapse("Settings").closedIcon("move_right");}</pre>
+     *
+     * @param icon icon ID from McLib's icon registry, or empty string for default
+     * @return this component
+     */
+    public UICollapseComponent closedIcon(String icon)
+    {
+        this.change("ClosedIcon");
+        this.closedIcon = icon == null ? "" : icon;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled colors of the collapse/open icon shown in
+     * the section header as RGB hex integers. When not set, the icon uses the
+     * resolved header text color.
+     *
+     * <pre>{@code ui.collapse("Settings").iconColors(0xffffff, 0xffdd88, 0x888888);}</pre>
+     *
+     * @param normal normal icon color
+     * @param hover hover icon color
+     * @param disabled disabled icon color
+     * @return this component for chaining
+     */
+    public UICollapseComponent iconColors(int normal, int hover, int disabled)
+    {
+        this.change("IconColor", "HoverIconColor", "DisabledIconColor");
+        this.iconColor = normal;
+        this.hoverIconColor = hover;
+        this.disabledIconColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the size in pixels of the collapse/open icon shown in the header.
+     * Values are clamped to {@code 4..48}.
+     *
+     * <pre>{@code ui.collapse("Settings").iconSize(14);}</pre>
+     *
+     * @param size icon size in pixels
+     * @return this component for chaining
+     */
+    public UICollapseComponent iconSize(int size)
+    {
+        this.change("IconSize");
+        this.iconSize = Math.max(4, Math.min(48, size));
+
+        return this;
+    }
+
+    /**
+     * Set a custom height in pixels for the clickable section header. Values
+     * below {@code 10} are clamped to {@code 10}, values above {@code 64} are
+     * clamped to {@code 64}, and passing {@code 0} or a negative value resets
+     * the header to McLib's default height.
+     *
+     * <pre>{@code ui.collapse("Settings").headerHeight(22);}</pre>
+     *
+     * @param height header height in pixels, or {@code 0} to reset to default
+     * @return this component for chaining
+     */
+    public UICollapseComponent headerHeight(int height)
+    {
+        this.change("HeaderHeight");
+        this.headerHeight = height <= 0 ? null : UICollapseComponent.clampHeaderHeight(height);
+
+        return this;
+    }
+
+    /**
+     * Clamp a custom header height into the supported range.
+     *
+     * @param height requested height
+     * @return clamped header height
+     */
+    private static int clampHeaderHeight(int height)
+    {
+        return Math.max(10, Math.min(64, height));
+    }
+
+    /**
+     * Clamp a custom icon size into the supported range.
+     *
+     * @param size requested icon size
+     * @return clamped icon size
+     */
+    private static int clampIconSize(int size)
+    {
+        return Math.max(4, Math.min(48, size));
+    }
+
+    /**
+     * Copy all visual style fields of this component onto the given client-side
+     * collapsible section element.
+     *
+     * @param section client-side section element to style
+     */
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    private void applyTo(GuiCollapsibleSection section)
+    {
+        section.headerBackground = this.headerBackground;
+        section.headerHoverBackground = this.headerHoverBackground;
+        section.headerDisabledBackground = this.headerDisabledBackground;
+        section.headerTextColor = this.headerTextColor;
+        section.headerHoverTextColor = this.headerHoverTextColor;
+        section.headerDisabledTextColor = this.headerDisabledTextColor;
+        section.contentBackground = this.contentBackground;
+        section.borderColor = this.borderColor;
+        section.borderThickness = Math.max(1, this.borderThickness);
+        section.openIcon = this.openIcon == null ? "" : this.openIcon;
+        section.closedIcon = this.closedIcon == null ? "" : this.closedIcon;
+        section.iconColor = this.iconColor;
+        section.hoverIconColor = this.hoverIconColor;
+        section.disabledIconColor = this.disabledIconColor;
+        section.iconSize = UICollapseComponent.clampIconSize(this.iconSize);
+        section.headerHeight = this.headerHeight == null ? null : UICollapseComponent.clampHeaderHeight(this.headerHeight);
+        section.applyHeaderHeight();
+    }
+
+    /**
+     * Resize the whole screen when the given element is attached to one, or
+     * resize only the element otherwise.
+     *
+     * @param element GUI element to resize
+     */
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    private void resizeElement(GuiElement element)
+    {
+        if (element.getRoot() != null)
+        {
+            element.getRoot().resize();
+        }
+        else
+        {
+            element.resize();
+        }
+    }
+
+    /**
      * Create the client-side McLib collapsible section element for this
      * component using the given Minecraft client instance and UI context.
      *
@@ -195,6 +472,8 @@ public class UICollapseComponent extends UIParentComponent
             }
         );
 
+        this.applyTo(section);
+
         for (UIComponent component : this.getChildComponents())
         {
             GuiElement created = (GuiElement) component.create(mc, context);
@@ -243,12 +522,12 @@ public class UICollapseComponent extends UIParentComponent
     {
         super.applyProperty(context, key, element);
 
-        if (!(element instanceof GuiCollapseSection))
+        if (!(element instanceof GuiCollapsibleSection))
         {
             return;
         }
 
-        GuiCollapseSection section = (GuiCollapseSection) element;
+        GuiCollapsibleSection section = (GuiCollapsibleSection) element;
 
         if (key.equals("Title"))
         {
@@ -262,15 +541,15 @@ public class UICollapseComponent extends UIParentComponent
 
             if (wasCollapsed != section.isCollapsed())
             {
-                if (element.getRoot() != null)
-                {
-                    element.getRoot().resize();
-                }
-                else
-                {
-                    element.resize();
-                }
+                this.resizeElement(section);
             }
+        }
+
+        this.applyTo(section);
+
+        if (key.equals("HeaderHeight"))
+        {
+            this.resizeElement(section);
         }
     }
 
@@ -348,6 +627,59 @@ public class UICollapseComponent extends UIParentComponent
 
         tag.putString("Title", this.title);
         tag.putBoolean("Collapsed", this.collapsed);
+
+        if (this.headerBackground != null)
+        {
+            tag.putInt("HeaderBackground", this.headerBackground);
+        }
+        if (this.headerHoverBackground != null)
+        {
+            tag.putInt("HeaderHoverBackground", this.headerHoverBackground);
+        }
+        if (this.headerDisabledBackground != null)
+        {
+            tag.putInt("HeaderDisabledBackground", this.headerDisabledBackground);
+        }
+        if (this.headerTextColor != null)
+        {
+            tag.putInt("HeaderTextColor", this.headerTextColor);
+        }
+        if (this.headerHoverTextColor != null)
+        {
+            tag.putInt("HeaderHoverTextColor", this.headerHoverTextColor);
+        }
+        if (this.headerDisabledTextColor != null)
+        {
+            tag.putInt("HeaderDisabledTextColor", this.headerDisabledTextColor);
+        }
+        if (this.contentBackground != null)
+        {
+            tag.putInt("ContentBackground", this.contentBackground);
+        }
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+
+        tag.putInt("BorderThickness", Math.max(1, this.borderThickness));
+        tag.putString("OpenIcon", this.openIcon == null ? "" : this.openIcon);
+        tag.putString("ClosedIcon", this.closedIcon == null ? "" : this.closedIcon);
+
+        if (this.iconColor != null)
+        {
+            tag.putInt("IconColor", this.iconColor);
+        }
+        if (this.hoverIconColor != null)
+        {
+            tag.putInt("HoverIconColor", this.hoverIconColor);
+        }
+        if (this.disabledIconColor != null)
+        {
+            tag.putInt("DisabledIconColor", this.disabledIconColor);
+        }
+
+        tag.putInt("IconSize", UICollapseComponent.clampIconSize(this.iconSize));
+        tag.putInt("HeaderHeight", this.headerHeight == null ? 0 : UICollapseComponent.clampHeaderHeight(this.headerHeight));
     }
 
     /**
@@ -393,22 +725,242 @@ public class UICollapseComponent extends UIParentComponent
         {
             this.collapsed = tag.getBoolean("Collapsed");
         }
+
+        if (tag.contains("HeaderBackground"))
+        {
+            this.headerBackground = tag.getInt("HeaderBackground");
+        }
+        if (tag.contains("HeaderHoverBackground"))
+        {
+            this.headerHoverBackground = tag.getInt("HeaderHoverBackground");
+        }
+        if (tag.contains("HeaderDisabledBackground"))
+        {
+            this.headerDisabledBackground = tag.getInt("HeaderDisabledBackground");
+        }
+        if (tag.contains("HeaderTextColor"))
+        {
+            this.headerTextColor = tag.getInt("HeaderTextColor");
+        }
+        if (tag.contains("HeaderHoverTextColor"))
+        {
+            this.headerHoverTextColor = tag.getInt("HeaderHoverTextColor");
+        }
+        if (tag.contains("HeaderDisabledTextColor"))
+        {
+            this.headerDisabledTextColor = tag.getInt("HeaderDisabledTextColor");
+        }
+        if (tag.contains("ContentBackground"))
+        {
+            this.contentBackground = tag.getInt("ContentBackground");
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("OpenIcon"))
+        {
+            this.openIcon = tag.getString("OpenIcon");
+        }
+        if (tag.contains("ClosedIcon"))
+        {
+            this.closedIcon = tag.getString("ClosedIcon");
+        }
+        if (tag.contains("IconColor"))
+        {
+            this.iconColor = tag.getInt("IconColor");
+        }
+        if (tag.contains("HoverIconColor"))
+        {
+            this.hoverIconColor = tag.getInt("HoverIconColor");
+        }
+        if (tag.contains("DisabledIconColor"))
+        {
+            this.disabledIconColor = tag.getInt("DisabledIconColor");
+        }
+        if (tag.contains("IconSize"))
+        {
+            this.iconSize = UICollapseComponent.clampIconSize(tag.getInt("IconSize"));
+        }
+        if (tag.contains("HeaderHeight"))
+        {
+            int height = tag.getInt("HeaderHeight");
+
+            this.headerHeight = height <= 0 ? null : UICollapseComponent.clampHeaderHeight(height);
+        }
     }
 
     /**
      * Client-side McLib collapse section that reports header click toggles to
-     * a callback.
+     * a callback and paints optional custom header colors, content background,
+     * border and collapse/open icons.
      */
     @Environment(EnvType.CLIENT)
     private static class GuiCollapsibleSection extends GuiCollapseSection
     {
         private final Consumer<Boolean> callback;
+        private final int defaultTitleHeight;
+        private final IconContainer hiddenIcon;
+        private Integer headerBackground;
+        private Integer headerHoverBackground;
+        private Integer headerDisabledBackground;
+        private Integer headerTextColor;
+        private Integer headerHoverTextColor;
+        private Integer headerDisabledTextColor;
+        private Integer contentBackground;
+        private Integer borderColor;
+        private int borderThickness = 1;
+        private String openIcon = "";
+        private String closedIcon = "";
+        private Integer iconColor;
+        private Integer hoverIconColor;
+        private Integer disabledIconColor;
+        private int iconSize = 12;
+        private Integer headerHeight;
 
         public GuiCollapsibleSection(MinecraftClient mc, IKey title, Supplier<Integer> background, boolean collapsed, Consumer<Boolean> callback)
         {
             super(mc, title, background, collapsed);
 
             this.callback = callback;
+            int defaultHeight = this.title.flex().getH();
+            this.defaultTitleHeight = defaultHeight > 0 ? defaultHeight : 9;
+            this.hiddenIcon = new IconContainer(Icons.NONE, 14, 10, 0.5F, 0.5F, 0, 0);
+        }
+
+        /**
+         * Apply the configured custom header height to the title label, or
+         * restore McLib's default height when no custom height is set.
+         */
+        public void applyHeaderHeight()
+        {
+            this.title.flex().h(this.headerHeight == null ? this.defaultTitleHeight : this.headerHeight);
+        }
+
+        /**
+         * Whether any header-specific customization is configured and custom
+         * header rendering is needed.
+         *
+         * @return true if the header should be drawn manually
+         */
+        private boolean hasCustomHeader()
+        {
+            return this.headerBackground != null || this.headerHoverBackground != null
+                || this.headerDisabledBackground != null || this.headerTextColor != null
+                || this.headerHoverTextColor != null || this.headerDisabledTextColor != null
+                || this.iconColor != null || this.hoverIconColor != null || this.disabledIconColor != null
+                || this.iconSize != 12 || this.headerHeight != null
+                || (this.openIcon != null && !this.openIcon.isEmpty())
+                || (this.closedIcon != null && !this.closedIcon.isEmpty());
+        }
+
+        @Override
+        @DiscardMethod
+        @Environment(EnvType.CLIENT)
+        public void draw(GuiContext context)
+        {
+            if (context.drawContext != null && this.contentBackground != null && !this.collapsed
+                && this.fields != null && this.fields.area.h > 0)
+            {
+                context.drawContext.fill(this.fields.area.x, this.fields.area.y, this.fields.area.ex(),
+                    this.fields.area.ey(), GuiUIUtils.solidRgb(this.contentBackground));
+            }
+
+            boolean customHeader = this.hasCustomHeader();
+            IKey savedLabel = null;
+            IconContainer savedIcon = null;
+
+            if (customHeader && context.drawContext != null)
+            {
+                boolean disabled = !this.isEnabled();
+                boolean hovered = !disabled && this.title.area.isInside(context);
+                Integer background = GuiUIUtils.stateColor(this.headerBackground, this.headerHoverBackground,
+                    this.headerDisabledBackground, disabled, hovered);
+
+                if (background != null)
+                {
+                    context.drawContext.fill(this.title.area.x, this.title.area.y, this.title.area.ex(),
+                        this.title.area.ey(), GuiUIUtils.solidRgb(background));
+                }
+            }
+
+            if (customHeader)
+            {
+                savedLabel = this.title.label;
+                savedIcon = this.title.getLeftIcon();
+                this.title.label = IKey.str("");
+                this.title.setLeftIconContainer(this.hiddenIcon);
+            }
+
+            try
+            {
+                super.draw(context);
+            }
+            finally
+            {
+                if (customHeader)
+                {
+                    this.title.label = savedLabel;
+                    this.title.setLeftIconContainer(savedIcon);
+                }
+            }
+
+            if (customHeader)
+            {
+                this.drawCustomHeader(context);
+            }
+
+            if (this.borderColor != null)
+            {
+                GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    GuiUIUtils.solidRgb(this.borderColor), Math.max(1, this.borderThickness));
+            }
+        }
+
+        /**
+         * Draw the custom header icon and title text on top of the header
+         * background using the configured state colors.
+         *
+         * @param context GUI context used for rendering
+         */
+        private void drawCustomHeader(GuiContext context)
+        {
+            boolean disabled = !this.isEnabled();
+            boolean hovered = !disabled && this.title.area.isInside(context);
+            Integer textState = GuiUIUtils.stateColor(this.headerTextColor, this.headerHoverTextColor,
+                this.headerDisabledTextColor, disabled, hovered);
+            int textColor = textState != null
+                ? GuiUIUtils.solidRgb(textState) : (0xff000000 | (this.title.color & 0xffffff));
+            Integer iconState = GuiUIUtils.stateColor(this.iconColor, this.hoverIconColor,
+                this.disabledIconColor, disabled, hovered);
+            int iconColor = iconState != null ? GuiUIUtils.solidRgb(iconState) : textColor;
+            Icon icon;
+
+            if (this.collapsed)
+            {
+                icon = this.closedIcon != null && !this.closedIcon.isEmpty()
+                    ? GuiUIUtils.icon(this.closedIcon) : Icons.MOVE_RIGHT;
+            }
+            else
+            {
+                icon = this.openIcon != null && !this.openIcon.isEmpty()
+                    ? GuiUIUtils.icon(this.openIcon) : Icons.MOVE_DOWN;
+            }
+
+            int size = UICollapseComponent.clampIconSize(this.iconSize);
+            int centerY = this.title.area.my();
+
+            GuiUIUtils.drawIcon(context, icon, this.title.area.x + 7, centerY, size, iconColor);
+
+            String text = this.title.label == null ? "" : this.title.label.get();
+            int textX = this.title.area.x + 14;
+            int textY = centerY - GuiDraw.fontHeight(this.font) / 2;
+
+            GuiDraw.drawString(this.font, text, textX, textY, textColor, this.title.textShadow);
         }
 
         /**

@@ -2,14 +2,18 @@ package mchorse.mappet.api.ui.components;
 
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mappet.compat.Constants;
+import mchorse.mclib.McLib;
 import mchorse.mclib.client.gui.framework.GuiBase;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
 import mchorse.mclib.client.gui.framework.elements.context.GuiSimpleContextMenu;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
+import mchorse.mclib.utils.ColorUtils;
 import mchorse.mclib.utils.TextUtils;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -127,6 +131,38 @@ public class UIDropdownComponent extends UIComponent
      * keep McLib's default (shadow enabled).
      */
     public Boolean textShadow;
+
+    /** Optional icon ID drawn at the left side of the dropdown button. */
+    public String icon = "";
+
+    /** Optional icon ID drawn at the right side of the dropdown button. */
+    public String arrowIcon = "";
+
+    /** Optional icon ID used in the popup menu to mark the selected option. */
+    public String selectedIcon = "";
+
+    /** Normal icon color. */
+    public Integer iconColor;
+    /** Icon color on hover. */
+    public Integer hoverIconColor;
+    /** Icon color when disabled. */
+    public Integer disabledIconColor;
+    /** Normal arrow color. */
+    public Integer arrowColor;
+    /** Arrow color on hover. */
+    public Integer hoverArrowColor;
+    /** Arrow color when disabled. */
+    public Integer disabledArrowColor;
+    /** Normal border color. */
+    public Integer borderColor;
+    /** Border color on hover. */
+    public Integer hoverBorderColor;
+    /** Border color when disabled. */
+    public Integer disabledBorderColor;
+    /** Border thickness in pixels. */
+    public int borderThickness = 1;
+    /** Size of the left icon and right arrow in pixels. */
+    public int iconSize = 12;
 
     /**
      * Replace the available options of this dropdown component with the given
@@ -556,6 +592,155 @@ public class UIDropdownComponent extends UIComponent
     }
 
     /**
+     * Set an icon ID drawn on the left side of the dropdown button. The icon
+     * comes from McLib's icon registry (for example {@code "gear"}); an empty
+     * string removes the icon.
+     *
+     * <pre>{@code ui.dropdown(["Low", "High"]).icon("gear");}</pre>
+     *
+     * @param icon icon ID from McLib's icon registry
+     * @return this component
+     */
+    public UIDropdownComponent icon(String icon)
+    {
+        this.change("Icon");
+        this.icon = icon == null ? "" : icon;
+
+        return this;
+    }
+
+    /**
+     * Set an icon ID drawn on the right side of the dropdown button, usually
+     * an arrow such as {@code "move_down"}. An empty string removes it.
+     *
+     * <pre>{@code ui.dropdown(["Low", "High"]).arrowIcon("move_down");}</pre>
+     *
+     * @param icon icon ID drawn at the right side, or empty string for none
+     * @return this component
+     */
+    public UIDropdownComponent arrowIcon(String icon)
+    {
+        this.change("ArrowIcon");
+        this.arrowIcon = icon == null ? "" : icon;
+
+        return this;
+    }
+
+    /**
+     * Set the icon ID used in the dropdown popup next to the currently
+     * selected option. When empty, McLib's saved icon is used.
+     *
+     * <pre>{@code ui.dropdown(["Low", "High"]).selectedIcon("saved");}</pre>
+     *
+     * @param icon icon ID for the selected menu entry, or empty for the default
+     * @return this component
+     */
+    public UIDropdownComponent selectedIcon(String icon)
+    {
+        this.change("SelectedIcon");
+        this.selectedIcon = icon == null ? "" : icon;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled colors for the left icon. Colors are RGB
+     * hex integers; {@code null} values are not accepted by this overload.
+     *
+     * <pre>{@code ui.dropdown(["Low", "High"]).iconColors(0xffffff, 0xffaa00, 0x777777);}</pre>
+     *
+     * @param normal normal icon color
+     * @param hover hover icon color
+     * @param disabled disabled icon color
+     * @return this component
+     */
+    public UIDropdownComponent iconColors(int normal, int hover, int disabled)
+    {
+        this.change("IconColor", "HoverIconColor", "DisabledIconColor");
+        this.iconColor = normal;
+        this.hoverIconColor = hover;
+        this.disabledIconColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled colors for the right arrow icon as RGB
+     * hex integers.
+     *
+     * <pre>{@code ui.dropdown(["Low", "High"]).arrowIcon("move_down").arrowColors(0xffffff, 0xffaa00, 0x777777);}</pre>
+     *
+     * @param normal normal arrow color
+     * @param hover hover arrow color
+     * @param disabled disabled arrow color
+     * @return this component
+     */
+    public UIDropdownComponent arrowColors(int normal, int hover, int disabled)
+    {
+        this.change("ArrowColor", "HoverArrowColor", "DisabledArrowColor");
+        this.arrowColor = normal;
+        this.hoverArrowColor = hover;
+        this.disabledArrowColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled border colors of the dropdown button as
+     * RGB hex integers.
+     *
+     * <pre>{@code ui.dropdown(["Low", "High"]).borderColors(0x555555, 0xffffff, 0x333333);}</pre>
+     *
+     * @param normal normal border color
+     * @param hover hover border color
+     * @param disabled disabled border color
+     * @return this component
+     */
+    public UIDropdownComponent borderColors(int normal, int hover, int disabled)
+    {
+        this.change("BorderColor", "HoverBorderColor", "DisabledBorderColor");
+        this.borderColor = normal;
+        this.hoverBorderColor = hover;
+        this.disabledBorderColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the border thickness in pixels; values below {@code 1} are clamped
+     * to {@code 1}.
+     *
+     * <pre>{@code ui.dropdown(["Low", "High"]).borderColors(0x555555, 0xffffff, 0x333333).borderThickness(2);}</pre>
+     *
+     * @param thickness border thickness in pixels
+     * @return this component
+     */
+    public UIDropdownComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+        this.borderThickness = Math.max(1, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set the size in pixels of the left icon and right arrow icon. Values
+     * are clamped to the range from {@code 4} to {@code 48}.
+     *
+     * <pre>{@code ui.dropdown(["Low", "High"]).icon("gear").iconSize(16);}</pre>
+     *
+     * @param size icon size in pixels
+     * @return this component
+     */
+    public UIDropdownComponent iconSize(int size)
+    {
+        this.change("IconSize");
+        this.iconSize = Math.max(4, Math.min(48, size));
+
+        return this;
+    }
+
+    /**
      * Create the underlying client-side McLib {@link GuiButtonElement} for
      * the given Minecraft client and UI context.
      *
@@ -628,7 +813,8 @@ public class UIDropdownComponent extends UIComponent
 
                 if (index == currentIndex)
                 {
-                    menu.action(Icons.SAVED, label, action);
+                    menu.action(this.selectedIcon == null || this.selectedIcon.isEmpty()
+                        ? Icons.SAVED : GuiUIUtils.icon(this.selectedIcon), label, action);
                 }
                 else
                 {
@@ -644,19 +830,58 @@ public class UIDropdownComponent extends UIComponent
             }
         });
 
+        this.applyTo(button);
+        this.applySelectionLabel(button);
+
+        return this.apply(button, context);
+    }
+
+    /**
+     * Update the button text from the current selected option.
+     *
+     * @param button styled button element to update
+     */
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    private void applySelectionLabel(StyledButtonElement button)
+    {
+        button.label = IKey.str(this.currentLabel());
+    }
+
+    /**
+     * Copy all visual style fields of this dropdown component onto the given
+     * client-side button element.
+     *
+     * @param button styled button element to configure
+     */
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    private void applyTo(StyledButtonElement button)
+    {
         button.backgroundColor = this.background;
         button.hoverBackgroundColor = this.hoverBackground;
         button.disabledBackgroundColor = this.disabledBackground;
         button.normalTextColor = this.color;
         button.hoverTextColor = this.hoverColor;
         button.disabledTextColor = this.disabledColor;
+        button.icon = this.icon == null ? "" : this.icon;
+        button.arrowIcon = this.arrowIcon == null ? "" : this.arrowIcon;
+        button.iconColor = this.iconColor;
+        button.hoverIconColor = this.hoverIconColor;
+        button.disabledIconColor = this.disabledIconColor;
+        button.arrowColor = this.arrowColor;
+        button.hoverArrowColor = this.hoverArrowColor;
+        button.disabledArrowColor = this.disabledArrowColor;
+        button.borderColor = this.borderColor;
+        button.hoverBorderColor = this.hoverBorderColor;
+        button.disabledBorderColor = this.disabledBorderColor;
+        button.borderThickness = Math.max(1, this.borderThickness);
+        button.iconSize = Math.max(4, Math.min(48, this.iconSize));
 
         if (this.textShadow != null)
         {
             button.textShadow = this.textShadow;
         }
-
-        return this.apply(button, context);
     }
 
     /**
@@ -713,38 +938,11 @@ public class UIDropdownComponent extends UIComponent
 
         if (key.equals("Values") || key.equals("Selected"))
         {
-            button.label = IKey.str(this.currentLabel());
+            this.applySelectionLabel(button);
         }
-        else if (key.equals("Background"))
+        else
         {
-            button.backgroundColor = this.background;
-        }
-        else if (key.equals("HoverBackground"))
-        {
-            button.hoverBackgroundColor = this.hoverBackground;
-        }
-        else if (key.equals("DisabledBackground"))
-        {
-            button.disabledBackgroundColor = this.disabledBackground;
-        }
-        else if (key.equals("Color"))
-        {
-            button.normalTextColor = this.color;
-        }
-        else if (key.equals("HoverColor"))
-        {
-            button.hoverTextColor = this.hoverColor;
-        }
-        else if (key.equals("DisabledColor"))
-        {
-            button.disabledTextColor = this.disabledColor;
-        }
-        else if (key.equals("TextShadow"))
-        {
-            if (this.textShadow != null)
-            {
-                button.textShadow = this.textShadow;
-            }
+            this.applyTo(button);
         }
     }
 
@@ -879,6 +1077,57 @@ public class UIDropdownComponent extends UIComponent
         {
             tag.putBoolean("TextShadow", this.textShadow);
         }
+
+        if (this.icon != null && !this.icon.isEmpty())
+        {
+            tag.putString("Icon", this.icon);
+        }
+        if (this.arrowIcon != null && !this.arrowIcon.isEmpty())
+        {
+            tag.putString("ArrowIcon", this.arrowIcon);
+        }
+        if (this.selectedIcon != null && !this.selectedIcon.isEmpty())
+        {
+            tag.putString("SelectedIcon", this.selectedIcon);
+        }
+        if (this.iconColor != null)
+        {
+            tag.putInt("IconColor", this.iconColor);
+        }
+        if (this.hoverIconColor != null)
+        {
+            tag.putInt("HoverIconColor", this.hoverIconColor);
+        }
+        if (this.disabledIconColor != null)
+        {
+            tag.putInt("DisabledIconColor", this.disabledIconColor);
+        }
+        if (this.arrowColor != null)
+        {
+            tag.putInt("ArrowColor", this.arrowColor);
+        }
+        if (this.hoverArrowColor != null)
+        {
+            tag.putInt("HoverArrowColor", this.hoverArrowColor);
+        }
+        if (this.disabledArrowColor != null)
+        {
+            tag.putInt("DisabledArrowColor", this.disabledArrowColor);
+        }
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.hoverBorderColor != null)
+        {
+            tag.putInt("HoverBorderColor", this.hoverBorderColor);
+        }
+        if (this.disabledBorderColor != null)
+        {
+            tag.putInt("DisabledBorderColor", this.disabledBorderColor);
+        }
+        tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("IconSize", this.iconSize);
     }
 
     /**
@@ -970,6 +1219,62 @@ public class UIDropdownComponent extends UIComponent
         {
             this.textShadow = tag.getBoolean("TextShadow");
         }
+        if (tag.contains("Icon"))
+        {
+            this.icon = tag.getString("Icon");
+        }
+        if (tag.contains("ArrowIcon"))
+        {
+            this.arrowIcon = tag.getString("ArrowIcon");
+        }
+        if (tag.contains("SelectedIcon"))
+        {
+            this.selectedIcon = tag.getString("SelectedIcon");
+        }
+        if (tag.contains("IconColor"))
+        {
+            this.iconColor = tag.getInt("IconColor");
+        }
+        if (tag.contains("HoverIconColor"))
+        {
+            this.hoverIconColor = tag.getInt("HoverIconColor");
+        }
+        if (tag.contains("DisabledIconColor"))
+        {
+            this.disabledIconColor = tag.getInt("DisabledIconColor");
+        }
+        if (tag.contains("ArrowColor"))
+        {
+            this.arrowColor = tag.getInt("ArrowColor");
+        }
+        if (tag.contains("HoverArrowColor"))
+        {
+            this.hoverArrowColor = tag.getInt("HoverArrowColor");
+        }
+        if (tag.contains("DisabledArrowColor"))
+        {
+            this.disabledArrowColor = tag.getInt("DisabledArrowColor");
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("HoverBorderColor"))
+        {
+            this.hoverBorderColor = tag.getInt("HoverBorderColor");
+        }
+        if (tag.contains("DisabledBorderColor"))
+        {
+            this.disabledBorderColor = tag.getInt("DisabledBorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("IconSize"))
+        {
+            this.iconSize = Math.max(4, Math.min(48, tag.getInt("IconSize")));
+        }
     }
 
     /**
@@ -986,6 +1291,19 @@ public class UIDropdownComponent extends UIComponent
         public Integer normalTextColor;
         public Integer hoverTextColor;
         public Integer disabledTextColor;
+        public String icon = "";
+        public String arrowIcon = "";
+        public Integer iconColor;
+        public Integer hoverIconColor;
+        public Integer disabledIconColor;
+        public Integer arrowColor;
+        public Integer hoverArrowColor;
+        public Integer disabledArrowColor;
+        public Integer borderColor;
+        public Integer hoverBorderColor;
+        public Integer disabledBorderColor;
+        public int borderThickness = 1;
+        public int iconSize = 12;
 
         StyledButtonElement(MinecraftClient mc, IKey label, Consumer<GuiButtonElement> callback)
         {
@@ -993,51 +1311,72 @@ public class UIDropdownComponent extends UIComponent
         }
 
         @Override
-        public void draw(GuiContext context)
+        protected void drawSkin(GuiContext context)
         {
             boolean disabled = !this.isEnabled();
             boolean hovered = !disabled && this.area.isInside(context);
+            Integer background = GuiUIUtils.stateColor(this.backgroundColor, this.hoverBackgroundColor,
+                this.disabledBackgroundColor, disabled, hovered);
+            Integer border = GuiUIUtils.stateColor(this.borderColor, this.hoverBorderColor,
+                this.disabledBorderColor, disabled, hovered);
 
-            int oldTextColor = this.textColor;
-            boolean oldCustom = this.custom;
-            int oldCustomColor = this.customColor;
+            if (this.background)
+            {
+                if (border != null)
+                {
+                    int fill = background != null ? GuiUIUtils.solidRgb(background) : 0xff000000;
 
-            Integer background = disabled ? this.disabledBackgroundColor : (hovered ? this.hoverBackgroundColor : this.backgroundColor);
+                    context.drawContext.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), fill);
+                    GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        GuiUIUtils.solidRgb(border), Math.max(1, this.borderThickness));
+                }
+                else
+                {
+                    int color = background != null ? background : (this.custom ? this.customColor : McLib.primaryColor.get());
+                    int argb = GuiUIUtils.solidRgb(color);
 
-            if (background == null)
-            {
-                background = this.backgroundColor;
-            }
+                    if (hovered && this.hoverBackgroundColor == null)
+                    {
+                        argb = ColorUtils.multiplyColor(argb, 0.85F);
+                    }
 
-            if (background != null)
-            {
-                this.custom = true;
-                this.customColor = background & 0xFFFFFF;
-            }
-
-            if (disabled && this.disabledTextColor != null)
-            {
-                this.textColor = this.disabledTextColor;
-            }
-            else if (hovered && this.hoverTextColor != null)
-            {
-                this.textColor = this.hoverTextColor;
-            }
-            else if (this.normalTextColor != null)
-            {
-                this.textColor = this.normalTextColor;
+                    GuiDraw.drawBorder(this.area, argb);
+                }
             }
 
-            try
+            int normalText = this.normalTextColor != null ? this.normalTextColor : 0xffffff;
+            int text = disabled && this.disabledTextColor != null ? this.disabledTextColor
+                : (hovered && this.hoverTextColor != null ? this.hoverTextColor : normalText);
+            int iconColor = GuiUIUtils.stateColor(this.iconColor, this.hoverIconColor,
+                this.disabledIconColor, disabled, hovered) != null
+                ? GuiUIUtils.stateColor(this.iconColor, this.hoverIconColor, this.disabledIconColor, disabled, hovered) : text;
+            int arrowColor = GuiUIUtils.stateColor(this.arrowColor, this.hoverArrowColor,
+                this.disabledArrowColor, disabled, hovered) != null
+                ? GuiUIUtils.stateColor(this.arrowColor, this.hoverArrowColor, this.disabledArrowColor, disabled, hovered) : text;
+
+            int left = this.area.x + 4;
+            int right = this.area.ex() - 4;
+            int centerY = this.area.my();
+
+            if (this.icon != null && !this.icon.isEmpty())
             {
-                super.draw(context);
+                GuiUIUtils.drawIcon(context, this.icon, left + this.iconSize / 2, centerY, this.iconSize, iconColor);
+                left += this.iconSize + 4;
             }
-            finally
+
+            if (this.arrowIcon != null && !this.arrowIcon.isEmpty())
             {
-                this.textColor = oldTextColor;
-                this.custom = oldCustom;
-                this.customColor = oldCustomColor;
+                GuiUIUtils.drawIcon(context, this.arrowIcon, right - this.iconSize / 2, centerY, this.iconSize, arrowColor);
+                right -= this.iconSize + 4;
             }
+
+            String textLabel = this.label == null ? "" : this.label.get();
+            int width = GuiDraw.textWidth(this.font, textLabel);
+            int x = left + Math.max(0, (right - left - width) / 2);
+            int y = centerY - GuiDraw.fontHeight(this.font) / 2;
+
+            GuiDraw.drawString(this.font, textLabel, x, y, text, this.textShadow);
+            GuiDraw.drawLockedArea(this);
         }
     }
 

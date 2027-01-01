@@ -53,8 +53,18 @@ public class UISliderComponent extends UIComponent
     public Integer hoverBackgroundColor;
     public Integer disabledFillColor;
     public Integer disabledBackgroundColor;
+    public Integer fillColor2;
     public Integer knobColor;
+    public Integer knobHoverColor;
+    public Integer knobDisabledColor;
+    public int knobSize = 4;
+    public Integer borderColor;
+    public int borderThickness = 0;
+    public Integer hoverBorderColor;
+    public Integer disabledBorderColor;
     public Integer textColor;
+    public boolean showLabel = true;
+    public boolean labelShadow = true;
 
     /**
      * Set the minimum value of this slider. Returns this component for chaining.
@@ -313,6 +323,323 @@ public class UISliderComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set the second fill color used for a horizontal gradient across the
+     * filled part of this slider, in ARGB ({@code 0xAARRGGBB}) format. The
+     * gradient starts with the active fill color on the left and ends with
+     * this color on the right. When not set, the fill is solid. Returns this
+     * component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).colors(0xff3fa34d, 0x88000000)
+     *         .fillColor2(0xff1e88e5);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color at the right end of the filled part
+     * @return this component
+     */
+    public UISliderComponent fillColor2(int color)
+    {
+        this.change("FillColor2");
+
+        this.fillColor2 = color;
+
+        return this;
+    }
+
+    /**
+     * Set the normal, hovered and disabled colors of the draggable knob of
+     * this slider at once, in ARGB ({@code 0xAARRGGBB}) format. Returns this
+     * component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50)
+     *         .knobColors(0xffffffff, 0xfff1c40f, 0xff888888);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param normal ARGB color of the knob normally
+     * @param hover ARGB color of the knob while hovered
+     * @param disabled ARGB color of the knob while disabled
+     * @return this component
+     */
+    public UISliderComponent knobColors(int normal, int hover, int disabled)
+    {
+        this.change("KnobColor", "KnobHoverColor", "KnobDisabledColor");
+
+        this.knobColor = normal;
+        this.knobHoverColor = hover;
+        this.knobDisabledColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the knob while the cursor hovers over this slider, in
+     * ARGB ({@code 0xAARRGGBB}) format. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).knobHoverColor(0xfff1c40f);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the hovered knob
+     * @return this component
+     */
+    public UISliderComponent knobHoverColor(int color)
+    {
+        this.change("KnobHoverColor");
+
+        this.knobHoverColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the knob while this slider is disabled through
+     * {@code enabled(false)}, in ARGB ({@code 0xAARRGGBB}) format. Returns this
+     * component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).knobDisabledColor(0xff777777).enabled(false);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the disabled knob
+     * @return this component
+     */
+    public UISliderComponent knobDisabledColor(int color)
+    {
+        this.change("KnobDisabledColor");
+
+        this.knobDisabledColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the width of the draggable knob of this slider in pixels. Values
+     * below {@code 1} are clamped to {@code 1}; the default width is
+     * {@code 4} pixels. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).knobSize(8).knobColor(0xfff1c40f);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param size knob width in pixels, clamped to at least 1
+     * @return this component
+     */
+    public UISliderComponent knobSize(int size)
+    {
+        this.change("KnobSize");
+
+        this.knobSize = Math.max(1, size);
+
+        return this;
+    }
+
+    /**
+     * Set the color of the border drawn around this slider in ARGB
+     * ({@code 0xAARRGGBB}) format. The border is only visible when a border
+     * thickness greater than zero is set with {@link #borderThickness(int)}.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).borderColor(0xff000000).borderThickness(1);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the border
+     * @return this component
+     */
+    public UISliderComponent borderColor(int color)
+    {
+        this.change("BorderColor");
+
+        this.borderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the thickness of the border drawn around this slider in pixels.
+     * Negative values are clamped to {@code 0}, which disables the border.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).borderColor(0xff000000).borderThickness(2);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param thickness border thickness in pixels, clamped to at least 0
+     * @return this component
+     */
+    public UISliderComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+
+        this.borderThickness = Math.max(0, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set the border color used while the cursor hovers over this slider, in
+     * ARGB ({@code 0xAARRGGBB}) format. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).borderColor(0xff000000)
+     *         .hoverBorderColor(0xffffffff).borderThickness(1);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the hovered border
+     * @return this component
+     */
+    public UISliderComponent hoverBorderColor(int color)
+    {
+        this.change("HoverBorderColor");
+
+        this.hoverBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color used while this slider is disabled through
+     * {@code enabled(false)}, in ARGB ({@code 0xAARRGGBB}) format. Returns
+     * this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).borderColor(0xff000000)
+     *         .disabledBorderColor(0xff555555).borderThickness(1).enabled(false);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the disabled border
+     * @return this component
+     */
+    public UISliderComponent disabledBorderColor(int color)
+    {
+        this.change("DisabledBorderColor");
+
+        this.disabledBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set whether the label is drawn inside this slider. Enabled by default;
+     * when disabled, the label is hidden and the slider only shows its track,
+     * fill and knob. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).label("Volume").showLabel(false);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param show true to draw the label, false to hide it
+     * @return this component
+     */
+    public UISliderComponent showLabel(boolean show)
+    {
+        this.change("ShowLabel");
+
+        this.showLabel = show;
+
+        return this;
+    }
+
+    /**
+     * Set whether the label drawn inside this slider casts a drop shadow.
+     * Enabled by default; set to {@code false} for a flat, shadowless label.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var slider = ui.slider(0, 100, 50).label("Volume").labelShadow(false);
+     *
+     *     slider.id("volume").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param shadow true to draw the label with a shadow, false without
+     * @return this component
+     */
+    public UISliderComponent labelShadow(boolean shadow)
+    {
+        this.change("LabelShadow");
+
+        this.labelShadow = shadow;
+
+        return this;
+    }
+
     @Override
     @DiscardMethod
     protected int getDefaultUpdateDelay()
@@ -374,12 +701,22 @@ public class UISliderComponent extends UIComponent
         element.label = this.label;
         element.fillColor = this.fillColor;
         element.backgroundColor = this.backgroundColor;
+        element.fillColor2 = this.fillColor2;
         element.hoverFillColor = this.hoverFillColor;
         element.hoverBackgroundColor = this.hoverBackgroundColor;
         element.disabledFillColor = this.disabledFillColor;
         element.disabledBackgroundColor = this.disabledBackgroundColor;
         element.knobColor = this.knobColor;
+        element.knobHoverColor = this.knobHoverColor;
+        element.knobDisabledColor = this.knobDisabledColor;
+        element.knobSize = Math.max(1, this.knobSize);
+        element.borderColor = this.borderColor;
+        element.borderThickness = Math.max(0, this.borderThickness);
+        element.hoverBorderColor = this.hoverBorderColor;
+        element.disabledBorderColor = this.disabledBorderColor;
         element.textColor = this.textColor;
+        element.showLabel = this.showLabel;
+        element.labelShadow = this.labelShadow;
         element.setValueInternal(this.value);
     }
 
@@ -452,7 +789,15 @@ public class UISliderComponent extends UIComponent
         tag.putString("Label", this.label);
         tag.putInt("FillColor", this.fillColor);
         tag.putInt("Background", this.backgroundColor);
+        tag.putInt("KnobSize", this.knobSize);
+        tag.putInt("BorderThickness", this.borderThickness);
+        tag.putBoolean("ShowLabel", this.showLabel);
+        tag.putBoolean("LabelShadow", this.labelShadow);
 
+        if (this.fillColor2 != null)
+        {
+            tag.putInt("FillColor2", this.fillColor2);
+        }
         if (this.hoverFillColor != null)
         {
             tag.putInt("HoverFillColor", this.hoverFillColor);
@@ -472,6 +817,26 @@ public class UISliderComponent extends UIComponent
         if (this.knobColor != null)
         {
             tag.putInt("KnobColor", this.knobColor);
+        }
+        if (this.knobHoverColor != null)
+        {
+            tag.putInt("KnobHoverColor", this.knobHoverColor);
+        }
+        if (this.knobDisabledColor != null)
+        {
+            tag.putInt("KnobDisabledColor", this.knobDisabledColor);
+        }
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.hoverBorderColor != null)
+        {
+            tag.putInt("HoverBorderColor", this.hoverBorderColor);
+        }
+        if (this.disabledBorderColor != null)
+        {
+            tag.putInt("DisabledBorderColor", this.disabledBorderColor);
         }
         if (this.textColor != null)
         {
@@ -532,6 +897,10 @@ public class UISliderComponent extends UIComponent
         {
             this.backgroundColor = tag.getInt("Background");
         }
+        if (tag.contains("FillColor2"))
+        {
+            this.fillColor2 = tag.getInt("FillColor2");
+        }
         if (tag.contains("HoverFillColor"))
         {
             this.hoverFillColor = tag.getInt("HoverFillColor");
@@ -552,9 +921,45 @@ public class UISliderComponent extends UIComponent
         {
             this.knobColor = tag.getInt("KnobColor");
         }
+        if (tag.contains("KnobHoverColor"))
+        {
+            this.knobHoverColor = tag.getInt("KnobHoverColor");
+        }
+        if (tag.contains("KnobDisabledColor"))
+        {
+            this.knobDisabledColor = tag.getInt("KnobDisabledColor");
+        }
+        if (tag.contains("KnobSize"))
+        {
+            this.knobSize = Math.max(1, tag.getInt("KnobSize"));
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(0, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("HoverBorderColor"))
+        {
+            this.hoverBorderColor = tag.getInt("HoverBorderColor");
+        }
+        if (tag.contains("DisabledBorderColor"))
+        {
+            this.disabledBorderColor = tag.getInt("DisabledBorderColor");
+        }
         if (tag.contains("TextColor"))
         {
             this.textColor = tag.getInt("TextColor");
+        }
+        if (tag.contains("ShowLabel"))
+        {
+            this.showLabel = tag.getBoolean("ShowLabel");
+        }
+        if (tag.contains("LabelShadow"))
+        {
+            this.labelShadow = tag.getBoolean("LabelShadow");
         }
     }
 }

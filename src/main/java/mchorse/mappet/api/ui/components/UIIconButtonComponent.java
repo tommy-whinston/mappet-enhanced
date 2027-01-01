@@ -3,8 +3,10 @@ package mchorse.mappet.api.ui.components;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiIconElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import mchorse.mclib.client.gui.utils.Icon;
 import mchorse.mclib.client.gui.utils.IconRegistry;
 import mchorse.mclib.client.gui.utils.Icons;
@@ -67,6 +69,22 @@ public class UIIconButtonComponent extends UIComponent
     public Integer hoverColor;
     public Integer disabledColor;
     public String hoverIcon = "";
+    /** Normal background color. */
+    public Integer background;
+    /** Background color on hover. */
+    public Integer hoverBackground;
+    /** Background color when disabled. */
+    public Integer disabledBackground;
+    /** Normal border color. */
+    public Integer borderColor;
+    /** Border color on hover. */
+    public Integer hoverBorderColor;
+    /** Border color when disabled. */
+    public Integer disabledBorderColor;
+    /** Border thickness in pixels. */
+    public int borderThickness = 1;
+    /** Icon size in pixels. */
+    public int iconSize = 16;
 
     public UIIconButtonComponent()
     {}
@@ -266,6 +284,110 @@ public class UIIconButtonComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set the normal background color of the icon button as an RGB hex
+     * integer.
+     *
+     * <pre>{@code ui.icon("gear").background(0x2a2f3a);}</pre>
+     *
+     * @param color background color
+     * @return this component
+     */
+    public UIIconButtonComponent background(int color)
+    {
+        this.change("Background");
+        this.background = color;
+
+        return this;
+    }
+
+    /**
+     * Set the hover background color of the icon button as an RGB hex integer.
+     *
+     * <pre>{@code ui.icon("gear").background(0x2a2f3a).hoverBackground(0x3a4150);}</pre>
+     *
+     * @param color hover background color
+     * @return this component
+     */
+    public UIIconButtonComponent hoverBackground(int color)
+    {
+        this.change("HoverBackground");
+        this.hoverBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the disabled background color of the icon button as an RGB hex
+     * integer.
+     *
+     * <pre>{@code ui.icon("gear").background(0x2a2f3a).disabledBackground(0x1a1d24);}</pre>
+     *
+     * @param color disabled background color
+     * @return this component
+     */
+    public UIIconButtonComponent disabledBackground(int color)
+    {
+        this.change("DisabledBackground");
+        this.disabledBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled border colors of the icon button as RGB
+     * hex integers.
+     *
+     * <pre>{@code ui.icon("gear").borderColors(0x555555, 0xffffff, 0x333333);}</pre>
+     *
+     * @param normal normal border color
+     * @param hover hover border color
+     * @param disabled disabled border color
+     * @return this component
+     */
+    public UIIconButtonComponent borderColors(int normal, int hover, int disabled)
+    {
+        this.change("BorderColor", "HoverBorderColor", "DisabledBorderColor");
+        this.borderColor = normal;
+        this.hoverBorderColor = hover;
+        this.disabledBorderColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the border thickness of the icon button in pixels. Values below
+     * {@code 1} are clamped to {@code 1}.
+     *
+     * <pre>{@code ui.icon("gear").borderColors(0x555555, 0xffffff, 0x333333).borderThickness(2);}</pre>
+     *
+     * @param thickness border thickness in pixels
+     * @return this component
+     */
+    public UIIconButtonComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+        this.borderThickness = Math.max(1, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set the size of the icon in pixels. Values are clamped to {@code 4..64}.
+     *
+     * <pre>{@code ui.icon("gear").iconSize(24);}</pre>
+     *
+     * @param size icon size in pixels
+     * @return this component
+     */
+    public UIIconButtonComponent iconSize(int size)
+    {
+        this.change("IconSize");
+        this.iconSize = Math.max(4, Math.min(64, size));
+
+        return this;
+    }
+
     @Override
     @DiscardMethod
     @Environment(EnvType.CLIENT)
@@ -324,6 +446,41 @@ public class UIIconButtonComponent extends UIComponent
                 button.hoverIcon = button.icon;
             }
         }
+        else if (button instanceof StyledIconElement styled)
+        {
+            if (key.equals("Background"))
+            {
+                styled.background = this.background;
+            }
+            else if (key.equals("HoverBackground"))
+            {
+                styled.hoverBackground = this.hoverBackground;
+            }
+            else if (key.equals("DisabledBackground"))
+            {
+                styled.disabledBackground = this.disabledBackground;
+            }
+            else if (key.equals("BorderColor"))
+            {
+                styled.borderColor = this.borderColor;
+            }
+            else if (key.equals("HoverBorderColor"))
+            {
+                styled.hoverBorderColor = this.hoverBorderColor;
+            }
+            else if (key.equals("DisabledBorderColor"))
+            {
+                styled.disabledBorderColor = this.disabledBorderColor;
+            }
+            else if (key.equals("BorderThickness"))
+            {
+                styled.borderThickness = Math.max(1, this.borderThickness);
+            }
+            else if (key.equals("IconSize"))
+            {
+                styled.iconSize = Math.max(4, Math.min(64, this.iconSize));
+            }
+        }
     }
 
     /**
@@ -367,7 +524,7 @@ public class UIIconButtonComponent extends UIComponent
     public GuiElement create(Object client, UIContext context)
     {
         MinecraftClient mc = (MinecraftClient) client;
-        GuiIconElement button = new GuiIconElement(mc, this.getIcon(), (b) ->
+        StyledIconElement button = new StyledIconElement(mc, this.getIcon(), (b) ->
         {
             if (!this.id.isEmpty())
             {
@@ -396,7 +553,66 @@ public class UIIconButtonComponent extends UIComponent
             button.hoverIcon = this.getHoverIcon();
         }
 
+        button.background = this.background;
+        button.hoverBackground = this.hoverBackground;
+        button.disabledBackground = this.disabledBackground;
+        button.borderColor = this.borderColor;
+        button.hoverBorderColor = this.hoverBorderColor;
+        button.disabledBorderColor = this.disabledBorderColor;
+        button.borderThickness = Math.max(1, this.borderThickness);
+        button.iconSize = Math.max(4, Math.min(64, this.iconSize));
+
         return this.apply(button, context);
+    }
+
+    /**
+     * Client-side icon button element with optional background, border and
+     * icon size customization.
+     */
+    private static class StyledIconElement extends GuiIconElement
+    {
+        public Integer background;
+        public Integer hoverBackground;
+        public Integer disabledBackground;
+        public Integer borderColor;
+        public Integer hoverBorderColor;
+        public Integer disabledBorderColor;
+        public int borderThickness = 1;
+        public int iconSize = 16;
+
+        public StyledIconElement(MinecraftClient mc, Icon icon, java.util.function.Consumer<GuiIconElement> callback)
+        {
+            super(mc, icon, callback);
+        }
+
+        @Override
+        protected void drawSkin(GuiContext context)
+        {
+            boolean disabled = !this.isEnabled();
+            boolean hovered = !disabled && this.area.isInside(context);
+            Integer bg = GuiUIUtils.stateColor(this.background, this.hoverBackground,
+                this.disabledBackground, disabled, hovered);
+            Integer border = GuiUIUtils.stateColor(this.borderColor, this.hoverBorderColor,
+                this.disabledBorderColor, disabled, hovered);
+
+            if (bg != null)
+            {
+                context.drawContext.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    GuiUIUtils.solidRgb(bg));
+            }
+
+            if (border != null)
+            {
+                GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(),
+                    this.area.ey(), GuiUIUtils.solidRgb(border), Math.max(1, this.borderThickness));
+            }
+
+            Icon active = hovered && this.hoverIcon != null ? this.hoverIcon : this.icon;
+            int color = disabled ? this.disabledColor : (hovered ? this.hoverColor : this.iconColor);
+
+            GuiUIUtils.drawIcon(context, active, this.area.mx(), this.area.my(),
+                Math.max(4, Math.min(64, this.iconSize)), color);
+        }
     }
 
     @DiscardMethod
@@ -503,6 +719,32 @@ public class UIIconButtonComponent extends UIComponent
         {
             tag.putString("HoverIcon", this.hoverIcon);
         }
+        if (this.background != null)
+        {
+            tag.putInt("Background", this.background);
+        }
+        if (this.hoverBackground != null)
+        {
+            tag.putInt("HoverBackground", this.hoverBackground);
+        }
+        if (this.disabledBackground != null)
+        {
+            tag.putInt("DisabledBackground", this.disabledBackground);
+        }
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.hoverBorderColor != null)
+        {
+            tag.putInt("HoverBorderColor", this.hoverBorderColor);
+        }
+        if (this.disabledBorderColor != null)
+        {
+            tag.putInt("DisabledBorderColor", this.disabledBorderColor);
+        }
+        tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("IconSize", this.iconSize);
     }
 
     /**
@@ -552,6 +794,38 @@ public class UIIconButtonComponent extends UIComponent
         if (tag.contains("HoverIcon"))
         {
             this.hoverIcon = tag.getString("HoverIcon");
+        }
+        if (tag.contains("Background"))
+        {
+            this.background = tag.getInt("Background");
+        }
+        if (tag.contains("HoverBackground"))
+        {
+            this.hoverBackground = tag.getInt("HoverBackground");
+        }
+        if (tag.contains("DisabledBackground"))
+        {
+            this.disabledBackground = tag.getInt("DisabledBackground");
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("HoverBorderColor"))
+        {
+            this.hoverBorderColor = tag.getInt("HoverBorderColor");
+        }
+        if (tag.contains("DisabledBorderColor"))
+        {
+            this.disabledBorderColor = tag.getInt("DisabledBorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("IconSize"))
+        {
+            this.iconSize = Math.max(4, Math.min(64, tag.getInt("IconSize")));
         }
     }
 }

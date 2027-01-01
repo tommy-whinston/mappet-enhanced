@@ -14,8 +14,8 @@
     - В условиях появилось условие «Права игрока» с проверкой уровня прав. У действия состояния появились режимы «Дополнить» и «Удалить элемент».
     - В выражениях условий и действий добавлены функции `state_has`, `state_len`, `state_num`, `state_str`, `state_get`, `random`, `inv_count` и `player_permission`.
     - В UI API добавлены компоненты выбора: цвет, текстура, выпадающий список, циклический переключатель, список с поиском и множественный выбор.
-    - Добавлены контейнеры и элементы отображения: вкладки, сворачиваемая секция, разделитель, ползунок диапазона, круговой прогресс и столбчатый график.
-    - Для кнопок, иконок, текста, переключателей, слайдеров, прогресса, цикла, списков и изображений добавлены цвета наведения и выключенного состояния, тень текста и дополнительные настройки.
+    - Добавлены контейнеры и элементы отображения: вкладки, сворачиваемая секция, разделитель, ползунок диапазона, панель, значок и столбчатый график.
+    - У большинства компонентов появились свои цвета обычного, наведённого и выключенного состояния, рамки, фоны, отступы, иконки, размеры и выравнивание.
     - В UI-контексте появились типизированные геттеры, а у экрана — свой цвет или градиент фона и фон-картинка.
 - Новые глобальные события:
     - Серверные события:
@@ -540,6 +540,8 @@
         - `IMappetUIBuilder.multiList()` — создание списка с множественным выбором.
         - `IMappetUIBuilder.tabs()` — создание контейнера вкладок.
         - `IMappetUIBuilder.barChart()` — создание столбчатого графика.
+        - `IMappetUIBuilder.badge()` — создание значка-плашки.
+        - `IMappetUIBuilder.panel()` — создание контейнера-панели.
         - `IMappetUIContext.getDataJS()` — данные UI, преобразованные в настоящий JS-объект.
         - `IMappetUIContext.getValue()` — текущее значение данных UI по ID в виде JS-значения или запасное значение, если ID отсутствует.
         - `IMappetUIContext.setValue()` — установка значения данных UI (принимаются JS-значения, NBT-значения и примитивы).
@@ -910,8 +912,33 @@
         - `UIImageComponent.textureSize()` — размер текстуры в пикселях (ширина и высота).
         - `UIImageComponent.hoverColor()` — цвет тонировки при наведении.
         - `UIImageComponent.disabledColor()` — цвет тонировки выключенного компонента.
+        - `UIImageComponent.region()` — область текстуры.
+        - `UIImageComponent.keepAspect()` — сохранение пропорций изображения.
+        - `UIImageComponent.tile()` — замощение изображения.
+        - `UIImageComponent.repeat()` — повторение изображения.
+        - `UIImageComponent.background()` — цвет фона.
+        - `UIImageComponent.hoverBackground()` — цвет фона при наведении.
+        - `UIImageComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UIImageComponent.borderColor()` — цвет рамки.
+        - `UIImageComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UIImageComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UIImageComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UIImageComponent.borderThickness()` — толщина рамки.
         - `UIKeybindComponent.key()` — код назначенной клавиши.
         - `UIKeybindComponent.allowModifiers()` — разрешает ли захват клавиш с модификаторами.
+        - `UIKeybindComponent.background()` — цвет фона.
+        - `UIKeybindComponent.hoverBackground()` — цвет фона при наведении.
+        - `UIKeybindComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UIKeybindComponent.borderColor()` — цвет рамки.
+        - `UIKeybindComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UIKeybindComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UIKeybindComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UIKeybindComponent.borderThickness()` — толщина рамки.
+        - `UIKeybindComponent.textColor()` — цвет текста.
+        - `UIKeybindComponent.color()` — цвет текста или элемента.
+        - `UIKeybindComponent.hoverColor()` — цвет при наведении.
+        - `UIKeybindComponent.disabledColor()` — цвет выключенного компонента.
+        - `UIKeybindComponent.textColors()` — цвета текста: обычный, при наведении и выбранный.
         - `UIProgressBarComponent.value()` — текущее значение прогресс-бара.
         - `UIProgressBarComponent.min()` — минимальное значение шкалы.
         - `UIProgressBarComponent.max()` — максимальное значение шкалы.
@@ -921,6 +948,16 @@
         - `UIProgressBarComponent.hoverColors()` — цвета при наведении.
         - `UIProgressBarComponent.disabledColors()` — цвета выключенного компонента.
         - `UIProgressBarComponent.textColor()` — цвет подписи.
+        - `UIProgressBarComponent.fillColor2()` — второй цвет заливки или градиента.
+        - `UIProgressBarComponent.borderColor()` — цвет рамки.
+        - `UIProgressBarComponent.borderThickness()` — толщина рамки.
+        - `UIProgressBarComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UIProgressBarComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UIProgressBarComponent.labelShadow()` — тень подписи.
+        - `UIProgressBarComponent.labelBackground()` — фон подписи.
+        - `UIProgressBarComponent.labelScale()` — масштаб подписи.
+        - `UIProgressBarComponent.vertical()` — вертикальная ориентация.
+        - `UIProgressBarComponent.reverse()` — обратное направление заполнения.
         - `UISliderComponent.min()` — минимальное значение ползунка.
         - `UISliderComponent.max()` — максимальное значение ползунка.
         - `UISliderComponent.value()` — текущее значение ползунка.
@@ -931,6 +968,17 @@
         - `UISliderComponent.disabledColors()` — цвета выключенного компонента.
         - `UISliderComponent.knobColor()` — цвет ручки.
         - `UISliderComponent.textColor()` — цвет подписи.
+        - `UISliderComponent.fillColor2()` — второй цвет заливки или градиента.
+        - `UISliderComponent.knobColors()` — цвета ручки: обычный, при наведении и выключенный.
+        - `UISliderComponent.knobHoverColor()` — цвет ручки при наведении.
+        - `UISliderComponent.knobDisabledColor()` — цвет ручки выключенного элемента.
+        - `UISliderComponent.knobSize()` — размер ручки.
+        - `UISliderComponent.borderColor()` — цвет рамки.
+        - `UISliderComponent.borderThickness()` — толщина рамки.
+        - `UISliderComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UISliderComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UISliderComponent.showLabel()` — показ подписи.
+        - `UISliderComponent.labelShadow()` — тень подписи.
         - `UITextureComponent.texture()` — текстура.
         - `UITextureComponent.color()` — цвет тонировки.
         - `UITextureComponent.textureSize()` — размер текстуры.
@@ -945,12 +993,29 @@
         - `UITabsComponent.populateData()` — запись данных компонента в NBT.
         - `UITabsComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UITabsComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UITabsComponent.tabColors()` — цвета фона вкладок.
+        - `UITabsComponent.tabTextColors()` — цвета текста вкладок.
+        - `UITabsComponent.tabIcons()` — иконки вкладок.
+        - `UITabsComponent.tabIcon()` — иконка вкладки по индексу.
+        - `UITabsComponent.getTabIcons()` — получение иконок вкладок.
+        - `UITabsComponent.tabIconColors()` — цвета иконок вкладок.
+        - `UITabsComponent.tabIconSize()` — размер иконок вкладок.
+        - `UITabsComponent.tabHeight()` — высота панели вкладок.
+        - `UITabsComponent.contentBackground()` — фон области содержимого.
+        - `UITabsComponent.borderColor()` — цвет рамки.
+        - `UITabsComponent.borderThickness()` — толщина рамки.
+        - `UITabsComponent.tabAlign()` — выравнивание содержимого вкладки.
         - `UISeparatorComponent.color()` — цвет линии.
         - `UISeparatorComponent.thickness()` — толщина линии.
         - `UISeparatorComponent.vertical()` — вертикальная ориентация.
         - `UISeparatorComponent.create()` — создание клиентского элемента компонента.
         - `UISeparatorComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UISeparatorComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UISeparatorComponent.fade()` — затухание разделителя к краям.
+        - `UISeparatorComponent.dashed()` — пунктирный разделитель.
+        - `UISeparatorComponent.dashSize()` — длина штриха разделителя.
+        - `UISeparatorComponent.gapSize()` — размер промежутка пунктирного разделителя.
+        - `UISeparatorComponent.inset()` — отступ разделителя от краёв.
         - `UISearchListComponent.values()` — значения списка.
         - `UISearchListComponent.getValues()` — получение значений списка.
         - `UISearchListComponent.selected()` — выбранный индекс.
@@ -960,6 +1025,29 @@
         - `UISearchListComponent.populateData()` — запись данных компонента в NBT.
         - `UISearchListComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UISearchListComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UISearchListComponent.rowColor()` — цвет строки.
+        - `UISearchListComponent.rowHoverColor()` — цвет строки при наведении.
+        - `UISearchListComponent.rowSelectedColor()` — цвет выбранной строки.
+        - `UISearchListComponent.rowColors()` — цвета строк: обычный, при наведении и выбранный.
+        - `UISearchListComponent.textColor()` — цвет текста.
+        - `UISearchListComponent.textHoverColor()` — цвет текста при наведении.
+        - `UISearchListComponent.textSelectedColor()` — цвет текста выбранной строки.
+        - `UISearchListComponent.textColors()` — цвета текста: обычный, при наведении и выбранный.
+        - `UISearchListComponent.textShadow()` — тень текста.
+        - `UISearchListComponent.rowHeight()` — высота строки.
+        - `UISearchListComponent.borderColor()` — цвет рамки.
+        - `UISearchListComponent.borderThickness()` — толщина рамки.
+        - `UISearchListComponent.searchBackground()` — фон поля поиска.
+        - `UISearchListComponent.searchTextColor()` — цвет текста поиска.
+        - `UISearchListComponent.searchPlaceholderColor()` — цвет подсказки поиска.
+        - `UISearchListComponent.searchBorderColor()` — цвет рамки поля поиска.
+        - `UISearchListComponent.searchBorderThickness()` — толщина рамки поля поиска.
+        - `UISearchListComponent.searchHeight()` — высота поля поиска.
+        - `UISearchListComponent.searchVisible()` — видимость поля поиска.
+        - `UISearchListComponent.scrollbarColor()` — цвет ползунка прокрутки.
+        - `UISearchListComponent.scrollbarTrackColor()` — цвет дорожки прокрутки.
+        - `UISearchListComponent.scrollbarColors()` — цвета прокрутки: дорожка и ползунок.
+        - `UISearchListComponent.scrollbarWidth()` — ширина прокрутки.
         - `UIRangeComponent.min()` — минимальное значение шкалы.
         - `UIRangeComponent.max()` — максимальное значение шкалы.
         - `UIRangeComponent.valueMin()` — нижнее выбранное значение.
@@ -976,6 +1064,19 @@
         - `UIRangeComponent.populateData()` — запись данных компонента в NBT.
         - `UIRangeComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UIRangeComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIRangeComponent.fillColor2()` — второй цвет заливки или градиента.
+        - `UIRangeComponent.knobColors()` — цвета ручки: обычный, при наведении и выключенный.
+        - `UIRangeComponent.knobHoverColor()` — цвет ручки при наведении.
+        - `UIRangeComponent.knobDisabledColor()` — цвет ручки выключенного элемента.
+        - `UIRangeComponent.knobSize()` — размер ручки.
+        - `UIRangeComponent.borderColor()` — цвет рамки.
+        - `UIRangeComponent.borderThickness()` — толщина рамки.
+        - `UIRangeComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UIRangeComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UIRangeComponent.showLabel()` — показ подписи.
+        - `UIRangeComponent.labelShadow()` — тень подписи.
+        - `UIRangeComponent.showValues()` — показ значений.
+        - `UIRangeComponent.valueColor()` — цвет значений.
         - `UIMultiSelectComponent.values()` — значения списка.
         - `UIMultiSelectComponent.getValues()` — получение значений списка.
         - `UIMultiSelectComponent.selected()` — выбранные значения.
@@ -984,6 +1085,41 @@
         - `UIMultiSelectComponent.populateData()` — запись данных компонента в NBT.
         - `UIMultiSelectComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UIMultiSelectComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIMultiSelectComponent.background()` — цвет фона.
+        - `UIMultiSelectComponent.borderColor()` — цвет рамки.
+        - `UIMultiSelectComponent.borderThickness()` — толщина рамки.
+        - `UIMultiSelectComponent.rowHeight()` — высота строки.
+        - `UIMultiSelectComponent.rowColor()` — цвет строки.
+        - `UIMultiSelectComponent.rowHoverColor()` — цвет строки при наведении.
+        - `UIMultiSelectComponent.rowSelectedColor()` — цвет выбранной строки.
+        - `UIMultiSelectComponent.rowDisabledColor()` — цвет выключенной строки.
+        - `UIMultiSelectComponent.rowColors()` — цвета строк: обычный, при наведении и выбранный.
+        - `UIMultiSelectComponent.padding()` — внутренние отступы.
+        - `UIMultiSelectComponent.spacing()` — расстояние между элементами.
+        - `UIMultiSelectComponent.boxColor()` — цвет чекбокса.
+        - `UIMultiSelectComponent.hoverBoxColor()` — цвет чекбокса при наведении.
+        - `UIMultiSelectComponent.disabledBoxColor()` — цвет выключенного чекбокса.
+        - `UIMultiSelectComponent.boxColors()` — цвета чекбокса: обычный, при наведении и выключенный.
+        - `UIMultiSelectComponent.checkedBoxColor()` — цвет отмеченного чекбокса.
+        - `UIMultiSelectComponent.hoverCheckedBoxColor()` — цвет отмеченного чекбокса при наведении.
+        - `UIMultiSelectComponent.disabledCheckedBoxColor()` — цвет выключенного отмеченного чекбокса.
+        - `UIMultiSelectComponent.checkedBoxColors()` — цвета отмеченного чекбокса: обычный, при наведении и выключенный.
+        - `UIMultiSelectComponent.checkColor()` — цвет галочки.
+        - `UIMultiSelectComponent.hoverCheckColor()` — цвет галочки при наведении.
+        - `UIMultiSelectComponent.disabledCheckColor()` — цвет выключенной галочки.
+        - `UIMultiSelectComponent.checkColors()` — цвета галочки: обычный, при наведении и выключенный.
+        - `UIMultiSelectComponent.checkboxSize()` — размер чекбокса.
+        - `UIMultiSelectComponent.checkIcon()` — иконка галочки.
+        - `UIMultiSelectComponent.textColor()` — цвет текста.
+        - `UIMultiSelectComponent.textHoverColor()` — цвет текста при наведении.
+        - `UIMultiSelectComponent.textSelectedColor()` — цвет текста выбранной строки.
+        - `UIMultiSelectComponent.textDisabledColor()` — цвет текста выключенной строки.
+        - `UIMultiSelectComponent.textColors()` — цвета текста: обычный, при наведении и выбранный.
+        - `UIMultiSelectComponent.textShadow()` — тень текста.
+        - `UIMultiSelectComponent.scrollbarColor()` — цвет ползунка прокрутки.
+        - `UIMultiSelectComponent.scrollbarTrackColor()` — цвет дорожки прокрутки.
+        - `UIMultiSelectComponent.scrollbarColors()` — цвета прокрутки: дорожка и ползунок.
+        - `UIMultiSelectComponent.scrollbarWidth()` — ширина прокрутки.
         - `UILabelBaseComponent.shadow()` — тень текста.
         - `UILabelBaseComponent.hoverColor()` — цвет текста при наведении.
         - `UILabelBaseComponent.disabledColor()` — цвет текста выключенного компонента.
@@ -991,6 +1127,12 @@
         - `UIIconButtonComponent.hoverColor()` — цвет иконки при наведении.
         - `UIIconButtonComponent.disabledColor()` — цвет иконки выключенной кнопки.
         - `UIIconButtonComponent.hoverIcon()` — иконка при наведении.
+        - `UIIconButtonComponent.background()` — цвет фона.
+        - `UIIconButtonComponent.hoverBackground()` — цвет фона при наведении.
+        - `UIIconButtonComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UIIconButtonComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UIIconButtonComponent.borderThickness()` — толщина рамки.
+        - `UIIconButtonComponent.iconSize()` — размер иконки.
         - `UIDropdownComponent.values()` — варианты выпадающего списка.
         - `UIDropdownComponent.getValues()` — получение вариантов списка.
         - `UIDropdownComponent.selected()` — выбранный индекс.
@@ -1005,6 +1147,14 @@
         - `UIDropdownComponent.populateData()` — запись данных компонента в NBT.
         - `UIDropdownComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UIDropdownComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIDropdownComponent.icon()` — иконка компонента.
+        - `UIDropdownComponent.arrowIcon()` — иконка стрелки.
+        - `UIDropdownComponent.selectedIcon()` — иконка выбранного пункта.
+        - `UIDropdownComponent.iconColors()` — цвета иконки: обычный, при наведении и выключенный.
+        - `UIDropdownComponent.arrowColors()` — цвета стрелки: обычный, при наведении и выключенный.
+        - `UIDropdownComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UIDropdownComponent.borderThickness()` — толщина рамки.
+        - `UIDropdownComponent.iconSize()` — размер иконки.
         - `UICycleComponent.values()` — значения переключателя.
         - `UICycleComponent.getValues()` — получение значений переключателя.
         - `UICycleComponent.selected()` — выбранный индекс.
@@ -1018,6 +1168,11 @@
         - `UICycleComponent.populateData()` — запись данных компонента в NBT.
         - `UICycleComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UICycleComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UICycleComponent.icon()` — иконка компонента.
+        - `UICycleComponent.iconColors()` — цвета иконки: обычный, при наведении и выключенный.
+        - `UICycleComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UICycleComponent.borderThickness()` — толщина рамки.
+        - `UICycleComponent.iconSize()` — размер иконки.
         - `UIColorComponent.color()` — цвет компонента в ARGB.
         - `UIColorComponent.alpha()` — включение выбора прозрачности.
         - `UIColorComponent.showValue()` — показ hex-значения цвета.
@@ -1031,8 +1186,25 @@
         - `UICollapseComponent.populateData()` — запись данных компонента в NBT.
         - `UICollapseComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UICollapseComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UICollapseComponent.headerColors()` — цвета шапки секции.
+        - `UICollapseComponent.headerTextColors()` — цвета текста шапки секции.
+        - `UICollapseComponent.contentBackground()` — фон области содержимого.
+        - `UICollapseComponent.borderColor()` — цвет рамки.
+        - `UICollapseComponent.borderThickness()` — толщина рамки.
+        - `UICollapseComponent.openIcon()` — иконка развёрнутой секции.
+        - `UICollapseComponent.closedIcon()` — иконка свёрнутой секции.
+        - `UICollapseComponent.iconColors()` — цвета иконки: обычный, при наведении и выключенный.
+        - `UICollapseComponent.iconSize()` — размер иконки.
+        - `UICollapseComponent.headerHeight()` — высота шапки секции.
         - `UIButtonComponent.hoverBackground()` — цвет фона кнопки при наведении.
         - `UIButtonComponent.disabledBackground()` — цвет фона выключенной кнопки.
+        - `UIButtonComponent.icon()` — иконка компонента.
+        - `UIButtonComponent.iconPosition()` — положение иконки.
+        - `UIButtonComponent.iconColors()` — цвета иконки: обычный, при наведении и выключенный.
+        - `UIButtonComponent.iconSize()` — размер иконки.
+        - `UIButtonComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UIButtonComponent.borderThickness()` — толщина рамки.
+        - `UIButtonComponent.textAlign()` — выравнивание текста.
         - `UIBarChartComponent.values()` — значения столбцов.
         - `UIBarChartComponent.getValues()` — получение значений.
         - `UIBarChartComponent.min()` — минимум шкалы.
@@ -1046,6 +1218,113 @@
         - `UIBarChartComponent.populateData()` — запись данных компонента в NBT.
         - `UIBarChartComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UIBarChartComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UILabelComponent.hoverBackground()` — цвет фона при наведении.
+        - `UILabelComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UILabelComponent.padding()` — внутренние отступы.
+        - `UILabelComponent.borderColor()` — цвет рамки.
+        - `UILabelComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UILabelComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UILabelComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UILabelComponent.borderThickness()` — толщина рамки.
+        - `UILabelComponent.icon()` — иконка компонента.
+        - `UILabelComponent.iconPosition()` — положение иконки.
+        - `UILabelComponent.iconColors()` — цвета иконки: обычный, при наведении и выключенный.
+        - `UILabelComponent.iconColor()` — цвет иконки.
+        - `UILabelComponent.hoverIconColor()` — цвет иконки при наведении.
+        - `UILabelComponent.disabledIconColor()` — цвет выключенной иконки.
+        - `UILabelComponent.iconSize()` — размер иконки.
+        - `UILabelComponent.iconGap()` — отступ между иконкой и текстом.
+        - `UITextComponent.background()` — цвет фона.
+        - `UITextComponent.hoverBackground()` — цвет фона при наведении.
+        - `UITextComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UITextComponent.padding()` — внутренние отступы.
+        - `UITextComponent.borderColor()` — цвет рамки.
+        - `UITextComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UITextComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UITextComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UITextComponent.borderThickness()` — толщина рамки.
+        - `UITextareaComponent.background()` — цвет фона.
+        - `UITextareaComponent.hoverBackground()` — цвет фона при наведении.
+        - `UITextareaComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UITextareaComponent.borderColor()` — цвет рамки.
+        - `UITextareaComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UITextareaComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UITextareaComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UITextareaComponent.borderThickness()` — толщина рамки.
+        - `UITextareaComponent.placeholder()` — подсказка пустого поля.
+        - `UITextareaComponent.placeholderColor()` — цвет подсказки пустого поля.
+        - `UITextareaComponent.padding()` — внутренние отступы.
+        - `UITextareaComponent.maxLength()` — максимальная длина текста.
+        - `UITextareaComponent.scroll()` — начальная прокрутка.
+        - `UITextareaComponent.serializeNBT()` — сериализация настроек компонента в NBT.
+        - `UITextareaComponent.deserializeNBT()` — чтение настроек компонента из NBT.
+        - `UITextboxComponent.background()` — цвет фона.
+        - `UITextboxComponent.hoverBackground()` — цвет фона при наведении.
+        - `UITextboxComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UITextboxComponent.borderColor()` — цвет рамки.
+        - `UITextboxComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UITextboxComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UITextboxComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UITextboxComponent.borderThickness()` — толщина рамки.
+        - `UITextboxComponent.placeholder()` — подсказка пустого поля.
+        - `UITextboxComponent.placeholderColor()` — цвет подсказки пустого поля.
+        - `UITextboxComponent.padding()` — внутренние отступы.
+        - `UIToggleComponent.icon()` — иконка компонента.
+        - `UIToggleComponent.iconColors()` — цвета иконки: обычный, при наведении и выключенный.
+        - `UIToggleComponent.iconSize()` — размер иконки.
+        - `UIToggleComponent.boxColors()` — цвета чекбокса: обычный, при наведении и выключенный.
+        - `UIToggleComponent.checkedBoxColors()` — цвета отмеченного чекбокса: обычный, при наведении и выключенный.
+        - `UIToggleComponent.checkColors()` — цвета галочки: обычный, при наведении и выключенный.
+        - `UIToggleComponent.checkboxSize()` — размер чекбокса.
+        - `UIToggleComponent.checkIcon()` — иконка галочки.
+        - `UITrackpadComponent.background()` — цвет фона.
+        - `UITrackpadComponent.hoverBackground()` — цвет фона при наведении.
+        - `UITrackpadComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UITrackpadComponent.borderColor()` — цвет рамки.
+        - `UITrackpadComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UITrackpadComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UITrackpadComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UITrackpadComponent.borderThickness()` — толщина рамки.
+        - `UITrackpadComponent.textColor()` — цвет текста.
+        - `UITrackpadComponent.color()` — цвет текста или элемента.
+        - `UITrackpadComponent.hoverColor()` — цвет при наведении.
+        - `UITrackpadComponent.disabledColor()` — цвет выключенного компонента.
+        - `UITrackpadComponent.textColors()` — цвета текста: обычный, при наведении и выбранный.
+        - `UIPanelComponent.background()` — цвет фона.
+        - `UIPanelComponent.hoverBackground()` — цвет фона при наведении.
+        - `UIPanelComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UIPanelComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UIPanelComponent.borderThickness()` — толщина рамки.
+        - `UIPanelComponent.padding()` — внутренние отступы.
+        - `UIPanelComponent.shadow()` — тень компонента.
+        - `UIPanelComponent.create()` — создание клиентского элемента компонента.
+        - `UIPanelComponent.serializeNBT()` — сериализация настроек компонента в NBT.
+        - `UIPanelComponent.deserializeNBT()` — чтение настроек компонента из NBT.
+        - `UIBadgeComponent.label()` — текст или подпись.
+        - `UIBadgeComponent.color()` — цвет текста или элемента.
+        - `UIBadgeComponent.background()` — цвет фона.
+        - `UIBadgeComponent.hoverBackground()` — цвет фона при наведении.
+        - `UIBadgeComponent.borderColor()` — цвет рамки.
+        - `UIBadgeComponent.borderThickness()` — толщина рамки.
+        - `UIBadgeComponent.padding()` — внутренние отступы.
+        - `UIBadgeComponent.icon()` — иконка компонента.
+        - `UIBadgeComponent.iconColor()` — цвет иконки.
+        - `UIBadgeComponent.iconSize()` — размер иконки.
+        - `UIBadgeComponent.shadow()` — тень компонента.
+        - `UIBadgeComponent.create()` — создание клиентского элемента компонента.
+        - `UIBadgeComponent.serializeNBT()` — сериализация настроек компонента в NBT.
+        - `UIBadgeComponent.deserializeNBT()` — чтение настроек компонента из NBT.
+        - `UIBarChartComponent.barColors()` — цвета столбцов.
+        - `UIBarChartComponent.getBarColors()` — получение палитры столбцов.
+        - `UIBarChartComponent.borderColor()` — цвет рамки.
+        - `UIBarChartComponent.borderThickness()` — толщина рамки.
+        - `UIBarChartComponent.showValues()` — показ значений.
+        - `UIBarChartComponent.valueColor()` — цвет значений.
+        - `UIBarChartComponent.labelColor()` — цвет подписи.
+        - `UIBarChartComponent.labelShadow()` — тень подписи.
+        - `UIBarChartComponent.gridColor()` — цвет сетки графика.
+        - `UIBarChartComponent.gridLines()` — количество линий сетки графика.
+        - `UIBarChartComponent.baselineColor()` — цвет базовой линии графика.
     - Клиентское API:
         - `IScriptClient.getLocalStates()` — локальные клиентские состояния для текущего сервера или мира.
         - `IScriptClient.getGlobalStates()` — локальные клиентские состояния, общие для всех серверов и миров.
@@ -1262,6 +1541,8 @@
         - `IMappetUIBuilder.multiList()` — создание списка с множественным выбором.
         - `IMappetUIBuilder.tabs()` — создание контейнера вкладок.
         - `IMappetUIBuilder.barChart()` — создание столбчатого графика.
+        - `IMappetUIBuilder.badge()` — создание значка-плашки.
+        - `IMappetUIBuilder.panel()` — создание контейнера-панели.
         - `IMappetUIContext.getDataJS()` — UI-данные в виде обычного объекта JavaScript.
         - `IMappetUIContext.getValue()` — текущее значение данных UI по ID или запасное значение, если ID отсутствует.
         - `IMappetUIContext.setValue()` — устанавливает значение данных UI (принимает JS-значения, NBT и примитивы).
@@ -1407,8 +1688,33 @@
         - `UIImageComponent.textureSize()` — задаёт исходный размер текстуры (ширину и высоту).
         - `UIImageComponent.hoverColor()` — цвет тонировки при наведении.
         - `UIImageComponent.disabledColor()` — цвет тонировки выключенного компонента.
+        - `UIImageComponent.region()` — область текстуры.
+        - `UIImageComponent.keepAspect()` — сохранение пропорций изображения.
+        - `UIImageComponent.tile()` — замощение изображения.
+        - `UIImageComponent.repeat()` — повторение изображения.
+        - `UIImageComponent.background()` — цвет фона.
+        - `UIImageComponent.hoverBackground()` — цвет фона при наведении.
+        - `UIImageComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UIImageComponent.borderColor()` — цвет рамки.
+        - `UIImageComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UIImageComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UIImageComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UIImageComponent.borderThickness()` — толщина рамки.
         - `UIKeybindComponent.key()` — устанавливает код клавиши.
         - `UIKeybindComponent.allowModifiers()` — разрешает или запрещает использовать модификаторы в сочетании клавиш.
+        - `UIKeybindComponent.background()` — цвет фона.
+        - `UIKeybindComponent.hoverBackground()` — цвет фона при наведении.
+        - `UIKeybindComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UIKeybindComponent.borderColor()` — цвет рамки.
+        - `UIKeybindComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UIKeybindComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UIKeybindComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UIKeybindComponent.borderThickness()` — толщина рамки.
+        - `UIKeybindComponent.textColor()` — цвет текста.
+        - `UIKeybindComponent.color()` — цвет текста или элемента.
+        - `UIKeybindComponent.hoverColor()` — цвет при наведении.
+        - `UIKeybindComponent.disabledColor()` — цвет выключенного компонента.
+        - `UIKeybindComponent.textColors()` — цвета текста: обычный, при наведении и выбранный.
         - `UIProgressBarComponent.value()` — устанавливает текущее значение полосы прогресса.
         - `UIProgressBarComponent.min()` — устанавливает минимальное значение.
         - `UIProgressBarComponent.max()` — устанавливает максимальное значение.
@@ -1418,6 +1724,16 @@
         - `UIProgressBarComponent.hoverColors()` — цвета при наведении.
         - `UIProgressBarComponent.disabledColors()` — цвета выключенного компонента.
         - `UIProgressBarComponent.textColor()` — цвет подписи.
+        - `UIProgressBarComponent.fillColor2()` — второй цвет заливки или градиента.
+        - `UIProgressBarComponent.borderColor()` — цвет рамки.
+        - `UIProgressBarComponent.borderThickness()` — толщина рамки.
+        - `UIProgressBarComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UIProgressBarComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UIProgressBarComponent.labelShadow()` — тень подписи.
+        - `UIProgressBarComponent.labelBackground()` — фон подписи.
+        - `UIProgressBarComponent.labelScale()` — масштаб подписи.
+        - `UIProgressBarComponent.vertical()` — вертикальная ориентация.
+        - `UIProgressBarComponent.reverse()` — обратное направление заполнения.
         - `UISliderComponent.min()` — устанавливает минимальное значение ползунка.
         - `UISliderComponent.max()` — устанавливает максимальное значение ползунка.
         - `UISliderComponent.value()` — устанавливает текущее значение ползунка.
@@ -1428,6 +1744,17 @@
         - `UISliderComponent.disabledColors()` — цвета выключенного компонента.
         - `UISliderComponent.knobColor()` — цвет ручки.
         - `UISliderComponent.textColor()` — цвет подписи.
+        - `UISliderComponent.fillColor2()` — второй цвет заливки или градиента.
+        - `UISliderComponent.knobColors()` — цвета ручки: обычный, при наведении и выключенный.
+        - `UISliderComponent.knobHoverColor()` — цвет ручки при наведении.
+        - `UISliderComponent.knobDisabledColor()` — цвет ручки выключенного элемента.
+        - `UISliderComponent.knobSize()` — размер ручки.
+        - `UISliderComponent.borderColor()` — цвет рамки.
+        - `UISliderComponent.borderThickness()` — толщина рамки.
+        - `UISliderComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UISliderComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UISliderComponent.showLabel()` — показ подписи.
+        - `UISliderComponent.labelShadow()` — тень подписи.
         - `UITextureComponent.texture()` — текстура.
         - `UITextureComponent.color()` — цвет тонировки.
         - `UITextureComponent.textureSize()` — размер текстуры.
@@ -1442,12 +1769,29 @@
         - `UITabsComponent.populateData()` — запись данных компонента в NBT.
         - `UITabsComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UITabsComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UITabsComponent.tabColors()` — цвета фона вкладок.
+        - `UITabsComponent.tabTextColors()` — цвета текста вкладок.
+        - `UITabsComponent.tabIcons()` — иконки вкладок.
+        - `UITabsComponent.tabIcon()` — иконка вкладки по индексу.
+        - `UITabsComponent.getTabIcons()` — получение иконок вкладок.
+        - `UITabsComponent.tabIconColors()` — цвета иконок вкладок.
+        - `UITabsComponent.tabIconSize()` — размер иконок вкладок.
+        - `UITabsComponent.tabHeight()` — высота панели вкладок.
+        - `UITabsComponent.contentBackground()` — фон области содержимого.
+        - `UITabsComponent.borderColor()` — цвет рамки.
+        - `UITabsComponent.borderThickness()` — толщина рамки.
+        - `UITabsComponent.tabAlign()` — выравнивание содержимого вкладки.
         - `UISeparatorComponent.color()` — цвет линии.
         - `UISeparatorComponent.thickness()` — толщина линии.
         - `UISeparatorComponent.vertical()` — вертикальная ориентация.
         - `UISeparatorComponent.create()` — создание клиентского элемента компонента.
         - `UISeparatorComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UISeparatorComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UISeparatorComponent.fade()` — затухание разделителя к краям.
+        - `UISeparatorComponent.dashed()` — пунктирный разделитель.
+        - `UISeparatorComponent.dashSize()` — длина штриха разделителя.
+        - `UISeparatorComponent.gapSize()` — размер промежутка пунктирного разделителя.
+        - `UISeparatorComponent.inset()` — отступ разделителя от краёв.
         - `UISearchListComponent.values()` — значения списка.
         - `UISearchListComponent.getValues()` — получение значений списка.
         - `UISearchListComponent.selected()` — выбранный индекс.
@@ -1457,6 +1801,29 @@
         - `UISearchListComponent.populateData()` — запись данных компонента в NBT.
         - `UISearchListComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UISearchListComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UISearchListComponent.rowColor()` — цвет строки.
+        - `UISearchListComponent.rowHoverColor()` — цвет строки при наведении.
+        - `UISearchListComponent.rowSelectedColor()` — цвет выбранной строки.
+        - `UISearchListComponent.rowColors()` — цвета строк: обычный, при наведении и выбранный.
+        - `UISearchListComponent.textColor()` — цвет текста.
+        - `UISearchListComponent.textHoverColor()` — цвет текста при наведении.
+        - `UISearchListComponent.textSelectedColor()` — цвет текста выбранной строки.
+        - `UISearchListComponent.textColors()` — цвета текста: обычный, при наведении и выбранный.
+        - `UISearchListComponent.textShadow()` — тень текста.
+        - `UISearchListComponent.rowHeight()` — высота строки.
+        - `UISearchListComponent.borderColor()` — цвет рамки.
+        - `UISearchListComponent.borderThickness()` — толщина рамки.
+        - `UISearchListComponent.searchBackground()` — фон поля поиска.
+        - `UISearchListComponent.searchTextColor()` — цвет текста поиска.
+        - `UISearchListComponent.searchPlaceholderColor()` — цвет подсказки поиска.
+        - `UISearchListComponent.searchBorderColor()` — цвет рамки поля поиска.
+        - `UISearchListComponent.searchBorderThickness()` — толщина рамки поля поиска.
+        - `UISearchListComponent.searchHeight()` — высота поля поиска.
+        - `UISearchListComponent.searchVisible()` — видимость поля поиска.
+        - `UISearchListComponent.scrollbarColor()` — цвет ползунка прокрутки.
+        - `UISearchListComponent.scrollbarTrackColor()` — цвет дорожки прокрутки.
+        - `UISearchListComponent.scrollbarColors()` — цвета прокрутки: дорожка и ползунок.
+        - `UISearchListComponent.scrollbarWidth()` — ширина прокрутки.
         - `UIRangeComponent.min()` — минимальное значение шкалы.
         - `UIRangeComponent.max()` — максимальное значение шкалы.
         - `UIRangeComponent.valueMin()` — нижнее выбранное значение.
@@ -1473,6 +1840,19 @@
         - `UIRangeComponent.populateData()` — запись данных компонента в NBT.
         - `UIRangeComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UIRangeComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIRangeComponent.fillColor2()` — второй цвет заливки или градиента.
+        - `UIRangeComponent.knobColors()` — цвета ручки: обычный, при наведении и выключенный.
+        - `UIRangeComponent.knobHoverColor()` — цвет ручки при наведении.
+        - `UIRangeComponent.knobDisabledColor()` — цвет ручки выключенного элемента.
+        - `UIRangeComponent.knobSize()` — размер ручки.
+        - `UIRangeComponent.borderColor()` — цвет рамки.
+        - `UIRangeComponent.borderThickness()` — толщина рамки.
+        - `UIRangeComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UIRangeComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UIRangeComponent.showLabel()` — показ подписи.
+        - `UIRangeComponent.labelShadow()` — тень подписи.
+        - `UIRangeComponent.showValues()` — показ значений.
+        - `UIRangeComponent.valueColor()` — цвет значений.
         - `UIMultiSelectComponent.values()` — значения списка.
         - `UIMultiSelectComponent.getValues()` — получение значений списка.
         - `UIMultiSelectComponent.selected()` — выбранные значения.
@@ -1481,6 +1861,41 @@
         - `UIMultiSelectComponent.populateData()` — запись данных компонента в NBT.
         - `UIMultiSelectComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UIMultiSelectComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIMultiSelectComponent.background()` — цвет фона.
+        - `UIMultiSelectComponent.borderColor()` — цвет рамки.
+        - `UIMultiSelectComponent.borderThickness()` — толщина рамки.
+        - `UIMultiSelectComponent.rowHeight()` — высота строки.
+        - `UIMultiSelectComponent.rowColor()` — цвет строки.
+        - `UIMultiSelectComponent.rowHoverColor()` — цвет строки при наведении.
+        - `UIMultiSelectComponent.rowSelectedColor()` — цвет выбранной строки.
+        - `UIMultiSelectComponent.rowDisabledColor()` — цвет выключенной строки.
+        - `UIMultiSelectComponent.rowColors()` — цвета строк: обычный, при наведении и выбранный.
+        - `UIMultiSelectComponent.padding()` — внутренние отступы.
+        - `UIMultiSelectComponent.spacing()` — расстояние между элементами.
+        - `UIMultiSelectComponent.boxColor()` — цвет чекбокса.
+        - `UIMultiSelectComponent.hoverBoxColor()` — цвет чекбокса при наведении.
+        - `UIMultiSelectComponent.disabledBoxColor()` — цвет выключенного чекбокса.
+        - `UIMultiSelectComponent.boxColors()` — цвета чекбокса: обычный, при наведении и выключенный.
+        - `UIMultiSelectComponent.checkedBoxColor()` — цвет отмеченного чекбокса.
+        - `UIMultiSelectComponent.hoverCheckedBoxColor()` — цвет отмеченного чекбокса при наведении.
+        - `UIMultiSelectComponent.disabledCheckedBoxColor()` — цвет выключенного отмеченного чекбокса.
+        - `UIMultiSelectComponent.checkedBoxColors()` — цвета отмеченного чекбокса: обычный, при наведении и выключенный.
+        - `UIMultiSelectComponent.checkColor()` — цвет галочки.
+        - `UIMultiSelectComponent.hoverCheckColor()` — цвет галочки при наведении.
+        - `UIMultiSelectComponent.disabledCheckColor()` — цвет выключенной галочки.
+        - `UIMultiSelectComponent.checkColors()` — цвета галочки: обычный, при наведении и выключенный.
+        - `UIMultiSelectComponent.checkboxSize()` — размер чекбокса.
+        - `UIMultiSelectComponent.checkIcon()` — иконка галочки.
+        - `UIMultiSelectComponent.textColor()` — цвет текста.
+        - `UIMultiSelectComponent.textHoverColor()` — цвет текста при наведении.
+        - `UIMultiSelectComponent.textSelectedColor()` — цвет текста выбранной строки.
+        - `UIMultiSelectComponent.textDisabledColor()` — цвет текста выключенной строки.
+        - `UIMultiSelectComponent.textColors()` — цвета текста: обычный, при наведении и выбранный.
+        - `UIMultiSelectComponent.textShadow()` — тень текста.
+        - `UIMultiSelectComponent.scrollbarColor()` — цвет ползунка прокрутки.
+        - `UIMultiSelectComponent.scrollbarTrackColor()` — цвет дорожки прокрутки.
+        - `UIMultiSelectComponent.scrollbarColors()` — цвета прокрутки: дорожка и ползунок.
+        - `UIMultiSelectComponent.scrollbarWidth()` — ширина прокрутки.
         - `UILabelBaseComponent.shadow()` — тень текста.
         - `UILabelBaseComponent.hoverColor()` — цвет текста при наведении.
         - `UILabelBaseComponent.disabledColor()` — цвет текста выключенного компонента.
@@ -1488,6 +1903,12 @@
         - `UIIconButtonComponent.hoverColor()` — цвет иконки при наведении.
         - `UIIconButtonComponent.disabledColor()` — цвет иконки выключенной кнопки.
         - `UIIconButtonComponent.hoverIcon()` — иконка при наведении.
+        - `UIIconButtonComponent.background()` — цвет фона.
+        - `UIIconButtonComponent.hoverBackground()` — цвет фона при наведении.
+        - `UIIconButtonComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UIIconButtonComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UIIconButtonComponent.borderThickness()` — толщина рамки.
+        - `UIIconButtonComponent.iconSize()` — размер иконки.
         - `UIDropdownComponent.values()` — варианты выпадающего списка.
         - `UIDropdownComponent.getValues()` — получение вариантов списка.
         - `UIDropdownComponent.selected()` — выбранный индекс.
@@ -1502,6 +1923,14 @@
         - `UIDropdownComponent.populateData()` — запись данных компонента в NBT.
         - `UIDropdownComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UIDropdownComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UIDropdownComponent.icon()` — иконка компонента.
+        - `UIDropdownComponent.arrowIcon()` — иконка стрелки.
+        - `UIDropdownComponent.selectedIcon()` — иконка выбранного пункта.
+        - `UIDropdownComponent.iconColors()` — цвета иконки: обычный, при наведении и выключенный.
+        - `UIDropdownComponent.arrowColors()` — цвета стрелки: обычный, при наведении и выключенный.
+        - `UIDropdownComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UIDropdownComponent.borderThickness()` — толщина рамки.
+        - `UIDropdownComponent.iconSize()` — размер иконки.
         - `UICycleComponent.values()` — значения переключателя.
         - `UICycleComponent.getValues()` — получение значений переключателя.
         - `UICycleComponent.selected()` — выбранный индекс.
@@ -1515,6 +1944,11 @@
         - `UICycleComponent.populateData()` — запись данных компонента в NBT.
         - `UICycleComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UICycleComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UICycleComponent.icon()` — иконка компонента.
+        - `UICycleComponent.iconColors()` — цвета иконки: обычный, при наведении и выключенный.
+        - `UICycleComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UICycleComponent.borderThickness()` — толщина рамки.
+        - `UICycleComponent.iconSize()` — размер иконки.
         - `UIColorComponent.color()` — цвет компонента в ARGB.
         - `UIColorComponent.alpha()` — включение выбора прозрачности.
         - `UIColorComponent.showValue()` — показ hex-значения цвета.
@@ -1528,8 +1962,25 @@
         - `UICollapseComponent.populateData()` — запись данных компонента в NBT.
         - `UICollapseComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UICollapseComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UICollapseComponent.headerColors()` — цвета шапки секции.
+        - `UICollapseComponent.headerTextColors()` — цвета текста шапки секции.
+        - `UICollapseComponent.contentBackground()` — фон области содержимого.
+        - `UICollapseComponent.borderColor()` — цвет рамки.
+        - `UICollapseComponent.borderThickness()` — толщина рамки.
+        - `UICollapseComponent.openIcon()` — иконка развёрнутой секции.
+        - `UICollapseComponent.closedIcon()` — иконка свёрнутой секции.
+        - `UICollapseComponent.iconColors()` — цвета иконки: обычный, при наведении и выключенный.
+        - `UICollapseComponent.iconSize()` — размер иконки.
+        - `UICollapseComponent.headerHeight()` — высота шапки секции.
         - `UIButtonComponent.hoverBackground()` — цвет фона кнопки при наведении.
         - `UIButtonComponent.disabledBackground()` — цвет фона выключенной кнопки.
+        - `UIButtonComponent.icon()` — иконка компонента.
+        - `UIButtonComponent.iconPosition()` — положение иконки.
+        - `UIButtonComponent.iconColors()` — цвета иконки: обычный, при наведении и выключенный.
+        - `UIButtonComponent.iconSize()` — размер иконки.
+        - `UIButtonComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UIButtonComponent.borderThickness()` — толщина рамки.
+        - `UIButtonComponent.textAlign()` — выравнивание текста.
         - `UIBarChartComponent.values()` — значения столбцов.
         - `UIBarChartComponent.getValues()` — получение значений.
         - `UIBarChartComponent.min()` — минимум шкалы.
@@ -1543,6 +1994,113 @@
         - `UIBarChartComponent.populateData()` — запись данных компонента в NBT.
         - `UIBarChartComponent.serializeNBT()` — сериализация компонента в NBT.
         - `UIBarChartComponent.deserializeNBT()` — чтение компонента из NBT.
+        - `UILabelComponent.hoverBackground()` — цвет фона при наведении.
+        - `UILabelComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UILabelComponent.padding()` — внутренние отступы.
+        - `UILabelComponent.borderColor()` — цвет рамки.
+        - `UILabelComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UILabelComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UILabelComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UILabelComponent.borderThickness()` — толщина рамки.
+        - `UILabelComponent.icon()` — иконка компонента.
+        - `UILabelComponent.iconPosition()` — положение иконки.
+        - `UILabelComponent.iconColors()` — цвета иконки: обычный, при наведении и выключенный.
+        - `UILabelComponent.iconColor()` — цвет иконки.
+        - `UILabelComponent.hoverIconColor()` — цвет иконки при наведении.
+        - `UILabelComponent.disabledIconColor()` — цвет выключенной иконки.
+        - `UILabelComponent.iconSize()` — размер иконки.
+        - `UILabelComponent.iconGap()` — отступ между иконкой и текстом.
+        - `UITextComponent.background()` — цвет фона.
+        - `UITextComponent.hoverBackground()` — цвет фона при наведении.
+        - `UITextComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UITextComponent.padding()` — внутренние отступы.
+        - `UITextComponent.borderColor()` — цвет рамки.
+        - `UITextComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UITextComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UITextComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UITextComponent.borderThickness()` — толщина рамки.
+        - `UITextareaComponent.background()` — цвет фона.
+        - `UITextareaComponent.hoverBackground()` — цвет фона при наведении.
+        - `UITextareaComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UITextareaComponent.borderColor()` — цвет рамки.
+        - `UITextareaComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UITextareaComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UITextareaComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UITextareaComponent.borderThickness()` — толщина рамки.
+        - `UITextareaComponent.placeholder()` — подсказка пустого поля.
+        - `UITextareaComponent.placeholderColor()` — цвет подсказки пустого поля.
+        - `UITextareaComponent.padding()` — внутренние отступы.
+        - `UITextareaComponent.maxLength()` — максимальная длина текста.
+        - `UITextareaComponent.scroll()` — начальная прокрутка.
+        - `UITextareaComponent.serializeNBT()` — сериализация настроек компонента в NBT.
+        - `UITextareaComponent.deserializeNBT()` — чтение настроек компонента из NBT.
+        - `UITextboxComponent.background()` — цвет фона.
+        - `UITextboxComponent.hoverBackground()` — цвет фона при наведении.
+        - `UITextboxComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UITextboxComponent.borderColor()` — цвет рамки.
+        - `UITextboxComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UITextboxComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UITextboxComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UITextboxComponent.borderThickness()` — толщина рамки.
+        - `UITextboxComponent.placeholder()` — подсказка пустого поля.
+        - `UITextboxComponent.placeholderColor()` — цвет подсказки пустого поля.
+        - `UITextboxComponent.padding()` — внутренние отступы.
+        - `UIToggleComponent.icon()` — иконка компонента.
+        - `UIToggleComponent.iconColors()` — цвета иконки: обычный, при наведении и выключенный.
+        - `UIToggleComponent.iconSize()` — размер иконки.
+        - `UIToggleComponent.boxColors()` — цвета чекбокса: обычный, при наведении и выключенный.
+        - `UIToggleComponent.checkedBoxColors()` — цвета отмеченного чекбокса: обычный, при наведении и выключенный.
+        - `UIToggleComponent.checkColors()` — цвета галочки: обычный, при наведении и выключенный.
+        - `UIToggleComponent.checkboxSize()` — размер чекбокса.
+        - `UIToggleComponent.checkIcon()` — иконка галочки.
+        - `UITrackpadComponent.background()` — цвет фона.
+        - `UITrackpadComponent.hoverBackground()` — цвет фона при наведении.
+        - `UITrackpadComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UITrackpadComponent.borderColor()` — цвет рамки.
+        - `UITrackpadComponent.hoverBorderColor()` — цвет рамки при наведении.
+        - `UITrackpadComponent.disabledBorderColor()` — цвет рамки выключенного компонента.
+        - `UITrackpadComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UITrackpadComponent.borderThickness()` — толщина рамки.
+        - `UITrackpadComponent.textColor()` — цвет текста.
+        - `UITrackpadComponent.color()` — цвет текста или элемента.
+        - `UITrackpadComponent.hoverColor()` — цвет при наведении.
+        - `UITrackpadComponent.disabledColor()` — цвет выключенного компонента.
+        - `UITrackpadComponent.textColors()` — цвета текста: обычный, при наведении и выбранный.
+        - `UIPanelComponent.background()` — цвет фона.
+        - `UIPanelComponent.hoverBackground()` — цвет фона при наведении.
+        - `UIPanelComponent.disabledBackground()` — цвет фона выключенного компонента.
+        - `UIPanelComponent.borderColors()` — цвета рамки: обычный, при наведении и выключенный.
+        - `UIPanelComponent.borderThickness()` — толщина рамки.
+        - `UIPanelComponent.padding()` — внутренние отступы.
+        - `UIPanelComponent.shadow()` — тень компонента.
+        - `UIPanelComponent.create()` — создание клиентского элемента компонента.
+        - `UIPanelComponent.serializeNBT()` — сериализация настроек компонента в NBT.
+        - `UIPanelComponent.deserializeNBT()` — чтение настроек компонента из NBT.
+        - `UIBadgeComponent.label()` — текст или подпись.
+        - `UIBadgeComponent.color()` — цвет текста или элемента.
+        - `UIBadgeComponent.background()` — цвет фона.
+        - `UIBadgeComponent.hoverBackground()` — цвет фона при наведении.
+        - `UIBadgeComponent.borderColor()` — цвет рамки.
+        - `UIBadgeComponent.borderThickness()` — толщина рамки.
+        - `UIBadgeComponent.padding()` — внутренние отступы.
+        - `UIBadgeComponent.icon()` — иконка компонента.
+        - `UIBadgeComponent.iconColor()` — цвет иконки.
+        - `UIBadgeComponent.iconSize()` — размер иконки.
+        - `UIBadgeComponent.shadow()` — тень компонента.
+        - `UIBadgeComponent.create()` — создание клиентского элемента компонента.
+        - `UIBadgeComponent.serializeNBT()` — сериализация настроек компонента в NBT.
+        - `UIBadgeComponent.deserializeNBT()` — чтение настроек компонента из NBT.
+        - `UIBarChartComponent.barColors()` — цвета столбцов.
+        - `UIBarChartComponent.getBarColors()` — получение палитры столбцов.
+        - `UIBarChartComponent.borderColor()` — цвет рамки.
+        - `UIBarChartComponent.borderThickness()` — толщина рамки.
+        - `UIBarChartComponent.showValues()` — показ значений.
+        - `UIBarChartComponent.valueColor()` — цвет значений.
+        - `UIBarChartComponent.labelColor()` — цвет подписи.
+        - `UIBarChartComponent.labelShadow()` — тень подписи.
+        - `UIBarChartComponent.gridColor()` — цвет сетки графика.
+        - `UIBarChartComponent.gridLines()` — количество линий сетки графика.
+        - `UIBarChartComponent.baselineColor()` — цвет базовой линии графика.
     - Изменённые сигнатуры:
         - `IScriptWorld.replaceBlocks()` теперь возвращает количество изменённых блоков.
         - `IScriptWorld.fill()` теперь возвращает количество изменённых блоков.

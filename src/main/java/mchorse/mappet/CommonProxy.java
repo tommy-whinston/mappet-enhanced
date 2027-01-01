@@ -17,6 +17,7 @@ import mchorse.mappet.api.triggers.blocks.MorphTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.ScriptTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.SoundTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.StateTriggerBlock;
+import mchorse.mappet.api.ui.components.UIBadgeComponent;
 import mchorse.mappet.api.ui.components.UIBarChartComponent;
 import mchorse.mappet.api.ui.components.UIButtonComponent;
 import mchorse.mappet.api.ui.components.UIClickComponent;
@@ -31,6 +32,7 @@ import mchorse.mappet.api.ui.components.UILabelComponent;
 import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
+import mchorse.mappet.api.ui.components.UIPanelComponent;
 import mchorse.mappet.api.ui.components.UIRangeComponent;
 import mchorse.mappet.api.ui.components.UISearchListComponent;
 import mchorse.mappet.api.ui.components.UISeparatorComponent;
@@ -223,6 +225,7 @@ public class CommonProxy
                 .register("button", UIButtonComponent.class, 0xffffff)
                 .register("icon", UIIconButtonComponent.class, 0xffffff)
                 .register("label", UILabelComponent.class, 0xffffff)
+                .register("badge", UIBadgeComponent.class, 0xffffff)
                 .register("text", UITextComponent.class, 0xffffff)
                 .register("textbox", UITextboxComponent.class, 0xffffff)
                 .register("textarea", UITextareaComponent.class, 0xffffff)
@@ -231,6 +234,7 @@ public class CommonProxy
                 .register("strings", UIStringListComponent.class, 0xffffff)
                 .register("item", UIStackComponent.class, 0xffffff)
                 .register("layout", UILayoutComponent.class, 0xffffff)
+                .register("panel", UIPanelComponent.class, 0xffffff)
                 .register("morph", UIMorphComponent.class, 0xffffff)
                 .register("clickarea", UIClickComponent.class, 0xffffff)
                 .register("color", UIColorComponent.class, 0xffffff)

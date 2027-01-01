@@ -3,9 +3,13 @@ package mchorse.mappet.api.ui.components;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.utils.Area;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.nbt.NbtCompound;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -64,6 +68,36 @@ public class UITrackpadComponent extends UIComponent
     public Double weak;
     public Double strong;
     public Double increment;
+
+    /** Optional custom background color of the trackpad. */
+    public Integer background;
+
+    /** Optional background color used while the mouse cursor hovers over the trackpad. */
+    public Integer hoverBackground;
+
+    /** Optional background color used while the trackpad is disabled. */
+    public Integer disabledBackground;
+
+    /** Optional border color drawn around the trackpad frame. */
+    public Integer borderColor;
+
+    /** Optional border color used while the mouse cursor hovers over the trackpad. */
+    public Integer hoverBorderColor;
+
+    /** Optional border color used while the trackpad is disabled. */
+    public Integer disabledBorderColor;
+
+    /** Border thickness in pixels. */
+    public int borderThickness = 1;
+
+    /** Optional normal value text color (RGB hex). */
+    public Integer color;
+
+    /** Optional value text color used on hover (RGB hex). */
+    public Integer hoverColor;
+
+    /** Optional value text color used when disabled (RGB hex). */
+    public Integer disabledColor;
 
     /**
      * Set the value that of trackpad component.
@@ -437,6 +471,250 @@ public class UITrackpadComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set a custom background color for this trackpad field.
+     *
+     * <pre>{@code
+     * ui.trackpad(5).background(0xaa1e1e1e).borderColor(0xff777777);}</pre>
+     *
+     * @param color ARGB background color
+     * @return this component
+     */
+    public UITrackpadComponent background(int color)
+    {
+        this.change("Background");
+
+        this.background = color;
+
+        return this;
+    }
+
+    /**
+     * Set the background color used while the mouse cursor hovers over this
+     * trackpad. When not set, the normal background is used.
+     *
+     * <pre>{@code
+     * ui.trackpad(5).background(0xaa1e1e1e).hoverBackground(0xaa2e3e55);}</pre>
+     *
+     * @param color ARGB background color
+     * @return this component
+     */
+    public UITrackpadComponent hoverBackground(int color)
+    {
+        this.change("HoverBackground");
+
+        this.hoverBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the background color used while this trackpad is disabled. When not
+     * set, the normal background is used.
+     *
+     * <pre>{@code
+     * ui.trackpad(5).enabled(false).background(0xaa1e1e1e).disabledBackground(0xaa111111);}</pre>
+     *
+     * @param color ARGB background color
+     * @return this component
+     */
+    public UITrackpadComponent disabledBackground(int color)
+    {
+        this.change("DisabledBackground");
+
+        this.disabledBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the border drawn around the trackpad frame.
+     *
+     * <pre>{@code
+     * ui.trackpad(5).borderColor(0xffffffff).borderThickness(2);}</pre>
+     *
+     * @param color RGB or ARGB border color
+     * @return this component
+     */
+    public UITrackpadComponent borderColor(int color)
+    {
+        this.change("BorderColor");
+
+        this.borderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color used while the mouse cursor hovers over this
+     * trackpad.
+     *
+     * <pre>{@code
+     * ui.trackpad(5).borderColor(0xff555555).hoverBorderColor(0xffffffff);}</pre>
+     *
+     * @param color RGB or ARGB border color
+     * @return this component
+     */
+    public UITrackpadComponent hoverBorderColor(int color)
+    {
+        this.change("HoverBorderColor");
+
+        this.hoverBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color used while this trackpad is disabled.
+     *
+     * <pre>{@code
+     * ui.trackpad(5).enabled(false).borderColor(0xff555555).disabledBorderColor(0xff333333);}</pre>
+     *
+     * @param color RGB or ARGB border color
+     * @return this component
+     */
+    public UITrackpadComponent disabledBorderColor(int color)
+    {
+        this.change("DisabledBorderColor");
+
+        this.disabledBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled border colors at once.
+     *
+     * <pre>{@code
+     * ui.trackpad(5).borderColors(0xff555555, 0xffffffff, 0xff333333);}</pre>
+     *
+     * @param normal normal border color
+     * @param hover hover border color
+     * @param disabled disabled border color
+     * @return this component
+     */
+    public UITrackpadComponent borderColors(int normal, int hover, int disabled)
+    {
+        this.change("BorderColor", "HoverBorderColor", "DisabledBorderColor");
+
+        this.borderColor = normal;
+        this.hoverBorderColor = hover;
+        this.disabledBorderColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the thickness of the border drawn around this trackpad in pixels.
+     * Values below {@code 1} are clamped to {@code 1}.
+     *
+     * <pre>{@code
+     * ui.trackpad(5).borderColor(0xffffffff).borderThickness(2);}</pre>
+     *
+     * @param thickness border thickness in pixels
+     * @return this component
+     */
+    public UITrackpadComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+
+        this.borderThickness = Math.max(1, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set the normal value text color of the trackpad (RGB hex).
+     *
+     * <pre>{@code
+     * ui.trackpad(5).textColor(0xffffcc00);}</pre>
+     *
+     * @param color RGB text color
+     * @return this component
+     */
+    public UITrackpadComponent textColor(int color)
+    {
+        this.change("Color");
+
+        this.color = color;
+
+        return this;
+    }
+
+    /**
+     * Alias for {@link #textColor(int)} that sets the normal value text color.
+     *
+     * <pre>{@code
+     * ui.trackpad(5).color(0xffffcc00);}</pre>
+     *
+     * @param color RGB text color
+     * @return this component
+     */
+    public UITrackpadComponent color(int color)
+    {
+        return this.textColor(color);
+    }
+
+    /**
+     * Set the value text color used while the mouse cursor hovers over this
+     * trackpad (RGB hex). When not set, the normal text color is used.
+     *
+     * <pre>{@code
+     * ui.trackpad(5).hoverColor(0xffffffff);}</pre>
+     *
+     * @param color RGB text color
+     * @return this component
+     */
+    public UITrackpadComponent hoverColor(int color)
+    {
+        this.change("HoverColor");
+
+        this.hoverColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the value text color used while this trackpad is disabled (RGB hex).
+     * When not set, the normal text color is used.
+     *
+     * <pre>{@code
+     * ui.trackpad(5).enabled(false).disabledColor(0xff888888);}</pre>
+     *
+     * @param color RGB text color
+     * @return this component
+     */
+    public UITrackpadComponent disabledColor(int color)
+    {
+        this.change("DisabledColor");
+
+        this.disabledColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled value text colors at once.
+     *
+     * <pre>{@code
+     * ui.trackpad(5).textColors(0xffffff, 0xffffcc, 0x888888);}</pre>
+     *
+     * @param normal normal text color
+     * @param hover hover text color
+     * @param disabled disabled text color
+     * @return this component
+     */
+    public UITrackpadComponent textColors(int normal, int hover, int disabled)
+    {
+        this.change("Color", "HoverColor", "DisabledColor");
+
+        this.color = normal;
+        this.hoverColor = hover;
+        this.disabledColor = disabled;
+
+        return this;
+    }
+
     @Override
     @DiscardMethod
     protected int getDefaultUpdateDelay()
@@ -451,7 +729,7 @@ public class UITrackpadComponent extends UIComponent
     {
         super.applyProperty(context, key, element);
 
-        GuiTrackpadElement trackpad = (GuiTrackpadElement) element;
+        StyledTrackpadElement trackpad = (StyledTrackpadElement) element;
 
         if (key.equals("Value") && this.value != null)
         {
@@ -485,6 +763,31 @@ public class UITrackpadComponent extends UIComponent
         {
             trackpad.increment = this.increment;
         }
+
+        this.applyTo(trackpad);
+    }
+
+    /**
+     * Internal helper that copies this component's background, border and text
+     * colors onto the given styled trackpad element.
+     *
+     * @param trackpad styled trackpad element to configure
+     */
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    private void applyTo(StyledTrackpadElement trackpad)
+    {
+        trackpad.normalBackground = this.background;
+        trackpad.hoverBackground = this.hoverBackground;
+        trackpad.disabledBackground = this.disabledBackground;
+        trackpad.borderColor = this.borderColor;
+        trackpad.hoverBorderColor = this.hoverBorderColor;
+        trackpad.disabledBorderColor = this.disabledBorderColor;
+        trackpad.borderThickness = Math.max(1, this.borderThickness);
+        trackpad.normalTextColor = this.color;
+        trackpad.hoverTextColor = this.hoverColor;
+        trackpad.disabledTextColor = this.disabledColor;
+        trackpad.applyStyle();
     }
 
     /**
@@ -534,7 +837,7 @@ public class UITrackpadComponent extends UIComponent
     public GuiElement create(Object client, UIContext context)
     {
         MinecraftClient mc = (MinecraftClient) client;
-        GuiTrackpadElement element = new GuiTrackpadElement(mc, (Consumer<Double>) null);
+        StyledTrackpadElement element = new StyledTrackpadElement(mc);
 
         element.callback = (v) ->
         {
@@ -584,6 +887,8 @@ public class UITrackpadComponent extends UIComponent
         {
             element.increment = this.increment;
         }
+
+        this.applyTo(element);
 
         return this.apply(element, context);
     }
@@ -729,6 +1034,46 @@ public class UITrackpadComponent extends UIComponent
         {
             tag.putDouble("Increment", this.increment);
         }
+
+        if (this.background != null)
+        {
+            tag.putInt("Background", this.background);
+        }
+        if (this.hoverBackground != null)
+        {
+            tag.putInt("HoverBackground", this.hoverBackground);
+        }
+        if (this.disabledBackground != null)
+        {
+            tag.putInt("DisabledBackground", this.disabledBackground);
+        }
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.hoverBorderColor != null)
+        {
+            tag.putInt("HoverBorderColor", this.hoverBorderColor);
+        }
+        if (this.disabledBorderColor != null)
+        {
+            tag.putInt("DisabledBorderColor", this.disabledBorderColor);
+        }
+
+        tag.putInt("BorderThickness", this.borderThickness);
+
+        if (this.color != null)
+        {
+            tag.putInt("Color", this.color);
+        }
+        if (this.hoverColor != null)
+        {
+            tag.putInt("HoverColor", this.hoverColor);
+        }
+        if (this.disabledColor != null)
+        {
+            tag.putInt("DisabledColor", this.disabledColor);
+        }
     }
 
     /**
@@ -805,5 +1150,188 @@ public class UITrackpadComponent extends UIComponent
         {
             this.increment = tag.getDouble("Increment");
         }
+        if (tag.contains("Background"))
+        {
+            this.background = tag.getInt("Background");
+        }
+        if (tag.contains("HoverBackground"))
+        {
+            this.hoverBackground = tag.getInt("HoverBackground");
+        }
+        if (tag.contains("DisabledBackground"))
+        {
+            this.disabledBackground = tag.getInt("DisabledBackground");
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("HoverBorderColor"))
+        {
+            this.hoverBorderColor = tag.getInt("HoverBorderColor");
+        }
+        if (tag.contains("DisabledBorderColor"))
+        {
+            this.disabledBorderColor = tag.getInt("DisabledBorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("Color"))
+        {
+            this.color = tag.getInt("Color");
+        }
+        if (tag.contains("HoverColor"))
+        {
+            this.hoverColor = tag.getInt("HoverColor");
+        }
+        if (tag.contains("DisabledColor"))
+        {
+            this.disabledColor = tag.getInt("DisabledColor");
+        }
+    }
+
+    /**
+     * Styled trackpad element adding custom background, border and value text
+     * colors while preserving McLib's drag, increment and typing behavior.
+     */
+    @Environment(EnvType.CLIENT)
+    private class StyledTrackpadElement extends GuiTrackpadElement
+    {
+        public Integer normalBackground;
+        public Integer hoverBackground;
+        public Integer disabledBackground;
+        public Integer borderColor;
+        public Integer hoverBorderColor;
+        public Integer disabledBorderColor;
+        public int borderThickness = 1;
+        public Integer normalTextColor;
+        public Integer hoverTextColor;
+        public Integer disabledTextColor;
+        private int baseFieldTextColor = 0xe0e0e0;
+        private boolean styleDisabled;
+        private boolean styleHovered;
+
+        StyledTrackpadElement(MinecraftClient mc)
+        {
+            super(mc, (Consumer<Double>) null);
+            this.area = new StyledArea();
+        }
+
+        /**
+         * Applies stored text and background colors to the underlying text
+         * field and area after style properties changed.
+         */
+        private void applyStyle()
+        {
+            if (this.normalTextColor != null)
+            {
+                this.baseFieldTextColor = this.normalTextColor;
+                this.field.setTextColor(this.normalTextColor);
+            }
+            else
+            {
+                this.field.setTextColor(this.baseFieldTextColor);
+            }
+
+            if (this.disabledTextColor != null)
+            {
+                this.field.setDisabledTextColour(this.disabledTextColor);
+            }
+        }
+
+        /**
+         * Draws the trackpad and an optional custom border around it.
+         *
+         * <pre>{@code
+         * trackpad.draw(context);
+         * }</pre>
+         *
+         * @param context GUI context
+         */
+        @Override
+        public void draw(GuiContext context)
+        {
+            this.styleDisabled = !this.isEnabled();
+            this.styleHovered = this.area.isInside(context);
+            boolean swapped = false;
+
+            if (!this.styleDisabled && this.styleHovered && this.hoverTextColor != null)
+            {
+                this.field.setTextColor(this.hoverTextColor);
+                swapped = true;
+            }
+
+            try
+            {
+                super.draw(context);
+            }
+            finally
+            {
+                if (swapped)
+                {
+                    this.field.setTextColor(this.baseFieldTextColor);
+                }
+            }
+
+            DrawContext draw = context.drawContext;
+
+            if (draw != null && this.area.w > 0 && this.area.h > 0)
+            {
+                Integer border = GuiUIUtils.stateColor(this.borderColor, this.hoverBorderColor,
+                    this.disabledBorderColor, this.styleDisabled, this.styleHovered);
+
+                if (border != null)
+                {
+                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(border), Math.max(1, this.borderThickness));
+                }
+            }
+        }
+
+        /**
+         * Area subclass that intercepts the trackpad's solid black background
+         * fill and replaces it with a customizable state-aware color.
+         */
+        private class StyledArea extends Area
+        {
+            /**
+             * Draws an area rectangle, replacing the trackpad's default black
+             * background fill with the configured custom background color.
+             *
+             * <pre>{@code
+             * area.draw(0xff000000);
+             * }</pre>
+             *
+             * @param color ARGB color to draw
+             */
+            @Override
+            public void draw(int color)
+            {
+                if (color == 0xff000000)
+                {
+                    Integer bg = GuiUIUtils.stateColor(StyledTrackpadElement.this.normalBackground,
+                        StyledTrackpadElement.this.hoverBackground,
+                        StyledTrackpadElement.this.disabledBackground,
+                        StyledTrackpadElement.this.styleDisabled,
+                        StyledTrackpadElement.this.styleHovered);
+
+                    if (bg != null)
+                    {
+                        super.draw(normalizeColor(bg));
+
+                        return;
+                    }
+                }
+
+                super.draw(color);
+            }
+        }
+    }
+
+    private static int normalizeColor(int color)
+    {
+        return (color >>> 24) == 0 ? (0xff000000 | color) : color;
     }
 }

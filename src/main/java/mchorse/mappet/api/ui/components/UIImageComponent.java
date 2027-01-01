@@ -74,6 +74,54 @@ public class UIImageComponent extends UIComponent
     public Integer disabledColor;
 
     /**
+     * Optional background color drawn behind the image (ARGB hex).
+     */
+    public Integer background;
+
+    /**
+     * Optional background color used while the mouse cursor hovers over this component.
+     */
+    public Integer hoverBackground;
+
+    /**
+     * Optional background color used while this component is disabled.
+     */
+    public Integer disabledBackground;
+
+    /** Optional border color drawn around the component frame. */
+    public Integer borderColor;
+
+    /** Optional border color used while the mouse cursor hovers over this component. */
+    public Integer hoverBorderColor;
+
+    /** Optional border color used while this component is disabled. */
+    public Integer disabledBorderColor;
+
+    /** Border thickness in pixels. */
+    public int borderThickness = 1;
+
+    /** Horizontal offset in pixels of the texture region inside the source texture. */
+    public int regionX;
+
+    /** Vertical offset in pixels of the texture region inside the source texture. */
+    public int regionY;
+
+    /**
+     * Width in pixels of the texture region. A value of {@code 0} (together
+     * with {@link #regionHeight}{@code == 0}) means the whole texture is used.
+     */
+    public int regionWidth;
+
+    /** Height in pixels of the texture region. See {@link #regionWidth}. */
+    public int regionHeight;
+
+    /** Whether the image should preserve its source aspect ratio when fitted into the frame. */
+    public boolean keepAspect;
+
+    /** Whether the texture should be tiled (repeated) across the frame. */
+    public boolean tile;
+
+    /**
      * Set the resource location of the texture drawn by this component, for
      * example {@code "minecraft:textures/item/diamond.png"}. Passing
      * {@code null} clears the texture. Returns this component for chaining.
@@ -300,10 +348,255 @@ public class UIImageComponent extends UIComponent
      */
     public UIImageComponent textureSize(int width, int height)
     {
-        this.change("TextureSize");
+        this.change("TextureWidth", "TextureHeight");
 
         this.textureWidth = Math.max(1, width);
         this.textureHeight = Math.max(1, height);
+
+        return this;
+    }
+
+    /**
+     * Set the texture region (sprite) to draw from the source texture. The
+     * region is specified in texture pixels and allows drawing a fragment of a
+     * larger atlas or sprite sheet. Passing a width or height of {@code 0}
+     * resets the region to the whole texture.
+     *
+     * <pre>{@code
+     * ui.image("minecraft:textures/gui/container/inventory.png")
+     *     .textureSize(256, 256)
+     *     .region(0, 0, 176, 166);}</pre>
+     *
+     * @param x horizontal offset in texture pixels
+     * @param y vertical offset in texture pixels
+     * @param width region width in texture pixels, or 0 to use the whole texture
+     * @param height region height in texture pixels, or 0 to use the whole texture
+     * @return this component
+     */
+    public UIImageComponent region(int x, int y, int width, int height)
+    {
+        this.change("RegionX", "RegionY", "RegionWidth", "RegionHeight");
+
+        this.regionX = Math.max(0, x);
+        this.regionY = Math.max(0, y);
+        this.regionWidth = Math.max(0, width);
+        this.regionHeight = Math.max(0, height);
+
+        return this;
+    }
+
+    /**
+     * Enable or disable preserving the source aspect ratio when scaling the
+     * image into the component frame. When enabled, the image is fitted and
+     * centered inside the frame instead of being stretched.
+     *
+     * <pre>{@code
+     * ui.image("minecraft:textures/item/diamond.png")
+     *     .textureSize(16, 16).keepAspect(true);}</pre>
+     *
+     * @param keepAspect {@code true} to keep aspect ratio, {@code false} to stretch
+     * @return this component
+     */
+    public UIImageComponent keepAspect(boolean keepAspect)
+    {
+        this.change("KeepAspect");
+
+        this.keepAspect = keepAspect;
+
+        return this;
+    }
+
+    /**
+     * Enable or disable tiling (repeating) the texture across the component
+     * frame. Tiles are drawn using the configured region (or whole texture) at
+     * its natural pixel size and clipped to the component frame.
+     *
+     * <pre>{@code
+     * ui.image("minecraft:textures/block/stone.png")
+     *     .textureSize(16, 16).tile(true);}</pre>
+     *
+     * @param tile {@code true} to tile the texture, {@code false} to draw it once
+     * @return this component
+     */
+    public UIImageComponent tile(boolean tile)
+    {
+        this.change("Tile");
+
+        this.tile = tile;
+
+        return this;
+    }
+
+    /**
+     * Alias for {@link #tile(boolean)} that enables or disables texture tiling.
+     *
+     * <pre>{@code
+     * ui.image("minecraft:textures/block/stone.png")
+     *     .textureSize(16, 16).repeat(true);}</pre>
+     *
+     * @param repeat {@code true} to repeat the texture, {@code false} to draw it once
+     * @return this component
+     */
+    public UIImageComponent repeat(boolean repeat)
+    {
+        return this.tile(repeat);
+    }
+
+    /**
+     * Set the background color drawn behind the image as an ARGB hex integer.
+     *
+     * <pre>{@code
+     * ui.image("minecraft:textures/item/diamond.png")
+     *     .background(0xff202020).borderColor(0xffffffff).borderThickness(1);}</pre>
+     *
+     * @param color ARGB background color
+     * @return this component
+     */
+    public UIImageComponent background(int color)
+    {
+        this.change("Background");
+
+        this.background = color;
+
+        return this;
+    }
+
+    /**
+     * Set the background color used while the mouse cursor hovers over this
+     * image component. When not set, the normal background is used.
+     *
+     * <pre>{@code
+     * ui.image("minecraft:textures/item/diamond.png")
+     *     .background(0xff202020).hoverBackground(0xff334455);}</pre>
+     *
+     * @param color ARGB background color
+     * @return this component
+     */
+    public UIImageComponent hoverBackground(int color)
+    {
+        this.change("HoverBackground");
+
+        this.hoverBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the background color used while this image component is disabled.
+     * When not set, the normal background is used.
+     *
+     * <pre>{@code
+     * ui.image("minecraft:textures/item/diamond.png").enabled(false)
+     *     .background(0xff202020).disabledBackground(0xff111111);}</pre>
+     *
+     * @param color ARGB background color
+     * @return this component
+     */
+    public UIImageComponent disabledBackground(int color)
+    {
+        this.change("DisabledBackground");
+
+        this.disabledBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the border drawn around the component frame.
+     *
+     * <pre>{@code
+     * ui.image("minecraft:textures/item/diamond.png").borderColor(0xffffffff);}</pre>
+     *
+     * @param color RGB or ARGB border color
+     * @return this component
+     */
+    public UIImageComponent borderColor(int color)
+    {
+        this.change("BorderColor");
+
+        this.borderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color used while the mouse cursor hovers over this
+     * component.
+     *
+     * <pre>{@code
+     * ui.image("minecraft:textures/item/diamond.png")
+     *     .borderColor(0xff555555).hoverBorderColor(0xffffffff);}</pre>
+     *
+     * @param color RGB or ARGB border color
+     * @return this component
+     */
+    public UIImageComponent hoverBorderColor(int color)
+    {
+        this.change("HoverBorderColor");
+
+        this.hoverBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color used while this component is disabled.
+     *
+     * <pre>{@code
+     * ui.image("minecraft:textures/item/diamond.png").enabled(false)
+     *     .borderColor(0xff555555).disabledBorderColor(0xff333333);}</pre>
+     *
+     * @param color RGB or ARGB border color
+     * @return this component
+     */
+    public UIImageComponent disabledBorderColor(int color)
+    {
+        this.change("DisabledBorderColor");
+
+        this.disabledBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled border colors at once.
+     *
+     * <pre>{@code
+     * ui.image("minecraft:textures/item/diamond.png")
+     *     .borderColors(0xff555555, 0xffffffff, 0xff333333);}</pre>
+     *
+     * @param normal normal border color
+     * @param hover hover border color
+     * @param disabled disabled border color
+     * @return this component
+     */
+    public UIImageComponent borderColors(int normal, int hover, int disabled)
+    {
+        this.change("BorderColor", "HoverBorderColor", "DisabledBorderColor");
+
+        this.borderColor = normal;
+        this.hoverBorderColor = hover;
+        this.disabledBorderColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the thickness of the border drawn around this component in pixels.
+     * Values below {@code 1} are clamped to {@code 1}.
+     *
+     * <pre>{@code
+     * ui.image("minecraft:textures/item/diamond.png")
+     *     .borderColor(0xffffffff).borderThickness(2);}</pre>
+     *
+     * @param thickness border thickness in pixels
+     * @return this component
+     */
+    public UIImageComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+
+        this.borderThickness = Math.max(1, thickness);
 
         return this;
     }
@@ -365,6 +658,19 @@ public class UIImageComponent extends UIComponent
         element.color = this.color;
         element.textureWidth = this.textureWidth;
         element.textureHeight = this.textureHeight;
+        element.regionX = this.regionX;
+        element.regionY = this.regionY;
+        element.regionWidth = this.regionWidth;
+        element.regionHeight = this.regionHeight;
+        element.keepAspect = this.keepAspect;
+        element.tile = this.tile;
+        element.background = this.background;
+        element.hoverBackground = this.hoverBackground;
+        element.disabledBackground = this.disabledBackground;
+        element.borderColor = this.borderColor;
+        element.hoverBorderColor = this.hoverBorderColor;
+        element.disabledBorderColor = this.disabledBorderColor;
+        element.borderThickness = Math.max(1, this.borderThickness);
 
         if (element instanceof StyledImageElement styled)
         {
@@ -427,6 +733,38 @@ public class UIImageComponent extends UIComponent
 
         tag.putInt("TextureWidth", this.textureWidth);
         tag.putInt("TextureHeight", this.textureHeight);
+        tag.putInt("RegionX", this.regionX);
+        tag.putInt("RegionY", this.regionY);
+        tag.putInt("RegionWidth", this.regionWidth);
+        tag.putInt("RegionHeight", this.regionHeight);
+        tag.putBoolean("KeepAspect", this.keepAspect);
+        tag.putBoolean("Tile", this.tile);
+
+        if (this.background != null)
+        {
+            tag.putInt("Background", this.background);
+        }
+        if (this.hoverBackground != null)
+        {
+            tag.putInt("HoverBackground", this.hoverBackground);
+        }
+        if (this.disabledBackground != null)
+        {
+            tag.putInt("DisabledBackground", this.disabledBackground);
+        }
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.hoverBorderColor != null)
+        {
+            tag.putInt("HoverBorderColor", this.hoverBorderColor);
+        }
+        if (this.disabledBorderColor != null)
+        {
+            tag.putInt("DisabledBorderColor", this.disabledBorderColor);
+        }
+        tag.putInt("BorderThickness", this.borderThickness);
     }
 
     /**
@@ -480,6 +818,58 @@ public class UIImageComponent extends UIComponent
         if (tag.contains("TextureHeight"))
         {
             this.textureHeight = tag.getInt("TextureHeight");
+        }
+        if (tag.contains("RegionX"))
+        {
+            this.regionX = Math.max(0, tag.getInt("RegionX"));
+        }
+        if (tag.contains("RegionY"))
+        {
+            this.regionY = Math.max(0, tag.getInt("RegionY"));
+        }
+        if (tag.contains("RegionWidth"))
+        {
+            this.regionWidth = Math.max(0, tag.getInt("RegionWidth"));
+        }
+        if (tag.contains("RegionHeight"))
+        {
+            this.regionHeight = Math.max(0, tag.getInt("RegionHeight"));
+        }
+        if (tag.contains("KeepAspect"))
+        {
+            this.keepAspect = tag.getBoolean("KeepAspect");
+        }
+        if (tag.contains("Tile"))
+        {
+            this.tile = tag.getBoolean("Tile");
+        }
+        if (tag.contains("Background"))
+        {
+            this.background = tag.getInt("Background");
+        }
+        if (tag.contains("HoverBackground"))
+        {
+            this.hoverBackground = tag.getInt("HoverBackground");
+        }
+        if (tag.contains("DisabledBackground"))
+        {
+            this.disabledBackground = tag.getInt("DisabledBackground");
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("HoverBorderColor"))
+        {
+            this.hoverBorderColor = tag.getInt("HoverBorderColor");
+        }
+        if (tag.contains("DisabledBorderColor"))
+        {
+            this.disabledBorderColor = tag.getInt("DisabledBorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
         }
     }
 

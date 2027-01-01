@@ -2,6 +2,7 @@ package mchorse.mappet.api.ui.components;
 
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mappet.compat.Constants;
 import mchorse.mclib.McLib;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
@@ -118,6 +119,25 @@ public class UICycleComponent extends UIComponent
      * the normal text color.
      */
     public Integer disabledColor;
+
+    /** Optional icon ID drawn on the left side of the cycle button. */
+    public String icon = "";
+    /** Normal icon color. */
+    public Integer iconColor;
+    /** Icon color on hover. */
+    public Integer hoverIconColor;
+    /** Icon color when disabled. */
+    public Integer disabledIconColor;
+    /** Normal border color. */
+    public Integer borderColor;
+    /** Border color on hover. */
+    public Integer hoverBorderColor;
+    /** Border color when disabled. */
+    public Integer disabledBorderColor;
+    /** Border thickness in pixels. */
+    public int borderThickness = 1;
+    /** Icon size in pixels. */
+    public int iconSize = 12;
 
     /**
      * Replace the available values of this cycle component with the given
@@ -511,6 +531,98 @@ public class UICycleComponent extends UIComponent
     }
 
     /**
+     * Set an icon ID drawn on the left side of the cycle button from McLib's
+     * icon registry. An empty string removes the icon.
+     *
+     * <pre>{@code ui.cycle("Low", "High").icon("gear");}</pre>
+     *
+     * @param icon icon ID from McLib's icon registry
+     * @return this component
+     */
+    public UICycleComponent icon(String icon)
+    {
+        this.change("Icon");
+        this.icon = icon == null ? "" : icon;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled colors of the cycle button icon as RGB
+     * hex integers.
+     *
+     * <pre>{@code ui.cycle("Low", "High").icon("gear").iconColors(0xffffff, 0xffaa00, 0x777777);}</pre>
+     *
+     * @param normal normal icon color
+     * @param hover hover icon color
+     * @param disabled disabled icon color
+     * @return this component
+     */
+    public UICycleComponent iconColors(int normal, int hover, int disabled)
+    {
+        this.change("IconColor", "HoverIconColor", "DisabledIconColor");
+        this.iconColor = normal;
+        this.hoverIconColor = hover;
+        this.disabledIconColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled border colors of the cycle button as RGB
+     * hex integers.
+     *
+     * <pre>{@code ui.cycle("Low", "High").borderColors(0x555555, 0xffffff, 0x333333);}</pre>
+     *
+     * @param normal normal border color
+     * @param hover hover border color
+     * @param disabled disabled border color
+     * @return this component
+     */
+    public UICycleComponent borderColors(int normal, int hover, int disabled)
+    {
+        this.change("BorderColor", "HoverBorderColor", "DisabledBorderColor");
+        this.borderColor = normal;
+        this.hoverBorderColor = hover;
+        this.disabledBorderColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the border thickness in pixels. Values below {@code 1} are clamped
+     * to {@code 1}.
+     *
+     * <pre>{@code ui.cycle("Low", "High").borderColors(0x555555, 0xffffff, 0x333333).borderThickness(2);}</pre>
+     *
+     * @param thickness border thickness in pixels
+     * @return this component
+     */
+    public UICycleComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+        this.borderThickness = Math.max(1, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set the icon size in pixels. Values are clamped to {@code 4..48}.
+     *
+     * <pre>{@code ui.cycle("Low", "High").icon("gear").iconSize(16);}</pre>
+     *
+     * @param size icon size in pixels
+     * @return this component
+     */
+    public UICycleComponent iconSize(int size)
+    {
+        this.change("IconSize");
+        this.iconSize = Math.max(4, Math.min(48, size));
+
+        return this;
+    }
+
+    /**
      * Create the underlying client-side McLib {@link GuiCirculateElement} for
      * the given Minecraft client and UI context.
      *
@@ -580,6 +692,7 @@ public class UICycleComponent extends UIComponent
         button.textColor = this.textColor;
         button.hoverColor = this.hoverColor;
         button.disabledColor = this.disabledColor;
+        this.applyStyle(button);
 
         if (this.background != null)
         {
@@ -686,6 +799,31 @@ public class UICycleComponent extends UIComponent
         {
             button.disabledColor = this.disabledColor;
         }
+        else
+        {
+            this.applyStyle(button);
+        }
+    }
+
+    /**
+     * Copy additional icon and border style fields onto the styled cycle
+     * element.
+     *
+     * @param button styled cycle button element
+     */
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    private void applyStyle(StyledCycleElement button)
+    {
+        button.icon = this.icon == null ? "" : this.icon;
+        button.iconColor = this.iconColor;
+        button.hoverIconColor = this.hoverIconColor;
+        button.disabledIconColor = this.disabledIconColor;
+        button.borderColor = this.borderColor;
+        button.hoverBorderColor = this.hoverBorderColor;
+        button.disabledBorderColor = this.disabledBorderColor;
+        button.borderThickness = Math.max(1, this.borderThickness);
+        button.iconSize = Math.max(4, Math.min(48, this.iconSize));
     }
 
     /**
@@ -815,6 +953,36 @@ public class UICycleComponent extends UIComponent
         {
             tag.putInt("DisabledColor", this.disabledColor);
         }
+        if (this.icon != null && !this.icon.isEmpty())
+        {
+            tag.putString("Icon", this.icon);
+        }
+        if (this.iconColor != null)
+        {
+            tag.putInt("IconColor", this.iconColor);
+        }
+        if (this.hoverIconColor != null)
+        {
+            tag.putInt("HoverIconColor", this.hoverIconColor);
+        }
+        if (this.disabledIconColor != null)
+        {
+            tag.putInt("DisabledIconColor", this.disabledIconColor);
+        }
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.hoverBorderColor != null)
+        {
+            tag.putInt("HoverBorderColor", this.hoverBorderColor);
+        }
+        if (this.disabledBorderColor != null)
+        {
+            tag.putInt("DisabledBorderColor", this.disabledBorderColor);
+        }
+        tag.putInt("BorderThickness", this.borderThickness);
+        tag.putInt("IconSize", this.iconSize);
     }
 
     /**
@@ -901,6 +1069,42 @@ public class UICycleComponent extends UIComponent
         {
             this.disabledColor = tag.getInt("DisabledColor");
         }
+        if (tag.contains("Icon"))
+        {
+            this.icon = tag.getString("Icon");
+        }
+        if (tag.contains("IconColor"))
+        {
+            this.iconColor = tag.getInt("IconColor");
+        }
+        if (tag.contains("HoverIconColor"))
+        {
+            this.hoverIconColor = tag.getInt("HoverIconColor");
+        }
+        if (tag.contains("DisabledIconColor"))
+        {
+            this.disabledIconColor = tag.getInt("DisabledIconColor");
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("HoverBorderColor"))
+        {
+            this.hoverBorderColor = tag.getInt("HoverBorderColor");
+        }
+        if (tag.contains("DisabledBorderColor"))
+        {
+            this.disabledBorderColor = tag.getInt("DisabledBorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("IconSize"))
+        {
+            this.iconSize = Math.max(4, Math.min(48, tag.getInt("IconSize")));
+        }
     }
 
     /**
@@ -916,6 +1120,15 @@ public class UICycleComponent extends UIComponent
         public Integer textColor;
         public Integer hoverColor;
         public Integer disabledColor;
+        public String icon = "";
+        public Integer iconColor;
+        public Integer hoverIconColor;
+        public Integer disabledIconColor;
+        public Integer borderColor;
+        public Integer hoverBorderColor;
+        public Integer disabledBorderColor;
+        public int borderThickness = 1;
+        public int iconSize = 12;
 
         private Integer paintBackground;
         private Integer paintTextColor;
@@ -984,30 +1197,62 @@ public class UICycleComponent extends UIComponent
         @Override
         protected void drawSkin(GuiContext context)
         {
-            int background;
+            boolean disabled = !this.isEnabled();
+            boolean hovered = this.area.isInside(context);
+            Integer border = GuiUIUtils.stateColor(this.borderColor, this.hoverBorderColor,
+                this.disabledBorderColor, disabled, hovered);
 
-            if (this.paintBackground != null)
+            if (border != null)
             {
-                background = 0xFF000000 | (this.paintBackground & 0xFFFFFF);
+                int fill = this.paintBackground != null ? GuiUIUtils.solidRgb(this.paintBackground) : 0xff000000;
+
+                context.drawContext.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), fill);
+                GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    GuiUIUtils.solidRgb(border), Math.max(1, this.borderThickness));
             }
             else
             {
-                background = -16777216 + (this.custom ? this.customColor : McLib.primaryColor.get().intValue());
+                int background;
 
-                if (this.hover)
+                if (this.paintBackground != null)
                 {
-                    background = ColorUtils.multiplyColor(background, 0.85F);
+                    background = 0xFF000000 | (this.paintBackground & 0xFFFFFF);
                 }
+                else
+                {
+                    background = -16777216 + (this.custom ? this.customColor : McLib.primaryColor.get().intValue());
+
+                    if (this.hover)
+                    {
+                        background = ColorUtils.multiplyColor(background, 0.85F);
+                    }
+                }
+
+                GuiDraw.drawBorder(this.area, background);
             }
 
-            GuiDraw.drawBorder(this.area, background);
-
             String label = this.getLabel();
-            int x = this.area.mx(GuiDraw.textWidth(this.font, label));
-            int y = this.area.my(GuiDraw.fontHeight(this.font) - 1);
             int text = this.paintTextColor != null ? this.paintTextColor : (this.hover ? 16777120 : 16777215);
+            int left = this.area.x + 4;
+            int right = this.area.ex() - 4;
+            int centerY = this.area.my();
 
-            GuiDraw.drawStringWithShadow(this.font, label, x, y, text);
+            if (this.icon != null && !this.icon.isEmpty())
+            {
+                Integer iconState = GuiUIUtils.stateColor(this.iconColor, this.hoverIconColor,
+                    this.disabledIconColor, disabled, hovered);
+                int iconColor = iconState != null ? iconState : text;
+                int size = Math.max(4, Math.min(48, this.iconSize));
+
+                GuiUIUtils.drawIcon(context, this.icon, left + size / 2, centerY, size, iconColor);
+                left += size + 4;
+            }
+
+            int width = GuiDraw.textWidth(this.font, label);
+            int x = left + Math.max(0, (right - left - width) / 2);
+            int y = centerY - GuiDraw.fontHeight(this.font) / 2;
+
+            GuiDraw.drawString(this.font, label, x, y, text, true);
             GuiDraw.drawLockedArea(this);
         }
     }

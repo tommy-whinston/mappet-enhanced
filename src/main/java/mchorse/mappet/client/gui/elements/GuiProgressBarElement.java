@@ -1,11 +1,14 @@
 package mchorse.mappet.client.gui.elements;
 
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.util.math.MatrixStack;
 
 /**
  * Simple progress bar GUI element used by {@code UIProgressBarComponent}.
@@ -18,13 +21,23 @@ public class GuiProgressBarElement extends GuiElement
     public double max = 1;
     public int fillColor = 0xff3fa34d;
     public int backgroundColor = 0x88000000;
+    public Integer fillColor2;
     public Integer hoverFillColor;
     public Integer hoverBackgroundColor;
     public Integer disabledFillColor;
     public Integer disabledBackgroundColor;
+    public Integer borderColor;
+    public int borderThickness = 0;
+    public Integer hoverBorderColor;
+    public Integer disabledBorderColor;
     public Integer textColor;
+    public Integer labelBackgroundColor;
+    public float labelScale = 1f;
     public String label = "";
     public boolean showLabel = true;
+    public boolean labelShadow = true;
+    public boolean vertical = false;
+    public boolean reverse = false;
 
     public GuiProgressBarElement(MinecraftClient mc)
     {
@@ -43,6 +56,112 @@ public class GuiProgressBarElement extends GuiElement
         double progress = (this.value - this.min) / range;
 
         return (float) Math.max(0, Math.min(1, progress));
+    }
+
+    private static void drawHorizontalGradient(DrawContext draw, int x1, int y1, int x2, int y2, int color1, int color2)
+    {
+        if (x2 <= x1 || y2 <= y1)
+        {
+            return;
+        }
+
+        DrawContext previous = GuiDraw.getDrawContext();
+
+        GuiDraw.bindDrawContext(draw);
+        GuiDraw.drawHorizontalGradientRect(x1, y1, x2, y2, color1, color2);
+        GuiDraw.bindDrawContext(previous);
+    }
+
+    private static void drawVerticalGradient(DrawContext draw, int x1, int y1, int x2, int y2, int colorTop, int colorBottom)
+    {
+        if (x2 <= x1 || y2 <= y1)
+        {
+            return;
+        }
+
+        draw.fillGradient(x1, y1, x2, y2, colorTop, colorBottom);
+    }
+
+    private void drawFill(DrawContext draw, int fillColor)
+    {
+        int fill;
+
+        if (this.vertical)
+        {
+            fill = (int) (this.area.h * this.progress());
+
+            if (fill <= 0)
+            {
+                return;
+            }
+
+            if (this.reverse)
+            {
+                int top = this.area.y;
+                int bottom = Math.min(this.area.ey(), this.area.y + fill);
+
+                if (this.fillColor2 != null)
+                {
+                    drawVerticalGradient(draw, this.area.x, top, this.area.ex(), bottom, fillColor, this.fillColor2);
+                }
+                else
+                {
+                    draw.fill(this.area.x, top, this.area.ex(), bottom, fillColor);
+                }
+            }
+            else
+            {
+                int bottom = this.area.ey();
+                int top = Math.max(this.area.y, bottom - fill);
+
+                if (this.fillColor2 != null)
+                {
+                    drawVerticalGradient(draw, this.area.x, top, this.area.ex(), bottom, this.fillColor2, fillColor);
+                }
+                else
+                {
+                    draw.fill(this.area.x, top, this.area.ex(), bottom, fillColor);
+                }
+            }
+        }
+        else
+        {
+            fill = (int) (this.area.w * this.progress());
+
+            if (fill <= 0)
+            {
+                return;
+            }
+
+            if (this.reverse)
+            {
+                int left = Math.max(this.area.x, this.area.ex() - fill);
+                int right = this.area.ex();
+
+                if (this.fillColor2 != null)
+                {
+                    drawHorizontalGradient(draw, left, this.area.y, right, this.area.ey(), this.fillColor2, fillColor);
+                }
+                else
+                {
+                    draw.fill(left, this.area.y, right, this.area.ey(), fillColor);
+                }
+            }
+            else
+            {
+                int left = this.area.x;
+                int right = Math.min(this.area.ex(), this.area.x + fill);
+
+                if (this.fillColor2 != null)
+                {
+                    drawHorizontalGradient(draw, left, this.area.y, right, this.area.ey(), fillColor, this.fillColor2);
+                }
+                else
+                {
+                    draw.fill(left, this.area.y, right, this.area.ey(), fillColor);
+                }
+            }
+        }
     }
 
     @Override
@@ -78,27 +197,73 @@ public class GuiProgressBarElement extends GuiElement
                 }
             }
 
+            boolean disabled = !this.isEnabled();
+            boolean hovered = !disabled && this.area.isInside(context);
+            Integer borderColor = GuiUIUtils.stateColor(this.borderColor, this.hoverBorderColor, this.disabledBorderColor, disabled, hovered);
             int textColor = this.textColor == null ? 0xffffff : this.textColor;
 
             draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), backgroundColor);
+            this.drawFill(draw, fillColor);
 
-            int fill = (int) (this.area.w * this.progress());
-
-            if (fill > 0)
+            if (borderColor != null && this.borderThickness > 0)
             {
-                draw.fill(this.area.x, this.area.y, this.area.x + fill, this.area.ey(), fillColor);
+                GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), borderColor, this.borderThickness);
             }
 
             if (this.showLabel && this.label != null && !this.label.isEmpty() && this.mc.textRenderer != null)
             {
+                float scale = Float.isNaN(this.labelScale) ? 1f : Math.max(0.25f, Math.min(4f, this.labelScale));
                 int width = this.mc.textRenderer.getWidth(this.label);
-                int x = this.area.x + (this.area.w - width) / 2;
-                int y = this.area.y + (this.area.h - this.mc.textRenderer.fontHeight) / 2;
+                int fontHeight = this.mc.textRenderer.fontHeight;
 
-                draw.drawText(this.mc.textRenderer, this.label, x, y, textColor, true);
+                if (scale == 1f)
+                {
+                    int x = this.area.x + (this.area.w - width) / 2;
+                    int y = this.area.y + (this.area.h - fontHeight) / 2;
+
+                    if (this.labelBackgroundColor != null)
+                    {
+                        this.drawLabelBackground(draw, x, y, width, fontHeight);
+                    }
+
+                    draw.drawText(this.mc.textRenderer, this.label, x, y, textColor, this.labelShadow);
+                }
+                else
+                {
+                    int scaledWidth = Math.round(width * scale);
+                    int scaledHeight = Math.round(fontHeight * scale);
+                    int x = this.area.x + Math.round((this.area.w - scaledWidth) / 2f);
+                    int y = this.area.y + Math.round((this.area.h - scaledHeight) / 2f);
+
+                    if (this.labelBackgroundColor != null)
+                    {
+                        this.drawLabelBackground(draw, x, y, scaledWidth, scaledHeight);
+                    }
+
+                    MatrixStack matrices = draw.getMatrices();
+
+                    matrices.push();
+                    matrices.translate(x, y, 0);
+                    matrices.scale(scale, scale, 1f);
+                    draw.drawText(this.mc.textRenderer, this.label, 0, 0, textColor, this.labelShadow);
+                    matrices.pop();
+                }
             }
         }
 
         super.draw(context);
+    }
+
+    private void drawLabelBackground(DrawContext draw, int x, int y, int width, int height)
+    {
+        int left = Math.max(this.area.x, x - 2);
+        int top = Math.max(this.area.y, y - 1);
+        int right = Math.min(this.area.ex(), x + width + 2);
+        int bottom = Math.min(this.area.ey(), y + height + 1);
+
+        if (right > left && bottom > top)
+        {
+            draw.fill(left, top, right, bottom, this.labelBackgroundColor);
+        }
     }
 }

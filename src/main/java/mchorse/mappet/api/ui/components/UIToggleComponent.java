@@ -3,9 +3,11 @@ package mchorse.mappet.api.ui.components;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiToggleElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
@@ -69,6 +71,39 @@ public class UIToggleComponent extends UILabelBaseComponent
 {
     public boolean state;
 
+    /** Optional icon ID drawn between the checkbox and label. */
+    public String icon = "";
+    /** Normal icon color. */
+    public Integer iconColor;
+    /** Icon color on hover. */
+    public Integer hoverIconColor;
+    /** Icon color when disabled. */
+    public Integer disabledIconColor;
+    /** Icon size in pixels. */
+    public int iconSize = 12;
+    /** Normal unchecked box color. */
+    public Integer boxColor;
+    /** Hover unchecked box color. */
+    public Integer hoverBoxColor;
+    /** Disabled unchecked box color. */
+    public Integer disabledBoxColor;
+    /** Normal checked box color. */
+    public Integer checkedBoxColor;
+    /** Hover checked box color. */
+    public Integer hoverCheckedBoxColor;
+    /** Disabled checked box color. */
+    public Integer disabledCheckedBoxColor;
+    /** Normal check mark color. */
+    public Integer checkColor;
+    /** Hover check mark color. */
+    public Integer hoverCheckColor;
+    /** Disabled check mark color. */
+    public Integer disabledCheckColor;
+    /** Checkbox side length in pixels. */
+    public int checkboxSize = 11;
+    /** Optional check icon ID replacing the default cross. */
+    public String checkIcon = "";
+
     /**
      * Change component's toggled state.
      *
@@ -82,6 +117,157 @@ public class UIToggleComponent extends UILabelBaseComponent
         this.change("State");
 
         this.state = state;
+
+        return this;
+    }
+
+    /**
+     * Set an optional icon ID drawn between the checkbox and the label.
+     *
+     * <pre>{@code ui.toggle("God mode").icon("favorite");}</pre>
+     *
+     * @param icon icon ID from McLib's icon registry
+     * @return this component
+     */
+    public UIToggleComponent icon(String icon)
+    {
+        this.change("Icon");
+        this.icon = icon == null ? "" : icon;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled colors of the optional label icon as RGB
+     * hex integers.
+     *
+     * <pre>{@code ui.toggle("God mode").icon("favorite").iconColors(0xffffff, 0xffdd44, 0x777777);}</pre>
+     *
+     * @param normal normal icon color
+     * @param hover hover icon color
+     * @param disabled disabled icon color
+     * @return this component
+     */
+    public UIToggleComponent iconColors(int normal, int hover, int disabled)
+    {
+        this.change("IconColor", "HoverIconColor", "DisabledIconColor");
+        this.iconColor = normal;
+        this.hoverIconColor = hover;
+        this.disabledIconColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the icon size in pixels for the optional label icon. Values are
+     * clamped to {@code 4..48}.
+     *
+     * <pre>{@code ui.toggle("God mode").icon("favorite").iconSize(16);}</pre>
+     *
+     * @param size icon size in pixels
+     * @return this component
+     */
+    public UIToggleComponent iconSize(int size)
+    {
+        this.change("IconSize");
+        this.iconSize = Math.max(4, Math.min(48, size));
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled colors of the unchecked checkbox box as
+     * RGB hex integers.
+     *
+     * <pre>{@code ui.toggle("God mode").boxColors(0x444444, 0x666666, 0x222222);}</pre>
+     *
+     * @param normal normal unchecked box color
+     * @param hover hover unchecked box color
+     * @param disabled disabled unchecked box color
+     * @return this component
+     */
+    public UIToggleComponent boxColors(int normal, int hover, int disabled)
+    {
+        this.change("BoxColor", "HoverBoxColor", "DisabledBoxColor");
+        this.boxColor = normal;
+        this.hoverBoxColor = hover;
+        this.disabledBoxColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled colors of the checked checkbox box as RGB
+     * hex integers.
+     *
+     * <pre>{@code ui.toggle("God mode", true).checkedBoxColors(0x3fa34d, 0x55cc66, 0x2a6a33);}</pre>
+     *
+     * @param normal normal checked box color
+     * @param hover hover checked box color
+     * @param disabled disabled checked box color
+     * @return this component
+     */
+    public UIToggleComponent checkedBoxColors(int normal, int hover, int disabled)
+    {
+        this.change("CheckedBoxColor", "HoverCheckedBoxColor", "DisabledCheckedBoxColor");
+        this.checkedBoxColor = normal;
+        this.hoverCheckedBoxColor = hover;
+        this.disabledCheckedBoxColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled colors of the check mark or custom check
+     * icon as RGB hex integers.
+     *
+     * <pre>{@code ui.toggle("God mode", true).checkColors(0xffffff, 0xffffaa, 0x888888);}</pre>
+     *
+     * @param normal normal check color
+     * @param hover hover check color
+     * @param disabled disabled check color
+     * @return this component
+     */
+    public UIToggleComponent checkColors(int normal, int hover, int disabled)
+    {
+        this.change("CheckColor", "HoverCheckColor", "DisabledCheckColor");
+        this.checkColor = normal;
+        this.hoverCheckColor = hover;
+        this.disabledCheckColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the size of the checkbox square in pixels. Values are clamped to
+     * {@code 6..24}.
+     *
+     * <pre>{@code ui.toggle("God mode").checkboxSize(14);}</pre>
+     *
+     * @param size checkbox side length in pixels
+     * @return this component
+     */
+    public UIToggleComponent checkboxSize(int size)
+    {
+        this.change("CheckboxSize");
+        this.checkboxSize = Math.max(6, Math.min(24, size));
+
+        return this;
+    }
+
+    /**
+     * Set an icon ID drawn inside the checked checkbox instead of the default
+     * cross mark. An empty string restores the default cross.
+     *
+     * <pre>{@code ui.toggle("God mode", true).checkIcon("saved");}</pre>
+     *
+     * @param icon icon ID from McLib's icon registry, or empty for the default
+     * @return this component
+     */
+    public UIToggleComponent checkIcon(String icon)
+    {
+        this.change("CheckIcon");
+        this.checkIcon = icon == null ? "" : icon;
 
         return this;
     }
@@ -103,9 +289,8 @@ public class UIToggleComponent extends UILabelBaseComponent
         {
             toggle.toggled(this.state);
         }
-        else if (toggle instanceof StyledToggleElement styled
-            && (key.equals("Color") || key.equals("TextShadow")
-            || key.equals("HoverColor") || key.equals("DisabledColor")))
+
+        if (toggle instanceof StyledToggleElement styled)
         {
             this.applyTo(styled);
         }
@@ -126,6 +311,22 @@ public class UIToggleComponent extends UILabelBaseComponent
         toggle.baseColor = this.getTextColorValue();
         toggle.baseTextShadow = this.getTextShadowValue();
         toggle.color(toggle.baseColor, toggle.baseTextShadow);
+        toggle.icon = this.icon == null ? "" : this.icon;
+        toggle.iconColor = this.iconColor;
+        toggle.hoverIconColor = this.hoverIconColor;
+        toggle.disabledIconColor = this.disabledIconColor;
+        toggle.iconSize = Math.max(4, Math.min(48, this.iconSize));
+        toggle.boxColor = this.boxColor;
+        toggle.hoverBoxColor = this.hoverBoxColor;
+        toggle.disabledBoxColor = this.disabledBoxColor;
+        toggle.checkedBoxColor = this.checkedBoxColor;
+        toggle.hoverCheckedBoxColor = this.hoverCheckedBoxColor;
+        toggle.disabledCheckedBoxColor = this.disabledCheckedBoxColor;
+        toggle.checkColor = this.checkColor;
+        toggle.hoverCheckColor = this.hoverCheckColor;
+        toggle.disabledCheckColor = this.disabledCheckColor;
+        toggle.checkboxSize = Math.max(6, Math.min(24, this.checkboxSize));
+        toggle.checkIcon = this.checkIcon == null ? "" : this.checkIcon;
     }
 
     /**
@@ -241,6 +442,65 @@ public class UIToggleComponent extends UILabelBaseComponent
         super.serializeNBT(tag);
 
         tag.putBoolean("State", this.state);
+
+        if (this.icon != null && !this.icon.isEmpty())
+        {
+            tag.putString("Icon", this.icon);
+        }
+        if (this.iconColor != null)
+        {
+            tag.putInt("IconColor", this.iconColor);
+        }
+        if (this.hoverIconColor != null)
+        {
+            tag.putInt("HoverIconColor", this.hoverIconColor);
+        }
+        if (this.disabledIconColor != null)
+        {
+            tag.putInt("DisabledIconColor", this.disabledIconColor);
+        }
+        tag.putInt("IconSize", this.iconSize);
+        if (this.boxColor != null)
+        {
+            tag.putInt("BoxColor", this.boxColor);
+        }
+        if (this.hoverBoxColor != null)
+        {
+            tag.putInt("HoverBoxColor", this.hoverBoxColor);
+        }
+        if (this.disabledBoxColor != null)
+        {
+            tag.putInt("DisabledBoxColor", this.disabledBoxColor);
+        }
+        if (this.checkedBoxColor != null)
+        {
+            tag.putInt("CheckedBoxColor", this.checkedBoxColor);
+        }
+        if (this.hoverCheckedBoxColor != null)
+        {
+            tag.putInt("HoverCheckedBoxColor", this.hoverCheckedBoxColor);
+        }
+        if (this.disabledCheckedBoxColor != null)
+        {
+            tag.putInt("DisabledCheckedBoxColor", this.disabledCheckedBoxColor);
+        }
+        if (this.checkColor != null)
+        {
+            tag.putInt("CheckColor", this.checkColor);
+        }
+        if (this.hoverCheckColor != null)
+        {
+            tag.putInt("HoverCheckColor", this.hoverCheckColor);
+        }
+        if (this.disabledCheckColor != null)
+        {
+            tag.putInt("DisabledCheckColor", this.disabledCheckColor);
+        }
+        tag.putInt("CheckboxSize", this.checkboxSize);
+        if (this.checkIcon != null && !this.checkIcon.isEmpty())
+        {
+            tag.putString("CheckIcon", this.checkIcon);
+        }
     }
 
     /**
@@ -279,6 +539,70 @@ public class UIToggleComponent extends UILabelBaseComponent
         {
             this.state = tag.getBoolean("State");
         }
+        if (tag.contains("Icon"))
+        {
+            this.icon = tag.getString("Icon");
+        }
+        if (tag.contains("IconColor"))
+        {
+            this.iconColor = tag.getInt("IconColor");
+        }
+        if (tag.contains("HoverIconColor"))
+        {
+            this.hoverIconColor = tag.getInt("HoverIconColor");
+        }
+        if (tag.contains("DisabledIconColor"))
+        {
+            this.disabledIconColor = tag.getInt("DisabledIconColor");
+        }
+        if (tag.contains("IconSize"))
+        {
+            this.iconSize = Math.max(4, Math.min(48, tag.getInt("IconSize")));
+        }
+        if (tag.contains("BoxColor"))
+        {
+            this.boxColor = tag.getInt("BoxColor");
+        }
+        if (tag.contains("HoverBoxColor"))
+        {
+            this.hoverBoxColor = tag.getInt("HoverBoxColor");
+        }
+        if (tag.contains("DisabledBoxColor"))
+        {
+            this.disabledBoxColor = tag.getInt("DisabledBoxColor");
+        }
+        if (tag.contains("CheckedBoxColor"))
+        {
+            this.checkedBoxColor = tag.getInt("CheckedBoxColor");
+        }
+        if (tag.contains("HoverCheckedBoxColor"))
+        {
+            this.hoverCheckedBoxColor = tag.getInt("HoverCheckedBoxColor");
+        }
+        if (tag.contains("DisabledCheckedBoxColor"))
+        {
+            this.disabledCheckedBoxColor = tag.getInt("DisabledCheckedBoxColor");
+        }
+        if (tag.contains("CheckColor"))
+        {
+            this.checkColor = tag.getInt("CheckColor");
+        }
+        if (tag.contains("HoverCheckColor"))
+        {
+            this.hoverCheckColor = tag.getInt("HoverCheckColor");
+        }
+        if (tag.contains("DisabledCheckColor"))
+        {
+            this.disabledCheckColor = tag.getInt("DisabledCheckColor");
+        }
+        if (tag.contains("CheckboxSize"))
+        {
+            this.checkboxSize = Math.max(6, Math.min(24, tag.getInt("CheckboxSize")));
+        }
+        if (tag.contains("CheckIcon"))
+        {
+            this.checkIcon = tag.getString("CheckIcon");
+        }
     }
 
     /**
@@ -293,6 +617,22 @@ public class UIToggleComponent extends UILabelBaseComponent
         public Integer disabledColor;
         public int baseColor = 0xffffff;
         public boolean baseTextShadow = true;
+        public String icon = "";
+        public Integer iconColor;
+        public Integer hoverIconColor;
+        public Integer disabledIconColor;
+        public int iconSize = 12;
+        public Integer boxColor;
+        public Integer hoverBoxColor;
+        public Integer disabledBoxColor;
+        public Integer checkedBoxColor;
+        public Integer hoverCheckedBoxColor;
+        public Integer disabledCheckedBoxColor;
+        public Integer checkColor;
+        public Integer hoverCheckColor;
+        public Integer disabledCheckColor;
+        public int checkboxSize = 11;
+        public String checkIcon = "";
 
         public StyledToggleElement(MinecraftClient mc, IKey label, Consumer<GuiToggleElement> callback)
         {
@@ -300,35 +640,67 @@ public class UIToggleComponent extends UILabelBaseComponent
         }
 
         @Override
-        public void draw(GuiContext context)
+        protected void drawSkin(GuiContext context)
         {
-            int originalColor = this.color;
-            boolean originalTextShadow = this.textShadow;
+            boolean disabled = !this.isEnabled();
+            boolean hovered = !disabled && this.area.isInside(context);
+            int text = disabled && this.disabledColor != null ? this.disabledColor
+                : (hovered && this.hoverColor != null ? this.hoverColor : this.baseColor);
+            int size = Math.max(6, Math.min(24, this.checkboxSize));
+            int boxX = this.area.x + 2;
+            int boxY = this.area.y + (this.area.h - size) / 2;
+            Integer box = this.isToggled()
+                ? GuiUIUtils.stateColor(this.checkedBoxColor, this.hoverCheckedBoxColor,
+                    this.disabledCheckedBoxColor, disabled, hovered)
+                : GuiUIUtils.stateColor(this.boxColor, this.hoverBoxColor,
+                    this.disabledBoxColor, disabled, hovered);
+            int boxArgb = box != null ? GuiUIUtils.solidRgb(box) : GuiUIUtils.solidRgb(mchorse.mclib.McLib.primaryColor.get());
 
-            try
+            context.drawContext.fill(boxX, boxY, boxX + size, boxY + size, boxArgb);
+            GuiUIUtils.drawOutline(context.drawContext, boxX, boxY, boxX + size, boxY + size,
+                0xff000000, 1);
+
+            if (this.isToggled())
             {
-                if (!this.isEnabled() && this.disabledColor != null)
+                Integer checkState = GuiUIUtils.stateColor(this.checkColor, this.hoverCheckColor,
+                    this.disabledCheckColor, disabled, hovered);
+                int check = checkState != null ? checkState : 0xffffff;
+
+                if (this.checkIcon != null && !this.checkIcon.isEmpty())
                 {
-                    this.color = this.disabledColor;
-                }
-                else if (this.area.isInside(context) && this.hoverColor != null)
-                {
-                    this.color = this.hoverColor;
+                    GuiUIUtils.drawIcon(context, this.checkIcon, boxX + size / 2, boxY + size / 2,
+                        Math.max(4, size - 2), check);
                 }
                 else
                 {
-                    this.color = this.baseColor;
+                    String cross = "x";
+                    int cw = GuiDraw.textWidth(this.font, cross);
+                    int ch = GuiDraw.fontHeight(this.font);
+
+                    GuiDraw.drawString(this.font, cross, boxX + (size - cw) / 2,
+                        boxY + (size - ch) / 2 + 1, check, this.baseTextShadow);
                 }
-
-                this.textShadow = this.baseTextShadow;
-
-                super.draw(context);
             }
-            finally
+
+            int textX = boxX + size + 5;
+            int centerY = this.area.my();
+
+            if (this.icon != null && !this.icon.isEmpty())
             {
-                this.color = originalColor;
-                this.textShadow = originalTextShadow;
+                Integer iconState = GuiUIUtils.stateColor(this.iconColor, this.hoverIconColor,
+                    this.disabledIconColor, disabled, hovered);
+                int ic = iconState != null ? iconState : text;
+                int is = Math.max(4, Math.min(48, this.iconSize));
+
+                GuiUIUtils.drawIcon(context, this.icon, textX + is / 2, centerY, is, ic);
+                textX += is + 4;
             }
+
+            String label = this.label == null ? "" : this.label.get();
+            int y = centerY - GuiDraw.fontHeight(this.font) / 2;
+
+            GuiDraw.drawString(this.font, label, textX, y, text, this.baseTextShadow);
+            GuiDraw.drawLockedArea(this);
         }
     }
 }

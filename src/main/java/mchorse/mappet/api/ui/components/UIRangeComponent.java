@@ -67,8 +67,20 @@ public class UIRangeComponent extends UIComponent
     public Integer hoverBackgroundColor;
     public Integer disabledFillColor;
     public Integer disabledBackgroundColor;
+    public Integer fillColor2;
     public Integer knobColor;
+    public Integer knobHoverColor;
+    public Integer knobDisabledColor;
+    public int knobSize = 4;
+    public Integer borderColor;
+    public int borderThickness = 0;
+    public Integer hoverBorderColor;
+    public Integer disabledBorderColor;
     public Integer textColor;
+    public Integer valueColor;
+    public boolean showLabel = true;
+    public boolean showValues = false;
+    public boolean labelShadow = true;
 
     /**
      * Set the lower bound of this range slider's scale. The currently selected
@@ -416,6 +428,384 @@ public class UIRangeComponent extends UIComponent
         return this;
     }
 
+    /**
+     * Set the second fill color used for a horizontal gradient across the
+     * selected segment between the two handles of this range slider, in ARGB
+     * ({@code 0xAARRGGBB}) format. The gradient starts with the active fill
+     * color on the left and ends with this color on the right. When not set,
+     * the selected segment is filled solid. Returns this component for
+     * chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80).colors(0xff3fa34d, 0x88000000)
+     *         .fillColor2(0xff1e88e5);
+     *
+     *     range.id("temperature").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color at the right end of the selected segment
+     * @return this component
+     */
+    public UIRangeComponent fillColor2(int color)
+    {
+        this.change("FillColor2");
+
+        this.fillColor2 = color;
+
+        return this;
+    }
+
+    /**
+     * Set the normal, hovered and disabled colors of the two range handles at
+     * once, in ARGB ({@code 0xAARRGGBB}) format. Returns this component for
+     * chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80)
+     *         .knobColors(0xffffffff, 0xfff1c40f, 0xff888888);
+     *
+     *     range.id("temperature").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param normal ARGB color of the handles normally
+     * @param hover ARGB color of the handles while hovered
+     * @param disabled ARGB color of the handles while disabled
+     * @return this component
+     */
+    public UIRangeComponent knobColors(int normal, int hover, int disabled)
+    {
+        this.change("KnobColor", "KnobHoverColor", "KnobDisabledColor");
+
+        this.knobColor = normal;
+        this.knobHoverColor = hover;
+        this.knobDisabledColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the color of both handles while the cursor hovers over this range
+     * slider, in ARGB ({@code 0xAARRGGBB}) format. Returns this component for
+     * chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80).knobHoverColor(0xfff1c40f);
+     *
+     *     range.id("temperature").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the hovered handles
+     * @return this component
+     */
+    public UIRangeComponent knobHoverColor(int color)
+    {
+        this.change("KnobHoverColor");
+
+        this.knobHoverColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the color of both handles while this range slider is disabled
+     * through {@code enabled(false)}, in ARGB ({@code 0xAARRGGBB}) format.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80).knobDisabledColor(0xff777777).enabled(false);
+     *
+     *     range.id("temperature").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the disabled handles
+     * @return this component
+     */
+    public UIRangeComponent knobDisabledColor(int color)
+    {
+        this.change("KnobDisabledColor");
+
+        this.knobDisabledColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the width of both handles of this range slider in pixels. Values
+     * below {@code 1} are clamped to {@code 1}; the default width is
+     * {@code 4} pixels. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80).knobSize(8).knobColor(0xfff1c40f);
+     *
+     *     range.id("temperature").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param size handle width in pixels, clamped to at least 1
+     * @return this component
+     */
+    public UIRangeComponent knobSize(int size)
+    {
+        this.change("KnobSize");
+
+        this.knobSize = Math.max(1, size);
+
+        return this;
+    }
+
+    /**
+     * Set the color of the border drawn around this range slider in ARGB
+     * ({@code 0xAARRGGBB}) format. The border is only visible when a border
+     * thickness greater than zero is set with {@link #borderThickness(int)}.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80).borderColor(0xff000000).borderThickness(1);
+     *
+     *     range.id("temperature").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the border
+     * @return this component
+     */
+    public UIRangeComponent borderColor(int color)
+    {
+        this.change("BorderColor");
+
+        this.borderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the thickness of the border drawn around this range slider in
+     * pixels. Negative values are clamped to {@code 0}, which disables the
+     * border. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80).borderColor(0xff000000).borderThickness(2);
+     *
+     *     range.id("temperature").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param thickness border thickness in pixels, clamped to at least 0
+     * @return this component
+     */
+    public UIRangeComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+
+        this.borderThickness = Math.max(0, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set the border color used while the cursor hovers over this range
+     * slider, in ARGB ({@code 0xAARRGGBB}) format. Returns this component for
+     * chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80).borderColor(0xff000000)
+     *         .hoverBorderColor(0xffffffff).borderThickness(1);
+     *
+     *     range.id("temperature").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the hovered border
+     * @return this component
+     */
+    public UIRangeComponent hoverBorderColor(int color)
+    {
+        this.change("HoverBorderColor");
+
+        this.hoverBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color used while this range slider is disabled through
+     * {@code enabled(false)}, in ARGB ({@code 0xAARRGGBB}) format. Returns
+     * this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80).borderColor(0xff000000)
+     *         .disabledBorderColor(0xff555555).borderThickness(1).enabled(false);
+     *
+     *     range.id("temperature").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the disabled border
+     * @return this component
+     */
+    public UIRangeComponent disabledBorderColor(int color)
+    {
+        this.change("DisabledBorderColor");
+
+        this.disabledBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set whether the label is drawn inside this range slider. Enabled by
+     * default; when disabled, the label is hidden. Returns this component for
+     * chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80).label("Temperature").showLabel(false);
+     *
+     *     range.id("temperature").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param show true to draw the label, false to hide it
+     * @return this component
+     */
+    public UIRangeComponent showLabel(boolean show)
+    {
+        this.change("ShowLabel");
+
+        this.showLabel = show;
+
+        return this;
+    }
+
+    /**
+     * Set whether the label and value readouts of this range slider are drawn
+     * with a drop shadow. Enabled by default; set to {@code false} for flat,
+     * shadowless text. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80).label("Temperature").labelShadow(false);
+     *
+     *     range.id("temperature").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param shadow true to draw text with a shadow, false without
+     * @return this component
+     */
+    public UIRangeComponent labelShadow(boolean shadow)
+    {
+        this.change("LabelShadow");
+
+        this.labelShadow = shadow;
+
+        return this;
+    }
+
+    /**
+     * Set whether the current minimum and maximum values are drawn as text
+     * readouts at the left and right edges inside this range slider. Disabled
+     * by default. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80).step(5).showValues(true);
+     *
+     *     range.id("temperature").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param show true to draw the current minimum and maximum values
+     * @return this component
+     */
+    public UIRangeComponent showValues(boolean show)
+    {
+        this.change("ShowValues");
+
+        this.showValues = show;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the current value readouts drawn when
+     * {@link #showValues(boolean)} is enabled, in ARGB
+     * ({@code 0xAARRGGBB}) format. When not set, the readouts use the same
+     * color as the label ({@link #textColor(int)} or white by default).
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var range = ui.range(0, 100, 20, 80).showValues(true).valueColor(0xfff1c40f);
+     *
+     *     range.id("temperature").rxy(0.5, 0.5).wh(160, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the value readouts
+     * @return this component
+     */
+    public UIRangeComponent valueColor(int color)
+    {
+        this.change("ValueColor");
+
+        this.valueColor = color;
+
+        return this;
+    }
+
     @Override
     @DiscardMethod
     protected int getDefaultUpdateDelay()
@@ -493,12 +883,24 @@ public class UIRangeComponent extends UIComponent
         element.label = this.label;
         element.fillColor = this.fillColor;
         element.backgroundColor = this.backgroundColor;
+        element.fillColor2 = this.fillColor2;
         element.hoverFillColor = this.hoverFillColor;
         element.hoverBackgroundColor = this.hoverBackgroundColor;
         element.disabledFillColor = this.disabledFillColor;
         element.disabledBackgroundColor = this.disabledBackgroundColor;
         element.knobColor = this.knobColor;
+        element.knobHoverColor = this.knobHoverColor;
+        element.knobDisabledColor = this.knobDisabledColor;
+        element.knobSize = Math.max(1, this.knobSize);
+        element.borderColor = this.borderColor;
+        element.borderThickness = Math.max(0, this.borderThickness);
+        element.hoverBorderColor = this.hoverBorderColor;
+        element.disabledBorderColor = this.disabledBorderColor;
         element.textColor = this.textColor;
+        element.valueColor = this.valueColor;
+        element.showLabel = this.showLabel;
+        element.showValues = this.showValues;
+        element.labelShadow = this.labelShadow;
         element.setValuesInternal(this.valueMin, this.valueMax);
     }
 
@@ -589,7 +991,16 @@ public class UIRangeComponent extends UIComponent
         tag.putString("Label", this.label);
         tag.putInt("FillColor", this.fillColor);
         tag.putInt("Background", this.backgroundColor);
+        tag.putInt("KnobSize", this.knobSize);
+        tag.putInt("BorderThickness", this.borderThickness);
+        tag.putBoolean("ShowLabel", this.showLabel);
+        tag.putBoolean("ShowValues", this.showValues);
+        tag.putBoolean("LabelShadow", this.labelShadow);
 
+        if (this.fillColor2 != null)
+        {
+            tag.putInt("FillColor2", this.fillColor2);
+        }
         if (this.hoverFillColor != null)
         {
             tag.putInt("HoverFillColor", this.hoverFillColor);
@@ -610,9 +1021,33 @@ public class UIRangeComponent extends UIComponent
         {
             tag.putInt("KnobColor", this.knobColor);
         }
+        if (this.knobHoverColor != null)
+        {
+            tag.putInt("KnobHoverColor", this.knobHoverColor);
+        }
+        if (this.knobDisabledColor != null)
+        {
+            tag.putInt("KnobDisabledColor", this.knobDisabledColor);
+        }
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.hoverBorderColor != null)
+        {
+            tag.putInt("HoverBorderColor", this.hoverBorderColor);
+        }
+        if (this.disabledBorderColor != null)
+        {
+            tag.putInt("DisabledBorderColor", this.disabledBorderColor);
+        }
         if (this.textColor != null)
         {
             tag.putInt("TextColor", this.textColor);
+        }
+        if (this.valueColor != null)
+        {
+            tag.putInt("ValueColor", this.valueColor);
         }
     }
 
@@ -682,6 +1117,10 @@ public class UIRangeComponent extends UIComponent
         {
             this.backgroundColor = tag.getInt("Background");
         }
+        if (tag.contains("FillColor2"))
+        {
+            this.fillColor2 = tag.getInt("FillColor2");
+        }
         if (tag.contains("HoverFillColor"))
         {
             this.hoverFillColor = tag.getInt("HoverFillColor");
@@ -702,9 +1141,53 @@ public class UIRangeComponent extends UIComponent
         {
             this.knobColor = tag.getInt("KnobColor");
         }
+        if (tag.contains("KnobHoverColor"))
+        {
+            this.knobHoverColor = tag.getInt("KnobHoverColor");
+        }
+        if (tag.contains("KnobDisabledColor"))
+        {
+            this.knobDisabledColor = tag.getInt("KnobDisabledColor");
+        }
+        if (tag.contains("KnobSize"))
+        {
+            this.knobSize = Math.max(1, tag.getInt("KnobSize"));
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(0, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("HoverBorderColor"))
+        {
+            this.hoverBorderColor = tag.getInt("HoverBorderColor");
+        }
+        if (tag.contains("DisabledBorderColor"))
+        {
+            this.disabledBorderColor = tag.getInt("DisabledBorderColor");
+        }
         if (tag.contains("TextColor"))
         {
             this.textColor = tag.getInt("TextColor");
+        }
+        if (tag.contains("ValueColor"))
+        {
+            this.valueColor = tag.getInt("ValueColor");
+        }
+        if (tag.contains("ShowLabel"))
+        {
+            this.showLabel = tag.getBoolean("ShowLabel");
+        }
+        if (tag.contains("ShowValues"))
+        {
+            this.showValues = tag.getBoolean("ShowValues");
+        }
+        if (tag.contains("LabelShadow"))
+        {
+            this.labelShadow = tag.getBoolean("LabelShadow");
         }
     }
 }

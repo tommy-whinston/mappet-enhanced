@@ -3,10 +3,14 @@ package mchorse.mappet.api.ui.components;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
+import mchorse.mclib.McLib;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.utils.keys.IKey;
+import mchorse.mclib.utils.ColorUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
 import net.fabricmc.api.EnvType;
@@ -86,6 +90,32 @@ public class UIButtonComponent extends UILabelBaseComponent
      * When {@code null}, the normal background is used.
      */
     public Integer disabledBackground;
+
+    /** Optional icon ID drawn inside the button. */
+    public String icon = "";
+
+    /** Icon position: either {@code "left"} or {@code "right"}. */
+    public String iconPosition = "left";
+
+    /** Normal icon color. */
+    public Integer iconColor;
+    /** Icon color on hover. */
+    public Integer hoverIconColor;
+    /** Icon color when disabled. */
+    public Integer disabledIconColor;
+    /** Normal border color. */
+    public Integer borderColor;
+    /** Border color on hover. */
+    public Integer hoverBorderColor;
+    /** Border color when disabled. */
+    public Integer disabledBorderColor;
+    /** Border thickness in pixels. */
+    public int borderThickness = 1;
+    /** Icon size in pixels. */
+    public int iconSize = 12;
+
+    /** Text alignment inside the button: {@code "left"}, {@code "center"} or {@code "right"}. */
+    public String textAlign = "center";
 
     public UIButtonComponent()
     {}
@@ -182,6 +212,143 @@ public class UIButtonComponent extends UILabelBaseComponent
     }
 
     /**
+     * Set an icon ID drawn inside the button from McLib's icon registry.
+     * Passing an empty string or {@code null} removes the icon.
+     *
+     * <pre>{@code ui.button("Play").icon("play");}</pre>
+     *
+     * @param icon icon ID from McLib's icon registry
+     * @return this component
+     */
+    public UIButtonComponent icon(String icon)
+    {
+        this.change("Icon");
+        this.icon = icon == null ? "" : icon;
+
+        return this;
+    }
+
+    /**
+     * Set the icon position inside the button. Supported values are
+     * {@code "left"} and {@code "right"}; any other value falls back to
+     * {@code "left"}.
+     *
+     * <pre>{@code ui.button("Next").icon("move_right").iconPosition("right");}</pre>
+     *
+     * @param position icon position, {@code "left"} or {@code "right"}
+     * @return this component
+     */
+    public UIButtonComponent iconPosition(String position)
+    {
+        this.change("IconPosition");
+        this.iconPosition = "right".equalsIgnoreCase(position) ? "right" : "left";
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled colors of the button icon as RGB hex
+     * integers.
+     *
+     * <pre>{@code ui.button("Play").icon("play").iconColors(0xffffff, 0xffdd44, 0x777777);}</pre>
+     *
+     * @param normal normal icon color
+     * @param hover hover icon color
+     * @param disabled disabled icon color
+     * @return this component
+     */
+    public UIButtonComponent iconColors(int normal, int hover, int disabled)
+    {
+        this.change("IconColor", "HoverIconColor", "DisabledIconColor");
+        this.iconColor = normal;
+        this.hoverIconColor = hover;
+        this.disabledIconColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the size in pixels of the button icon. Values are clamped to
+     * {@code 4..48}.
+     *
+     * <pre>{@code ui.button("Play").icon("play").iconSize(16);}</pre>
+     *
+     * @param size icon size in pixels
+     * @return this component
+     */
+    public UIButtonComponent iconSize(int size)
+    {
+        this.change("IconSize");
+        this.iconSize = Math.max(4, Math.min(48, size));
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled border colors of the button as RGB hex
+     * integers.
+     *
+     * <pre>{@code ui.button("Play").borderColors(0x555555, 0xffffff, 0x333333);}</pre>
+     *
+     * @param normal normal border color
+     * @param hover hover border color
+     * @param disabled disabled border color
+     * @return this component
+     */
+    public UIButtonComponent borderColors(int normal, int hover, int disabled)
+    {
+        this.change("BorderColor", "HoverBorderColor", "DisabledBorderColor");
+        this.borderColor = normal;
+        this.hoverBorderColor = hover;
+        this.disabledBorderColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the thickness of the button border in pixels. Values below
+     * {@code 1} are clamped to {@code 1}.
+     *
+     * <pre>{@code ui.button("Play").borderColors(0x555555, 0xffffff, 0x333333).borderThickness(2);}</pre>
+     *
+     * @param thickness border thickness in pixels
+     * @return this component
+     */
+    public UIButtonComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+        this.borderThickness = Math.max(1, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set text alignment inside the button. Supported values are
+     * {@code "left"}, {@code "center"} and {@code "right"}; other values fall
+     * back to {@code "center"}.
+     *
+     * <pre>{@code ui.button("Menu").textAlign("left");}</pre>
+     *
+     * @param align text alignment inside the button
+     * @return this component
+     */
+    public UIButtonComponent textAlign(String align)
+    {
+        this.change("TextAlign");
+
+        if ("left".equalsIgnoreCase(align) || "right".equalsIgnoreCase(align))
+        {
+            this.textAlign = align.toLowerCase();
+        }
+        else
+        {
+            this.textAlign = "center";
+        }
+
+        return this;
+    }
+
+    /**
      * Disable button's background.
      *
      * <pre>{@code
@@ -215,13 +382,7 @@ public class UIButtonComponent extends UILabelBaseComponent
 
         StyledButtonElement button = (StyledButtonElement) element;
 
-        if (key.equals("Label") || key.equals("Background") || key.equals("HasBackground")
-            || key.equals("HoverBackground") || key.equals("DisabledBackground")
-            || key.equals("HoverColor") || key.equals("DisabledColor")
-            || key.equals("Color") || key.equals("TextShadow"))
-        {
-            this.applyTo(button);
-        }
+        this.applyTo(button);
     }
 
     /**
@@ -237,6 +398,22 @@ public class UIButtonComponent extends UILabelBaseComponent
         button.label = IKey.str(this.getLabel());
         button.background(this.hasBackground);
         button.textShadow = this.getTextShadowValue();
+        button.normalBackground = this.background;
+        button.hoverBackground = this.hoverBackground;
+        button.disabledBackground = this.disabledBackground;
+        button.hoverTextColor = this.hoverColor;
+        button.disabledTextColor = this.disabledColor;
+        button.icon = this.icon == null ? "" : this.icon;
+        button.iconPosition = "right".equalsIgnoreCase(this.iconPosition) ? "right" : "left";
+        button.iconColor = this.iconColor;
+        button.hoverIconColor = this.hoverIconColor;
+        button.disabledIconColor = this.disabledIconColor;
+        button.iconSize = Math.max(4, Math.min(48, this.iconSize));
+        button.borderColor = this.borderColor;
+        button.hoverBorderColor = this.hoverBorderColor;
+        button.disabledBorderColor = this.disabledBorderColor;
+        button.borderThickness = Math.max(1, this.borderThickness);
+        button.textAlign = this.textAlign == null ? "center" : this.textAlign;
 
         if (this.background != null && this.background >= 0)
         {
@@ -246,11 +423,6 @@ public class UIButtonComponent extends UILabelBaseComponent
         {
             button.custom = false;
         }
-
-        button.hoverBackground = this.hoverBackground;
-        button.disabledBackground = this.disabledBackground;
-        button.hoverTextColor = this.hoverColor;
-        button.disabledTextColor = this.disabledColor;
     }
 
     /**
@@ -364,6 +536,38 @@ public class UIButtonComponent extends UILabelBaseComponent
         {
             tag.putInt("DisabledBackground", this.disabledBackground);
         }
+        if (this.icon != null && !this.icon.isEmpty())
+        {
+            tag.putString("Icon", this.icon);
+        }
+        tag.putString("IconPosition", this.iconPosition);
+        if (this.iconColor != null)
+        {
+            tag.putInt("IconColor", this.iconColor);
+        }
+        if (this.hoverIconColor != null)
+        {
+            tag.putInt("HoverIconColor", this.hoverIconColor);
+        }
+        if (this.disabledIconColor != null)
+        {
+            tag.putInt("DisabledIconColor", this.disabledIconColor);
+        }
+        tag.putInt("IconSize", this.iconSize);
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.hoverBorderColor != null)
+        {
+            tag.putInt("HoverBorderColor", this.hoverBorderColor);
+        }
+        if (this.disabledBorderColor != null)
+        {
+            tag.putInt("DisabledBorderColor", this.disabledBorderColor);
+        }
+        tag.putInt("BorderThickness", this.borderThickness);
+        tag.putString("TextAlign", this.textAlign);
     }
 
     /**
@@ -406,18 +610,75 @@ public class UIButtonComponent extends UILabelBaseComponent
         {
             this.disabledBackground = tag.getInt("DisabledBackground");
         }
+        if (tag.contains("Icon"))
+        {
+            this.icon = tag.getString("Icon");
+        }
+        if (tag.contains("IconPosition"))
+        {
+            this.iconPosition = tag.getString("IconPosition");
+        }
+        if (tag.contains("IconColor"))
+        {
+            this.iconColor = tag.getInt("IconColor");
+        }
+        if (tag.contains("HoverIconColor"))
+        {
+            this.hoverIconColor = tag.getInt("HoverIconColor");
+        }
+        if (tag.contains("DisabledIconColor"))
+        {
+            this.disabledIconColor = tag.getInt("DisabledIconColor");
+        }
+        if (tag.contains("IconSize"))
+        {
+            this.iconSize = Math.max(4, Math.min(48, tag.getInt("IconSize")));
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("HoverBorderColor"))
+        {
+            this.hoverBorderColor = tag.getInt("HoverBorderColor");
+        }
+        if (tag.contains("DisabledBorderColor"))
+        {
+            this.disabledBorderColor = tag.getInt("DisabledBorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("TextAlign"))
+        {
+            this.textAlign = tag.getString("TextAlign");
+        }
     }
 
     /**
-     * Internal button element that temporarily substitutes text and background
-     * colors while drawing, based on the button's enabled and hover state.
+     * Internal button element that substitutes text and background colors
+     * while drawing, based on the button's enabled and hover state, and also
+     * draws the optional icon and custom border.
      */
     private class StyledButtonElement extends GuiButtonElement
     {
+        public Integer normalBackground;
         public Integer hoverBackground;
         public Integer disabledBackground;
         public Integer hoverTextColor;
         public Integer disabledTextColor;
+        public String icon = "";
+        public String iconPosition = "left";
+        public Integer iconColor;
+        public Integer hoverIconColor;
+        public Integer disabledIconColor;
+        public int iconSize = 12;
+        public Integer borderColor;
+        public Integer hoverBorderColor;
+        public Integer disabledBorderColor;
+        public int borderThickness = 1;
+        public String textAlign = "center";
 
         public StyledButtonElement(MinecraftClient mc, IKey label, Consumer<GuiButtonElement> callback)
         {
@@ -425,47 +686,85 @@ public class UIButtonComponent extends UILabelBaseComponent
         }
 
         @Override
-        public void draw(GuiContext context)
+        protected void drawSkin(GuiContext context)
         {
-            int originalTextColor = this.textColor;
-            boolean originalTextShadow = this.textShadow;
-            boolean originalCustom = this.custom;
-            int originalCustomColor = this.customColor;
+            boolean disabled = !this.isEnabled();
+            boolean hovered = !disabled && this.area.isInside(context);
+            Integer background = GuiUIUtils.stateColor(this.normalBackground, this.hoverBackground,
+                this.disabledBackground, disabled, hovered);
+            Integer border = GuiUIUtils.stateColor(this.borderColor, this.hoverBorderColor,
+                this.disabledBorderColor, disabled, hovered);
 
-            boolean enabled = this.isEnabled();
-            boolean hovered = this.area.isInside(context);
-
-            try
+            if (this.background)
             {
-                if (!enabled && this.disabledTextColor != null)
+                if (border != null)
                 {
-                    this.textColor = this.disabledTextColor;
-                }
-                else if (hovered && this.hoverTextColor != null)
-                {
-                    this.textColor = this.hoverTextColor;
-                }
+                    int fill = background != null ? GuiUIUtils.solidRgb(background) : 0xff000000;
 
-                if (!enabled && this.disabledBackground != null)
-                {
-                    this.custom = true;
-                    this.customColor = this.disabledBackground & 0xffffff;
+                    context.drawContext.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), fill);
+                    GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        GuiUIUtils.solidRgb(border), Math.max(1, this.borderThickness));
                 }
-                else if (hovered && this.hoverBackground != null)
+                else
                 {
-                    this.custom = true;
-                    this.customColor = this.hoverBackground & 0xffffff;
-                }
+                    int color = background != null ? background : (this.custom ? this.customColor : McLib.primaryColor.get());
 
-                super.draw(context);
+                    if (hovered && this.hoverBackground == null)
+                    {
+                        color = ColorUtils.multiplyColor(GuiUIUtils.solidRgb(color), 0.85F);
+                    }
+                    else
+                    {
+                        color = GuiUIUtils.solidRgb(color);
+                    }
+
+                    GuiDraw.drawBorder(this.area, color);
+                }
             }
-            finally
+
+            int text = disabled && this.disabledTextColor != null ? this.disabledTextColor
+                : (hovered && this.hoverTextColor != null ? this.hoverTextColor : this.textColor);
+            Integer iconState = GuiUIUtils.stateColor(this.iconColor, this.hoverIconColor,
+                this.disabledIconColor, disabled, hovered);
+            int iconColor = iconState != null ? iconState : text;
+            String textLabel = this.label == null ? "" : this.label.get();
+            int width = GuiDraw.textWidth(this.font, textLabel);
+            int left = this.area.x + 4;
+            int right = this.area.ex() - 4;
+            int centerY = this.area.my();
+
+            if ("right".equals(this.iconPosition))
             {
-                this.textColor = originalTextColor;
-                this.textShadow = originalTextShadow;
-                this.custom = originalCustom;
-                this.customColor = originalCustomColor;
+                if (this.icon != null && !this.icon.isEmpty())
+                {
+                    GuiUIUtils.drawIcon(context, this.icon, right - this.iconSize / 2, centerY, this.iconSize, iconColor);
+                    right -= this.iconSize + 4;
+                }
             }
+            else if (this.icon != null && !this.icon.isEmpty())
+            {
+                GuiUIUtils.drawIcon(context, this.icon, left + this.iconSize / 2, centerY, this.iconSize, iconColor);
+                left += this.iconSize + 4;
+            }
+
+            int x;
+
+            if ("left".equals(this.textAlign))
+            {
+                x = left;
+            }
+            else if ("right".equals(this.textAlign))
+            {
+                x = right - width;
+            }
+            else
+            {
+                x = left + Math.max(0, (right - left - width) / 2);
+            }
+
+            int y = centerY - GuiDraw.fontHeight(this.font) / 2;
+            GuiDraw.drawString(this.font, textLabel, x, y, text, this.textShadow);
+            GuiDraw.drawLockedArea(this);
         }
     }
 }

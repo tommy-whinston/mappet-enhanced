@@ -76,6 +76,16 @@ public class UIProgressBarComponent extends UIComponent
     public Integer textColor;
     public String label = "";
     public boolean showLabel = true;
+    public Integer fillColor2;
+    public Integer borderColor;
+    public int borderThickness = 0;
+    public Integer hoverBorderColor;
+    public Integer disabledBorderColor;
+    public boolean labelShadow = true;
+    public Integer labelBackgroundColor;
+    public float labelScale = 1f;
+    public boolean vertical = false;
+    public boolean reverse = false;
 
     /**
      * Set the current value displayed by the progress bar. The value is
@@ -420,6 +430,296 @@ public class UIProgressBarComponent extends UIComponent
     }
 
     /**
+     * Set the second fill color used for a gradient across the filled part of
+     * the progress bar, in ARGB ({@code 0xAARRGGBB}) format. The gradient
+     * starts with the active fill color at the origin of the fill and fades to
+     * this color at its far edge (right edge for horizontal bars, top edge for
+     * vertical bars unless {@link #reverse(boolean)} is enabled). When not set,
+     * the fill is solid. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).colors(0xff3fa34d, 0x88000000)
+     *         .fillColor2(0xff1e88e5);
+     *
+     *     bar.id("progress").rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color at the far end of the filled part
+     * @return this component
+     */
+    public UIProgressBarComponent fillColor2(int color)
+    {
+        this.change("FillColor2");
+
+        this.fillColor2 = color;
+
+        return this;
+    }
+
+    /**
+     * Set the color of the border drawn around this progress bar in ARGB
+     * ({@code 0xAARRGGBB}) format. The border is only visible when a border
+     * thickness greater than zero is set with {@link #borderThickness(int)}.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).borderColor(0xff000000).borderThickness(1);
+     *
+     *     bar.id("progress").rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the border
+     * @return this component
+     */
+    public UIProgressBarComponent borderColor(int color)
+    {
+        this.change("BorderColor");
+
+        this.borderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the thickness of the border drawn around this progress bar in
+     * pixels. Negative values are clamped to {@code 0}, which disables the
+     * border. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).borderColor(0xff000000).borderThickness(2);
+     *
+     *     bar.id("progress").rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param thickness border thickness in pixels, clamped to at least 0
+     * @return this component
+     */
+    public UIProgressBarComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+
+        this.borderThickness = Math.max(0, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set the border color used while the cursor hovers over this progress
+     * bar, in ARGB ({@code 0xAARRGGBB}) format. Returns this component for
+     * chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).borderColor(0xff000000)
+     *         .hoverBorderColor(0xffffffff).borderThickness(1);
+     *
+     *     bar.id("progress").rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the hovered border
+     * @return this component
+     */
+    public UIProgressBarComponent hoverBorderColor(int color)
+    {
+        this.change("HoverBorderColor");
+
+        this.hoverBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color used while this progress bar is disabled through
+     * {@code enabled(false)}, in ARGB ({@code 0xAARRGGBB}) format. Returns
+     * this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).borderColor(0xff000000)
+     *         .disabledBorderColor(0xff555555).borderThickness(1).enabled(false);
+     *
+     *     bar.id("progress").rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the disabled border
+     * @return this component
+     */
+    public UIProgressBarComponent disabledBorderColor(int color)
+    {
+        this.change("DisabledBorderColor");
+
+        this.disabledBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set whether the label drawn inside this progress bar casts a drop
+     * shadow. Enabled by default; set to {@code false} for a flat label.
+     * Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).label("Loading...").labelShadow(false);
+     *
+     *     bar.id("progress").rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param shadow true to draw the label with a shadow, false without
+     * @return this component
+     */
+    public UIProgressBarComponent labelShadow(boolean shadow)
+    {
+        this.change("LabelShadow");
+
+        this.labelShadow = shadow;
+
+        return this;
+    }
+
+    /**
+     * Set an optional background color drawn behind the label of this
+     * progress bar, in ARGB ({@code 0xAARRGGBB}) format. When not set, no
+     * label background is drawn. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).label("Loading...").labelBackground(0x88000000);
+     *
+     *     bar.id("progress").rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color ARGB color of the label background
+     * @return this component
+     */
+    public UIProgressBarComponent labelBackground(int color)
+    {
+        this.change("LabelBackground");
+
+        this.labelBackgroundColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the scale factor of the label drawn inside this progress bar. The
+     * default scale is {@code 1.0}, and values are clamped to the
+     * {@code 0.25..4.0} range. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).label("Loading...").labelScale(1.5);
+     *
+     *     bar.id("progress").rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param scale label scale factor, clamped to the {@code 0.25..4.0} range
+     * @return this component
+     */
+    public UIProgressBarComponent labelScale(float scale)
+    {
+        this.change("LabelScale");
+
+        this.labelScale = Math.max(0.25f, Math.min(4f, scale));
+
+        return this;
+    }
+
+    /**
+     * Set whether the progress bar is drawn vertically instead of
+     * horizontally. Vertical bars fill from the bottom edge upward by default;
+     * combine with {@link #reverse(boolean)} to fill from the top edge
+     * downward. Returns this component for chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).vertical(true).label("Fill");
+     *
+     *     bar.id("progress").rxy(0.5, 0.5).wh(30, 120).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param vertical true to draw a vertical bar, false for horizontal
+     * @return this component
+     */
+    public UIProgressBarComponent vertical(boolean vertical)
+    {
+        this.change("Vertical");
+
+        this.vertical = vertical;
+
+        return this;
+    }
+
+    /**
+     * Set whether the fill direction of the progress bar is reversed. When
+     * disabled (default), horizontal bars fill from left to right and vertical
+     * bars from bottom to top. When enabled, horizontal bars fill from right
+     * to left and vertical bars from top to bottom. Returns this component for
+     * chaining.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var bar = ui.progressBar(0.75).reverse(true).label("Drain");
+     *
+     *     bar.id("progress").rxy(0.5, 0.5).wh(200, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param reverse true to reverse the fill direction
+     * @return this component
+     */
+    public UIProgressBarComponent reverse(boolean reverse)
+    {
+        this.change("Reverse");
+
+        this.reverse = reverse;
+
+        return this;
+    }
+
+    /**
      * Create the underlying client-side progress bar GUI element for the given
      * Minecraft client and UI context. This internal client method is called
      * when the UI screen is built and returns the progress bar configured with
@@ -471,13 +771,23 @@ public class UIProgressBarComponent extends UIComponent
         element.max = this.max;
         element.fillColor = this.fillColor;
         element.backgroundColor = this.backgroundColor;
+        element.fillColor2 = this.fillColor2;
         element.hoverFillColor = this.hoverFillColor;
         element.hoverBackgroundColor = this.hoverBackgroundColor;
         element.disabledFillColor = this.disabledFillColor;
         element.disabledBackgroundColor = this.disabledBackgroundColor;
+        element.borderColor = this.borderColor;
+        element.borderThickness = Math.max(0, this.borderThickness);
+        element.hoverBorderColor = this.hoverBorderColor;
+        element.disabledBorderColor = this.disabledBorderColor;
         element.textColor = this.textColor;
         element.label = this.label;
         element.showLabel = this.showLabel;
+        element.labelShadow = this.labelShadow;
+        element.labelBackgroundColor = this.labelBackgroundColor;
+        element.labelScale = Math.max(0.25f, Math.min(4f, this.labelScale));
+        element.vertical = this.vertical;
+        element.reverse = this.reverse;
     }
 
     @Override
@@ -553,7 +863,32 @@ public class UIProgressBarComponent extends UIComponent
         tag.putInt("Background", this.backgroundColor);
         tag.putString("Label", this.label);
         tag.putBoolean("ShowLabel", this.showLabel);
+        tag.putBoolean("LabelShadow", this.labelShadow);
+        tag.putFloat("LabelScale", this.labelScale);
+        tag.putBoolean("Vertical", this.vertical);
+        tag.putBoolean("Reverse", this.reverse);
+        tag.putInt("BorderThickness", this.borderThickness);
 
+        if (this.fillColor2 != null)
+        {
+            tag.putInt("FillColor2", this.fillColor2);
+        }
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.hoverBorderColor != null)
+        {
+            tag.putInt("HoverBorderColor", this.hoverBorderColor);
+        }
+        if (this.disabledBorderColor != null)
+        {
+            tag.putInt("DisabledBorderColor", this.disabledBorderColor);
+        }
+        if (this.labelBackgroundColor != null)
+        {
+            tag.putInt("LabelBackground", this.labelBackgroundColor);
+        }
         if (this.hoverFillColor != null)
         {
             tag.putInt("HoverFillColor", this.hoverFillColor);
@@ -626,6 +961,10 @@ public class UIProgressBarComponent extends UIComponent
         {
             this.backgroundColor = tag.getInt("Background");
         }
+        if (tag.contains("FillColor2"))
+        {
+            this.fillColor2 = tag.getInt("FillColor2");
+        }
         if (tag.contains("Label"))
         {
             this.label = tag.getString("Label");
@@ -633,6 +972,42 @@ public class UIProgressBarComponent extends UIComponent
         if (tag.contains("ShowLabel"))
         {
             this.showLabel = tag.getBoolean("ShowLabel");
+        }
+        if (tag.contains("LabelShadow"))
+        {
+            this.labelShadow = tag.getBoolean("LabelShadow");
+        }
+        if (tag.contains("LabelBackground"))
+        {
+            this.labelBackgroundColor = tag.getInt("LabelBackground");
+        }
+        if (tag.contains("LabelScale"))
+        {
+            this.labelScale = Math.max(0.25f, Math.min(4f, tag.getFloat("LabelScale")));
+        }
+        if (tag.contains("Vertical"))
+        {
+            this.vertical = tag.getBoolean("Vertical");
+        }
+        if (tag.contains("Reverse"))
+        {
+            this.reverse = tag.getBoolean("Reverse");
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(0, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("HoverBorderColor"))
+        {
+            this.hoverBorderColor = tag.getInt("HoverBorderColor");
+        }
+        if (tag.contains("DisabledBorderColor"))
+        {
+            this.disabledBorderColor = tag.getInt("DisabledBorderColor");
         }
         if (tag.contains("HoverFillColor"))
         {

@@ -95,6 +95,14 @@ public final class UIComponentRegistry
         {
             return new UITabsComponent();
         }
+        else if ("panel".equals(id))
+        {
+            return new UIPanelComponent();
+        }
+        else if ("badge".equals(id))
+        {
+            return new UIBadgeComponent();
+        }
         else if ("barchart".equals(id))
         {
             return new UIBarChartComponent();
@@ -168,6 +176,14 @@ public final class UIComponentRegistry
         {
             return "tabs";
         }
+        else if (component instanceof UIPanelComponent)
+        {
+            return "panel";
+        }
+        else if (component instanceof UIBadgeComponent)
+        {
+            return "badge";
+        }
         else if (component instanceof UIBarChartComponent)
         {
             return "barchart";
@@ -197,6 +213,8 @@ public final class UIComponentRegistry
             factory.register("dropdown", UIDropdownComponent.class, 0xffffff);
             factory.register("multilist", UIMultiSelectComponent.class, 0xffffff);
             factory.register("tabs", UITabsComponent.class, 0xffffff);
+            factory.register("panel", UIPanelComponent.class, 0xffffff);
+            factory.register("badge", UIBadgeComponent.class, 0xffffff);
             factory.register("barchart", UIBarChartComponent.class, 0xffffff);
         }
     }

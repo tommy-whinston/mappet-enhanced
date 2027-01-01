@@ -3,10 +3,12 @@ package mchorse.mappet.api.ui.components;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mappet.client.gui.utils.text.GuiText;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.nbt.NbtCompound;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -57,6 +59,33 @@ public class UITextComponent extends UILabelBaseComponent
 {
     public float textAnchor;
 
+    /** Optional background color drawn behind the whole component frame. */
+    public Integer background;
+
+    /** Optional background color used while the mouse cursor hovers over this component. */
+    public Integer hoverBackground;
+
+    /** Optional background color used while this component is disabled. */
+    public Integer disabledBackground;
+
+    /** Horizontal inner padding in pixels applied to the wrapped text. */
+    public int paddingX;
+
+    /** Vertical inner padding in pixels applied to the wrapped text. */
+    public int paddingY;
+
+    /** Optional border color drawn around the component frame. */
+    public Integer borderColor;
+
+    /** Optional border color used while the mouse cursor hovers over this component. */
+    public Integer hoverBorderColor;
+
+    /** Optional border color used while this component is disabled. */
+    public Integer disabledBorderColor;
+
+    /** Border thickness in pixels. */
+    public int borderThickness = 1;
+
     /**
      * Change text's anchor point which determines where text will
      * be rendered relative to component's frame horizontally.
@@ -73,6 +102,192 @@ public class UITextComponent extends UILabelBaseComponent
         this.change("TextAnchor");
 
         this.textAnchor = anchor;
+
+        return this;
+    }
+
+    /**
+     * Set the background color drawn behind the whole text component frame.
+     *
+     * <pre>{@code
+     * ui.text("Notice").background(0x88000000).padding(4);}</pre>
+     *
+     * @param color ARGB background color
+     * @return this component
+     */
+    public UITextComponent background(int color)
+    {
+        this.change("Background");
+
+        this.background = color;
+
+        return this;
+    }
+
+    /**
+     * Set the background color used while the mouse cursor hovers over this
+     * text component. When not set, the normal background is used.
+     *
+     * <pre>{@code
+     * ui.text("Notice").background(0x88000000).hoverBackground(0x883366cc);}</pre>
+     *
+     * @param color ARGB background color
+     * @return this component
+     */
+    public UITextComponent hoverBackground(int color)
+    {
+        this.change("HoverBackground");
+
+        this.hoverBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the background color used while this text component is disabled.
+     * When not set, the normal background is used.
+     *
+     * <pre>{@code
+     * ui.text("Notice").enabled(false).background(0x88000000).disabledBackground(0x88333333);}</pre>
+     *
+     * @param color ARGB background color
+     * @return this component
+     */
+    public UITextComponent disabledBackground(int color)
+    {
+        this.change("DisabledBackground");
+
+        this.disabledBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set inner padding in pixels applied on all four sides of the text area.
+     *
+     * <pre>{@code
+     * ui.text("Padded text").padding(6).textAnchor(0.5);}</pre>
+     *
+     * @param padding padding in pixels on all sides
+     * @return this component
+     */
+    public UITextComponent padding(int padding)
+    {
+        return this.padding(padding, padding);
+    }
+
+    /**
+     * Set horizontal and vertical inner padding in pixels applied to the text.
+     *
+     * <pre>{@code
+     * ui.text("Padded text").padding(8, 4).textAnchor(0.5);}</pre>
+     *
+     * @param horizontal horizontal padding in pixels
+     * @param vertical vertical padding in pixels
+     * @return this component
+     */
+    public UITextComponent padding(int horizontal, int vertical)
+    {
+        this.change("PaddingX", "PaddingY");
+
+        this.paddingX = Math.max(0, horizontal);
+        this.paddingY = Math.max(0, vertical);
+
+        return this;
+    }
+
+    /**
+     * Set the color of the border drawn around the component frame.
+     *
+     * <pre>{@code
+     * ui.text("Framed").borderColor(0xffffffff).borderThickness(2);}</pre>
+     *
+     * @param color RGB or ARGB border color
+     * @return this component
+     */
+    public UITextComponent borderColor(int color)
+    {
+        this.change("BorderColor");
+
+        this.borderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color used while the mouse cursor hovers over this
+     * component.
+     *
+     * <pre>{@code
+     * ui.text("Framed").borderColor(0xff555555).hoverBorderColor(0xffffffff);}</pre>
+     *
+     * @param color RGB or ARGB border color
+     * @return this component
+     */
+    public UITextComponent hoverBorderColor(int color)
+    {
+        this.change("HoverBorderColor");
+
+        this.hoverBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color used while this component is disabled.
+     *
+     * <pre>{@code
+     * ui.text("Framed").enabled(false).borderColor(0xff555555).disabledBorderColor(0xff333333);}</pre>
+     *
+     * @param color RGB or ARGB border color
+     * @return this component
+     */
+    public UITextComponent disabledBorderColor(int color)
+    {
+        this.change("DisabledBorderColor");
+
+        this.disabledBorderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and disabled border colors at once.
+     *
+     * <pre>{@code
+     * ui.text("Framed").borderColors(0xff555555, 0xffffffff, 0xff333333);}</pre>
+     *
+     * @param normal normal border color
+     * @param hover hover border color
+     * @param disabled disabled border color
+     * @return this component
+     */
+    public UITextComponent borderColors(int normal, int hover, int disabled)
+    {
+        this.change("BorderColor", "HoverBorderColor", "DisabledBorderColor");
+
+        this.borderColor = normal;
+        this.hoverBorderColor = hover;
+        this.disabledBorderColor = disabled;
+
+        return this;
+    }
+
+    /**
+     * Set the thickness of the border drawn around this component in pixels.
+     * Values below {@code 1} are clamped to {@code 1}.
+     *
+     * <pre>{@code
+     * ui.text("Framed").borderColor(0xffffffff).borderThickness(2);}</pre>
+     *
+     * @param thickness border thickness in pixels
+     * @return this component
+     */
+    public UITextComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+
+        this.borderThickness = Math.max(1, thickness);
 
         return this;
     }
@@ -136,10 +351,7 @@ public class UITextComponent extends UILabelBaseComponent
     {
         super.applyProperty(context, key, element);
 
-        StyledText text = (StyledText) element;
-
-        if (key.equals("Label") || key.equals("TextAnchor") || key.equals("Color")
-            || key.equals("TextShadow") || key.equals("HoverColor") || key.equals("DisabledColor"))
+        if (element instanceof StyledText text)
         {
             this.applyTo(text);
         }
@@ -147,8 +359,8 @@ public class UITextComponent extends UILabelBaseComponent
 
     /**
      * Internal helper that copies this component's label, horizontal anchor,
-     * normal and hover text colors, shadow flag and disabled color onto the
-     * given styled text element.
+     * normal and hover text colors, shadow flag, padding, background, border
+     * and disabled color onto the given styled text element.
      *
      * @param text styled text element to configure
      */
@@ -158,6 +370,7 @@ public class UITextComponent extends UILabelBaseComponent
     {
         text.text(this.getLabel());
         text.anchorX(this.textAnchor);
+        text.padding(Math.max(0, this.paddingX), Math.max(0, this.paddingY));
         text.color(this.getTextColorValue(), this.getTextShadowValue());
 
         if (this.hoverColor != null)
@@ -166,6 +379,13 @@ public class UITextComponent extends UILabelBaseComponent
         }
 
         text.disabledColor = this.disabledColor;
+        text.normalBackground = this.background;
+        text.hoverBackground = this.hoverBackground;
+        text.disabledBackground = this.disabledBackground;
+        text.borderColor = this.borderColor;
+        text.hoverBorderColor = this.hoverBorderColor;
+        text.disabledBorderColor = this.disabledBorderColor;
+        text.borderThickness = Math.max(1, this.borderThickness);
     }
 
     /**
@@ -207,6 +427,36 @@ public class UITextComponent extends UILabelBaseComponent
     {
         super.serializeNBT(tag);
 
+        if (this.background != null)
+        {
+            tag.putInt("Background", this.background);
+        }
+        if (this.hoverBackground != null)
+        {
+            tag.putInt("HoverBackground", this.hoverBackground);
+        }
+        if (this.disabledBackground != null)
+        {
+            tag.putInt("DisabledBackground", this.disabledBackground);
+        }
+
+        tag.putInt("PaddingX", this.paddingX);
+        tag.putInt("PaddingY", this.paddingY);
+
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+        if (this.hoverBorderColor != null)
+        {
+            tag.putInt("HoverBorderColor", this.hoverBorderColor);
+        }
+        if (this.disabledBorderColor != null)
+        {
+            tag.putInt("DisabledBorderColor", this.disabledBorderColor);
+        }
+
+        tag.putInt("BorderThickness", this.borderThickness);
         tag.putFloat("TextAnchor", this.textAnchor);
     }
 
@@ -249,6 +499,43 @@ public class UITextComponent extends UILabelBaseComponent
     {
         super.deserializeNBT(tag);
 
+        if (tag.contains("Background"))
+        {
+            this.background = tag.getInt("Background");
+        }
+        if (tag.contains("HoverBackground"))
+        {
+            this.hoverBackground = tag.getInt("HoverBackground");
+        }
+        if (tag.contains("DisabledBackground"))
+        {
+            this.disabledBackground = tag.getInt("DisabledBackground");
+        }
+        if (tag.contains("PaddingX"))
+        {
+            this.paddingX = Math.max(0, tag.getInt("PaddingX"));
+        }
+        if (tag.contains("PaddingY"))
+        {
+            this.paddingY = Math.max(0, tag.getInt("PaddingY"));
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("HoverBorderColor"))
+        {
+            this.hoverBorderColor = tag.getInt("HoverBorderColor");
+        }
+        if (tag.contains("DisabledBorderColor"))
+        {
+            this.disabledBorderColor = tag.getInt("DisabledBorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
+        }
+
         if (tag.contains("TextAnchor"))
         {
             this.textAnchor = tag.getFloat("TextAnchor");
@@ -258,7 +545,7 @@ public class UITextComponent extends UILabelBaseComponent
     /**
      * Internal text element that keeps track of its configured colors and
      * temporarily switches to the disabled color while drawing when the element
-     * is disabled.
+     * is disabled, in addition to drawing optional background and border.
      */
     private class StyledText extends GuiText
     {
@@ -266,6 +553,13 @@ public class UITextComponent extends UILabelBaseComponent
         private int baseHoverColor = 0xffffff;
         private boolean baseShadow = true;
         private Integer disabledColor;
+        private Integer normalBackground;
+        private Integer hoverBackground;
+        private Integer disabledBackground;
+        private Integer borderColor;
+        private Integer hoverBorderColor;
+        private Integer disabledBorderColor;
+        private int borderThickness = 1;
 
         public StyledText(MinecraftClient mc)
         {
@@ -295,7 +589,22 @@ public class UITextComponent extends UILabelBaseComponent
         @Override
         public void draw(GuiContext context)
         {
-            if (!this.isEnabled() && this.disabledColor != null)
+            boolean disabled = !this.isEnabled();
+            boolean hovered = this.area.isInside(context);
+            DrawContext draw = context.drawContext;
+
+            if (draw != null && this.area.w > 0 && this.area.h > 0)
+            {
+                Integer background = GuiUIUtils.stateColor(this.normalBackground, this.hoverBackground,
+                    this.disabledBackground, disabled, hovered);
+
+                if (background != null)
+                {
+                    draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), normalizeColor(background));
+                }
+            }
+
+            if (disabled && this.disabledColor != null)
             {
                 super.color(this.disabledColor, this.baseShadow);
                 super.hoverColor(this.disabledColor);
@@ -314,6 +623,23 @@ public class UITextComponent extends UILabelBaseComponent
             {
                 super.draw(context);
             }
+
+            if (draw != null && this.area.w > 0 && this.area.h > 0)
+            {
+                Integer border = GuiUIUtils.stateColor(this.borderColor, this.hoverBorderColor,
+                    this.disabledBorderColor, disabled, hovered);
+
+                if (border != null)
+                {
+                    GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                        normalizeColor(border), Math.max(1, this.borderThickness));
+                }
+            }
         }
+    }
+
+    private static int normalizeColor(int color)
+    {
+        return (color >>> 24) == 0 ? (0xff000000 | color) : color;
     }
 }

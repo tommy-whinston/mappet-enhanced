@@ -3,10 +3,14 @@ package mchorse.mappet.api.ui.components;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UIContext;
 import mchorse.mappet.api.ui.utils.DiscardMethod;
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mappet.compat.Constants;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.buttons.GuiButtonElement;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import mchorse.mclib.client.gui.utils.keys.IKey;
+import mchorse.mclib.utils.ColorUtils;
 import mchorse.mclib.utils.TextUtils;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -18,6 +22,7 @@ import net.minecraft.nbt.NbtString;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Tabs UI component.
@@ -100,6 +105,54 @@ public class UITabsComponent extends UIParentComponent
      * available tabs when the component is created or updated on the client.
      */
     public int selected = 0;
+
+    /** Optional normal background color (RGB hex) for unselected tabs. */
+    public Integer tabBackground;
+
+    /** Optional hover background color (RGB hex) for tabs under the cursor. */
+    public Integer hoverTabBackground;
+
+    /** Optional background color (RGB hex) for the selected tab. */
+    public Integer selectedTabBackground;
+
+    /** Optional normal text color (RGB hex) for unselected tabs. */
+    public Integer tabTextColor;
+
+    /** Optional hover text color (RGB hex) for tabs under the cursor. */
+    public Integer hoverTabTextColor;
+
+    /** Optional text color (RGB hex) for the selected tab. */
+    public Integer selectedTabTextColor;
+
+    /** Optional icon IDs per tab index. Empty or missing entries draw no icon. */
+    public List<String> tabIcons = new ArrayList<String>();
+
+    /** Optional normal color (RGB hex) for tab icons. */
+    public Integer tabIconColor;
+
+    /** Optional hover color (RGB hex) for tab icons. */
+    public Integer hoverTabIconColor;
+
+    /** Optional color (RGB hex) for the selected tab icon. */
+    public Integer selectedTabIconColor;
+
+    /** Size in pixels of tab icons. */
+    public int tabIconSize = 12;
+
+    /** Height in pixels of the tab bar. */
+    public int tabHeight = TAB_HEIGHT;
+
+    /** Optional background color (RGB hex) behind the tab content pages. */
+    public Integer contentBackground;
+
+    /** Optional border color (RGB hex) around the whole tabs element. */
+    public Integer borderColor;
+
+    /** Border thickness in pixels. */
+    public int borderThickness = 1;
+
+    /** Horizontal alignment of tab icons and labels: {@code left}, {@code center} or {@code right}. */
+    public String tabAlign = "center";
 
     /**
      * Replace the tab titles of this component with the given titles and mark
@@ -297,6 +350,391 @@ public class UITabsComponent extends UIParentComponent
     }
 
     /**
+     * Set normal, hover and selected background colors of tab buttons as RGB
+     * hex integers. When hover color is not set, McLib's darkening effect is
+     * applied on hover; when selected color is not set, the default green is
+     * used.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs("General", "Advanced");
+     *
+     *     tabs.getCurrent().tabColors(0x2a2f3a, 0x3a4150, 0x3fa34d);
+     *     tabs.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param normal normal background color for unselected tabs
+     * @param hover hover background color for hovered tabs
+     * @param selected background color for the active tab
+     * @return this component for chaining
+     */
+    public UITabsComponent tabColors(int normal, int hover, int selected)
+    {
+        this.change("TabBackground", "HoverTabBackground", "SelectedTabBackground");
+        this.tabBackground = normal;
+        this.hoverTabBackground = hover;
+        this.selectedTabBackground = selected;
+
+        return this;
+    }
+
+    /**
+     * Set normal, hover and selected text colors of tab labels as RGB hex
+     * integers.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs("General", "Advanced");
+     *
+     *     tabs.getCurrent().tabTextColors(0xcccccc, 0xffffff, 0xffdd88);
+     *     tabs.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param normal normal text color
+     * @param hover hover text color
+     * @param selected selected tab text color
+     * @return this component for chaining
+     */
+    public UITabsComponent tabTextColors(int normal, int hover, int selected)
+    {
+        this.change("TabTextColor", "HoverTabTextColor", "SelectedTabTextColor");
+        this.tabTextColor = normal;
+        this.hoverTabTextColor = hover;
+        this.selectedTabTextColor = selected;
+
+        return this;
+    }
+
+    /**
+     * Replace the per-tab icon IDs with the given array. Icon IDs come from
+     * McLib's icon registry; empty strings or {@code null} entries mean no icon
+     * for that tab index. Missing entries also draw no icon.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs("General", "Advanced");
+     *
+     *     tabs.getCurrent().tabIcons("gear", "code");
+     *     tabs.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param icons icon IDs per tab index, or {@code null} to clear all icons
+     * @return this component for chaining
+     */
+    public UITabsComponent tabIcons(String... icons)
+    {
+        this.change("TabIcons");
+        this.tabIcons.clear();
+
+        if (icons != null)
+        {
+            for (String icon : icons)
+            {
+                this.tabIcons.add(icon == null ? "" : icon);
+            }
+        }
+
+        return this;
+    }
+
+    /**
+     * Set the icon ID for a single tab index without disturbing the other
+     * tab icons. The icon list is grown with empty entries if needed. Passing
+     * an empty string or {@code null} removes the icon at that index, and
+     * negative indices are ignored.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs("General", "Advanced");
+     *
+     *     tabs.getCurrent().tabIcon(1, "code");
+     *     tabs.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param index zero-based tab index
+     * @param icon icon ID from McLib's icon registry, or empty for no icon
+     * @return this component for chaining
+     */
+    public UITabsComponent tabIcon(int index, String icon)
+    {
+        if (index < 0)
+        {
+            return this;
+        }
+
+        this.change("TabIcons");
+
+        while (this.tabIcons.size() <= index)
+        {
+            this.tabIcons.add("");
+        }
+
+        this.tabIcons.set(index, icon == null ? "" : icon);
+
+        return this;
+    }
+
+    /**
+     * Get the live list of per-tab icon IDs used by this component. Modifying
+     * the returned list directly affects rendering; prefer
+     * {@link #tabIcons(String...)} or {@link #tabIcon(int, String)} so that
+     * an opened UI is updated as well.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs("General", "Advanced");
+     *
+     *     tabs.getCurrent().tabIcons("gear", "code");
+     *     c.send("Tab icons: " + tabs.getCurrent().getTabIcons());
+     *     tabs.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return mutable internal list of tab icon IDs
+     */
+    public List<String> getTabIcons()
+    {
+        return this.tabIcons;
+    }
+
+    /**
+     * Set normal, hover and selected colors of the tab icons as RGB hex
+     * integers. When not set, icons inherit the resolved tab text color.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs("General", "Advanced");
+     *
+     *     tabs.getCurrent().tabIcons("gear", "code").tabIconColors(0xcccccc, 0xffffff, 0xffdd88);
+     *     tabs.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param normal normal icon color
+     * @param hover hover icon color
+     * @param selected selected tab icon color
+     * @return this component for chaining
+     */
+    public UITabsComponent tabIconColors(int normal, int hover, int selected)
+    {
+        this.change("TabIconColor", "HoverTabIconColor", "SelectedTabIconColor");
+        this.tabIconColor = normal;
+        this.hoverTabIconColor = hover;
+        this.selectedTabIconColor = selected;
+
+        return this;
+    }
+
+    /**
+     * Set the size in pixels of tab icons. Values are clamped to
+     * {@code 4..48}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs("General", "Advanced");
+     *
+     *     tabs.getCurrent().tabIcons("gear", "code").tabIconSize(14);
+     *     tabs.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param size icon size in pixels
+     * @return this component for chaining
+     */
+    public UITabsComponent tabIconSize(int size)
+    {
+        this.change("TabIconSize");
+        this.tabIconSize = UITabsComponent.clampTabIconSize(size);
+
+        return this;
+    }
+
+    /**
+     * Set the height in pixels of the tab bar. The content area is recomputed
+     * to start below the tab bar. Values are clamped to {@code 10..64}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs("General", "Advanced");
+     *
+     *     tabs.getCurrent().tabHeight(24).rxy(0.5, 0.5).wh(320, 220).anchor(0.5);
+     *     tabs.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param height tab bar height in pixels
+     * @return this component for chaining
+     */
+    public UITabsComponent tabHeight(int height)
+    {
+        this.change("TabHeight");
+        this.tabHeight = UITabsComponent.clampTabHeight(height);
+
+        return this;
+    }
+
+    /**
+     * Set an optional background color (RGB hex) painted behind the tab
+     * content pages.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs("General", "Advanced");
+     *
+     *     tabs.getCurrent().contentBackground(0x15181d);
+     *     tabs.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color content background color
+     * @return this component for chaining
+     */
+    public UITabsComponent contentBackground(int color)
+    {
+        this.change("ContentBackground");
+        this.contentBackground = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border color (RGB hex) drawn around the whole tabs element.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs("General", "Advanced");
+     *
+     *     tabs.getCurrent().borderColor(0x444444).borderThickness(1);
+     *     tabs.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param color border color
+     * @return this component for chaining
+     */
+    public UITabsComponent borderColor(int color)
+    {
+        this.change("BorderColor");
+        this.borderColor = color;
+
+        return this;
+    }
+
+    /**
+     * Set the border thickness in pixels. Values below {@code 1} are clamped
+     * to {@code 1}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs("General", "Advanced");
+     *
+     *     tabs.getCurrent().borderColor(0x444444).borderThickness(2);
+     *     tabs.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param thickness border thickness in pixels
+     * @return this component for chaining
+     */
+    public UITabsComponent borderThickness(int thickness)
+    {
+        this.change("BorderThickness");
+        this.borderThickness = Math.max(1, thickness);
+
+        return this;
+    }
+
+    /**
+     * Set the horizontal alignment of tab icons and labels inside each tab
+     * button. Supported values are {@code "left"}, {@code "center"} and
+     * {@code "right"}; any other value falls back to {@code "center"}.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var tabs = ui.tabs("General", "Advanced");
+     *
+     *     tabs.getCurrent().tabIcons("gear", "code").tabAlign("left");
+     *     tabs.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param align tab content alignment: {@code left}, {@code center} or {@code right}
+     * @return this component for chaining
+     */
+    public UITabsComponent tabAlign(String align)
+    {
+        this.change("TabAlign");
+        this.tabAlign = UITabsComponent.normalizeTabAlign(align);
+
+        return this;
+    }
+
+    private static int clampTabHeight(int height)
+    {
+        return Math.max(10, Math.min(64, height));
+    }
+
+    private static int clampTabIconSize(int size)
+    {
+        return Math.max(4, Math.min(48, size));
+    }
+
+    private static String normalizeTabAlign(String align)
+    {
+        if ("left".equalsIgnoreCase(align))
+        {
+            return "left";
+        }
+
+        if ("right".equalsIgnoreCase(align))
+        {
+            return "right";
+        }
+
+        return "center";
+    }
+
+    /**
      * Create the client-side tabs container for this component using the given
      * Minecraft client and UI context.
      *
@@ -453,6 +891,34 @@ public class UITabsComponent extends UIParentComponent
             this.updateTabsView(tabs);
             this.resizeElement(tabs);
         }
+        else if (key.equals("TabHeight"))
+        {
+            this.updateTabsView(tabs);
+            this.resizeElement(tabs);
+        }
+        else if (this.isTabsStyleKey(key))
+        {
+            this.updateTabsView(tabs);
+        }
+    }
+
+    /**
+     * Check whether a changed property key affects tabs styling rather than
+     * layout or base component properties.
+     *
+     * @param key changed property key
+     * @return true if the key is a tabs style property
+     */
+    private boolean isTabsStyleKey(String key)
+    {
+        return key.equals("TabBackground") || key.equals("HoverTabBackground")
+            || key.equals("SelectedTabBackground") || key.equals("TabTextColor")
+            || key.equals("HoverTabTextColor") || key.equals("SelectedTabTextColor")
+            || key.equals("TabIcons") || key.equals("TabIconColor")
+            || key.equals("HoverTabIconColor") || key.equals("SelectedTabIconColor")
+            || key.equals("TabIconSize") || key.equals("ContentBackground")
+            || key.equals("BorderColor") || key.equals("BorderThickness")
+            || key.equals("TabAlign");
     }
 
     /**
@@ -570,6 +1036,68 @@ public class UITabsComponent extends UIParentComponent
 
         tag.put("Tabs", list);
         tag.putInt("Selected", this.selected);
+        tag.putInt("TabHeight", UITabsComponent.clampTabHeight(this.tabHeight));
+
+        if (this.tabBackground != null)
+        {
+            tag.putInt("TabBackground", this.tabBackground);
+        }
+        if (this.hoverTabBackground != null)
+        {
+            tag.putInt("HoverTabBackground", this.hoverTabBackground);
+        }
+        if (this.selectedTabBackground != null)
+        {
+            tag.putInt("SelectedTabBackground", this.selectedTabBackground);
+        }
+        if (this.tabTextColor != null)
+        {
+            tag.putInt("TabTextColor", this.tabTextColor);
+        }
+        if (this.hoverTabTextColor != null)
+        {
+            tag.putInt("HoverTabTextColor", this.hoverTabTextColor);
+        }
+        if (this.selectedTabTextColor != null)
+        {
+            tag.putInt("SelectedTabTextColor", this.selectedTabTextColor);
+        }
+
+        NbtList icons = new NbtList();
+
+        for (String icon : this.tabIcons)
+        {
+            icons.add(NbtString.of(icon == null ? "" : icon));
+        }
+
+        tag.put("TabIcons", icons);
+
+        if (this.tabIconColor != null)
+        {
+            tag.putInt("TabIconColor", this.tabIconColor);
+        }
+        if (this.hoverTabIconColor != null)
+        {
+            tag.putInt("HoverTabIconColor", this.hoverTabIconColor);
+        }
+        if (this.selectedTabIconColor != null)
+        {
+            tag.putInt("SelectedTabIconColor", this.selectedTabIconColor);
+        }
+
+        tag.putInt("TabIconSize", UITabsComponent.clampTabIconSize(this.tabIconSize));
+
+        if (this.contentBackground != null)
+        {
+            tag.putInt("ContentBackground", this.contentBackground);
+        }
+        if (this.borderColor != null)
+        {
+            tag.putInt("BorderColor", this.borderColor);
+        }
+
+        tag.putInt("BorderThickness", Math.max(1, this.borderThickness));
+        tag.putString("TabAlign", UITabsComponent.normalizeTabAlign(this.tabAlign));
     }
 
     /**
@@ -637,6 +1165,80 @@ public class UITabsComponent extends UIParentComponent
         {
             this.selected = tag.getInt("Selected");
         }
+
+        if (tag.contains("TabHeight"))
+        {
+            this.tabHeight = UITabsComponent.clampTabHeight(tag.getInt("TabHeight"));
+        }
+        if (tag.contains("TabBackground"))
+        {
+            this.tabBackground = tag.getInt("TabBackground");
+        }
+        if (tag.contains("HoverTabBackground"))
+        {
+            this.hoverTabBackground = tag.getInt("HoverTabBackground");
+        }
+        if (tag.contains("SelectedTabBackground"))
+        {
+            this.selectedTabBackground = tag.getInt("SelectedTabBackground");
+        }
+        if (tag.contains("TabTextColor"))
+        {
+            this.tabTextColor = tag.getInt("TabTextColor");
+        }
+        if (tag.contains("HoverTabTextColor"))
+        {
+            this.hoverTabTextColor = tag.getInt("HoverTabTextColor");
+        }
+        if (tag.contains("SelectedTabTextColor"))
+        {
+            this.selectedTabTextColor = tag.getInt("SelectedTabTextColor");
+        }
+
+        if (tag.contains("TabIcons"))
+        {
+            this.tabIcons.clear();
+
+            NbtList icons = tag.getList("TabIcons", Constants.NBT.TAG_STRING);
+
+            for (int i = 0, c = icons.size(); i < c; i++)
+            {
+                this.tabIcons.add(icons.getString(i));
+            }
+        }
+
+        if (tag.contains("TabIconColor"))
+        {
+            this.tabIconColor = tag.getInt("TabIconColor");
+        }
+        if (tag.contains("HoverTabIconColor"))
+        {
+            this.hoverTabIconColor = tag.getInt("HoverTabIconColor");
+        }
+        if (tag.contains("SelectedTabIconColor"))
+        {
+            this.selectedTabIconColor = tag.getInt("SelectedTabIconColor");
+        }
+        if (tag.contains("TabIconSize"))
+        {
+            this.tabIconSize = UITabsComponent.clampTabIconSize(tag.getInt("TabIconSize"));
+        }
+        if (tag.contains("ContentBackground"))
+        {
+            this.contentBackground = tag.getInt("ContentBackground");
+        }
+        if (tag.contains("BorderColor"))
+        {
+            this.borderColor = tag.getInt("BorderColor");
+        }
+        if (tag.contains("BorderThickness"))
+        {
+            this.borderThickness = Math.max(1, tag.getInt("BorderThickness"));
+        }
+        if (tag.contains("TabAlign"))
+        {
+            this.tabAlign = UITabsComponent.normalizeTabAlign(tag.getString("TabAlign"));
+        }
     }
 
     /**
@@ -697,6 +1299,25 @@ public class UITabsComponent extends UIParentComponent
     }
 
     /**
+     * Get the icon ID for a tab index, or an empty string when no icon is
+     * configured for that index.
+     *
+     * @param index zero-based tab index
+     * @return icon ID or an empty string
+     */
+    private String getTabIcon(int index)
+    {
+        if (index >= 0 && index < this.tabIcons.size())
+        {
+            String icon = this.tabIcons.get(index);
+
+            return icon == null ? "" : icon;
+        }
+
+        return "";
+    }
+
+    /**
      * Rebuild the tab bar buttons for the current titles and child pages,
      * update the active tab view and keep all buttons relative to the bar.
      *
@@ -716,7 +1337,7 @@ public class UITabsComponent extends UIParentComponent
         {
             final int index = i;
             String title = this.getTabTitle(i, count);
-            GuiButtonElement button = new GuiButtonElement(element.client, IKey.str(TextUtils.processColoredText(title)), b ->
+            StyledTabButton button = new StyledTabButton(element.client, IKey.str(TextUtils.processColoredText(title)), b ->
             {
                 this.selectTab(element, index, context);
             });
@@ -732,8 +1353,8 @@ public class UITabsComponent extends UIParentComponent
     }
 
     /**
-     * Clamp the selected index and synchronize page visibility and button
-     * highlight colors with it.
+     * Clamp the selected index and synchronize page visibility, button
+     * selection state and all configured tab styles with it.
      *
      * @param element tabs element to update
      */
@@ -754,12 +1375,49 @@ public class UITabsComponent extends UIParentComponent
             element.pages.get(i).setVisible(i == safe && childVisible);
         }
 
+        this.applyTabsStyle(element);
+    }
+
+    /**
+     * Apply tab bar layout, content/border colors and per-button colors,
+     * icons and selection state to the client-side tabs element.
+     *
+     * @param element tabs element to style
+     */
+    @DiscardMethod
+    @Environment(EnvType.CLIENT)
+    private void applyTabsStyle(UITabsElement element)
+    {
+        int height = UITabsComponent.clampTabHeight(this.tabHeight);
+
+        element.tabHeight = height;
+        element.contentBackground = this.contentBackground;
+        element.borderColor = this.borderColor;
+        element.borderThickness = Math.max(1, this.borderThickness);
+        element.bar.flex().x(0).y(0).w(1F).h(height);
+        element.content.flex().x(0).y(height).w(1F).h(1F, -height);
+
+        String align = UITabsComponent.normalizeTabAlign(this.tabAlign);
+        int iconSize = UITabsComponent.clampTabIconSize(this.tabIconSize);
+
         for (int i = 0; i < element.buttons.size(); i++)
         {
-            GuiButtonElement button = element.buttons.get(i);
+            StyledTabButton button = element.buttons.get(i);
 
+            button.selected = i == element.selected;
+            button.normalBackground = this.tabBackground;
+            button.hoverBackground = this.hoverTabBackground;
+            button.selectedBackground = this.selectedTabBackground;
+            button.normalTextColor = this.tabTextColor;
+            button.hoverTextColor = this.hoverTabTextColor;
+            button.selectedTextColor = this.selectedTabTextColor;
+            button.icon = this.getTabIcon(i);
+            button.iconColor = this.tabIconColor;
+            button.hoverIconColor = this.hoverTabIconColor;
+            button.selectedIconColor = this.selectedTabIconColor;
+            button.iconSize = iconSize;
+            button.textAlign = align;
             button.background(true);
-            button.color(i == safe ? ACTIVE_TAB_COLOR : INACTIVE_TAB_COLOR);
         }
     }
 
@@ -809,6 +1467,121 @@ public class UITabsComponent extends UIParentComponent
     }
 
     /**
+     * Client-side tab button with custom state-driven background, text and
+     * icon rendering.
+     */
+    @Environment(EnvType.CLIENT)
+    private static class StyledTabButton extends GuiButtonElement
+    {
+        private boolean selected;
+        private Integer normalBackground;
+        private Integer hoverBackground;
+        private Integer selectedBackground;
+        private Integer normalTextColor;
+        private Integer hoverTextColor;
+        private Integer selectedTextColor;
+        private String icon = "";
+        private Integer iconColor;
+        private Integer hoverIconColor;
+        private Integer selectedIconColor;
+        private int iconSize = 12;
+        private String textAlign = "center";
+
+        private StyledTabButton(MinecraftClient mc, IKey label, Consumer<GuiButtonElement> callback)
+        {
+            super(mc, label, callback);
+        }
+
+        @Override
+        protected void drawSkin(GuiContext context)
+        {
+            boolean disabled = !this.isEnabled();
+            boolean hovered = !disabled && this.area.isInside(context);
+            Integer baseBackground = this.selected ? this.selectedBackground : this.normalBackground;
+            int backgroundArgb = baseBackground != null
+                ? GuiUIUtils.solidRgb(baseBackground)
+                : GuiUIUtils.solidRgb(this.selected ? ACTIVE_TAB_COLOR : INACTIVE_TAB_COLOR);
+
+            if (hovered)
+            {
+                if (this.hoverBackground != null)
+                {
+                    backgroundArgb = GuiUIUtils.solidRgb(this.hoverBackground);
+                }
+                else
+                {
+                    backgroundArgb = ColorUtils.multiplyColor(backgroundArgb, 0.85F);
+                }
+            }
+
+            if (this.background)
+            {
+                GuiDraw.drawBorder(this.area, backgroundArgb);
+            }
+
+            int baseText = this.selected && this.selectedTextColor != null ? this.selectedTextColor
+                : (this.normalTextColor != null ? this.normalTextColor : 0xffffff);
+            int text = GuiUIUtils.solidRgb(baseText);
+
+            if (hovered)
+            {
+                if (this.hoverTextColor != null)
+                {
+                    text = GuiUIUtils.solidRgb(this.hoverTextColor);
+                }
+                else
+                {
+                    text = ColorUtils.multiplyColor(text, 0.90F);
+                }
+            }
+
+            Integer baseIcon = this.selected && this.selectedIconColor != null ? this.selectedIconColor : this.iconColor;
+
+            if (hovered && this.hoverIconColor != null)
+            {
+                baseIcon = this.hoverIconColor;
+            }
+
+            int iconArgb = baseIcon != null ? GuiUIUtils.solidRgb(baseIcon) : text;
+            String textLabel = this.label == null ? "" : this.label.get();
+            boolean hasIcon = this.icon != null && !this.icon.isEmpty();
+            int iconSize = hasIcon ? Math.max(4, Math.min(48, this.iconSize)) : 0;
+            int gap = hasIcon ? 3 : 0;
+            int textWidth = GuiDraw.textWidth(this.font, textLabel);
+            int total = iconSize + gap + textWidth;
+            int left = this.area.x + 4;
+            int right = this.area.ex() - 4;
+            int start;
+
+            if ("left".equalsIgnoreCase(this.textAlign))
+            {
+                start = left;
+            }
+            else if ("right".equalsIgnoreCase(this.textAlign))
+            {
+                start = Math.max(left, right - total);
+            }
+            else
+            {
+                start = left + Math.max(0, (right - left - total) / 2);
+            }
+
+            int centerY = this.area.my();
+
+            if (hasIcon)
+            {
+                GuiUIUtils.drawIcon(context, this.icon, start + iconSize / 2, centerY, iconSize, iconArgb);
+                start += iconSize + gap;
+            }
+
+            int y = centerY - GuiDraw.fontHeight(this.font) / 2;
+
+            GuiDraw.drawString(this.font, textLabel, start, y, text, this.textShadow);
+            GuiDraw.drawLockedArea(this);
+        }
+    }
+
+    /**
      * Client-side tabs GUI element holding the tab bar buttons, the page
      * container and their flex layout relative to the root area.
      */
@@ -818,9 +1591,13 @@ public class UITabsComponent extends UIParentComponent
         private final MinecraftClient client;
         private final GuiElement bar;
         private final GuiElement content;
-        private final List<GuiButtonElement> buttons = new ArrayList<GuiButtonElement>();
+        private final List<StyledTabButton> buttons = new ArrayList<StyledTabButton>();
         private final List<GuiElement> pages = new ArrayList<GuiElement>();
         private int selected;
+        private int tabHeight = TAB_HEIGHT;
+        private Integer contentBackground;
+        private Integer borderColor;
+        private int borderThickness = 1;
 
         private UITabsElement(MinecraftClient mc)
         {
@@ -835,6 +1612,24 @@ public class UITabsComponent extends UIParentComponent
 
             this.add(this.bar);
             this.add(this.content);
+        }
+
+        @Override
+        public void draw(GuiContext context)
+        {
+            if (this.contentBackground != null && context.drawContext != null)
+            {
+                context.drawContext.fill(this.content.area.x, this.content.area.y, this.content.area.ex(),
+                    this.content.area.ey(), GuiUIUtils.solidRgb(this.contentBackground));
+            }
+
+            super.draw(context);
+
+            if (this.borderColor != null)
+            {
+                GuiUIUtils.drawOutline(context.drawContext, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    GuiUIUtils.solidRgb(this.borderColor), Math.max(1, this.borderThickness));
+            }
         }
     }
 }

@@ -2,6 +2,7 @@ package mchorse.mappet.api.scripts.user.mappet;
 
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
+import mchorse.mappet.api.ui.components.UIBadgeComponent;
 import mchorse.mappet.api.ui.components.UIBarChartComponent;
 import mchorse.mappet.api.ui.components.UIButtonComponent;
 import mchorse.mappet.api.ui.components.UIClickComponent;
@@ -18,6 +19,7 @@ import mchorse.mappet.api.ui.components.UILabelComponent;
 import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
+import mchorse.mappet.api.ui.components.UIPanelComponent;
 import mchorse.mappet.api.ui.components.UIProgressBarComponent;
 import mchorse.mappet.api.ui.components.UIRangeComponent;
 import mchorse.mappet.api.ui.components.UISearchListComponent;
@@ -1041,6 +1043,28 @@ public interface IMappetUIBuilder
     public UISeparatorComponent separator(int color, int thickness);
 
     /**
+     * Create and insert a badge/tag UI component with the given text into UI
+     * being built by this builder.
+     *
+     * <p>Check {@link UIBadgeComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var badge = ui.badge("NEW").background(0xccaa3333).padding(4);
+     *
+     *     badge.icon("gear").iconColor(0xffffff).rxy(0.5, 0.5).wh(90, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param label text displayed inside the badge
+     * @return created badge component
+     */
+    public UIBadgeComponent badge(String label);
+
+    /**
      * Create and insert a searchable string list UI component.
      *
      * <p>Check {@link UISearchListComponent} for details and examples.</p>
@@ -1579,6 +1603,55 @@ public interface IMappetUIBuilder
      * @return created click area component
      */
     public UIClickComponent click();
+
+    /**
+     * Create and insert a styled panel container into UI being built by this
+     * builder.
+     *
+     * <p>Check {@link UIPanelComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var panel = ui.panel();
+     *
+     *     panel.getCurrent().background(0xcc15181d).padding(8)
+     *         .borderColors(0x3a4150, 0x3a4150, 0x22252b)
+     *         .rxy(0.5, 0.5).wh(220, 140).anchor(0.5);
+     *     panel.label("Profile").xy(0, 0).wh(204, 12);
+     *     panel.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return panel builder for adding children into the created panel component
+     */
+    public IMappetUIBuilder panel();
+
+    /**
+     * Create and insert a styled panel container with the given ARGB background
+     * color into UI being built by this builder.
+     *
+     * <p>Check {@link UIPanelComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var panel = ui.panel(0xcc15181d);
+     *
+     *     panel.getCurrent().padding(8).rxy(0.5, 0.5).wh(220, 140).anchor(0.5);
+     *     panel.label("Profile").xy(0, 0).wh(204, 12);
+     *     panel.end();
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param background panel background ARGB color
+     * @return panel builder for adding children into the created panel component
+     */
+    public IMappetUIBuilder panel(int background);
 
     /**
      * Create and insert a layout UI component into UI being built by this builder.

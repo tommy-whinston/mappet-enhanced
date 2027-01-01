@@ -4,6 +4,7 @@ import mchorse.mappet.CommonProxy;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UI;
+import mchorse.mappet.api.ui.components.UIBadgeComponent;
 import mchorse.mappet.api.ui.components.UIBarChartComponent;
 import mchorse.mappet.api.ui.components.UIButtonComponent;
 import mchorse.mappet.api.ui.components.UIClickComponent;
@@ -20,6 +21,7 @@ import mchorse.mappet.api.ui.components.UILabelComponent;
 import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
+import mchorse.mappet.api.ui.components.UIPanelComponent;
 import mchorse.mappet.api.ui.components.UIProgressBarComponent;
 import mchorse.mappet.api.ui.components.UIRangeComponent;
 import mchorse.mappet.api.ui.components.UISearchListComponent;
@@ -537,6 +539,17 @@ public class MappetUIBuilder implements IMappetUIBuilder
     }
 
     @Override
+    public UIBadgeComponent badge(String label)
+    {
+        UIBadgeComponent component = new UIBadgeComponent();
+
+        this.current.getChildComponents().add(component);
+        component.label(label);
+
+        return component;
+    }
+
+    @Override
     public UISearchListComponent searchList(List<String> values)
     {
         return this.searchList(values, -1);
@@ -724,6 +737,27 @@ public class MappetUIBuilder implements IMappetUIBuilder
         this.current.getChildComponents().add(component);
 
         return component;
+    }
+
+    @Override
+    public IMappetUIBuilder panel()
+    {
+        UIPanelComponent component = new UIPanelComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return this.child(component);
+    }
+
+    @Override
+    public IMappetUIBuilder panel(int background)
+    {
+        UIPanelComponent component = new UIPanelComponent();
+
+        this.current.getChildComponents().add(component);
+        component.background(background);
+
+        return this.child(component);
     }
 
     @Override

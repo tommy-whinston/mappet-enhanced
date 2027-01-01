@@ -1,12 +1,15 @@
 package mchorse.mappet.client.gui.elements;
 
+import mchorse.mappet.client.gui.utils.GuiUIUtils;
 import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.utils.GuiContext;
+import mchorse.mclib.client.gui.framework.elements.utils.GuiDraw;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 
+import java.util.Locale;
 import java.util.function.BiConsumer;
 
 /**
@@ -23,13 +26,25 @@ public class GuiRangeElement extends GuiElement
     public double step = 0;
     public int fillColor = 0xff3fa34d;
     public int backgroundColor = 0x88000000;
+    public Integer fillColor2;
     public Integer hoverFillColor;
     public Integer hoverBackgroundColor;
     public Integer disabledFillColor;
     public Integer disabledBackgroundColor;
     public Integer knobColor;
+    public Integer knobHoverColor;
+    public Integer knobDisabledColor;
+    public int knobSize = 4;
+    public Integer borderColor;
+    public int borderThickness = 0;
+    public Integer hoverBorderColor;
+    public Integer disabledBorderColor;
     public Integer textColor;
+    public Integer valueColor;
     public String label = "";
+    public boolean showLabel = true;
+    public boolean showValues = false;
+    public boolean labelShadow = true;
     public BiConsumer<Double, Double> callback;
 
     /**
@@ -295,6 +310,50 @@ public class GuiRangeElement extends GuiElement
         super.mouseReleased(context);
     }
 
+    private static void drawHorizontalGradient(DrawContext draw, int x1, int y1, int x2, int y2, int color1, int color2)
+    {
+        if (x2 <= x1 || y2 <= y1)
+        {
+            return;
+        }
+
+        DrawContext previous = GuiDraw.getDrawContext();
+
+        GuiDraw.bindDrawContext(draw);
+        GuiDraw.drawHorizontalGradientRect(x1, y1, x2, y2, color1, color2);
+        GuiDraw.bindDrawContext(previous);
+    }
+
+    private static String formatValue(double value)
+    {
+        if (Double.isNaN(value) || Double.isInfinite(value))
+        {
+            return Double.toString(value);
+        }
+
+        if (value == Math.rint(value) && Math.abs(value) < 1e15)
+        {
+            return Long.toString((long) value);
+        }
+
+        String text = String.format(Locale.ROOT, "%.2f", value);
+        int end = text.length();
+
+        while (end > 0 && text.charAt(end - 1) == '0')
+        {
+            end--;
+        }
+
+        if (end > 0 && text.charAt(end - 1) == '.')
+        {
+            end--;
+        }
+
+        text = text.substring(0, end);
+
+        return "-0".equals(text) ? "0" : text;
+    }
+
     @Override
     public void draw(GuiContext context)
     {
@@ -333,8 +392,13 @@ public class GuiRangeElement extends GuiElement
                 }
             }
 
-            int knobColor = this.knobColor == null ? 0xffffffff : this.knobColor;
+            boolean disabled = !this.isEnabled();
+            boolean hovered = !disabled && this.area.isInside(context);
+            int knobBase = this.knobColor == null ? 0xffffffff : this.knobColor;
+            int knobColor = GuiUIUtils.stateColor(knobBase, this.knobHoverColor, this.knobDisabledColor, disabled, hovered);
+            Integer borderColor = GuiUIUtils.stateColor(this.borderColor, this.hoverBorderColor, this.disabledBorderColor, disabled, hovered);
             int textColor = this.textColor == null ? 0xffffff : this.textColor;
+            int valueTextColor = this.valueColor == null ? textColor : this.valueColor;
 
             draw.fill(this.area.x, this.area.y, this.area.ex(), this.area.ey(), backgroundColor);
 
@@ -345,21 +409,53 @@ public class GuiRangeElement extends GuiElement
 
             if (right > left)
             {
-                draw.fill(left, this.area.y, right, this.area.ey(), fillColor);
+                if (this.fillColor2 != null)
+                {
+                    drawHorizontalGradient(draw, left, this.area.y, right, this.area.ey(), fillColor, this.fillColor2);
+                }
+                else
+                {
+                    draw.fill(left, this.area.y, right, this.area.ey(), fillColor);
+                }
             }
 
-            draw.fill(left - 2, this.area.y, left + 2, this.area.ey(), knobColor);
-            draw.fill(right - 2, this.area.y, right + 2, this.area.ey(), knobColor);
+            int knobSize = Math.max(1, this.knobSize);
+            int half = knobSize / 2;
+
+            draw.fill(left - half, this.area.y, left - half + knobSize, this.area.ey(), knobColor);
+            draw.fill(right - half, this.area.y, right - half + knobSize, this.area.ey(), knobColor);
+
+            if (borderColor != null && this.borderThickness > 0)
+            {
+                GuiUIUtils.drawOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), borderColor, this.borderThickness);
+            }
 
             String text = this.label == null ? "" : this.label;
 
-            if (this.mc.textRenderer != null && !text.isEmpty())
+            if (this.mc.textRenderer != null)
             {
-                int width = this.mc.textRenderer.getWidth(text);
-                int x = this.area.x + (this.area.w - width) / 2;
                 int y = this.area.y + (this.area.h - this.mc.textRenderer.fontHeight) / 2;
 
-                draw.drawText(this.mc.textRenderer, text, x, y, textColor, true);
+                if (this.showLabel && !text.isEmpty())
+                {
+                    int width = this.mc.textRenderer.getWidth(text);
+                    int x = this.area.x + (this.area.w - width) / 2;
+
+                    draw.drawText(this.mc.textRenderer, text, x, y, textColor, this.labelShadow);
+                }
+
+                if (this.showValues)
+                {
+                    String minText = formatValue(this.valueMin);
+                    String maxText = formatValue(this.valueMax);
+                    int minWidth = this.mc.textRenderer.getWidth(minText);
+                    int maxWidth = this.mc.textRenderer.getWidth(maxText);
+                    int minX = this.area.x + 3;
+                    int maxX = this.area.ex() - maxWidth - 3;
+
+                    draw.drawText(this.mc.textRenderer, minText, minX, y, valueTextColor, this.labelShadow);
+                    draw.drawText(this.mc.textRenderer, maxText, maxX, y, valueTextColor, this.labelShadow);
+                }
             }
         }
 
