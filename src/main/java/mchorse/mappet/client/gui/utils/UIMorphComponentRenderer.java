@@ -95,7 +95,10 @@ public final class UIMorphComponentRenderer
 
         if (key.equals("Morph"))
         {
-            renderer.morph.set(MorphManager.INSTANCE.morphFromNBT(component.morph));
+            if (component.morph != null)
+            {
+                renderer.morph.set(MorphManager.INSTANCE.morphFromNBT(component.morph));
+            }
         }
         else if (key.equals("Editing"))
         {

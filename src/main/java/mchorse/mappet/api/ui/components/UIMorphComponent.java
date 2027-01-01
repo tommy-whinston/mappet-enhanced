@@ -512,7 +512,7 @@ public class UIMorphComponent extends UIComponent
 
         if (!this.id.isEmpty())
         {
-            tag.put(this.id, this.morph.copy());
+            tag.put(this.id, this.morph == null ? new NbtCompound() : this.morph.copy());
         }
     }
 
