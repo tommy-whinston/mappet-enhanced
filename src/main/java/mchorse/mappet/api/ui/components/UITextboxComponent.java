@@ -777,51 +777,54 @@ public class UITextboxComponent extends UILabelBaseComponent
         {
             super.resize();
 
-            boolean roundedDefault = this.hasBackground && !this.hasCustomBackground() && this.radius > 0;
-            int x;
-            int y;
-            int w;
-            int h;
+            int innerH = Math.max(1, this.area.h - this.paddingY * 2);
+            int fontHeight = GuiDraw.fontHeight(this.font);
 
-            if (this.field.getEnableBackgroundDrawing() || roundedDefault)
-            {
-                x = this.area.x + 1;
-                y = this.area.y + 1;
-                w = Math.max(1, this.area.w - 2);
-                h = Math.max(1, this.area.h - 2);
-
-                /* The rounded replacement background disables the vanilla
-                   field background, so preserve its 4px horizontal margins. */
-                if (!this.field.getEnableBackgroundDrawing())
-                {
-                    x += 4;
-                    w = Math.max(1, w - 8);
-                }
-            }
-            else
-            {
-                x = this.area.x;
-                y = this.area.y;
-                w = Math.max(1, this.area.w);
-                h = Math.max(1, this.area.h);
-            }
-
-            /* Horizontal padding keeps text away from the border, while the
-               whole inner height stays clickable and vertically centered by
-               the text field itself. */
-            x += this.paddingX;
-            w = Math.max(1, w - this.paddingX * 2);
-
-            this.field.x = x;
-            this.field.y = y;
-            this.field.width = w;
-            this.field.height = h;
+            /* The vanilla text field draws text at its top-left corner when
+               its own background is disabled, so the field itself is reduced
+               to a single centered text line. Padding is also taken into
+               account on all four sides. */
+            this.field.x = this.area.x + this.paddingX;
+            this.field.y = this.area.y + this.paddingY + Math.max(0, (innerH - fontHeight) / 2);
+            this.field.width = Math.max(1, this.area.w - this.paddingX * 2);
+            this.field.height = fontHeight;
         }
 
-        private boolean hasCustomBackground()
+        /**
+         * Makes the whole textbox area clickable, including its padding, while
+         * keeping the caret position aligned with the centered text line.
+         *
+         * <pre>{@code
+         * textbox.mouseClicked(context);
+         * }</pre>
+         *
+         * @param context GUI context
+         * @return whether the click was handled
+         */
+        @Override
+        public boolean mouseClicked(GuiContext context)
         {
-            return this.normalBackground != null || this.hoverBackground != null
-                || this.disabledBackground != null;
+            if (context.mouseButton != 0 || !this.area.isInside(context))
+            {
+                return super.mouseClicked(context);
+            }
+
+            int mouseX = context.mouseX;
+            int mouseY = context.mouseY;
+            int maxX = this.field.x + Math.max(0, this.field.width - 1);
+
+            context.mouseX = Math.max(this.field.x, Math.min(maxX, mouseX));
+            context.mouseY = this.field.y;
+
+            try
+            {
+                return super.mouseClicked(context);
+            }
+            finally
+            {
+                context.mouseX = mouseX;
+                context.mouseY = mouseY;
+            }
         }
 
         /**
@@ -830,11 +833,10 @@ public class UITextboxComponent extends UILabelBaseComponent
          */
         private void applyStyle()
         {
-            boolean defaultBackground = this.hasBackground && !this.hasCustomBackground();
-
-            /* When rounded corners are requested the vanilla square field
-               background is replaced by a rounded fill drawn in draw(). */
-            this.field.setEnableBackgroundDrawing(defaultBackground && this.radius <= 0);
+            /* The field's own background is always replaced by the styled
+               background drawn in draw(), so the text line stays centered
+               regardless of custom colors or rounded corners. */
+            this.field.setEnableBackgroundDrawing(false);
 
             if (this.disabledTextColor != null)
             {
@@ -871,7 +873,7 @@ public class UITextboxComponent extends UILabelBaseComponent
                     GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
                         normalizeColor(bg), this.radius);
                 }
-                else if (this.hasCustomBackground() || this.radius > 0)
+                else
                 {
                     GuiUIUtils.fillRounded(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
                         0xffa0a0a0, this.radius);
@@ -908,10 +910,7 @@ public class UITextboxComponent extends UILabelBaseComponent
                 && this.field.getText().isEmpty() && !this.field.isFocused()
                 && this.area.w > 0 && this.area.h > 0)
             {
-                int textX = this.field.x + (this.field.getEnableBackgroundDrawing() ? 4 : 0);
-                int textY = this.field.y + (this.field.height - 8) / 2;
-
-                GuiDraw.drawString(this.font, this.placeholder, textX, textY, this.placeholderColor, false);
+                GuiDraw.drawString(this.font, this.placeholder, this.field.x, this.field.y, this.placeholderColor, false);
             }
 
             if (draw != null && this.area.w > 0 && this.area.h > 0)
