@@ -8,6 +8,7 @@ import mchorse.mappet.api.data.DataManager;
 import mchorse.mappet.api.expressions.ExpressionManager;
 import mchorse.mappet.api.factions.FactionManager;
 import mchorse.mappet.api.huds.HUDManager;
+import mchorse.mappet.api.ui.UIManager;
 import mchorse.mappet.api.misc.ClientSettings;
 import mchorse.mappet.api.misc.ServerSettings;
 import mchorse.mappet.api.npcs.NpcManager;
@@ -142,6 +143,7 @@ public final class Mappet implements ModInitializer
     public static ScriptManager scripts;
     public static ScriptManager clientScripts;
     public static HUDManager huds;
+    public static UIManager uis;
     public static CustomBlockManager customBlocks;
     public static CustomItemManager customItems;
     public static CreativeTabManager creativeTabs;
@@ -464,6 +466,7 @@ public final class Mappet implements ModInitializer
         scripts = new ScriptManager(new File(root, "scripts_server"));
         clientScripts = new ScriptManager(new File(root, "scripts_client"), false, false);
         huds = new HUDManager(new File(root, "huds"));
+        uis = new UIManager(new File(root, "ui"));
 
         mchorse.mappet.api.recipes.CustomRecipes.applyAndSync(server);
 
@@ -495,7 +498,7 @@ public final class Mappet implements ModInitializer
         mchorse.mappet.api.misc.commands.CustomCommandNodes.reset();
         settings = null; clientSettings = null; states = null; schematics = null;
         expressions = null; npcs = null; factions = null;
-        data = null; scripts = null; clientScripts = null; huds = null;
+        data = null; scripts = null; clientScripts = null; huds = null; uis = null;
         MorphVisibilityManager.save(server);
         if (CommonProxy.eventHandler != null) CommonProxy.eventHandler.reset();
         FacadeSyncQueue.clear();

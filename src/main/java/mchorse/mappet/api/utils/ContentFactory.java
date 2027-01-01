@@ -28,6 +28,7 @@ public final class ContentFactory
             case FACTION -> data = new Faction();
             case SCRIPTS, CLIENT_SCRIPTS -> data = new Script();
             case HUDS -> data = new HUDScene();
+            case UIS -> data = new mchorse.mappet.api.ui.UIProject();
             case BLOCKS -> data = new mchorse.mappet.api.blocks.CustomBlockData();
             case CREATIVE_TABS -> data = new mchorse.mappet.api.blocks.CreativeTabData();
             case ITEMS -> data = new mchorse.mappet.api.items.CustomItemData();

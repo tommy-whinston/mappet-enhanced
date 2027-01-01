@@ -47264,6 +47264,22 @@
           "annotations": []
         },
         {
+          "name": "checkbox",
+          "doc": "Force the visual style of this toggle regardless of the client setting:\n{@code true} draws a checkbox, {@code false} draws a toggle switch.\nBy default (when the {@code checkbox} field is {@code null}) the style\nfollows the McLib checkbox rendering setting.\n\n<pre>{@code\nvar ui = mappet.createUI(c, \"handler\").background();\nvar box = ui.toggle(\"God mode\", true).checkbox(true);\nvar sw = ui.toggle(\"Night mode\", false).checkbox(false);\nbox.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);\nsw.rxy(0.5, 0.5, 26).wh(140, 20).anchor(0.5);\nc.getClient().openUI(ui);\n}</pre>\n\n@param checkbox {@code true} for checkbox appearance, {@code false} for switch appearance\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIToggleComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "checkbox",
+              "type": "boolean",
+              "doc": "{@code true} for checkbox appearance, {@code false} for switch appearance"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "icon",
           "doc": "Set an optional icon ID drawn between the checkbox and the label.\n\n<pre>{@code ui.toggle(\"God mode\").icon(\"favorite\");}</pre>\n\n@param icon icon ID from McLib's icon registry\n@return this component",
           "returns": {
@@ -47641,6 +47657,11 @@
           "name": "state",
           "type": "boolean",
           "doc": ""
+        },
+        {
+          "name": "checkbox",
+          "type": "java.lang.Boolean",
+          "doc": "Forced appearance: {@code true} checkbox, {@code false} toggle switch, {@code null} client default."
         },
         {
           "name": "icon",

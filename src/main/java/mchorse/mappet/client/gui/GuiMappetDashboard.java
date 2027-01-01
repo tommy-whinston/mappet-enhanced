@@ -17,6 +17,7 @@ import mchorse.mappet.client.gui.panels.GuiRegionPanel;
 import mchorse.mappet.client.gui.panels.GuiToolsPanel;
 import mchorse.mappet.client.gui.panels.GuiScriptPanel;
 import mchorse.mappet.client.gui.panels.GuiServerSettingsPanel;
+import mchorse.mappet.client.gui.panels.GuiUIBuilderPanel;
 import mchorse.mappet.network.Dispatcher;
 import mchorse.mappet.network.common.content.PacketContentExit;
 import mchorse.mappet.utils.MPEIcons;
@@ -55,6 +56,7 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
     public GuiToolsPanel tools;
     public GuiArmorPanel armor;
     public GuiLogPanel logs;
+    public GuiUIBuilderPanel ui;
 
     public GuiCreativeMorphsMenu morphs;
 
@@ -123,6 +125,10 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.recipes.syncSidebarSide();
         this.tools.syncSidebarSide();
         this.armor.syncSidebarSide();
+        if (this.ui != null)
+        {
+            this.ui.syncSidebarSide();
+        }
     }
 
     @Override
@@ -144,6 +150,7 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.tools = new GuiToolsPanel(mc, this);
         this.armor = new GuiArmorPanel(mc, this);
         this.logs = new GuiLogPanel(mc, this);
+        this.ui = new GuiUIBuilderPanel(mc, this);
 
         this.panels.registerPanel(this.settings, IKey.lang("mappet.gui.panels.settings"), Icons.GEAR);
         this.panels.registerPanel(this.clientSettings, IKey.lang("mappet.gui.panels.client_settings"), MPEIcons.DEVICE_LAPTOP);
@@ -155,6 +162,7 @@ public class GuiMappetDashboard extends GuiAbstractDashboard
         this.panels.registerPanel(this.clientScript, IKey.lang("mappet.gui.panels.client_scripts"), Icons.CODE);
         this.panels.registerPanel(this.hud, IKey.lang("mappet.gui.panels.huds"), Icons.POSE);
         this.panels.registerPanel(this.logs, IKey.lang("mappet.gui.panels.logs"), MPIcons.CONSOLE);
+        this.panels.registerPanel(this.ui, IKey.lang("mappet.gui.panels.uis"), Icons.CODE);
         GuiIconElement blocksButton = this.panels.registerPanel(this.customBlocks, IKey.lang("mappet.gui.panels.blocks"), Icons.BLOCK);
         GuiIconElement itemsButton = this.panels.registerPanel(this.customItems, IKey.lang("mappet.gui.panels.items"), Icons.MATERIAL);
         GuiIconElement tabsButton = this.panels.registerPanel(this.creativeTabs, IKey.lang("mappet.gui.panels.creative_tabs"), Icons.MORE);

@@ -1235,6 +1235,87 @@ public interface IScriptPlayer extends IScriptEntity
     public boolean openUI(IMappetUIBuilder builder, boolean defaultData);
 
     /**
+     * Open a saved UI layout created in the in-game UI builder panel for this
+     * player.
+     *
+     * <p>The layout is loaded by its ID from the UI project manager and opened
+     * using the handler script and function stored in the project settings.
+     * If the project uses default handler settings, no handler is invoked until
+     * you set them in the UI builder panel or use the overload with explicit
+     * script and function names.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().openUI("shop");
+     * }
+     * }</pre>
+     *
+     * @param templateId ID of the saved UI layout without the file extension
+     */
+    public default void openUI(String templateId)
+    {
+        this.openUI(templateId, false);
+    }
+
+    /**
+     * Open a saved UI layout created in the in-game UI builder panel with
+     * default component data populated.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().openUI("profile", true);
+     * }
+     * }</pre>
+     *
+     * @param templateId ID of the saved UI layout
+     * @param defaultData whether to populate default component data immediately
+     */
+    public default void openUI(String templateId, boolean defaultData)
+    {
+        this.openUI(templateId, "", "", defaultData);
+    }
+
+    /**
+     * Open a saved UI layout with explicit handler script and function names.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().openUI("shop", "my_script", "handleShop");
+     * }
+     * }</pre>
+     *
+     * @param templateId ID of the saved UI layout
+     * @param script script ID that handles UI events (empty uses project setting)
+     * @param function script function that handles UI events (empty uses project setting)
+     */
+    public default void openUI(String templateId, String script, String function)
+    {
+        this.openUI(templateId, script, function, false);
+    }
+
+    /**
+     * Open a saved UI layout with explicit handler script and function names
+     * and optional default data population.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     c.getSubject().openUI("shop", "my_script", "handleShop", true);
+     * }
+     * }</pre>
+     *
+     * @param templateId ID of the saved UI layout
+     * @param script script ID that handles UI events (empty uses project setting)
+     * @param function script function that handles UI events (empty uses project setting)
+     * @param defaultData whether to populate default component data immediately
+     * @return true if the player had no open UI beforehand
+     */
+    public boolean openUI(String templateId, String script, String function, boolean defaultData);
+
+    /**
      * Close the user interface.
      *
      * <p>You can use this method to close any GUI that player has opened, inventory,

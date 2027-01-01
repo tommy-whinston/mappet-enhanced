@@ -91,6 +91,8 @@ import java.util.function.Consumer;
 public class UIToggleComponent extends UILabelBaseComponent
 {
     public boolean state;
+    /** Forced appearance: {@code true} checkbox, {@code false} toggle switch, {@code null} client default. */
+    public Boolean checkbox;
 
     /** Optional icon ID drawn between the checkbox and label. */
     public String icon = "";
@@ -154,6 +156,33 @@ public class UIToggleComponent extends UILabelBaseComponent
         this.change("State");
 
         this.state = state;
+
+        return this;
+    }
+
+    /**
+     * Force the visual style of this toggle regardless of the client setting:
+     * {@code true} draws a checkbox, {@code false} draws a toggle switch.
+     * By default (when the {@code checkbox} field is {@code null}) the style
+     * follows the McLib checkbox rendering setting.
+     *
+     * <pre>{@code
+     * var ui = mappet.createUI(c, "handler").background();
+     * var box = ui.toggle("God mode", true).checkbox(true);
+     * var sw = ui.toggle("Night mode", false).checkbox(false);
+     * box.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);
+     * sw.rxy(0.5, 0.5, 26).wh(140, 20).anchor(0.5);
+     * c.getSubject().openUI(ui);
+     * }</pre>
+     *
+     * @param checkbox {@code true} for checkbox appearance, {@code false} for switch appearance
+     * @return this component
+     */
+    public UIToggleComponent checkbox(boolean checkbox)
+    {
+        this.change("Checkbox");
+
+        this.checkbox = checkbox;
 
         return this;
     }
@@ -470,6 +499,7 @@ public class UIToggleComponent extends UILabelBaseComponent
     private void applyTo(StyledToggleElement toggle)
     {
         toggle.toggled(this.state);
+        toggle.checkbox = this.checkbox;
         toggle.hoverColor = this.hoverColor;
         toggle.disabledColor = this.disabledColor;
         toggle.baseColor = this.getTextColorValue();
@@ -619,6 +649,11 @@ public class UIToggleComponent extends UILabelBaseComponent
 
         tag.putBoolean("State", this.state);
 
+        if (this.checkbox != null)
+        {
+            tag.putBoolean("Checkbox", this.checkbox);
+        }
+
         if (this.icon != null && !this.icon.isEmpty())
         {
             tag.putString("Icon", this.icon);
@@ -741,6 +776,10 @@ public class UIToggleComponent extends UILabelBaseComponent
         {
             this.state = tag.getBoolean("State");
         }
+        if (tag.contains("Checkbox"))
+        {
+            this.checkbox = tag.getBoolean("Checkbox");
+        }
         if (tag.contains("Icon"))
         {
             this.icon = tag.getString("Icon");
@@ -849,6 +888,7 @@ public class UIToggleComponent extends UILabelBaseComponent
      */
     private class StyledToggleElement extends GuiToggleElement
     {
+        public Boolean checkbox;
         public Integer hoverColor;
         public Integer disabledColor;
         public int baseColor = 0xffffff;
@@ -936,6 +976,38 @@ public class UIToggleComponent extends UILabelBaseComponent
             boolean checked = this.isToggled();
             int text = disabled && this.disabledColor != null ? this.disabledColor
                 : (hovered && this.hoverColor != null ? this.hoverColor : this.baseColor);
+            String label = this.resolveLabel(checked);
+
+            /* Explicit checkbox(true)/checkbox(false) overrides the client
+             * setting; otherwise preserve McLib's classic toggle switch look
+             * unless checkbox rendering is enabled. */
+            boolean checkboxStyle = this.checkbox != null
+                ? this.checkbox
+                : Boolean.TRUE.equals(McLib.enableCheckboxRendering.get());
+
+            if (!checkboxStyle)
+            {
+                IKey originalLabel = this.label;
+                int originalColor = this.color;
+                boolean originalShadow = this.textShadow;
+
+                try
+                {
+                    this.label = IKey.str(label);
+                    this.color = text;
+                    this.textShadow = this.baseTextShadow;
+                    super.drawSkin(context);
+                }
+                finally
+                {
+                    this.label = originalLabel;
+                    this.color = originalColor;
+                    this.textShadow = originalShadow;
+                }
+
+                return;
+            }
+
             int size = Math.max(6, Math.min(24, this.checkboxSize));
             int boxX = this.area.x + 2;
             int boxY = this.area.y + (this.area.h - size) / 2;
@@ -991,6 +1063,14 @@ public class UIToggleComponent extends UILabelBaseComponent
                 textX += is + 4;
             }
 
+            int y = centerY - GuiDraw.fontHeight(this.font) / 2 + this.textOffset;
+
+            GuiDraw.drawString(this.font, label, textX, y, text, this.baseTextShadow);
+            GuiDraw.drawLockedArea(this);
+        }
+
+        private String resolveLabel(boolean checked)
+        {
             String label = this.label == null ? "" : this.label.get();
 
             if (checked)
@@ -1005,10 +1085,7 @@ public class UIToggleComponent extends UILabelBaseComponent
                 label = this.labelOff;
             }
 
-            int y = centerY - GuiDraw.fontHeight(this.font) / 2 + this.textOffset;
-
-            GuiDraw.drawString(this.font, label, textX, y, text, this.baseTextShadow);
-            GuiDraw.drawLockedArea(this);
+            return label;
         }
     }
 }

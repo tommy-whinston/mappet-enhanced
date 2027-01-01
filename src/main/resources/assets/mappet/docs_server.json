@@ -20170,6 +20170,100 @@
           "annotations": []
         },
         {
+          "name": "openUI",
+          "doc": "Open a saved UI layout created in the in-game UI builder panel for this\nplayer.\n\n<p>The layout is loaded by its ID from the UI project manager and opened\nusing the handler script and function stored in the project settings.\nIf the project uses default handler settings, no handler is invoked until\nyou set them in the UI builder panel or use the overload with explicit\nscript and function names.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    c.getSubject().openUI(\"shop\");\n}\n}</pre>\n\n@param templateId ID of the saved UI layout without the file extension",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "templateId",
+              "type": "java.lang.String",
+              "doc": "ID of the saved UI layout without the file extension"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "openUI",
+          "doc": "Open a saved UI layout created in the in-game UI builder panel with\ndefault component data populated.\n\n<pre>{@code\nfunction main(c)\n{\n    c.getSubject().openUI(\"profile\", true);\n}\n}</pre>\n\n@param templateId ID of the saved UI layout\n@param defaultData whether to populate default component data immediately",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "templateId",
+              "type": "java.lang.String",
+              "doc": "ID of the saved UI layout"
+            },
+            {
+              "name": "defaultData",
+              "type": "boolean",
+              "doc": "whether to populate default component data immediately"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "openUI",
+          "doc": "Open a saved UI layout with explicit handler script and function names.\n\n<pre>{@code\nfunction main(c)\n{\n    c.getSubject().openUI(\"shop\", \"my_script\", \"handleShop\");\n}\n}</pre>\n\n@param templateId ID of the saved UI layout\n@param script script ID that handles UI events (empty uses project setting)\n@param function script function that handles UI events (empty uses project setting)",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "templateId",
+              "type": "java.lang.String",
+              "doc": "ID of the saved UI layout"
+            },
+            {
+              "name": "script",
+              "type": "java.lang.String",
+              "doc": "script ID that handles UI events (empty uses project setting)"
+            },
+            {
+              "name": "function",
+              "type": "java.lang.String",
+              "doc": "script function that handles UI events (empty uses project setting)"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "openUI",
+          "doc": "Open a saved UI layout with explicit handler script and function names\nand optional default data population.\n\n<pre>{@code\nfunction main(c)\n{\n    c.getSubject().openUI(\"shop\", \"my_script\", \"handleShop\", true);\n}\n}</pre>\n\n@param templateId ID of the saved UI layout\n@param script script ID that handles UI events (empty uses project setting)\n@param function script function that handles UI events (empty uses project setting)\n@param defaultData whether to populate default component data immediately\n@return true if the player had no open UI beforehand",
+          "returns": {
+            "type": "boolean",
+            "doc": "true if the player had no open UI beforehand"
+          },
+          "arguments": [
+            {
+              "name": "templateId",
+              "type": "java.lang.String",
+              "doc": "ID of the saved UI layout"
+            },
+            {
+              "name": "script",
+              "type": "java.lang.String",
+              "doc": "script ID that handles UI events (empty uses project setting)"
+            },
+            {
+              "name": "function",
+              "type": "java.lang.String",
+              "doc": "script function that handles UI events (empty uses project setting)"
+            },
+            {
+              "name": "defaultData",
+              "type": "boolean",
+              "doc": "whether to populate default component data immediately"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "closeUI",
           "doc": "Close the user interface.\n\n<p>You can use this method to close any GUI that player has opened, inventory,\nchests, command block menu, Mappet dashboard, etc. However, Mappet won't close\nthe in-game pause menu (to avoid potential griefing).</p>\n\n<pre>{@code\n   function main(c)\n   {\n       var player = c.getSubject();\n\n       player.closeUI();\n   }\n}</pre>",
           "returns": {
@@ -64182,6 +64276,22 @@
           "annotations": []
         },
         {
+          "name": "checkbox",
+          "doc": "Force the visual style of this toggle regardless of the client setting:\n{@code true} draws a checkbox, {@code false} draws a toggle switch.\nBy default (when the {@code checkbox} field is {@code null}) the style\nfollows the McLib checkbox rendering setting.\n\n<pre>{@code\nvar ui = mappet.createUI(c, \"handler\").background();\nvar box = ui.toggle(\"God mode\", true).checkbox(true);\nvar sw = ui.toggle(\"Night mode\", false).checkbox(false);\nbox.rxy(0.5, 0.5).wh(140, 20).anchor(0.5);\nsw.rxy(0.5, 0.5, 26).wh(140, 20).anchor(0.5);\nc.getSubject().openUI(ui);\n}</pre>\n\n@param checkbox {@code true} for checkbox appearance, {@code false} for switch appearance\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIToggleComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "checkbox",
+              "type": "boolean",
+              "doc": "{@code true} for checkbox appearance, {@code false} for switch appearance"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "icon",
           "doc": "Set an optional icon ID drawn between the checkbox and the label.\n\n<pre>{@code ui.toggle(\"God mode\").icon(\"favorite\");}</pre>\n\n@param icon icon ID from McLib's icon registry\n@return this component",
           "returns": {
@@ -64559,6 +64669,11 @@
           "name": "state",
           "type": "boolean",
           "doc": ""
+        },
+        {
+          "name": "checkbox",
+          "type": "java.lang.Boolean",
+          "doc": "Forced appearance: {@code true} checkbox, {@code false} toggle switch, {@code null} client default."
         },
         {
           "name": "icon",

@@ -4,6 +4,8 @@ import com.google.common.hash.Hashing;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import mchorse.aperture.network.common.PacketCameraState;
 import mchorse.mappet.CommonProxy;
+import mchorse.mappet.Mappet;
+import mchorse.mappet.api.integration.ScriptExtensions;
 import mchorse.mappet.api.scripts.code.ScriptFactory;
 import mchorse.mappet.api.scripts.code.ScriptServer;
 import mchorse.mappet.api.scripts.code.client.MinecraftArmRender;
@@ -31,7 +33,12 @@ import mchorse.mappet.api.scripts.user.voicechat.IScriptVoiceChatPlayer;
 import mchorse.mappet.compat.voicechat.VoicechatCompat;
 import mchorse.mappet.api.ui.UI;
 import mchorse.mappet.api.ui.UIContext;
+import mchorse.mappet.api.ui.UIProject;
+import mchorse.mappet.api.ui.components.UIComponent;
 import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.events.RegisterScriptVariablesEvent;
+import mchorse.mappet.utils.ScriptUtils;
+import org.openjdk.nashorn.api.scripting.ScriptObjectMirror;
 import mchorse.mappet.capabilities.character.Character;
 import mchorse.mappet.capabilities.character.ICharacter;
 import mchorse.mappet.mixins.ServerPlayerEntityAccessor;
@@ -88,6 +95,7 @@ import net.minecraft.world.World;
 import net.minecraft.item.PotionItem;
 import net.minecraft.util.UseAction;
 
+import javax.script.ScriptEngine;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -1369,6 +1377,149 @@ public class ScriptPlayer extends ScriptEntity<ServerPlayerEntity> implements IS
         context.clearChanges();
 
         return noContext;
+    }
+
+    @Override
+    public boolean openUI(String templateId, String script, String function, boolean defaultData)
+    {
+        if (templateId == null || templateId.isEmpty() || mchorse.mappet.Mappet.uis == null)
+        {
+            return false;
+        }
+
+        UIProject project = mchorse.mappet.Mappet.uis.load(templateId);
+
+        if (project == null)
+        {
+            return false;
+        }
+
+        UI ui = project.createRuntimeUI();
+
+        attachTemplateCallbacks(ui, project.callbacks);
+
+        String handlerScript = script != null && !script.trim().isEmpty() ? script.trim()
+            : (project.handlerScript == null ? "" : project.handlerScript.trim());
+        String handlerFunction = function != null && !function.trim().isEmpty() ? function.trim()
+            : (project.handlerFunction == null ? "handler" : project.handlerFunction.trim());
+        ICharacter character = Character.get(this.entity);
+        boolean noContext = character.getUIContext() == null;
+
+        if (!noContext)
+        {
+            character.getUIContext().close();
+        }
+
+        UIContext context = new UIContext(ui, this.entity,
+            handlerScript == null ? "" : handlerScript,
+            handlerFunction == null ? "" : handlerFunction);
+
+        character.setUIContext(context);
+        Dispatcher.sendTo(new PacketUI(ui), this.getMinecraftPlayer());
+
+        if (defaultData)
+        {
+            context.populateDefaultData();
+        }
+
+        context.clearChanges();
+
+        return noContext;
+    }
+
+    private static void attachTemplateCallbacks(UI ui, Map<String, String> callbacks)
+    {
+        if (callbacks == null || callbacks.isEmpty() || Mappet.scripts == null)
+        {
+            return;
+        }
+
+        ScriptEngine engine = null;
+
+        for (Map.Entry<String, String> entry : callbacks.entrySet())
+        {
+            String id = entry.getKey();
+            String code = entry.getValue();
+
+            if (id == null || id.isEmpty() || code == null || code.trim().isEmpty())
+            {
+                continue;
+            }
+
+            UIComponent component = findUIComponent(ui.root, id);
+
+            if (component == null)
+            {
+                continue;
+            }
+
+            try
+            {
+                if (engine == null)
+                {
+                    engine = Mappet.scripts.createEngine();
+
+                    synchronized (Mappet.EVENT_BUS)
+                    {
+                        Mappet.EVENT_BUS.post(new RegisterScriptVariablesEvent(engine));
+                    }
+
+                    ScriptExtensions.inject(engine, Mappet.scripts.isRestricted());
+                    engine.put("mappet", Mappet.scripts.createScriptFactory());
+                }
+
+                String trimmed = code.trim();
+                String source = (trimmed.startsWith("function") || trimmed.startsWith("(") || trimmed.startsWith("async"))
+                    ? "(" + trimmed + ")" : "(function (event, component, uiContext, id) {\n" + code + "\n})";
+
+                ScriptEngine previous = ScriptUtils.currentEngine();
+
+                ScriptUtils.setCurrentEngine(engine);
+
+                try
+                {
+                    Object result = engine.eval(source);
+
+                    if (result instanceof ScriptObjectMirror mirror && mirror.isFunction())
+                    {
+                        component.callback(mirror);
+                    }
+                }
+                finally
+                {
+                    ScriptUtils.setCurrentEngine(previous);
+                }
+            }
+            catch (Exception e)
+            {
+                Mappet.LOGGER.warn("Failed to compile UI callback '{}': {}", id, e.getMessage());
+            }
+        }
+    }
+
+    private static UIComponent findUIComponent(UIComponent component, String id)
+    {
+        if (component == null)
+        {
+            return null;
+        }
+
+        if (id.equals(component.id))
+        {
+            return component;
+        }
+
+        for (UIComponent child : component.getChildComponents())
+        {
+            UIComponent found = findUIComponent(child, id);
+
+            if (found != null)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     @Override

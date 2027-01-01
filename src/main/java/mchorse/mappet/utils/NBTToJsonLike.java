@@ -64,7 +64,7 @@ public class NBTToJsonLike
             {
                 builder.append(indent);
                 builder.append("    \"");
-                builder.append(key);
+                builder.append(escapeKey(key));
                 builder.append("\": ");
 
                 toJson(tag.get(key), builder, indent + "    ");
@@ -88,6 +88,28 @@ public class NBTToJsonLike
         }
 
         return builder;
+    }
+
+    private static String escapeKey(String key)
+    {
+        StringBuilder sb = new StringBuilder();
+
+        for (int i = 0; i < key.length(); i++)
+        {
+            char c = key.charAt(i);
+
+            switch (c)
+            {
+                case '\\' -> sb.append("\\\\");
+                case '"' -> sb.append("\\\"");
+                case '\n' -> sb.append("\\n");
+                case '\r' -> sb.append("\\r");
+                case '\t' -> sb.append("\\t");
+                default -> sb.append(c);
+            }
+        }
+
+        return sb.toString();
     }
 
     /**
