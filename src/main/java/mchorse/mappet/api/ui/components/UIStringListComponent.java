@@ -131,10 +131,14 @@ public class UIStringListComponent extends UIComponent
      */
     public UIStringListComponent values(String... values)
     {
-        this.change("Values");
+        List<String> next = Arrays.asList(values);
 
-        this.values.clear();
-        this.values.addAll(Arrays.asList(values));
+        if (!this.values.equals(next))
+        {
+            this.change("Values");
+            this.values.clear();
+            this.values.addAll(next);
+        }
 
         return this;
     }
@@ -152,10 +156,12 @@ public class UIStringListComponent extends UIComponent
      */
     public UIStringListComponent values(List<String> values)
     {
-        this.change("Values");
-
-        this.values.clear();
-        this.values.addAll(values);
+        if (!this.values.equals(values))
+        {
+            this.change("Values");
+            this.values.clear();
+            this.values.addAll(values);
+        }
 
         return this;
     }

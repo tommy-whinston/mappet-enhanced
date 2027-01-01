@@ -20206,6 +20206,30 @@
           ]
         },
         {
+          "name": "hasChanges",
+          "doc": "Check whether this component has any unsynced property changes.\n\n<pre>{@code\nvar label = mappet.createUI(c, \"handler\").label(\"Hello\");\nlabel.label(\"Hi\");\nc.send(\"Pending changes: \" + label.hasChanges());\n}</pre>\n\n@return true when at least one property was changed since the last sync",
+          "returns": {
+            "type": "boolean",
+            "doc": "true when at least one property was changed since the last sync"
+          },
+          "arguments": [],
+          "annotations": [
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "serializeOwnNBT",
+          "doc": "Serialize this component's own properties without its child components.\nFor leaf components this is the same as {@link #serializeNBT()}; parent\ncomponents skip writing the {@code \"Components\"} list so partial\nproperty updates stay small and fast.\n\n<pre>{@code\nvar panel = mappet.createUI(c, \"handler\").panel();\npanel.label(\"Inside\");\nvar tag = panel.getCurrent().serializeOwnNBT();\nc.send(\"Own properties: \" + tag.getKeys().size());\n}</pre>\n\n@return NBT compound with this component's own properties only",
+          "returns": {
+            "type": "net.minecraft.nbt.NbtCompound",
+            "doc": "NBT compound with this component's own properties only"
+          },
+          "arguments": [],
+          "annotations": [
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
           "name": "clearChanges",
           "doc": "Clear the set of changed property names tracked for syncing component\nupdates from the server to the client.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var label = ui.label(\"Hello\");\n\n    label.x(10).y(20);\n    label.clearChanges();\n    c.send(\"Pending changes: \" + label.getChanges().size());\n}\n}</pre>",
           "returns": {
@@ -29569,6 +29593,19 @@
           "returns": {
             "type": "java.util.List<UIComponent>",
             "doc": "live list of child components"
+          },
+          "arguments": [],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "serializeOwnNBT",
+          "doc": "Serialize this parent component's own properties without its children.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var column = ui.column(4, 10);\n\n    column.label(\"First\");\n    var tag = column.getCurrent().serializeOwnNBT();\n    c.send(tag.stringify());\n}\n}</pre>\n\n@return NBT compound with this parent's own properties only",
+          "returns": {
+            "type": "net.minecraft.nbt.NbtCompound",
+            "doc": "NBT compound with this parent's own properties only"
           },
           "arguments": [],
           "annotations": [

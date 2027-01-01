@@ -130,9 +130,11 @@ public class UIProgressBarComponent extends UIComponent
      */
     public UIProgressBarComponent value(double value)
     {
-        this.change("Value");
-
-        this.value = value;
+        if (this.value != value)
+        {
+            this.change("Value");
+            this.value = value;
+        }
 
         return this;
     }
@@ -212,9 +214,11 @@ public class UIProgressBarComponent extends UIComponent
      */
     public UIProgressBarComponent max(double max)
     {
-        this.change("Max");
-
-        this.max = max;
+        if (this.max != max)
+        {
+            this.change("Max");
+            this.max = max;
+        }
 
         return this;
     }
@@ -388,9 +392,13 @@ public class UIProgressBarComponent extends UIComponent
      */
     public UIProgressBarComponent label(String label)
     {
-        this.change("Label");
+        String value = label == null ? "" : label;
 
-        this.label = label == null ? "" : label;
+        if (!this.label.equals(value))
+        {
+            this.change("Label");
+            this.label = value;
+        }
 
         return this;
     }

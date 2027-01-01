@@ -312,9 +312,13 @@ public class UISegmentedComponent extends UIComponent
      */
     public UISegmentedComponent selected(int selected)
     {
-        this.change("Selected");
+        int value = Math.max(-1, selected);
 
-        this.selected = Math.max(-1, selected);
+        if (this.selected != value)
+        {
+            this.change("Selected");
+            this.selected = value;
+        }
 
         return this;
     }

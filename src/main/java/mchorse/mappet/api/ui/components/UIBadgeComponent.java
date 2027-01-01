@@ -69,8 +69,13 @@ public class UIBadgeComponent extends UIComponent
      */
     public UIBadgeComponent label(String label)
     {
-        this.change("Label");
-        this.label = label == null ? "" : label;
+        String value = label == null ? "" : label;
+
+        if (!this.label.equals(value))
+        {
+            this.change("Label");
+            this.label = value;
+        }
 
         return this;
     }
@@ -85,8 +90,11 @@ public class UIBadgeComponent extends UIComponent
      */
     public UIBadgeComponent color(int color)
     {
-        this.change("LabelColor");
-        this.labelColor = color;
+        if (this.labelColor != color)
+        {
+            this.change("LabelColor");
+            this.labelColor = color;
+        }
 
         return this;
     }
@@ -101,8 +109,11 @@ public class UIBadgeComponent extends UIComponent
      */
     public UIBadgeComponent background(int color)
     {
-        this.change("Background");
-        this.background = color;
+        if (this.background == null || this.background != color)
+        {
+            this.change("Background");
+            this.background = color;
+        }
 
         return this;
     }
@@ -118,8 +129,11 @@ public class UIBadgeComponent extends UIComponent
      */
     public UIBadgeComponent hoverBackground(int color)
     {
-        this.change("HoverBackground");
-        this.hoverBackground = color;
+        if (this.hoverBackground == null || this.hoverBackground != color)
+        {
+            this.change("HoverBackground");
+            this.hoverBackground = color;
+        }
 
         return this;
     }
@@ -134,8 +148,11 @@ public class UIBadgeComponent extends UIComponent
      */
     public UIBadgeComponent borderColor(int color)
     {
-        this.change("BorderColor");
-        this.borderColor = color;
+        if (this.borderColor == null || this.borderColor != color)
+        {
+            this.change("BorderColor");
+            this.borderColor = color;
+        }
 
         return this;
     }
@@ -184,8 +201,13 @@ public class UIBadgeComponent extends UIComponent
      */
     public UIBadgeComponent icon(String icon)
     {
-        this.change("Icon");
-        this.icon = icon == null ? "" : icon;
+        String value = icon == null ? "" : icon;
+
+        if (!this.icon.equals(value))
+        {
+            this.change("Icon");
+            this.icon = value;
+        }
 
         return this;
     }

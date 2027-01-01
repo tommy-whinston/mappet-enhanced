@@ -97,6 +97,43 @@ public abstract class UIParentComponent extends UIComponent
         return this.children;
     }
 
+    private static final ThreadLocal<Boolean> SERIALIZE_OWN_ONLY = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    /**
+     * Serialize this parent component's own properties without its children.
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var column = ui.column(4, 10);
+     *
+     *     column.label("First");
+     *     var tag = column.getCurrent().serializeOwnNBT();
+     *     c.send(tag.stringify());
+     * }
+     * }</pre>
+     *
+     * @return NBT compound with this parent's own properties only
+     */
+    @Override
+    @DiscardMethod
+    public NbtCompound serializeOwnNBT()
+    {
+        Boolean previous = SERIALIZE_OWN_ONLY.get();
+
+        SERIALIZE_OWN_ONLY.set(Boolean.TRUE);
+
+        try
+        {
+            return this.serializeNBT();
+        }
+        finally
+        {
+            SERIALIZE_OWN_ONLY.set(previous);
+        }
+    }
+
     /**
      * Serialize this parent component and all of its child components into the
      * given NBT compound. Child components are written as a {@code "Components"}
@@ -123,6 +160,11 @@ public abstract class UIParentComponent extends UIComponent
     public void serializeNBT(NbtCompound tag)
     {
         super.serializeNBT(tag);
+
+        if (SERIALIZE_OWN_ONLY.get())
+        {
+            return;
+        }
 
         NbtList list = new NbtList();
 

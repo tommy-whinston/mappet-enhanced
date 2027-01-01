@@ -248,10 +248,20 @@ public class UIPaginationComponent extends UIComponent
      */
     public UIPaginationComponent pages(int pages)
     {
-        this.change("Pages");
+        int value = Math.max(1, pages);
+        int next = clamp(this.current, 0, value - 1);
 
-        this.pages = Math.max(1, pages);
-        this.current = clamp(this.current, 0, this.pages - 1);
+        if (this.pages != value)
+        {
+            this.change("Pages");
+            this.pages = value;
+        }
+
+        if (this.current != next)
+        {
+            this.change("Current");
+            this.current = next;
+        }
 
         return this;
     }
@@ -272,9 +282,13 @@ public class UIPaginationComponent extends UIComponent
      */
     public UIPaginationComponent current(int current)
     {
-        this.change("Current");
+        int value = clamp(current, 0, Math.max(1, this.pages) - 1);
 
-        this.current = clamp(current, 0, Math.max(1, this.pages) - 1);
+        if (this.current != value)
+        {
+            this.change("Current");
+            this.current = value;
+        }
 
         return this;
     }

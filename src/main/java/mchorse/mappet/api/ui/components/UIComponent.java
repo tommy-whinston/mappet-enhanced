@@ -23,7 +23,6 @@ import net.fabricmc.api.Environment;
 import org.lwjgl.input.Keyboard;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -220,9 +219,11 @@ public abstract class UIComponent implements INBTSerializable<NbtCompound>
      */
     public UIComponent visible(boolean visible)
     {
-        this.change("Visible");
-
-        this.visible = visible;
+        if (this.visible != visible)
+        {
+            this.change("Visible");
+            this.visible = visible;
+        }
 
         return this;
     }
@@ -239,9 +240,11 @@ public abstract class UIComponent implements INBTSerializable<NbtCompound>
      */
     public UIComponent enabled(boolean enabled)
     {
-        this.change("Enabled");
-
-        this.enabled = enabled;
+        if (this.enabled != enabled)
+        {
+            this.change("Enabled");
+            this.enabled = enabled;
+        }
 
         return this;
     }
@@ -1939,9 +1942,62 @@ public abstract class UIComponent implements INBTSerializable<NbtCompound>
     /* Changes API (to being able to update data from the server on the client) */
 
     @DiscardMethod
+    protected void change(String property)
+    {
+        if (property != null)
+        {
+            this.changedProperties.add(property);
+        }
+    }
+
+    @DiscardMethod
     protected void change(String... properties)
     {
-        this.changedProperties.addAll(Arrays.asList(properties));
+        for (String property : properties)
+        {
+            if (property != null)
+            {
+                this.changedProperties.add(property);
+            }
+        }
+    }
+
+    /**
+     * Check whether this component has any unsynced property changes.
+     *
+     * <pre>{@code
+     * var label = mappet.createUI(c, "handler").label("Hello");
+     * label.label("Hi");
+     * c.send("Pending changes: " + label.hasChanges());
+     * }</pre>
+     *
+     * @return true when at least one property was changed since the last sync
+     */
+    @DiscardMethod
+    public boolean hasChanges()
+    {
+        return !this.changedProperties.isEmpty();
+    }
+
+    /**
+     * Serialize this component's own properties without its child components.
+     * For leaf components this is the same as {@link #serializeNBT()}; parent
+     * components skip writing the {@code "Components"} list so partial
+     * property updates stay small and fast.
+     *
+     * <pre>{@code
+     * var panel = mappet.createUI(c, "handler").panel();
+     * panel.label("Inside");
+     * var tag = panel.getCurrent().serializeOwnNBT();
+     * c.send("Own properties: " + tag.getKeys().size());
+     * }</pre>
+     *
+     * @return NBT compound with this component's own properties only
+     */
+    @DiscardMethod
+    public NbtCompound serializeOwnNBT()
+    {
+        return this.serializeNBT();
     }
 
     /**

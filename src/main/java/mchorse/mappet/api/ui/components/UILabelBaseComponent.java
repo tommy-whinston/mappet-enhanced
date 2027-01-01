@@ -106,10 +106,25 @@ public abstract class UILabelBaseComponent extends UIComponent
      */
     public UILabelBaseComponent color(int color, boolean shadow)
     {
-        this.change("Color", "TextShadow");
+        boolean sameColor = this.color != null && this.color == color;
+        boolean sameShadow = this.textShadow == shadow;
 
-        this.color = color;
-        this.textShadow = shadow;
+        if (!sameColor && !sameShadow)
+        {
+            this.change("Color", "TextShadow");
+            this.color = color;
+            this.textShadow = shadow;
+        }
+        else if (!sameColor)
+        {
+            this.change("Color");
+            this.color = color;
+        }
+        else if (!sameShadow)
+        {
+            this.change("TextShadow");
+            this.textShadow = shadow;
+        }
 
         return this;
     }
@@ -134,9 +149,11 @@ public abstract class UILabelBaseComponent extends UIComponent
      */
     public UILabelBaseComponent shadow(boolean shadow)
     {
-        this.change("TextShadow");
-
-        this.textShadow = shadow;
+        if (this.textShadow != shadow)
+        {
+            this.change("TextShadow");
+            this.textShadow = shadow;
+        }
 
         return this;
     }
@@ -170,9 +187,11 @@ public abstract class UILabelBaseComponent extends UIComponent
      */
     public UILabelBaseComponent hoverColor(int color)
     {
-        this.change("HoverColor");
-
-        this.hoverColor = color;
+        if (this.hoverColor == null || this.hoverColor != color)
+        {
+            this.change("HoverColor");
+            this.hoverColor = color;
+        }
 
         return this;
     }
@@ -207,9 +226,11 @@ public abstract class UILabelBaseComponent extends UIComponent
      */
     public UILabelBaseComponent disabledColor(int color)
     {
-        this.change("DisabledColor");
-
-        this.disabledColor = color;
+        if (this.disabledColor == null || this.disabledColor != color)
+        {
+            this.change("DisabledColor");
+            this.disabledColor = color;
+        }
 
         return this;
     }
@@ -239,9 +260,11 @@ public abstract class UILabelBaseComponent extends UIComponent
      */
     public UILabelBaseComponent label(String label)
     {
-        this.change("Label");
-
-        this.label = label;
+        if (this.label == null ? label != null : !this.label.equals(label))
+        {
+            this.change("Label");
+            this.label = label;
+        }
 
         return this;
     }

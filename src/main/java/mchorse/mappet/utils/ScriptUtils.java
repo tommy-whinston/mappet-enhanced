@@ -29,7 +29,9 @@ import static mchorse.mappet.network.Dispatcher.DISPATCHER;
 public class ScriptUtils
 {
     private static final NashornScriptEngineFactory NASHORN = new NashornScriptEngineFactory();
-    private static final String[] NASHORN_OPTIONS = {"--language=es6", "-scripting"};
+    /* Compile every function when a script is loaded instead of lazily on the
+       first call, so server UI scripts don't freeze on their first use. */
+    private static final String[] NASHORN_OPTIONS = {"--language=es6", "-scripting", "--lazy-compilation=false"};
     private static final ThreadLocal<ScriptEngine> CURRENT_ENGINE = new ThreadLocal<ScriptEngine>();
 
     public static ScriptEngine currentEngine()

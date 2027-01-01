@@ -55,29 +55,49 @@ public class UIContext
 
     /* Data sync code */
 
+    private Map<String, UIComponent> idIndex;
+
     public UIComponent getById(String id)
     {
-        return this.getByIdRecursive(id, this.ui.root);
+        if (id == null || id.isEmpty())
+        {
+            return null;
+        }
+
+        if (this.idIndex == null)
+        {
+            this.idIndex = new HashMap<String, UIComponent>();
+            this.indexComponents(this.ui.root, this.idIndex);
+        }
+
+        UIComponent component = this.idIndex.get(id);
+
+        if (component != null)
+        {
+            return component;
+        }
+
+        /* Rebuild once on a miss so components added or renamed at runtime
+           are still found, while repeated lookups stay O(1). */
+        Map<String, UIComponent> rebuilt = new HashMap<String, UIComponent>();
+
+        this.indexComponents(this.ui.root, rebuilt);
+        this.idIndex = rebuilt;
+
+        return rebuilt.get(id);
     }
 
-    private UIComponent getByIdRecursive(String id, UIComponent component)
+    private void indexComponents(UIComponent component, Map<String, UIComponent> index)
     {
         for (UIComponent child : component.getChildComponents())
         {
-            if (child.id.equals(id))
+            if (!child.id.isEmpty() && !index.containsKey(child.id))
             {
-                return child;
+                index.put(child.id, child);
             }
 
-            UIComponent result = this.getByIdRecursive(id, child);
-
-            if (result != null)
-            {
-                return result;
-            }
+            this.indexComponents(child, index);
         }
-
-        return null;
     }
 
     public void clearChanges()
@@ -108,7 +128,7 @@ public class UIContext
     {
         for (UIComponent child : component.getChildComponents())
         {
-            if (!child.id.isEmpty())
+            if (!child.id.isEmpty() && child.hasChanges())
             {
                 this.compileComponent(tag, child);
             }
@@ -126,7 +146,7 @@ public class UIContext
             return;
         }
 
-        NbtCompound full = component.serializeNBT();
+        NbtCompound full = changes.contains("Components") ? component.serializeNBT() : component.serializeOwnNBT();
         NbtCompound partial = new NbtCompound();
 
         for (String key : changes)

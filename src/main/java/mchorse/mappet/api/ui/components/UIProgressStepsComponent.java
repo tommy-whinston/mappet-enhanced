@@ -210,8 +210,13 @@ public class UIProgressStepsComponent extends UIComponent
      */
     public UIProgressStepsComponent selected(int index)
     {
-        this.change("Selected");
-        this.selected = Math.max(0, index);
+        int value = Math.max(0, index);
+
+        if (this.selected != value)
+        {
+            this.change("Selected");
+            this.selected = value;
+        }
 
         return this;
     }

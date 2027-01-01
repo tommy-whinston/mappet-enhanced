@@ -171,9 +171,11 @@ public class UIIconButtonComponent extends UIComponent
      */
     public UIIconButtonComponent color(int color)
     {
-        this.change("Color");
-
-        this.iconColor = color;
+        if (this.iconColor == null || this.iconColor != color)
+        {
+            this.change("Color");
+            this.iconColor = color;
+        }
 
         return this;
     }
@@ -206,9 +208,11 @@ public class UIIconButtonComponent extends UIComponent
      */
     public UIIconButtonComponent hoverColor(int color)
     {
-        this.change("HoverColor");
-
-        this.hoverColor = color;
+        if (this.hoverColor == null || this.hoverColor != color)
+        {
+            this.change("HoverColor");
+            this.hoverColor = color;
+        }
 
         return this;
     }
@@ -243,9 +247,11 @@ public class UIIconButtonComponent extends UIComponent
      */
     public UIIconButtonComponent disabledColor(int color)
     {
-        this.change("DisabledColor");
-
-        this.disabledColor = color;
+        if (this.disabledColor == null || this.disabledColor != color)
+        {
+            this.change("DisabledColor");
+            this.disabledColor = color;
+        }
 
         return this;
     }

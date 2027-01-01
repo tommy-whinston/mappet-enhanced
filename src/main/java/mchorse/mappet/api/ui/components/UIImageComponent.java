@@ -171,9 +171,13 @@ public class UIImageComponent extends UIComponent
      */
     public UIImageComponent texture(String texture)
     {
-        this.change("Texture");
+        String value = texture == null ? "" : texture;
 
-        this.texture = texture == null ? "" : texture;
+        if (!this.texture.equals(value))
+        {
+            this.change("Texture");
+            this.texture = value;
+        }
 
         return this;
     }
@@ -213,9 +217,11 @@ public class UIImageComponent extends UIComponent
      */
     public UIImageComponent color(int color)
     {
-        this.change("Color");
-
-        this.color = color;
+        if (this.color != color)
+        {
+            this.change("Color");
+            this.color = color;
+        }
 
         return this;
     }
