@@ -164,6 +164,28 @@ public final class UIMorphComponentRenderer
         }
 
         @Override
+        protected void setupViewport(GuiContext context)
+        {
+            /* Scrollable parents move the element visually with a matrix
+               translation, while the GL viewport must use global coordinates. */
+            int originalX = this.area.x;
+            int originalY = this.area.y;
+
+            this.area.x = context.globalX(originalX);
+            this.area.y = context.globalY(originalY);
+
+            try
+            {
+                super.setupViewport(context);
+            }
+            finally
+            {
+                this.area.x = originalX;
+                this.area.y = originalY;
+            }
+        }
+
+        @Override
         public void draw(GuiContext context)
         {
             DrawContext draw = context.drawContext;

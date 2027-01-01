@@ -1349,6 +1349,22 @@ public class UISearchListComponent extends UIComponent
         }
 
         @Override
+        public void resize()
+        {
+            super.resize();
+
+            if (!this.field.getEnableBackgroundDrawing())
+            {
+                /* Expand the clickable text field over the whole custom
+                   background instead of leaving only a single text line. */
+                this.field.x = this.area.x + 5;
+                this.field.y = this.area.y + 1;
+                this.field.width = Math.max(1, this.area.w - 10);
+                this.field.height = Math.max(1, this.area.h - 2);
+            }
+        }
+
+        @Override
         public void draw(GuiContext context)
         {
             Integer background = UISearchListComponent.this.searchBackground;

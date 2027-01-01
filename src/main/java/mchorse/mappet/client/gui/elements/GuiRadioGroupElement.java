@@ -745,7 +745,7 @@ public class GuiRadioGroupElement extends GuiElement
 
         int step = Math.max(this.radioSizeValue() + 8, 16);
 
-        this.scroll = Math.max(0, Math.min(layout.maxScroll, this.scroll - context.mouseWheel * step));
+        this.scroll = Math.max(0, Math.min(layout.maxScroll, this.scroll + (context.mouseWheel > 0 ? step : -step)));
 
         return true;
     }

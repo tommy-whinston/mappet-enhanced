@@ -6,6 +6,7 @@ import mchorse.metamorph.api.Morph;
 import mchorse.metamorph.client.render.MorphRenderPipeline;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.util.math.MatrixStack;
 
 public class GuiMorphRenderer extends GuiModelRenderer
 {
@@ -38,9 +39,29 @@ public class GuiMorphRenderer extends GuiModelRenderer
         GuiModelRenderer.disableRenderingFlag();
 
         VertexConsumerProvider.Immediate consumers = MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
+        MatrixStack matrices = context.drawContext.getMatrices();
 
-        MorphRenderPipeline.drawEntity(this.morph.get(), this.entity, context.drawContext.getMatrices(), consumers, net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE, context.partialTicks);
-        consumers.draw();
+        /* The viewport is positioned using global screen coordinates, so the
+           matrix must not also contain the scroll viewport's own translation. */
+        int shiftX = -context.globalX(0);
+        int shiftY = -context.globalY(0);
+
+        matrices.push();
+
+        if (shiftX != 0 || shiftY != 0)
+        {
+            matrices.translate((float) shiftX, (float) shiftY, 0F);
+        }
+
+        try
+        {
+            MorphRenderPipeline.drawEntity(this.morph.get(), this.entity, matrices, consumers, net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE, context.partialTicks);
+            consumers.draw();
+        }
+        finally
+        {
+            matrices.pop();
+        }
     }
 
     /**

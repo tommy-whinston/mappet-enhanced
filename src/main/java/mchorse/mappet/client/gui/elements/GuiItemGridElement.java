@@ -764,7 +764,7 @@ public class GuiItemGridElement extends GuiElement
 
         int step = Math.max(this.cellSizeValue() + this.gapValue(), 12);
 
-        this.scroll = Math.max(0, Math.min(max, this.scroll - context.mouseWheel * step));
+        this.scroll = Math.max(0, Math.min(max, this.scroll + (context.mouseWheel > 0 ? step : -step)));
 
         return true;
     }

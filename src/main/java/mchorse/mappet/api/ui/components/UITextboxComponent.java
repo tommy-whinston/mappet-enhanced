@@ -745,13 +745,29 @@ public class UITextboxComponent extends UILabelBaseComponent
         {
             super.resize();
 
-            if (this.paddingX > 0 || this.paddingY > 0)
+            int x = this.area.x + 1;
+            int y = this.area.y + 1;
+            int w = Math.max(1, this.area.w - 2);
+            int h = Math.max(1, this.area.h - 2);
+
+            if (!this.field.getEnableBackgroundDrawing())
             {
-                this.field.x += this.paddingX;
-                this.field.y += this.paddingY;
-                this.field.width = Math.max(1, this.field.width - this.paddingX * 2);
-                this.field.height = Math.max(1, this.field.height - this.paddingY * 2);
+                x = this.area.x;
+                y = this.area.y;
+                w = Math.max(1, this.area.w);
+                h = Math.max(1, this.area.h);
             }
+
+            /* Horizontal padding keeps text away from the border, while the
+               whole inner height stays clickable and vertically centered by
+               the text field itself. */
+            x += this.paddingX;
+            w = Math.max(1, w - this.paddingX * 2);
+
+            this.field.x = x;
+            this.field.y = y;
+            this.field.width = w;
+            this.field.height = h;
         }
 
         private boolean hasCustomBackground()
@@ -838,9 +854,8 @@ public class UITextboxComponent extends UILabelBaseComponent
                 && this.field.getText().isEmpty() && !this.field.isFocused()
                 && this.area.w > 0 && this.area.h > 0)
             {
-                int textX = this.field.getEnableBackgroundDrawing() ? this.field.x + 4 : this.field.x;
-                int textY = this.field.getEnableBackgroundDrawing()
-                    ? this.field.y + (this.field.height - 8) / 2 : this.field.y;
+                int textX = this.field.x + (this.field.getEnableBackgroundDrawing() ? 4 : 0);
+                int textY = this.field.y + (this.field.height - 8) / 2;
 
                 GuiDraw.drawString(this.font, this.placeholder, textX, textY, this.placeholderColor, false);
             }
