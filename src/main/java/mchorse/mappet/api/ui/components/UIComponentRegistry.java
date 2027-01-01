@@ -135,6 +135,18 @@ public final class UIComponentRegistry
         {
             return new UIBarChartComponent();
         }
+        else if ("alert".equals(id))
+        {
+            return new UIAlertComponent();
+        }
+        else if ("segmented".equals(id))
+        {
+            return new UISegmentedComponent();
+        }
+        else if ("pagination".equals(id))
+        {
+            return new UIPaginationComponent();
+        }
 
         try
         {
@@ -244,6 +256,18 @@ public final class UIComponentRegistry
         {
             return "barchart";
         }
+        else if (component instanceof UIAlertComponent)
+        {
+            return "alert";
+        }
+        else if (component instanceof UISegmentedComponent)
+        {
+            return "segmented";
+        }
+        else if (component instanceof UIPaginationComponent)
+        {
+            return "pagination";
+        }
 
         return CommonProxy.getUiComponents().getType(component);
     }
@@ -279,6 +303,9 @@ public final class UIComponentRegistry
             factory.register("linechart", UILineChartComponent.class, 0xffffff);
             factory.register("badge", UIBadgeComponent.class, 0xffffff);
             factory.register("barchart", UIBarChartComponent.class, 0xffffff);
+            factory.register("alert", UIAlertComponent.class, 0xffffff);
+            factory.register("segmented", UISegmentedComponent.class, 0xffffff);
+            factory.register("pagination", UIPaginationComponent.class, 0xffffff);
         }
     }
 }

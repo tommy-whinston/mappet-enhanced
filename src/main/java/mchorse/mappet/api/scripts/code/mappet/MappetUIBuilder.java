@@ -4,6 +4,7 @@ import mchorse.mappet.CommonProxy;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UI;
+import mchorse.mappet.api.ui.components.UIAlertComponent;
 import mchorse.mappet.api.ui.components.UIBadgeComponent;
 import mchorse.mappet.api.ui.components.UIBarChartComponent;
 import mchorse.mappet.api.ui.components.UIButtonComponent;
@@ -24,12 +25,14 @@ import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UILineChartComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
+import mchorse.mappet.api.ui.components.UIPaginationComponent;
 import mchorse.mappet.api.ui.components.UIPanelComponent;
 import mchorse.mappet.api.ui.components.UIProgressBarComponent;
 import mchorse.mappet.api.ui.components.UIProgressStepsComponent;
 import mchorse.mappet.api.ui.components.UIRadioGroupComponent;
 import mchorse.mappet.api.ui.components.UIRangeComponent;
 import mchorse.mappet.api.ui.components.UISearchListComponent;
+import mchorse.mappet.api.ui.components.UISegmentedComponent;
 import mchorse.mappet.api.ui.components.UISeparatorComponent;
 import mchorse.mappet.api.ui.components.UISliderComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
@@ -830,6 +833,71 @@ public class MappetUIBuilder implements IMappetUIBuilder
         UIInfoCardComponent component = new UIInfoCardComponent();
 
         this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UIAlertComponent alert()
+    {
+        UIAlertComponent component = new UIAlertComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UIAlertComponent alert(String title, String text)
+    {
+        UIAlertComponent component = this.alert();
+
+        component.title(title).text(text);
+
+        return component;
+    }
+
+    @Override
+    public UISegmentedComponent segmented(String... values)
+    {
+        UISegmentedComponent component = new UISegmentedComponent();
+
+        this.current.getChildComponents().add(component);
+        component.options(values);
+
+        return component;
+    }
+
+    @Override
+    public UISegmentedComponent segmented(List<String> values)
+    {
+        UISegmentedComponent component = new UISegmentedComponent();
+
+        this.current.getChildComponents().add(component);
+        component.options(values);
+
+        return component;
+    }
+
+    @Override
+    public UIPaginationComponent pagination()
+    {
+        return this.pagination(1, 0);
+    }
+
+    @Override
+    public UIPaginationComponent pagination(int pages)
+    {
+        return this.pagination(pages, 0);
+    }
+
+    @Override
+    public UIPaginationComponent pagination(int pages, int current)
+    {
+        UIPaginationComponent component = new UIPaginationComponent();
+
+        this.current.getChildComponents().add(component);
+        component.pages(pages).current(current);
 
         return component;
     }

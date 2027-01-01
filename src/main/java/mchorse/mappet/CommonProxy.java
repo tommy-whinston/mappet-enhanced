@@ -18,6 +18,7 @@ import mchorse.mappet.api.triggers.blocks.ScriptTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.SoundTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.StateTriggerBlock;
 import mchorse.mappet.api.ui.components.UIBadgeComponent;
+import mchorse.mappet.api.ui.components.UIAlertComponent;
 import mchorse.mappet.api.ui.components.UIBarChartComponent;
 import mchorse.mappet.api.ui.components.UIButtonComponent;
 import mchorse.mappet.api.ui.components.UIClickComponent;
@@ -35,11 +36,13 @@ import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UILineChartComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
+import mchorse.mappet.api.ui.components.UIPaginationComponent;
 import mchorse.mappet.api.ui.components.UIPanelComponent;
 import mchorse.mappet.api.ui.components.UIProgressStepsComponent;
 import mchorse.mappet.api.ui.components.UIRadioGroupComponent;
 import mchorse.mappet.api.ui.components.UIRangeComponent;
 import mchorse.mappet.api.ui.components.UISearchListComponent;
+import mchorse.mappet.api.ui.components.UISegmentedComponent;
 import mchorse.mappet.api.ui.components.UISeparatorComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
 import mchorse.mappet.api.ui.components.UIStepperComponent;
@@ -233,6 +236,9 @@ public class CommonProxy
                 .register("icon", UIIconButtonComponent.class, 0xffffff)
                 .register("label", UILabelComponent.class, 0xffffff)
                 .register("badge", UIBadgeComponent.class, 0xffffff)
+                .register("alert", UIAlertComponent.class, 0xffffff)
+                .register("segmented", UISegmentedComponent.class, 0xffffff)
+                .register("pagination", UIPaginationComponent.class, 0xffffff)
                 .register("text", UITextComponent.class, 0xffffff)
                 .register("textbox", UITextboxComponent.class, 0xffffff)
                 .register("textarea", UITextareaComponent.class, 0xffffff)

@@ -2,6 +2,7 @@ package mchorse.mappet.api.scripts.user.mappet;
 
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
+import mchorse.mappet.api.ui.components.UIAlertComponent;
 import mchorse.mappet.api.ui.components.UIBadgeComponent;
 import mchorse.mappet.api.ui.components.UIBarChartComponent;
 import mchorse.mappet.api.ui.components.UIButtonComponent;
@@ -22,12 +23,14 @@ import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UILineChartComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
+import mchorse.mappet.api.ui.components.UIPaginationComponent;
 import mchorse.mappet.api.ui.components.UIPanelComponent;
 import mchorse.mappet.api.ui.components.UIProgressBarComponent;
 import mchorse.mappet.api.ui.components.UIProgressStepsComponent;
 import mchorse.mappet.api.ui.components.UIRadioGroupComponent;
 import mchorse.mappet.api.ui.components.UIRangeComponent;
 import mchorse.mappet.api.ui.components.UISearchListComponent;
+import mchorse.mappet.api.ui.components.UISegmentedComponent;
 import mchorse.mappet.api.ui.components.UISeparatorComponent;
 import mchorse.mappet.api.ui.components.UISliderComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
@@ -1488,6 +1491,166 @@ public interface IMappetUIBuilder
      * @return created info card component
      */
     public UIInfoCardComponent infoCard();
+
+    /**
+     * Create and insert an alert / callout UI component with default
+     * {@code "info"} variant, icon and styling.
+     *
+     * <p>Check {@link UIAlertComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var alert = ui.alert().variant("warning").title("Careful!")
+     *         .text("Your inventory will be cleared when you leave the zone.")
+     *         .icon("help").radius(4).shadow(true);
+     *
+     *     alert.rxy(0.5, 0.5).wh(240, 56).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return created alert component
+     */
+    public UIAlertComponent alert();
+
+    /**
+     * Create and insert an alert / callout UI component with the given title
+     * and body text.
+     *
+     * <p>Check {@link UIAlertComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var alert = ui.alert("Saved", "All changes were stored successfully.")
+     *         .variant("success").icon("saved").radius(4);
+     *
+     *     alert.rxy(0.5, 0.5).wh(220, 50).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param title alert title text
+     * @param text alert body text
+     * @return created alert component
+     */
+    public UIAlertComponent alert(String title, String text);
+
+    /**
+     * Create and insert a segmented control UI component with the given
+     * segment labels.
+     *
+     * <p>Check {@link UISegmentedComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var mode = ui.segmented("Day", "Week", "Month").id("mode").selected(0);
+     *
+     *     mode.rxy(0.5, 0.5).wh(180, 24).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values segment labels in display order
+     * @return created segmented control component
+     */
+    public UISegmentedComponent segmented(String... values);
+
+    /**
+     * Create and insert a segmented control UI component from a list of
+     * segment labels.
+     *
+     * <p>Check {@link UISegmentedComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var mode = ui.segmented(["Low", "Medium", "High"]).id("quality").selected(1);
+     *
+     *     mode.rxy(0.5, 0.5).wh(200, 24).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param values segment labels in display order
+     * @return created segmented control component
+     */
+    public UISegmentedComponent segmented(List<String> values);
+
+    /**
+     * Create and insert a pagination UI component with a single page and
+     * the first page selected.
+     *
+     * <p>Check {@link UIPaginationComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var pager = ui.pagination().pages(5).current(0).id("pager");
+     *
+     *     pager.rxy(0.5, 0.5).wh(180, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @return created pagination component
+     */
+    public default UIPaginationComponent pagination()
+    {
+        return this.pagination(1, 0);
+    }
+
+    /**
+     * Create and insert a pagination UI component with the given number of
+     * pages and the first page selected.
+     *
+     * <p>Check {@link UIPaginationComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var pager = ui.pagination(5).id("pager");
+     *
+     *     pager.rxy(0.5, 0.5).wh(180, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param pages total number of pages, at least 1
+     * @return created pagination component
+     */
+    public UIPaginationComponent pagination(int pages);
+
+    /**
+     * Create and insert a pagination UI component with the given number of
+     * pages and the selected zero-based page index.
+     *
+     * <p>Check {@link UIPaginationComponent} for description and examples.</p>
+     *
+     * <pre>{@code
+     * function main(c)
+     * {
+     *     var ui = mappet.createUI(c, "handler").background();
+     *     var pager = ui.pagination(5, 2).id("pager");
+     *
+     *     pager.rxy(0.5, 0.5).wh(180, 20).anchor(0.5);
+     *     c.getSubject().openUI(ui);
+     * }
+     * }</pre>
+     *
+     * @param pages total number of pages, at least 1
+     * @param current zero-based index of the selected page
+     * @return created pagination component
+     */
+    public UIPaginationComponent pagination(int pages, int current);
 
     /**
      * Create and insert an empty progress steps UI component.

@@ -28257,6 +28257,116 @@
           "annotations": []
         },
         {
+          "name": "alert",
+          "doc": "Create and insert an alert / callout UI component with default\n{@code \"info\"} variant, icon and styling.\n\n<p>Check {@link UIAlertComponent} for description and examples.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var alert = ui.alert().variant(\"warning\").title(\"Careful!\")\n        .text(\"Your inventory will be cleared when you leave the zone.\")\n        .icon(\"help\").radius(4).shadow(true);\n\n    alert.rxy(0.5, 0.5).wh(240, 56).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@return created alert component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "created alert component"
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "alert",
+          "doc": "Create and insert an alert / callout UI component with the given title\nand body text.\n\n<p>Check {@link UIAlertComponent} for description and examples.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var alert = ui.alert(\"Saved\", \"All changes were stored successfully.\")\n        .variant(\"success\").icon(\"saved\").radius(4);\n\n    alert.rxy(0.5, 0.5).wh(220, 50).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param title alert title text\n@param text alert body text\n@return created alert component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "created alert component"
+          },
+          "arguments": [
+            {
+              "name": "title",
+              "type": "java.lang.String",
+              "doc": "alert title text"
+            },
+            {
+              "name": "text",
+              "type": "java.lang.String",
+              "doc": "alert body text"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "segmented",
+          "doc": "Create and insert a segmented control UI component with the given\nsegment labels.\n\n<p>Check {@link UISegmentedComponent} for description and examples.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var mode = ui.segmented(\"Day\", \"Week\", \"Month\").id(\"mode\").selected(0);\n\n    mode.rxy(0.5, 0.5).wh(180, 24).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param values segment labels in display order\n@return created segmented control component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "created segmented control component"
+          },
+          "arguments": [
+            {
+              "name": "values",
+              "type": "java.lang.String...",
+              "doc": "segment labels in display order"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "segmented",
+          "doc": "Create and insert a segmented control UI component from a list of\nsegment labels.\n\n<p>Check {@link UISegmentedComponent} for description and examples.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var mode = ui.segmented([\"Low\", \"Medium\", \"High\"]).id(\"quality\").selected(1);\n\n    mode.rxy(0.5, 0.5).wh(200, 24).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param values segment labels in display order\n@return created segmented control component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "created segmented control component"
+          },
+          "arguments": [
+            {
+              "name": "values",
+              "type": "java.util.List<String>",
+              "doc": "segment labels in display order"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "pagination",
+          "doc": "Create and insert a pagination UI component with a single page and\nthe first page selected.\n\n<p>Check {@link UIPaginationComponent} for description and examples.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var pager = ui.pagination().pages(5).current(0).id(\"pager\");\n\n    pager.rxy(0.5, 0.5).wh(180, 20).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@return created pagination component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "created pagination component"
+          },
+          "arguments": [],
+          "annotations": []
+        },
+        {
+          "name": "pagination",
+          "doc": "Create and insert a pagination UI component with the given number of\npages and the first page selected.\n\n<p>Check {@link UIPaginationComponent} for description and examples.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var pager = ui.pagination(5).id(\"pager\");\n\n    pager.rxy(0.5, 0.5).wh(180, 20).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param pages total number of pages, at least 1\n@return created pagination component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "created pagination component"
+          },
+          "arguments": [
+            {
+              "name": "pages",
+              "type": "int",
+              "doc": "total number of pages, at least 1"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "pagination",
+          "doc": "Create and insert a pagination UI component with the given number of\npages and the selected zero-based page index.\n\n<p>Check {@link UIPaginationComponent} for description and examples.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var pager = ui.pagination(5, 2).id(\"pager\");\n\n    pager.rxy(0.5, 0.5).wh(180, 20).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param pages total number of pages, at least 1\n@param current zero-based index of the selected page\n@return created pagination component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "created pagination component"
+          },
+          "arguments": [
+            {
+              "name": "pages",
+              "type": "int",
+              "doc": "total number of pages, at least 1"
+            },
+            {
+              "name": "current",
+              "type": "int",
+              "doc": "zero-based index of the selected page"
+            }
+          ],
+          "annotations": []
+        },
+        {
           "name": "progressSteps",
           "doc": "Create and insert an empty progress steps UI component.\n\n<p>Check {@link UIProgressStepsComponent} for description and examples.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var steps = ui.progressSteps().steps(\"Cart\", \"Payment\", \"Done\").id(\"checkout\");\n\n    steps.rxy(0.5, 0.5).wh(240, 48).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@return created progress steps component",
           "returns": {
@@ -33303,6 +33413,415 @@
         }
       ],
       "fields": []
+    },
+    {
+      "name": "mchorse.mappet.api.ui.components.UIAlertComponent",
+      "doc": "Alert / callout UI component.\n\n<p>This component renders a colored notification block inspired by CSS\n{@code alert} and {@code callout} widgets. It consists of a tinted\nbackground, an optional border, a colored accent stripe on the left, an\noptional McLib icon, a title and a body text that is automatically wrapped\nto the available width (explicit line breaks using {@code \"\\n\"} are\nhonored). It is display-only and does not take user input or send any data\nto the handler script.</p>\n\n<p>The look is driven by {@link #variant}, which selects one of five color\npresets: {@code \"info\"}, {@code \"success\"}, {@code \"warning\"},\n{@code \"danger\"} or {@code \"neutral\"}. Any other value falls back to\n{@code \"info\"}. Every color ({@link #background}, {@link #borderColor},\n{@link #accentColor}, {@link #titleColor}, {@link #textColor} and\n{@link #iconColor}) can be overridden individually; when left {@code null}\nthe variant preset is used. The optional {@link #shadow} adds a simple dark\ndrop shadow offset two pixels down and to the right, and {@link #radius}\nrounds the corners between {@code 0} (sharp corners) and {@code 16}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var alert = ui.alert().variant(\"warning\").title(\"Careful!\")\n        .text(\"Your inventory will be cleared when you leave the zone.\")\n        .icon(\"help\").radius(4).shadow(true);\n\n    alert.rxy(0.5, 0.5).wh(220, 56).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>",
+      "superclass": "mchorse.mappet.api.ui.components.UIComponent",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "title",
+          "doc": "Set the alert title text displayed at the top of the block.\n\n<pre>{@code ui.alert().title(\"Heads up!\");}</pre>\n\n@param title alert title\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "title",
+              "type": "java.lang.String",
+              "doc": "alert title"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "text",
+          "doc": "Set the alert body text. Line breaks ({@code \"\\n\"}) are honored and\nlong lines are wrapped automatically to fit the available width.\n\n<pre>{@code ui.alert().text(\"Your changes were saved.\");}</pre>\n\n@param text alert body text\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "text",
+              "type": "java.lang.String",
+              "doc": "alert body text"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "icon",
+          "doc": "Set the McLib icon ID drawn on the left side of the alert. An empty\nstring or {@code null} removes the icon and lets the text use the full\ninner width.\n\n<pre>{@code ui.alert().icon(\"saved\");}</pre>\n\n@param icon icon ID from McLib's icon registry\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "icon",
+              "type": "java.lang.String",
+              "doc": "icon ID from McLib's icon registry"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "variant",
+          "doc": "Set the color variant of the alert. Supported values are\n{@code \"info\"}, {@code \"success\"}, {@code \"warning\"}, {@code \"danger\"}\nand {@code \"neutral\"}; any other value (including {@code null}) falls\nback to {@code \"info\"}. The variant selects the default background,\nborder, accent, title, text and icon colors.\n\n<pre>{@code ui.alert().variant(\"success\").title(\"Done\");}</pre>\n\n@param variant color variant name\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "variant",
+              "type": "java.lang.String",
+              "doc": "color variant name"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "background",
+          "doc": "Set the alert background color in ARGB format.\n\n<pre>{@code ui.alert().background(0xcc102a43);}</pre>\n\n@param color ARGB background color\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "ARGB background color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "borderColor",
+          "doc": "Set the alert border color in ARGB format.\n\n<pre>{@code ui.alert().borderColor(0xff38bdf8);}</pre>\n\n@param color ARGB border color\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "ARGB border color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "accentColor",
+          "doc": "Set the accent stripe color in ARGB format. The accent color is also\nused as the default icon color when {@link #iconColor(int)} is not set.\n\n<pre>{@code ui.alert().accentColor(0xff34d399);}</pre>\n\n@param color ARGB accent color\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "ARGB accent color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "titleColor",
+          "doc": "Set the title text color in ARGB format.\n\n<pre>{@code ui.alert().title(\"Warning\").titleColor(0xfffef3c7);}</pre>\n\n@param color ARGB title text color\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "ARGB title text color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "textColor",
+          "doc": "Set the body text color in ARGB format.\n\n<pre>{@code ui.alert().text(\"Something happened.\").textColor(0xffbfdbfe);}</pre>\n\n@param color ARGB body text color\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "ARGB body text color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "iconColor",
+          "doc": "Set the icon color in ARGB format. When not set, the accent color of the\nalert is used for the icon.\n\n<pre>{@code ui.alert().icon(\"favorite\").iconColor(0xfff472b6);}</pre>\n\n@param color ARGB icon color\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "ARGB icon color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "borderThickness",
+          "doc": "Set the border thickness in pixels. Values are clamped to the\n{@code 0..16} range; zero hides the border.\n\n<pre>{@code ui.alert().borderColor(0xff38bdf8).borderThickness(2);}</pre>\n\n@param thickness border thickness in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "thickness",
+              "type": "int",
+              "doc": "border thickness in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "accentWidth",
+          "doc": "Set the width of the left accent stripe in pixels. Values are clamped\nto the {@code 0..16} range; zero hides the accent stripe.\n\n<pre>{@code ui.alert().accentColor(0xff38bdf8).accentWidth(4);}</pre>\n\n@param width accent stripe width in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "width",
+              "type": "int",
+              "doc": "accent stripe width in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "padding",
+          "doc": "Set the inner padding in pixels between the alert frame and its content.\nValues are clamped to the {@code 0..64} range.\n\n<pre>{@code ui.alert().padding(12);}</pre>\n\n@param padding inner padding in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "padding",
+              "type": "int",
+              "doc": "inner padding in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "radius",
+          "doc": "Set the corner radius in pixels. Values are clamped to the {@code 0..16}\nrange; zero draws sharp rectangular corners.\n\n<pre>{@code ui.alert().radius(6);}</pre>\n\n@param radius corner radius in pixels\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "radius",
+              "type": "int",
+              "doc": "corner radius in pixels"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "shadow",
+          "doc": "Enable or disable the simple dark drop shadow drawn behind the alert,\noffset two pixels down and to the right.\n\n<pre>{@code ui.alert().shadow(true);}</pre>\n\n@param shadow {@code true} to draw the shadow, {@code false} to hide it\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "shadow",
+              "type": "boolean",
+              "doc": "{@code true} to draw the shadow, {@code false} to hide it"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "textShadow",
+          "doc": "Enable or disable the drop shadow behind the title and body text.\n\n<pre>{@code ui.alert().textShadow(true);}</pre>\n\n@param shadow {@code true} to draw text shadows, {@code false} for flat text\n@return this component",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIAlertComponent",
+            "doc": "this component"
+          },
+          "arguments": [
+            {
+              "name": "shadow",
+              "type": "boolean",
+              "doc": "{@code true} to draw text shadows, {@code false} for flat text"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "create",
+          "doc": "Create the client-side alert element for the given Minecraft client and\nUI context, copying all of this component's fields (including the\nnormalized {@code variant}) into the element.\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var alert = ui.alert().variant(\"danger\").title(\"Error\")\n        .text(\"You do not have permission to do that.\").icon(\"cancel\");\n\n    alert.rxy(0.5, 0.5).wh(220, 50).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param client Minecraft client instance\n@param context UI context used to apply base properties to the element\n@return created GUI element",
+          "returns": {
+            "type": "mchorse.mclib.client.gui.framework.elements.GuiElement",
+            "doc": "created GUI element"
+          },
+          "arguments": [
+            {
+              "name": "client",
+              "type": "java.lang.Object",
+              "doc": "Minecraft client instance"
+            },
+            {
+              "name": "context",
+              "type": "mchorse.mappet.api.ui.UIContext",
+              "doc": "UI context used to apply base properties to the element"
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod",
+            "net.fabricmc.api.Environment"
+          ]
+        },
+        {
+          "name": "serializeNBT",
+          "doc": "Serialize this alert component, its texts, icon, variant and all styling\nproperties into the given NBT compound. Optional color keys are written\nonly when their field is not {@code null}, and the variant is stored\nnormalized.\n\n<pre>{@code\nfunction main(c)\n{\n    var alert = mappet.createUI(c, \"handler\").alert()\n        .variant(\"warning\").title(\"Careful\").text(\"Low health\");\n    var tag = mappet.createCompound();\n\n    alert.serializeNBT(tag.getNbtCompound());\n    c.send(tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": "NBT compound to write this component's data into"
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "deserializeNBT",
+          "doc": "Restore this alert component's texts, icon, variant and styling from the\ngiven NBT compound, only overwriting fields whose keys are present in the\ncompound. The variant is normalized to a valid preset and numeric values\nare clamped to their allowed ranges.\n\n<pre>{@code\nfunction main(c)\n{\n    var alert = mappet.createUI(c, \"handler\").alert();\n    var tag = mappet.createCompound();\n\n    tag.setString(\"Title\", \"Saved\");\n    tag.setString(\"Variant\", \"success\");\n    tag.setString(\"Text\", \"All changes were stored.\");\n    alert.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Title: \" + alert.title);\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": "NBT compound to read this component's data from"
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "title",
+          "type": "java.lang.String",
+          "doc": "Title text displayed at the top of the alert; may be empty to show only the body text."
+        },
+        {
+          "name": "text",
+          "type": "java.lang.String",
+          "doc": "Body text displayed below the title; supports line breaks and is word-wrapped automatically."
+        },
+        {
+          "name": "icon",
+          "type": "java.lang.String",
+          "doc": "McLib icon ID drawn on the left side of the alert (for example {@code \"info\"}, {@code \"saved\"}, {@code \"help\"} or {@code \"favorite\"})."
+        },
+        {
+          "name": "variant",
+          "type": "java.lang.String",
+          "doc": "Color preset of the alert: {@code \"info\"}, {@code \"success\"}, {@code \"warning\"}, {@code \"danger\"} or {@code \"neutral\"}. Invalid values fall back to {@code \"info\"}."
+        },
+        {
+          "name": "background",
+          "type": "java.lang.Integer",
+          "doc": "Background color in ARGB format, or {@code null} to use the variant preset."
+        },
+        {
+          "name": "borderColor",
+          "type": "java.lang.Integer",
+          "doc": "Border color in ARGB format, or {@code null} to use the variant preset."
+        },
+        {
+          "name": "accentColor",
+          "type": "java.lang.Integer",
+          "doc": "Accent stripe and default icon color in ARGB format, or {@code null} to use the variant preset."
+        },
+        {
+          "name": "titleColor",
+          "type": "java.lang.Integer",
+          "doc": "Title text color in ARGB format, or {@code null} to use the variant preset."
+        },
+        {
+          "name": "textColor",
+          "type": "java.lang.Integer",
+          "doc": "Body text color in ARGB format, or {@code null} to use the variant preset."
+        },
+        {
+          "name": "iconColor",
+          "type": "java.lang.Integer",
+          "doc": "Icon color in ARGB format, or {@code null} to use the accent color."
+        },
+        {
+          "name": "borderThickness",
+          "type": "int",
+          "doc": "Border thickness in pixels, clamped to {@code 0..16}. Zero hides the border."
+        },
+        {
+          "name": "accentWidth",
+          "type": "int",
+          "doc": "Width of the left accent stripe in pixels, clamped to {@code 0..16}. Zero hides the stripe."
+        },
+        {
+          "name": "padding",
+          "type": "int",
+          "doc": "Inner padding between the alert frame and its content in pixels, clamped to {@code 0..64}."
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "doc": "Corner radius in pixels, clamped to {@code 0..16}. Zero draws sharp rectangular corners."
+        },
+        {
+          "name": "shadow",
+          "type": "boolean",
+          "doc": "Whether a simple dark drop shadow offset down and to the right is drawn behind the alert."
+        },
+        {
+          "name": "textShadow",
+          "type": "boolean",
+          "doc": "Whether the title and body text are drawn with a drop shadow."
+        }
+      ]
     },
     {
       "name": "mchorse.mappet.api.ui.components.UIBadgeComponent",
@@ -44764,6 +45283,576 @@
       ]
     },
     {
+      "name": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+      "doc": "Pagination bar UI component.\n\n<p>This component displays an HTML/CSS-style pagination bar consisting of a\nprevious page button, page number buttons, optional ellipsis separators and\na next page button. It is useful for splitting long lists, tables or step\nsequences into pages. {@link #pages} sets the total number of pages,\n{@link #current} selects the active zero-based page, and\n{@link #prevLabel} / {@link #nextLabel} customize the edge button labels.</p>\n\n<p>When there are up to seven pages every page number is shown. With more\npages and {@link #showEdges} enabled (the default), the bar keeps the first\nand last pages visible, shows the current page with its immediate\nneighbors, and inserts non-clickable ellipsis separators for skipped\nranges, which produces the familiar {@code 1 … 4 5 6 … 12} pattern. When\n{@link #showEdges} is disabled, a plain window of five pages around the\ncurrent page is shown instead. Clicking an ellipsis, the current page or an\nunavailable previous/next button does nothing.</p>\n\n<p>Every visual state (normal, hovered, active/selected page, hovered\nactive page, disabled page and disabled/unavailable previous/next button)\nhas its own optional color field. All color fields are nullable: when a\nfield is {@code null}, the client element falls back to a readable dark\ntheme with a bright sky blue active page, dark text on the active page and\nmuted gray text for disabled controls. Backgrounds, borders, text shadow,\nborder thickness, gap between buttons and inner padding are all\ncustomizable.</p>\n\n<p>When this component has a non-empty ID, clicking a button that changes\nthe page writes the zero-based page index as an integer under {@code id}\nand the one-based page number as a string under {@code id + \".page\"} into\nthe UI context data, then marks the component as dirty using its update\ndelay. The same keys are populated by {@link #populateData(NbtCompound)}\nso the handler receives the initial page as well.</p>\n\n<p>This component is intended to be created through the\n{@code ui.pagination(...)} builder method on a UI builder obtained with\n{@code mappet.createUI(...)}. The example below shows a twelve-page bar\nthat reports the selected page to the handler script.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var pages = ui.pagination(12).id(\"pages\").current(0);\n\n    pages.showEdges(true).gap(2).padding(2)\n        .background(0xff0e1623).activeBackground(0xff38bdf8);\n    pages.rxy(0.5, 0.5).wh(240, 20).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var context = c.getSubject().getUIContext();\n    var data = context.getData();\n\n    if (context.getLast() === \"pages\")\n    {\n        c.send(\"Page \" + data.getString(\"pages.page\") + \" (#\" + data.getInt(\"pages\") + \")\");\n    }\n}\n}</pre>",
+      "superclass": "mchorse.mappet.api.ui.components.UIComponent",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "pages",
+          "doc": "Set the total number of pages displayed by this pagination bar and mark\nthe {@code \"Pages\"} property as changed. Values below one are clamped to\none. When the current page lies outside the new range it is clamped to\nthe last page. The default is one page.\n\n<pre>{@code\nui.pagination(10).pages(20);\n}</pre>\n\n@param pages total number of pages, clamped to at least 1\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "pages",
+              "type": "int",
+              "doc": "total number of pages, clamped to at least 1"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "current",
+          "doc": "Set the zero-based index of the current page and mark the\n{@code \"Current\"} property as changed. Values are clamped to\n{@code 0..pages-1} using the current total number of pages. Clicking a\npage button on the client updates this index and reports it to the\nhandler. The default is {@code 0}.\n\n<pre>{@code\nui.pagination(10).id(\"pages\").current(2);\n}</pre>\n\n@param current zero-based current page index, clamped to the valid range\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "current",
+              "type": "int",
+              "doc": "zero-based current page index, clamped to the valid range"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "selected",
+          "doc": "Alias for {@link #current(int)}. Set the zero-based index of the current\npage and mark the {@code \"Current\"} property as changed. Values are\nclamped to {@code 0..pages-1} using the current total number of pages.\n\n<pre>{@code\nui.pagination(10).id(\"pages\").selected(2);\n}</pre>\n\n@param selected zero-based current page index, clamped to the valid range\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "selected",
+              "type": "int",
+              "doc": "zero-based current page index, clamped to the valid range"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "showEdges",
+          "doc": "Set whether the first and last page buttons (separated by ellipsis\nseparators) stay visible when there are more than seven pages, and mark\nthe {@code \"ShowEdges\"} property as changed.\n\n<p>When enabled, the bar shows the first page, the current page with its\nneighbors, the last page and ellipsis separators for skipped ranges.\nWhen disabled, a plain window of five pages around the current page is\nshown instead. Defaults to {@code true}.</p>\n\n<pre>{@code\nui.pagination(20).showEdges(false);\n}</pre>\n\n@param showEdges true to keep first/last pages visible, false for a plain window\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "showEdges",
+              "type": "boolean",
+              "doc": "true to keep first/last pages visible, false for a plain window"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "prevLabel",
+          "doc": "Set the label of the previous page button and mark the\n{@code \"PrevLabel\"} property as changed. Passing {@code null} clears the\nlabel. The default is {@code \"<\"}.\n\n<pre>{@code\nui.pagination(10).prevLabel(\"Prev\");\n}</pre>\n\n@param prevLabel previous button label, or null to clear it\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "prevLabel",
+              "type": "java.lang.String",
+              "doc": "previous button label, or null to clear it"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "nextLabel",
+          "doc": "Set the label of the next page button and mark the {@code \"NextLabel\"}\nproperty as changed. Passing {@code null} clears the label. The default\nis {@code \">\"}.\n\n<pre>{@code\nui.pagination(10).nextLabel(\"Next\");\n}</pre>\n\n@param nextLabel next button label, or null to clear it\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "nextLabel",
+              "type": "java.lang.String",
+              "doc": "next button label, or null to clear it"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "background",
+          "doc": "Set the background color of normal buttons in ARGB ({@code 0xAARRGGBB})\nformat and mark the {@code \"Background\"} property as changed. When not\nset, the client uses its default dark slate color.\n\n<pre>{@code\nui.pagination(10).background(0xff0e1623);\n}</pre>\n\n@param color normal button background color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "normal button background color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "hoverBackground",
+          "doc": "Set the background color of hovered clickable buttons in ARGB\n({@code 0xAARRGGBB}) format and mark the {@code \"HoverBackground\"}\nproperty as changed. When not set, the client uses its default hover\ncolor.\n\n<pre>{@code\nui.pagination(10).hoverBackground(0xff18263b);\n}</pre>\n\n@param color hovered button background color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "hovered button background color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "disabledBackground",
+          "doc": "Set the background color of unavailable previous/next buttons and of\nall buttons while the component is disabled, in ARGB\n({@code 0xAARRGGBB}) format, and mark the {@code \"DisabledBackground\"}\nproperty as changed. When not set, the client uses its default disabled\ncolor.\n\n<pre>{@code\nui.pagination(10).disabledBackground(0xff080e17).enabled(false);\n}</pre>\n\n@param color disabled button background color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "disabled button background color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "activeBackground",
+          "doc": "Set the background color of the active (current) page button in ARGB\n({@code 0xAARRGGBB}) format and mark the {@code \"ActiveBackground\"}\nproperty as changed. When not set, the client uses its default sky blue\naccent.\n\n<pre>{@code\nui.pagination(10).activeBackground(0xff38bdf8);\n}</pre>\n\n@param color active page button background color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "active page button background color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "activeHoverBackground",
+          "doc": "Set the background color of the active (current) page button while the\npointer hovers over it, in ARGB ({@code 0xAARRGGBB}) format, and mark\nthe {@code \"ActiveHoverBackground\"} property as changed. When not set,\nthe client uses its default light sky blue color.\n\n<pre>{@code\nui.pagination(10).activeHoverBackground(0xff7dd3fc);\n}</pre>\n\n@param color hovered active page button background color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "hovered active page button background color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "textColor",
+          "doc": "Set the text color of normal buttons in ARGB ({@code 0xAARRGGBB})\nformat and mark the {@code \"TextColor\"} property as changed. When not\nset, the client uses its default soft white color.\n\n<pre>{@code\nui.pagination(10).textColor(0xffe6edf6);\n}</pre>\n\n@param color normal button text color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "normal button text color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "textHoverColor",
+          "doc": "Set the text color of hovered clickable buttons in ARGB\n({@code 0xAARRGGBB}) format and mark the {@code \"TextHoverColor\"}\nproperty as changed. When not set, the client uses its default white\ncolor.\n\n<pre>{@code\nui.pagination(10).textHoverColor(0xffffffff);\n}</pre>\n\n@param color hovered button text color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "hovered button text color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "textActiveColor",
+          "doc": "Set the text color of the active page button in ARGB\n({@code 0xAARRGGBB}) format and mark the {@code \"TextActiveColor\"}\nproperty as changed. When not set, the client uses its default dark text\ncolor, which stays readable on the bright active background.\n\n<pre>{@code\nui.pagination(10).textActiveColor(0xff06121c);\n}</pre>\n\n@param color active page button text color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "active page button text color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "textDisabledColor",
+          "doc": "Set the text color of unavailable previous/next buttons and of all\nbuttons while the component is disabled, in ARGB\n({@code 0xAARRGGBB}) format, and mark the {@code \"TextDisabledColor\"}\nproperty as changed. When not set, the client uses its default muted\ngray color.\n\n<pre>{@code\nui.pagination(10).textDisabledColor(0xff64748b).enabled(false);\n}</pre>\n\n@param color disabled button text color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "disabled button text color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "borderColor",
+          "doc": "Set the border color of normal buttons in ARGB ({@code 0xAARRGGBB})\nformat and mark the {@code \"BorderColor\"} property as changed. When not\nset, the client uses its default dark blue-gray color.\n\n<pre>{@code\nui.pagination(10).borderColor(0xff25384f).borderThickness(1);\n}</pre>\n\n@param color normal button border color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "normal button border color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "hoverBorderColor",
+          "doc": "Set the border color of hovered clickable buttons in ARGB\n({@code 0xAARRGGBB}) format and mark the {@code \"HoverBorderColor\"}\nproperty as changed. When not set, the client uses its default lighter\nblue-gray color.\n\n<pre>{@code\nui.pagination(10).hoverBorderColor(0xff4b7196);\n}</pre>\n\n@param color hovered button border color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "hovered button border color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "disabledBorderColor",
+          "doc": "Set the border color of unavailable previous/next buttons and of all\nbuttons while the component is disabled, in ARGB\n({@code 0xAARRGGBB}) format, and mark the {@code \"DisabledBorderColor\"}\nproperty as changed. When not set, the client uses its default dark\nblue-gray color.\n\n<pre>{@code\nui.pagination(10).disabledBorderColor(0xff25384f).enabled(false);\n}</pre>\n\n@param color disabled button border color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "disabled button border color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "activeBorderColor",
+          "doc": "Set the border color of the active page button in ARGB\n({@code 0xAARRGGBB}) format and mark the {@code \"ActiveBorderColor\"}\nproperty as changed. When not set, the client uses its default sky blue\naccent.\n\n<pre>{@code\nui.pagination(10).activeBorderColor(0xff38bdf8);\n}</pre>\n\n@param color active page button border color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "active page button border color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "borderThickness",
+          "doc": "Set the border thickness of buttons in pixels and mark the\n{@code \"BorderThickness\"} property as changed. Values are clamped to\n{@code 0..16}; {@code 0} disables borders. The default is 1 pixel.\n\n<pre>{@code\nui.pagination(10).borderColor(0xff25384f).borderThickness(2);\n}</pre>\n\n@param thickness border thickness in pixels, clamped to {@code 0..16}\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "thickness",
+              "type": "int",
+              "doc": "border thickness in pixels, clamped to {@code 0..16}"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "gap",
+          "doc": "Set the horizontal gap between buttons in pixels and mark the\n{@code \"Gap\"} property as changed. Values are clamped to {@code 0..32};\nthe default is 2 pixels.\n\n<pre>{@code\nui.pagination(10).gap(4);\n}</pre>\n\n@param gap gap between buttons in pixels, clamped to {@code 0..32}\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "gap",
+              "type": "int",
+              "doc": "gap between buttons in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "padding",
+          "doc": "Set the inner padding between the component edges and the buttons in\npixels and mark the {@code \"Padding\"} property as changed. Values are\nclamped to {@code 0..32}; the default is 2 pixels.\n\n<pre>{@code\nui.pagination(10).padding(4);\n}</pre>\n\n@param padding inner padding in pixels, clamped to {@code 0..32}\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "padding",
+              "type": "int",
+              "doc": "inner padding in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "textShadow",
+          "doc": "Enable or disable the drop shadow behind button labels and mark the\n{@code \"TextShadow\"} property as changed. Enabled by default; set to\n{@code false} for flat text.\n\n<pre>{@code\nui.pagination(10).textShadow(false);\n}</pre>\n\n@param shadow true to draw text with a shadow, false for flat text\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UIPaginationComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "shadow",
+              "type": "boolean",
+              "doc": "true to draw text with a shadow, false for flat text"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "create",
+          "doc": "Create the underlying client-side pagination GUI element for the given\nMinecraft client and UI context.\n\n<p>The element is configured from this component's total pages, current\npage, labels, spacing and style fields. Its click callback updates\n{@link #current} on this component and, when the component has a\nnon-empty ID, writes the zero-based page index under {@code id} and the\none-based page number string under {@code id + \".page\"} into\n{@code context.data} before marking the component as dirty with its\nupdate delay.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var pages = ui.pagination(12).id(\"pages\").current(0);\n\n    pages.rxy(0.5, 0.5).wh(240, 20).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param client Minecraft client instance\n@param context UI context used to register the element and receive the page\n@return created GUI element",
+          "returns": {
+            "type": "mchorse.mclib.client.gui.framework.elements.GuiElement",
+            "doc": "created GUI element"
+          },
+          "arguments": [
+            {
+              "name": "client",
+              "type": "java.lang.Object",
+              "doc": "Minecraft client instance"
+            },
+            {
+              "name": "context",
+              "type": "mchorse.mappet.api.ui.UIContext",
+              "doc": "UI context used to register the element and receive the page"
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod",
+            "net.fabricmc.api.Environment"
+          ]
+        },
+        {
+          "name": "populateData",
+          "doc": "Populate the given NBT compound with this component's initial page data.\n\n<p>After populating the base component data, when the component has a\nnon-empty ID, the clamped zero-based current page index is written as an\ninteger under {@code id} and the one-based page number is written as a\nstring under {@code id + \".page\"}. For example, a component with ID\n{@code \"pages\"} on page index {@code 2} writes {@code pages = 2} and\n{@code pages.page = \"3\"}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var pages = ui.pagination(12).id(\"pages\").current(2);\n    var tag = mappet.createCompound();\n\n    pages.populateData(tag.getNbtCompound());\n    c.send(\"Initial data: \" + tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to populate with the page data",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": "NBT compound to populate with the page data"
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "serializeNBT",
+          "doc": "Serialize this pagination component and all of its settings into the\ngiven NBT compound.\n\n<p>In addition to the base component properties, the following keys are\nalways written: {@code \"Pages\"}, {@code \"Current\"}, {@code \"ShowEdges\"},\n{@code \"PrevLabel\"}, {@code \"NextLabel\"}, {@code \"BorderThickness\"},\n{@code \"Gap\"}, {@code \"Padding\"} and {@code \"TextShadow\"}. Optional keys\n{@code \"Background\"}, {@code \"HoverBackground\"},\n{@code \"DisabledBackground\"}, {@code \"ActiveBackground\"},\n{@code \"ActiveHoverBackground\"}, {@code \"TextColor\"},\n{@code \"TextHoverColor\"}, {@code \"TextActiveColor\"},\n{@code \"TextDisabledColor\"}, {@code \"BorderColor\"},\n{@code \"HoverBorderColor\"}, {@code \"DisabledBorderColor\"} and\n{@code \"ActiveBorderColor\"} are written only when their field is not\n{@code null}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var pages = ui.pagination(12).id(\"pages\").current(2).gap(4).padding(3);\n    var tag = mappet.createCompound();\n\n    pages.serializeNBT(tag.getNbtCompound());\n    c.send(\"Serialized: \" + tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": "NBT compound to write this component's data into"
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "deserializeNBT",
+          "doc": "Deserialize this pagination component's settings from the given NBT\ncompound. Only keys present in the compound are applied, which allows\npartial updates from the server to leave other fields untouched.\n\n<p>{@code \"Pages\"} is clamped to at least one and {@code \"Current\"} is\nread as an integer and clamped to {@code 0..pages-1}. Numeric spacing\nand border fields are clamped to their valid ranges. Optional color keys\nare applied only when present.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var pages = ui.pagination().id(\"pages\");\n    var tag = mappet.createCompound();\n\n    tag.setInt(\"Pages\", 15);\n    tag.setInt(\"Current\", 4);\n    tag.setBoolean(\"ShowEdges\", true);\n    tag.setString(\"PrevLabel\", \"Prev\");\n    tag.setString(\"NextLabel\", \"Next\");\n\n    pages.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Loaded page \" + pages.current + \" of \" + pages.pages);\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": "NBT compound to read this component's data from"
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "pages",
+          "type": "int",
+          "doc": "Total number of pages. Values below one are clamped to one when set\nthrough {@link #pages(int)} and in client rendering, data population\nand serialization. The default is {@code 1}."
+        },
+        {
+          "name": "current",
+          "type": "int",
+          "doc": "Zero-based index of the current page. Values are clamped to\n{@code 0..pages-1} when set through {@link #current(int)}, populated,\nserialized and rendered. The default is {@code 0}."
+        },
+        {
+          "name": "showEdges",
+          "type": "boolean",
+          "doc": "Whether the first and last page buttons (separated by ellipsis\nseparators) stay visible when there are more than seven pages. When\ndisabled, only a five-page window around the current page is shown.\nDefaults to {@code true}."
+        },
+        {
+          "name": "prevLabel",
+          "type": "java.lang.String",
+          "doc": "Label of the previous page button. Defaults to {@code \"<\"}."
+        },
+        {
+          "name": "nextLabel",
+          "type": "java.lang.String",
+          "doc": "Label of the next page button. Defaults to {@code \">\"}."
+        },
+        {
+          "name": "background",
+          "type": "java.lang.Integer",
+          "doc": "Optional background color of normal buttons, or {@code null} to use the\nclient default dark slate."
+        },
+        {
+          "name": "hoverBackground",
+          "type": "java.lang.Integer",
+          "doc": "Optional background color of hovered clickable buttons, or {@code null}\nto use the client default."
+        },
+        {
+          "name": "disabledBackground",
+          "type": "java.lang.Integer",
+          "doc": "Optional background color of unavailable previous/next buttons and all\nbuttons while the component is disabled, or {@code null} to use the\nclient default."
+        },
+        {
+          "name": "activeBackground",
+          "type": "java.lang.Integer",
+          "doc": "Optional background color of the active (current) page button, or\n{@code null} to use the client default sky blue accent."
+        },
+        {
+          "name": "activeHoverBackground",
+          "type": "java.lang.Integer",
+          "doc": "Optional background color of the hovered active page button, or\n{@code null} to use the client default light sky blue."
+        },
+        {
+          "name": "textColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional text color of normal buttons, or {@code null} to use the\nclient default soft white."
+        },
+        {
+          "name": "textHoverColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional text color of hovered clickable buttons, or {@code null} to use\nthe client default white."
+        },
+        {
+          "name": "textActiveColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional text color of the active page button, or {@code null} to use\nthe client default dark text."
+        },
+        {
+          "name": "textDisabledColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional text color of unavailable or disabled buttons, or {@code null}\nto use the client default muted gray."
+        },
+        {
+          "name": "borderColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional border color of normal buttons, or {@code null} to use the\nclient default dark blue-gray."
+        },
+        {
+          "name": "hoverBorderColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional border color of hovered clickable buttons, or {@code null} to\nuse the client default lighter blue-gray."
+        },
+        {
+          "name": "disabledBorderColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional border color of unavailable or disabled buttons, or\n{@code null} to use the client default dark blue-gray."
+        },
+        {
+          "name": "activeBorderColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional border color of the active page button, or {@code null} to use\nthe client default sky blue accent."
+        },
+        {
+          "name": "borderThickness",
+          "type": "int",
+          "doc": "Border thickness of buttons in pixels. Clamped to {@code 0..16};\n{@code 0} disables borders. Default is 1."
+        },
+        {
+          "name": "gap",
+          "type": "int",
+          "doc": "Horizontal gap between buttons in pixels. Clamped to {@code 0..32};\ndefault is 2."
+        },
+        {
+          "name": "padding",
+          "type": "int",
+          "doc": "Inner padding between the component edges and the buttons in pixels.\nClamped to {@code 0..32}; default is 2."
+        },
+        {
+          "name": "textShadow",
+          "type": "boolean",
+          "doc": "Whether button labels are drawn with a drop shadow. Enabled by default."
+        }
+      ]
+    },
+    {
       "name": "mchorse.mappet.api.ui.components.UIPanelComponent",
       "doc": "Styled container panel UI component.\n\n<p>This component is a parent container that draws a customizable background,\nborder and optional drop shadow behind its child components. Unlike layout\ncontainers, children are positioned relative to the panel's padded content\narea using the usual positioning methods ({@code xy}, {@code rxy},\n{@code wh}, {@code anchor} and so on). A column, row or grid layout can be\nplaced inside the panel when stacked children are needed.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var panel = ui.panel(0xcc15181d);\n\n    panel.getCurrent().padding(10).borderColors(0x3a4150, 0x3a4150, 0x22252b)\n        .borderThickness(1).rxy(0.5, 0.5).wh(220, 140).anchor(0.5);\n    panel.label(\"Profile\").xy(0, 0).wh(200, 12);\n    panel.textbox(\"Steve\").id(\"name\").xy(0, 18).wh(200, 20);\n    panel.button(\"Save\").id(\"save\").xy(0, 46).wh(200, 20);\n    panel.end();\n\n    c.getSubject().openUI(ui);\n}\n}</pre>",
       "superclass": "mchorse.mappet.api.ui.components.UIParentComponent",
@@ -48574,6 +49663,513 @@
           "name": "scrollbarWidth",
           "type": "int",
           "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+      "doc": "Segmented control UI component.\n\n<p>This component displays a single row of equal-width, mutually exclusive\nsegments inspired by the CSS segmented control pattern. Every entry of\n{@link #options} becomes one clickable segment; clicking a segment selects\nit (deselecting the previous one) and reports the chosen value to the\nhandler script. Unlike a radio group, all segments share the full width of\nthe component equally, separated by {@link #gap} and inset by\n{@link #padding}, which makes it ideal for compact mode switchers such as\n{@code \"Day | Week | Month\"} or {@code \"Low | Medium | High\"}.</p>\n\n<p>Options may contain Minecraft formatting codes using the {@code §}\ncharacter and are processed before rendering. Long labels are trimmed with\nan ellipsis to fit their segment. Every visual state (normal, hovered,\nselected, selected while hovered and disabled) has its own optional color\nfield. All color fields are nullable: when a field is {@code null}, the\nclient element falls back to a readable default (dark slate segments, a\nbright sky blue selected segment and soft white text). The selected segment\nis also outlined with {@link #selectedBorderColor}, which defaults to\n{@code 0xff38bdf8}.</p>\n\n<p>When this component has a non-empty ID, selecting a segment writes the\nselected option string under {@code id} and its zero-based index under\n{@code id + \".index\"} into the UI context data, and marks the component as\ndirty using its update delay. The same values are populated by\n{@link #populateData(NbtCompound)} so the handler receives the initial\nselection as well. A negative {@link #selected} index means \"no segment is\nselected\", in which case an empty string and index {@code -1} are written.\nPositive out-of-range indices are clamped to the last option.</p>\n\n<p>By default the first segment is selected ({@link #selected} is {@code 0}).\nThis component is intended to be created through the\n{@code ui.segmented(...)} builder method on a UI builder obtained with\n{@code mappet.createUI(...)}. The example below shows a three-option mode\nswitcher that reports the picked value to the handler script.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var mode = ui.segmented(\"Day\", \"Week\", \"Month\").id(\"mode\").selected(0);\n\n    mode.gap(2).padding(2).borderThickness(1)\n        .background(0xFF1E293B).selectedBackground(0xFF38BDF8)\n        .selectedBorderColor(0xFF7DD3FC).tooltip(\"Pick a view mode\");\n    mode.rxy(0.5, 0.5).wh(180, 24).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n\nfunction handler(c)\n{\n    var context = c.getSubject().getUIContext();\n    var data = context.getData();\n\n    if (context.getLast() === \"mode\")\n    {\n        c.send(\"Mode: \" + data.getString(\"mode\") + \" (#\" + data.getInt(\"mode.index\") + \")\");\n    }\n}\n}</pre>",
+      "superclass": "mchorse.mappet.api.ui.components.UIComponent",
+      "interfaces": [],
+      "methods": [
+        {
+          "name": "options",
+          "doc": "Replace the segment labels displayed by this control with the given\nvalues and mark the {@code \"Options\"} property as changed.\n\n<p>Passing {@code null} instead of the array clears the options. Null\nentries are stored as empty strings. The selected index is not modified\nby this method; it is clamped when the component is rendered, populated\nor serialized, so the previously selected segment stays selected when\nit still exists.</p>\n\n<pre>{@code\nvar mode = ui.segmented(\"Day\").id(\"mode\");\n\nmode.options(\"Day\", \"Week\", \"Month\");\nmode.rxy(0.5, 0.5).wh(180, 24).anchor(0.5);\n}</pre>\n\n@param values segment labels in display order\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "values",
+              "type": "java.lang.String...",
+              "doc": "segment labels in display order"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "options",
+          "doc": "Replace the segment labels displayed by this control with the contents\nof the given list and mark the {@code \"Options\"} property as changed.\n\n<p>List elements are converted to strings; {@code null} entries become\nempty strings. Passing {@code null} clears the options. The selected\nindex is not modified by this method; it is clamped when the component\nis rendered, populated or serialized.</p>\n\n<pre>{@code\nvar labels = [\"Day\", \"Week\", \"Month\"];\nvar mode = ui.segmented(\"Day\").id(\"mode\");\n\nmode.options(labels).selected(2);\nmode.rxy(0.5, 0.5).wh(180, 24).anchor(0.5);\n}</pre>\n\n@param values list of segment labels in display order\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "values",
+              "type": "java.util.List<String>",
+              "doc": "list of segment labels in display order"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "selected",
+          "doc": "Set the zero-based index of the selected segment and mark the\n{@code \"Selected\"} property as changed.\n\n<p>Negative values mean \"no selection\" and are kept as {@code -1}.\nValues beyond the last segment are clamped to the last segment while\nrendering, populating data and serializing. Clicking a segment on the\nclient updates the selection and calls the handler script.</p>\n\n<pre>{@code\nvar mode = ui.segmented(\"Day\", \"Week\", \"Month\").id(\"mode\");\n\nmode.selected(1);\nmode.rxy(0.5, 0.5).wh(180, 24).anchor(0.5);\n}</pre>\n\n@param selected zero-based selected index, or a negative value for none\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "selected",
+              "type": "int",
+              "doc": "zero-based selected index, or a negative value for none"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "background",
+          "doc": "Set the background color of unselected segments as an ARGB or RGB hex\ninteger and mark the {@code \"Background\"} property as changed. When not\nset, the client uses its default dark slate color.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").background(0xFF1E293B);\n}</pre>\n\n@param color unselected segment background color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "unselected segment background color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "hoverBackground",
+          "doc": "Set the background color of an unselected segment under the pointer and\nmark the {@code \"HoverBackground\"} property as changed. When not set,\n{@link #background} is used instead.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").hoverBackground(0xFF334155);\n}</pre>\n\n@param color hovered unselected segment background color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "hovered unselected segment background color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "disabledBackground",
+          "doc": "Set the background color of all segments while the component is\ndisabled through {@code enabled(false)} and mark the\n{@code \"DisabledBackground\"} property as changed. When not set,\n{@link #background} is used instead.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").background(0xFF1E293B).disabledBackground(0xFF151E2A);\n}</pre>\n\n@param color segment background color while disabled\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "segment background color while disabled"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "selectedBackground",
+          "doc": "Set the background color of the selected segment and mark the\n{@code \"SelectedBackground\"} property as changed. When not set, the\nclient uses a bright sky blue accent by default.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").selectedBackground(0xFF38BDF8);\n}</pre>\n\n@param color selected segment background color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "selected segment background color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "selectedHoverBackground",
+          "doc": "Set the background color of the selected segment while the pointer is\nover it and mark the {@code \"SelectedHoverBackground\"} property as\nchanged. When not set, {@link #selectedBackground} is used instead.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").selectedBackground(0xFF38BDF8).selectedHoverBackground(0xFF7DD3FC);\n}</pre>\n\n@param color hovered selected segment background color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "hovered selected segment background color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "textColor",
+          "doc": "Set the text color of unselected segments and mark the\n{@code \"TextColor\"} property as changed. When not set, the client\nuses {@code 0xFFE6EDF6}.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").textColor(0xFFE6EDF6);\n}</pre>\n\n@param color normal segment text color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "normal segment text color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "textHoverColor",
+          "doc": "Set the text color of an unselected segment under the pointer and mark\nthe {@code \"TextHoverColor\"} property as changed. When not set, the\nclient uses white.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").textHoverColor(0xFFFFFFFF);\n}</pre>\n\n@param color hovered unselected segment text color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "hovered unselected segment text color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "textSelectedColor",
+          "doc": "Set the text color of the selected segment and mark the\n{@code \"TextSelectedColor\"} property as changed. When not set, the\nclient uses white.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").textSelectedColor(0xFFFFFFFF);\n}</pre>\n\n@param color selected segment text color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "selected segment text color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "textDisabledColor",
+          "doc": "Set the text color of segments while the component is disabled and mark\nthe {@code \"TextDisabledColor\"} property as changed. When not set, the\nclient uses {@code 0xFF64748B}.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").textDisabledColor(0xFF64748B);\n}</pre>\n\n@param color disabled segment text color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "disabled segment text color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "borderColor",
+          "doc": "Set the color of the outer frame drawn around the whole control and\nmark the {@code \"BorderColor\"} property as changed. When not set, the\nclient uses a dark slate frame by default.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").borderColor(0xFF334155).borderThickness(1);\n}</pre>\n\n@param color outer frame color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "outer frame color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "hoverBorderColor",
+          "doc": "Set the color of the outer frame while the pointer is over the whole\ncontrol and mark the {@code \"HoverBorderColor\"} property as changed.\nWhen not set, {@link #borderColor} is used instead.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").borderColor(0xFF334155).hoverBorderColor(0xFF475569);\n}</pre>\n\n@param color outer frame color while hovered\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "outer frame color while hovered"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "disabledBorderColor",
+          "doc": "Set the color of the outer frame while the component is disabled and\nmark the {@code \"DisabledBorderColor\"} property as changed. When not\nset, {@link #borderColor} is used instead.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").borderColor(0xFF334155).disabledBorderColor(0xFF1E293B);\n}</pre>\n\n@param color outer frame color while disabled\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "outer frame color while disabled"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "selectedBorderColor",
+          "doc": "Set the outline color of the selected segment and mark the\n{@code \"SelectedBorderColor\"} property as changed. The outline is drawn\nwith {@link #borderThickness} pixels and defaults to\n{@code 0xff38bdf8}.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").selectedBorderColor(0xFF7DD3FC);\n}</pre>\n\n@param color selected segment outline color\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "color",
+              "type": "int",
+              "doc": "selected segment outline color"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "borderThickness",
+          "doc": "Set the thickness of the outer frame and the selected segment outline\nin pixels and mark the {@code \"BorderThickness\"} property as changed.\nValues are clamped to {@code 0..16}; {@code 0} disables both borders.\nThe default is 1 pixel.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").borderThickness(2);\n}</pre>\n\n@param thickness border thickness in pixels, clamped to {@code 0..16}\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "thickness",
+              "type": "int",
+              "doc": "border thickness in pixels, clamped to {@code 0..16}"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "gap",
+          "doc": "Set the gap between adjacent segments in pixels and mark the\n{@code \"Gap\"} property as changed. Values are clamped to {@code 0..32};\nthe default is 2 pixels.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").gap(4);\n}</pre>\n\n@param gap gap between segments in pixels, clamped to {@code 0..32}\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "gap",
+              "type": "int",
+              "doc": "gap between segments in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "padding",
+          "doc": "Set the inner padding of the control in pixels and mark the\n{@code \"Padding\"} property as changed. Padding is applied on every side\nbetween the component edge and the row of segments. Values are clamped\nto {@code 0..32}; the default is 2 pixels.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").padding(4);\n}</pre>\n\n@param padding inner padding in pixels, clamped to {@code 0..32}\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "padding",
+              "type": "int",
+              "doc": "inner padding in pixels, clamped to {@code 0..32}"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "textShadow",
+          "doc": "Enable or disable the drop shadow behind segment labels and mark the\n{@code \"TextShadow\"} property as changed. Enabled by default; set to\n{@code false} for flat text.\n\n<pre>{@code\nui.segmented(\"Day\", \"Week\", \"Month\").textShadow(false);\n}</pre>\n\n@param shadow true to draw text with a shadow, false for flat text\n@return this component for chaining",
+          "returns": {
+            "type": "mchorse.mappet.api.ui.components.UISegmentedComponent",
+            "doc": "this component for chaining"
+          },
+          "arguments": [
+            {
+              "name": "shadow",
+              "type": "boolean",
+              "doc": "true to draw text with a shadow, false for flat text"
+            }
+          ],
+          "annotations": []
+        },
+        {
+          "name": "create",
+          "doc": "Create the underlying client-side segmented control GUI element for the\ngiven Minecraft client and UI context.\n\n<p>The element is configured from this component's options, selection\nand style fields. Its click callback updates {@link #selected} on this\ncomponent and, when the component has a non-empty ID, writes the\nselected option string under {@code id} and the selected index under\n{@code id + \".index\"} into {@code context.data} before marking the\ncomponent as dirty with its update delay.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var mode = ui.segmented(\"Day\", \"Week\", \"Month\").id(\"mode\").selected(0);\n\n    mode.rxy(0.5, 0.5).wh(180, 24).anchor(0.5);\n    c.getSubject().openUI(ui);\n}\n}</pre>\n\n@param client Minecraft client instance\n@param context UI context used to register the element and receive the selection\n@return created GUI element",
+          "returns": {
+            "type": "mchorse.mclib.client.gui.framework.elements.GuiElement",
+            "doc": "created GUI element"
+          },
+          "arguments": [
+            {
+              "name": "client",
+              "type": "java.lang.Object",
+              "doc": "Minecraft client instance"
+            },
+            {
+              "name": "context",
+              "type": "mchorse.mappet.api.ui.UIContext",
+              "doc": "UI context used to register the element and receive the selection"
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod",
+            "net.fabricmc.api.Environment"
+          ]
+        },
+        {
+          "name": "populateData",
+          "doc": "Populate the given NBT compound with this component's initial selection\ndata.\n\n<p>After populating the base component data, when the component has a\nnon-empty ID, the selected option string is written under {@code id} and\nits zero-based index under {@code id + \".index\"}. When no segment is\nselected (or the options list is empty), an empty string and {@code -1}\nare written instead.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var mode = ui.segmented(\"Day\", \"Week\", \"Month\").id(\"mode\").selected(1);\n    var tag = mappet.createCompound();\n\n    mode.populateData(tag.getNbtCompound());\n    c.send(\"Initial data: \" + tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to populate with the selection data",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": "NBT compound to populate with the selection data"
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "serializeNBT",
+          "doc": "Serialize this segmented control component and all of its settings into\nthe given NBT compound.\n\n<p>In addition to the base component properties, the following keys are\nwritten: {@code \"Options\"} (list of strings), {@code \"Selected\"},\n{@code \"Gap\"}, {@code \"Padding\"}, {@code \"TextShadow\"} and\n{@code \"BorderThickness\"}. Optional keys {@code \"Background\"},\n{@code \"HoverBackground\"}, {@code \"DisabledBackground\"},\n{@code \"SelectedBackground\"}, {@code \"SelectedHoverBackground\"},\n{@code \"TextColor\"}, {@code \"TextHoverColor\"},\n{@code \"TextSelectedColor\"}, {@code \"TextDisabledColor\"},\n{@code \"BorderColor\"}, {@code \"HoverBorderColor\"},\n{@code \"DisabledBorderColor\"} and {@code \"SelectedBorderColor\"} are\nwritten only when their field is not {@code null}.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var mode = ui.segmented(\"Day\", \"Week\", \"Month\").id(\"mode\")\n        .selected(1).gap(4).padding(3).borderThickness(1);\n    var tag = mappet.createCompound();\n\n    mode.serializeNBT(tag.getNbtCompound());\n    c.send(\"Serialized: \" + tag.stringify());\n}\n}</pre>\n\n@param tag NBT compound to write this component's data into",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": "NBT compound to write this component's data into"
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        },
+        {
+          "name": "deserializeNBT",
+          "doc": "Deserialize this segmented control component's settings from the given\nNBT compound. Only keys present in the compound are applied, which\nallows partial updates from the server to leave other fields untouched.\n\n<p>{@code \"Options\"} is read as a list of strings, {@code \"Selected\"} as\nan integer (negative values mean no selection). Numeric style fields are\nclamped to their valid ranges. Optional color keys are applied only when\npresent. After reading, when {@code \"Options\"} or {@code \"Selected\"} was\npresent, the selected index is normalized against the options list.</p>\n\n<pre>{@code\nfunction main(c)\n{\n    var ui = mappet.createUI(c, \"handler\").background();\n    var mode = ui.segmented().id(\"mode\");\n    var tag = mappet.createCompound();\n    var options = tag.getOrCreateList(\"Options\");\n\n    options.addString(\"Day\");\n    options.addString(\"Week\");\n    options.addString(\"Month\");\n    tag.setInt(\"Selected\", 2);\n    tag.setInt(\"Gap\", 4);\n\n    mode.deserializeNBT(tag.getNbtCompound());\n    c.send(\"Loaded mode index: \" + mode.selected);\n}\n}</pre>\n\n@param tag NBT compound to read this component's data from",
+          "returns": {
+            "type": "void",
+            "doc": ""
+          },
+          "arguments": [
+            {
+              "name": "tag",
+              "type": "net.minecraft.nbt.NbtCompound",
+              "doc": "NBT compound to read this component's data from"
+            }
+          ],
+          "annotations": [
+            "java.lang.Override",
+            "mchorse.mappet.api.ui.utils.DiscardMethod"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "options",
+          "type": "java.util.List<String>",
+          "doc": "Segment labels displayed by this segmented control, in display order.\nThe list is live; prefer {@link #options(String...)} or\n{@link #options(List)} when changing it so the client is notified."
+        },
+        {
+          "name": "selected",
+          "type": "int",
+          "doc": "Zero-based index of the selected segment, or {@code -1} when nothing is\nselected. The default is {@code 0} (the first segment). Negative values\nare kept as \"no selection\"; values beyond the last segment are clamped\nto the last segment when the component is rendered, populated or\nserialized."
+        },
+        {
+          "name": "background",
+          "type": "java.lang.Integer",
+          "doc": "Optional background color of unselected segments, or {@code null} to\nuse the client default (dark slate). The client element paints the\nhovered variant when the pointer is over a segment."
+        },
+        {
+          "name": "hoverBackground",
+          "type": "java.lang.Integer",
+          "doc": "Optional background color of an unselected segment under the pointer,\nor {@code null} to fall back to {@link #background} and then to the\nclient default."
+        },
+        {
+          "name": "disabledBackground",
+          "type": "java.lang.Integer",
+          "doc": "Optional background color of all segments while the component is\ndisabled, or {@code null} to fall back to {@link #background} and then\nto the client default."
+        },
+        {
+          "name": "selectedBackground",
+          "type": "java.lang.Integer",
+          "doc": "Optional background color of the selected segment, or {@code null} to\nuse the client default (bright sky blue accent)."
+        },
+        {
+          "name": "selectedHoverBackground",
+          "type": "java.lang.Integer",
+          "doc": "Optional background color of the selected segment while the pointer is\nover it, or {@code null} to fall back to {@link #selectedBackground}."
+        },
+        {
+          "name": "textColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional text color of unselected segments, or {@code null} to use the\nclient default ({@code 0xFFE6EDF6})."
+        },
+        {
+          "name": "textHoverColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional text color of an unselected segment under the pointer, or\n{@code null} to use the client default (white)."
+        },
+        {
+          "name": "textSelectedColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional text color of the selected segment, or {@code null} to use the\nclient default (white)."
+        },
+        {
+          "name": "textDisabledColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional text color of segments while the component is disabled, or\n{@code null} to use the client default ({@code 0xFF64748B})."
+        },
+        {
+          "name": "borderColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional color of the outer frame around the whole control, or\n{@code null} to use the client default (dark slate)."
+        },
+        {
+          "name": "hoverBorderColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional color of the outer frame while the pointer is over the\ncomponent, or {@code null} to fall back to {@link #borderColor}."
+        },
+        {
+          "name": "disabledBorderColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional color of the outer frame while the component is disabled, or\n{@code null} to fall back to {@link #borderColor}."
+        },
+        {
+          "name": "selectedBorderColor",
+          "type": "java.lang.Integer",
+          "doc": "Optional color of the outline drawn around the selected segment.\nDefaults to {@code 0xff38bdf8}; the outline is only drawn when\n{@link #borderThickness} is greater than zero."
+        },
+        {
+          "name": "borderThickness",
+          "type": "int",
+          "doc": "Thickness of the outer frame and the selected segment outline in\npixels. Clamped to {@code 0..16}; {@code 0} disables both borders. The\ndefault is 1 pixel."
+        },
+        {
+          "name": "gap",
+          "type": "int",
+          "doc": "Gap between adjacent segments in pixels. Clamped to {@code 0..32}; the\ndefault is 2 pixels."
+        },
+        {
+          "name": "padding",
+          "type": "int",
+          "doc": "Inner padding between the component edges and the segments in pixels.\nClamped to {@code 0..32}; the default is 2 pixels."
+        },
+        {
+          "name": "textShadow",
+          "type": "boolean",
+          "doc": "Whether segment labels are drawn with a drop shadow. Enabled by\ndefault."
         }
       ]
     },
