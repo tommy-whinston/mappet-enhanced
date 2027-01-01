@@ -4,11 +4,15 @@ import mchorse.mappet.CommonProxy;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
 import mchorse.mappet.api.scripts.user.mappet.IMappetUIBuilder;
 import mchorse.mappet.api.ui.UI;
+import mchorse.mappet.api.ui.components.UIAvatarComponent;
 import mchorse.mappet.api.ui.components.UIAlertComponent;
 import mchorse.mappet.api.ui.components.UIBadgeComponent;
 import mchorse.mappet.api.ui.components.UIBarChartComponent;
+import mchorse.mappet.api.ui.components.UIBreadcrumbComponent;
 import mchorse.mappet.api.ui.components.UIButtonComponent;
+import mchorse.mappet.api.ui.components.UICircularProgressComponent;
 import mchorse.mappet.api.ui.components.UIClickComponent;
+import mchorse.mappet.api.ui.components.UICodeBlockComponent;
 import mchorse.mappet.api.ui.components.UICollapseComponent;
 import mchorse.mappet.api.ui.components.UIColorComponent;
 import mchorse.mappet.api.ui.components.UIComponent;
@@ -19,13 +23,16 @@ import mchorse.mappet.api.ui.components.UIIconButtonComponent;
 import mchorse.mappet.api.ui.components.UIImageComponent;
 import mchorse.mappet.api.ui.components.UIInfoCardComponent;
 import mchorse.mappet.api.ui.components.UIItemGridComponent;
+import mchorse.mappet.api.ui.components.UIKnobComponent;
 import mchorse.mappet.api.ui.components.UIKeybindComponent;
 import mchorse.mappet.api.ui.components.UILabelComponent;
 import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UILineChartComponent;
+import mchorse.mappet.api.ui.components.UIMarqueeComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
 import mchorse.mappet.api.ui.components.UIPaginationComponent;
+import mchorse.mappet.api.ui.components.UIPaletteComponent;
 import mchorse.mappet.api.ui.components.UIPanelComponent;
 import mchorse.mappet.api.ui.components.UIProgressBarComponent;
 import mchorse.mappet.api.ui.components.UIProgressStepsComponent;
@@ -35,15 +42,20 @@ import mchorse.mappet.api.ui.components.UISearchListComponent;
 import mchorse.mappet.api.ui.components.UISegmentedComponent;
 import mchorse.mappet.api.ui.components.UISeparatorComponent;
 import mchorse.mappet.api.ui.components.UISliderComponent;
+import mchorse.mappet.api.ui.components.UISpinnerComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
+import mchorse.mappet.api.ui.components.UIStarRatingComponent;
+import mchorse.mappet.api.ui.components.UIStatusDotComponent;
 import mchorse.mappet.api.ui.components.UIStepperComponent;
 import mchorse.mappet.api.ui.components.UIStringListComponent;
+import mchorse.mappet.api.ui.components.UISwitchComponent;
 import mchorse.mappet.api.ui.components.UITableComponent;
 import mchorse.mappet.api.ui.components.UITabsComponent;
 import mchorse.mappet.api.ui.components.UITextComponent;
 import mchorse.mappet.api.ui.components.UITextareaComponent;
 import mchorse.mappet.api.ui.components.UITextboxComponent;
 import mchorse.mappet.api.ui.components.UITextureComponent;
+import mchorse.mappet.api.ui.components.UITimelineComponent;
 import mchorse.mappet.api.ui.components.UIToggleComponent;
 import mchorse.mappet.api.ui.components.UITrackpadComponent;
 import mchorse.mappet.api.ui.utils.LayoutType;
@@ -1027,6 +1039,316 @@ public class MappetUIBuilder implements IMappetUIBuilder
 
         this.current.getChildComponents().add(component);
         component.values(values);
+
+        return component;
+    }
+
+    @Override
+    public UIStatusDotComponent statusDot()
+    {
+        UIStatusDotComponent component = new UIStatusDotComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UIStatusDotComponent statusDot(String label)
+    {
+        UIStatusDotComponent component = this.statusDot();
+
+        component.label(label);
+
+        return component;
+    }
+
+    @Override
+    public UIStatusDotComponent statusDot(String label, int color)
+    {
+        UIStatusDotComponent component = this.statusDot();
+
+        component.label(label).dotColor(color);
+
+        return component;
+    }
+
+    @Override
+    public UISpinnerComponent spinner()
+    {
+        UISpinnerComponent component = new UISpinnerComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UISwitchComponent switchControl()
+    {
+        UISwitchComponent component = new UISwitchComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UISwitchComponent switchControl(boolean state)
+    {
+        UISwitchComponent component = this.switchControl();
+
+        component.value(state);
+
+        return component;
+    }
+
+    @Override
+    public UISwitchComponent switchControl(String label, boolean state)
+    {
+        UISwitchComponent component = this.switchControl();
+
+        component.label(label).value(state);
+
+        return component;
+    }
+
+    @Override
+    public UIStarRatingComponent starRating()
+    {
+        UIStarRatingComponent component = new UIStarRatingComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UIStarRatingComponent starRating(int value)
+    {
+        UIStarRatingComponent component = this.starRating();
+
+        component.value(value);
+
+        return component;
+    }
+
+    @Override
+    public UIStarRatingComponent starRating(int value, int max)
+    {
+        UIStarRatingComponent component = this.starRating();
+
+        component.max(max).value(value);
+
+        return component;
+    }
+
+    @Override
+    public UIPaletteComponent palette()
+    {
+        UIPaletteComponent component = new UIPaletteComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UIPaletteComponent palette(String... colors)
+    {
+        UIPaletteComponent component = this.palette();
+
+        component.colors(colors);
+
+        return component;
+    }
+
+    @Override
+    public UIPaletteComponent palette(List<String> colors)
+    {
+        UIPaletteComponent component = this.palette();
+
+        component.colors(colors);
+
+        return component;
+    }
+
+    @Override
+    public UIKnobComponent knob()
+    {
+        UIKnobComponent component = new UIKnobComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UIKnobComponent knob(double min, double max, double value)
+    {
+        UIKnobComponent component = this.knob();
+
+        component.min(min).max(max).value(value);
+
+        return component;
+    }
+
+    @Override
+    public UICircularProgressComponent circularProgress()
+    {
+        UICircularProgressComponent component = new UICircularProgressComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UICircularProgressComponent circularProgress(double value)
+    {
+        UICircularProgressComponent component = this.circularProgress();
+
+        component.value(value);
+
+        return component;
+    }
+
+    @Override
+    public UICircularProgressComponent circularProgress(double value, double max)
+    {
+        UICircularProgressComponent component = this.circularProgress();
+
+        component.max(max).value(value);
+
+        return component;
+    }
+
+    @Override
+    public UIAvatarComponent avatar()
+    {
+        UIAvatarComponent component = new UIAvatarComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UIAvatarComponent avatar(String name)
+    {
+        UIAvatarComponent component = this.avatar();
+
+        component.name(name);
+
+        return component;
+    }
+
+    @Override
+    public UIAvatarComponent avatar(String name, String texture)
+    {
+        UIAvatarComponent component = this.avatar();
+
+        component.name(name).texture(texture);
+
+        return component;
+    }
+
+    @Override
+    public UIBreadcrumbComponent breadcrumb()
+    {
+        UIBreadcrumbComponent component = new UIBreadcrumbComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UIBreadcrumbComponent breadcrumb(String... items)
+    {
+        UIBreadcrumbComponent component = this.breadcrumb();
+
+        component.items(items);
+
+        return component;
+    }
+
+    @Override
+    public UIBreadcrumbComponent breadcrumb(List<String> items)
+    {
+        UIBreadcrumbComponent component = this.breadcrumb();
+
+        component.items(items);
+
+        return component;
+    }
+
+    @Override
+    public UICodeBlockComponent codeBlock()
+    {
+        UICodeBlockComponent component = new UICodeBlockComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UICodeBlockComponent codeBlock(String text)
+    {
+        UICodeBlockComponent component = this.codeBlock();
+
+        component.text(text);
+
+        return component;
+    }
+
+    @Override
+    public UIMarqueeComponent marquee()
+    {
+        UIMarqueeComponent component = new UIMarqueeComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UIMarqueeComponent marquee(String text)
+    {
+        UIMarqueeComponent component = this.marquee();
+
+        component.text(text);
+
+        return component;
+    }
+
+    @Override
+    public UITimelineComponent timeline()
+    {
+        UITimelineComponent component = new UITimelineComponent();
+
+        this.current.getChildComponents().add(component);
+
+        return component;
+    }
+
+    @Override
+    public UITimelineComponent timeline(String... items)
+    {
+        UITimelineComponent component = this.timeline();
+
+        component.items(items);
+
+        return component;
+    }
+
+    @Override
+    public UITimelineComponent timeline(List<String> items)
+    {
+        UITimelineComponent component = this.timeline();
+
+        component.items(items);
 
         return component;
     }

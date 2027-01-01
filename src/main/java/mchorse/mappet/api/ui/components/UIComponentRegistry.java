@@ -147,6 +147,54 @@ public final class UIComponentRegistry
         {
             return new UIPaginationComponent();
         }
+        else if ("switch".equals(id))
+        {
+            return new UISwitchComponent();
+        }
+        else if ("statusdot".equals(id))
+        {
+            return new UIStatusDotComponent();
+        }
+        else if ("spinner".equals(id))
+        {
+            return new UISpinnerComponent();
+        }
+        else if ("palette".equals(id))
+        {
+            return new UIPaletteComponent();
+        }
+        else if ("starrating".equals(id))
+        {
+            return new UIStarRatingComponent();
+        }
+        else if ("knob".equals(id))
+        {
+            return new UIKnobComponent();
+        }
+        else if ("circularprogress".equals(id))
+        {
+            return new UICircularProgressComponent();
+        }
+        else if ("avatar".equals(id))
+        {
+            return new UIAvatarComponent();
+        }
+        else if ("breadcrumb".equals(id))
+        {
+            return new UIBreadcrumbComponent();
+        }
+        else if ("codeblock".equals(id))
+        {
+            return new UICodeBlockComponent();
+        }
+        else if ("marquee".equals(id))
+        {
+            return new UIMarqueeComponent();
+        }
+        else if ("timeline".equals(id))
+        {
+            return new UITimelineComponent();
+        }
 
         try
         {
@@ -268,6 +316,54 @@ public final class UIComponentRegistry
         {
             return "pagination";
         }
+        else if (component instanceof UISwitchComponent)
+        {
+            return "switch";
+        }
+        else if (component instanceof UIStatusDotComponent)
+        {
+            return "statusdot";
+        }
+        else if (component instanceof UISpinnerComponent)
+        {
+            return "spinner";
+        }
+        else if (component instanceof UIPaletteComponent)
+        {
+            return "palette";
+        }
+        else if (component instanceof UIStarRatingComponent)
+        {
+            return "starrating";
+        }
+        else if (component instanceof UIKnobComponent)
+        {
+            return "knob";
+        }
+        else if (component instanceof UICircularProgressComponent)
+        {
+            return "circularprogress";
+        }
+        else if (component instanceof UIAvatarComponent)
+        {
+            return "avatar";
+        }
+        else if (component instanceof UIBreadcrumbComponent)
+        {
+            return "breadcrumb";
+        }
+        else if (component instanceof UICodeBlockComponent)
+        {
+            return "codeblock";
+        }
+        else if (component instanceof UIMarqueeComponent)
+        {
+            return "marquee";
+        }
+        else if (component instanceof UITimelineComponent)
+        {
+            return "timeline";
+        }
 
         return CommonProxy.getUiComponents().getType(component);
     }
@@ -306,6 +402,18 @@ public final class UIComponentRegistry
             factory.register("alert", UIAlertComponent.class, 0xffffff);
             factory.register("segmented", UISegmentedComponent.class, 0xffffff);
             factory.register("pagination", UIPaginationComponent.class, 0xffffff);
+            factory.register("switch", UISwitchComponent.class, 0xffffff);
+            factory.register("statusdot", UIStatusDotComponent.class, 0xffffff);
+            factory.register("spinner", UISpinnerComponent.class, 0xffffff);
+            factory.register("palette", UIPaletteComponent.class, 0xffffff);
+            factory.register("starrating", UIStarRatingComponent.class, 0xffffff);
+            factory.register("knob", UIKnobComponent.class, 0xffffff);
+            factory.register("circularprogress", UICircularProgressComponent.class, 0xffffff);
+            factory.register("avatar", UIAvatarComponent.class, 0xffffff);
+            factory.register("breadcrumb", UIBreadcrumbComponent.class, 0xffffff);
+            factory.register("codeblock", UICodeBlockComponent.class, 0xffffff);
+            factory.register("marquee", UIMarqueeComponent.class, 0xffffff);
+            factory.register("timeline", UITimelineComponent.class, 0xffffff);
         }
     }
 }

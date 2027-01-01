@@ -2,11 +2,15 @@ package mchorse.mappet.api.scripts.user.mappet;
 
 import mchorse.mappet.api.scripts.user.entities.IScriptPlayer;
 import mchorse.mappet.api.scripts.user.items.IScriptItemStack;
+import mchorse.mappet.api.ui.components.UIAvatarComponent;
 import mchorse.mappet.api.ui.components.UIAlertComponent;
 import mchorse.mappet.api.ui.components.UIBadgeComponent;
 import mchorse.mappet.api.ui.components.UIBarChartComponent;
+import mchorse.mappet.api.ui.components.UIBreadcrumbComponent;
 import mchorse.mappet.api.ui.components.UIButtonComponent;
+import mchorse.mappet.api.ui.components.UICircularProgressComponent;
 import mchorse.mappet.api.ui.components.UIClickComponent;
+import mchorse.mappet.api.ui.components.UICodeBlockComponent;
 import mchorse.mappet.api.ui.components.UICollapseComponent;
 import mchorse.mappet.api.ui.components.UIColorComponent;
 import mchorse.mappet.api.ui.components.UIComponent;
@@ -17,13 +21,16 @@ import mchorse.mappet.api.ui.components.UIIconButtonComponent;
 import mchorse.mappet.api.ui.components.UIImageComponent;
 import mchorse.mappet.api.ui.components.UIInfoCardComponent;
 import mchorse.mappet.api.ui.components.UIItemGridComponent;
+import mchorse.mappet.api.ui.components.UIKnobComponent;
 import mchorse.mappet.api.ui.components.UIKeybindComponent;
 import mchorse.mappet.api.ui.components.UILabelComponent;
 import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UILineChartComponent;
+import mchorse.mappet.api.ui.components.UIMarqueeComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIMultiSelectComponent;
 import mchorse.mappet.api.ui.components.UIPaginationComponent;
+import mchorse.mappet.api.ui.components.UIPaletteComponent;
 import mchorse.mappet.api.ui.components.UIPanelComponent;
 import mchorse.mappet.api.ui.components.UIProgressBarComponent;
 import mchorse.mappet.api.ui.components.UIProgressStepsComponent;
@@ -33,15 +40,20 @@ import mchorse.mappet.api.ui.components.UISearchListComponent;
 import mchorse.mappet.api.ui.components.UISegmentedComponent;
 import mchorse.mappet.api.ui.components.UISeparatorComponent;
 import mchorse.mappet.api.ui.components.UISliderComponent;
+import mchorse.mappet.api.ui.components.UISpinnerComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
+import mchorse.mappet.api.ui.components.UIStarRatingComponent;
+import mchorse.mappet.api.ui.components.UIStatusDotComponent;
 import mchorse.mappet.api.ui.components.UIStepperComponent;
 import mchorse.mappet.api.ui.components.UIStringListComponent;
+import mchorse.mappet.api.ui.components.UISwitchComponent;
 import mchorse.mappet.api.ui.components.UITableComponent;
 import mchorse.mappet.api.ui.components.UITabsComponent;
 import mchorse.mappet.api.ui.components.UITextComponent;
 import mchorse.mappet.api.ui.components.UITextareaComponent;
 import mchorse.mappet.api.ui.components.UITextboxComponent;
 import mchorse.mappet.api.ui.components.UITextureComponent;
+import mchorse.mappet.api.ui.components.UITimelineComponent;
 import mchorse.mappet.api.ui.components.UIToggleComponent;
 import mchorse.mappet.api.ui.components.UITrackpadComponent;
 import mchorse.metamorph.api.morphs.AbstractMorph;
@@ -2333,4 +2345,351 @@ public interface IMappetUIBuilder
      * @return layout builder for adding children into the created grid
      */
     public IMappetUIBuilder grid(int margin, int padding);
+
+    /**
+     * Create and insert a status dot component into this UI.
+     *
+     * <p>A compact colored status indicator with a label and an optional pulse
+     * animation. Check {@link UIStatusDotComponent} for all styling methods.</p>
+     *
+     * <pre>{@code
+     * var status = ui.statusDot("Сервер онлайн", 0xff22c55e).pulse(true);
+     * status.xy(10, 10).wh(140, 20);
+     * }</pre>
+     *
+     * @return created status dot component
+     */
+    public UIStatusDotComponent statusDot();
+
+    /**
+     * Create and insert a status dot component with the given label.
+     *
+     * <pre>{@code ui.statusDot("Ожидание").dotColor(0xfff59e0b);}</pre>
+     *
+     * @param label status label
+     * @return created status dot component
+     */
+    public UIStatusDotComponent statusDot(String label);
+
+    /**
+     * Create and insert a status dot component with the given label and dot
+     * color.
+     *
+     * <pre>{@code ui.statusDot("Оффлайн", 0xff64748b).wh(120, 18);}</pre>
+     *
+     * @param label status label
+     * @param color dot color in ARGB format
+     * @return created status dot component
+     */
+    public UIStatusDotComponent statusDot(String label, int color);
+
+    /**
+     * Create and insert an animated loading spinner component into this UI.
+     *
+     * <pre>{@code
+     * var spinner = ui.spinner().thickness(3).speed(420).label("Загрузка...");
+     * spinner.rxy(0.5, 0.5).wh(48, 48).anchor(0.5);
+     * }</pre>
+     *
+     * @return created spinner component
+     */
+    public UISpinnerComponent spinner();
+
+    /**
+     * Create and insert a modern toggle switch component into this UI.
+     *
+     * <pre>{@code
+     * var sw = ui.switchControl("Автосохранение", true).id("autosave");
+     * sw.wh(180, 20);
+     * }</pre>
+     *
+     * @return created switch component
+     */
+    public UISwitchComponent switchControl();
+
+    /**
+     * Create and insert a modern toggle switch with the given state.
+     *
+     * <pre>{@code ui.switchControl(true).id("enabled").width(180);}</pre>
+     *
+     * @param state initial switch state
+     * @return created switch component
+     */
+    public UISwitchComponent switchControl(boolean state);
+
+    /**
+     * Create and insert a modern toggle switch with the given label and state.
+     *
+     * <pre>{@code ui.switchControl("PvP", false).onColor(0xff22c55e);}</pre>
+     *
+     * @param label switch label
+     * @param state initial switch state
+     * @return created switch component
+     */
+    public UISwitchComponent switchControl(String label, boolean state);
+
+    /**
+     * Create and insert a five-star rating component into this UI.
+     *
+     * <pre>{@code
+     * var rating = ui.starRating(3).id("rating").showValue(true);
+     * rating.wh(120, 20);
+     * }</pre>
+     *
+     * @return created star rating component
+     */
+    public UIStarRatingComponent starRating();
+
+    /**
+     * Create and insert a star rating component with the given value.
+     *
+     * <pre>{@code ui.starRating(4).max(5).id("rating");}</pre>
+     *
+     * @param value initial rating value
+     * @return created star rating component
+     */
+    public UIStarRatingComponent starRating(int value);
+
+    /**
+     * Create and insert a star rating component with the given value and
+     * maximum number of stars.
+     *
+     * <pre>{@code ui.starRating(2, 10).wh(180, 20);}</pre>
+     *
+     * @param value initial rating value
+     * @param max maximum number of stars
+     * @return created star rating component
+     */
+    public UIStarRatingComponent starRating(int value, int max);
+
+    /**
+     * Create and insert an empty color palette component into this UI.
+     *
+     * <pre>{@code
+     * var palette = ui.palette().colors("#38bdf8", "#22c55e", "#f43f5e").id("color");
+     * palette.wh(120, 44);
+     * }</pre>
+     *
+     * @return created palette component
+     */
+    public UIPaletteComponent palette();
+
+    /**
+     * Create and insert a color palette with the given colors.
+     *
+     * <pre>{@code ui.palette("#38bdf8", "#22c55e", "#f43f5e").columns(3);}</pre>
+     *
+     * @param colors hex color strings
+     * @return created palette component
+     */
+    public UIPaletteComponent palette(String... colors);
+
+    /**
+     * Create and insert a color palette with the given colors list.
+     *
+     * <pre>{@code ui.palette(["#38bdf8", "#22c55e"]).swatchSize(16);}</pre>
+     *
+     * @param colors list of hex color strings
+     * @return created palette component
+     */
+    public UIPaletteComponent palette(List<String> colors);
+
+    /**
+     * Create and insert a rotary knob component into this UI.
+     *
+     * <pre>{@code
+     * var knob = ui.knob(0, 100, 40).label("Громкость").showValue(true);
+     * knob.wh(72, 72);
+     * }</pre>
+     *
+     * @return created knob component
+     */
+    public UIKnobComponent knob();
+
+    /**
+     * Create and insert a rotary knob with the given range and initial value.
+     *
+     * <pre>{@code ui.knob(0, 1, 0.5).step(0.05).id("zoom");}</pre>
+     *
+     * @param min minimum value
+     * @param max maximum value
+     * @param value initial value
+     * @return created knob component
+     */
+    public UIKnobComponent knob(double min, double max, double value);
+
+    /**
+     * Create and insert an empty circular progress ring into this UI.
+     *
+     * <pre>{@code
+     * var ring = ui.circularProgress().value(65).max(100).showValue(true);
+     * ring.wh(64, 64);
+     * }</pre>
+     *
+     * @return created circular progress component
+     */
+    public UICircularProgressComponent circularProgress();
+
+    /**
+     * Create and insert a circular progress ring with the given value.
+     *
+     * <pre>{@code ui.circularProgress(50).max(100).wh(56, 56);}</pre>
+     *
+     * @param value initial value
+     * @return created circular progress component
+     */
+    public UICircularProgressComponent circularProgress(double value);
+
+    /**
+     * Create and insert a circular progress ring with the given value and
+     * maximum.
+     *
+     * <pre>{@code ui.circularProgress(3, 5).showLabel(true).label("3/5");}</pre>
+     *
+     * @param value initial value
+     * @param max maximum value
+     * @return created circular progress component
+     */
+    public UICircularProgressComponent circularProgress(double value, double max);
+
+    /**
+     * Create and insert an empty avatar component into this UI.
+     *
+     * <pre>{@code
+     * var avatar = ui.avatar("Tommy_Whinston").status("online");
+     * avatar.wh(36, 36);
+     * }</pre>
+     *
+     * @return created avatar component
+     */
+    public UIAvatarComponent avatar();
+
+    /**
+     * Create and insert an avatar for the given player name.
+     *
+     * <pre>{@code ui.avatar("Steve").initials("ST").status("online");}</pre>
+     *
+     * @param name name used to derive initials
+     * @return created avatar component
+     */
+    public UIAvatarComponent avatar(String name);
+
+    /**
+     * Create and insert an avatar with the given name and texture.
+     *
+     * <pre>{@code ui.avatar("Steve", "minecraft:textures/block/stone.png");}</pre>
+     *
+     * @param name name used to derive initials
+     * @param texture texture identifier drawn as the avatar image
+     * @return created avatar component
+     */
+    public UIAvatarComponent avatar(String name, String texture);
+
+    /**
+     * Create and insert an empty breadcrumb navigation component into this UI.
+     *
+     * <pre>{@code
+     * var crumb = ui.breadcrumb().items("Главная", "Игроки", "Tommy").id("crumb");
+     * crumb.wh(240, 22);
+     * }</pre>
+     *
+     * @return created breadcrumb component
+     */
+    public UIBreadcrumbComponent breadcrumb();
+
+    /**
+     * Create and insert a breadcrumb component with the given items.
+     *
+     * <pre>{@code ui.breadcrumb("Главная", "Настройки", "Мир").id("crumb");}</pre>
+     *
+     * @param items breadcrumb item labels
+     * @return created breadcrumb component
+     */
+    public UIBreadcrumbComponent breadcrumb(String... items);
+
+    /**
+     * Create and insert a breadcrumb component with the given items list.
+     *
+     * <pre>{@code ui.breadcrumb(["Главная", "Профиль"]).separator("›");}</pre>
+     *
+     * @param items list of breadcrumb item labels
+     * @return created breadcrumb component
+     */
+    public UIBreadcrumbComponent breadcrumb(List<String> items);
+
+    /**
+     * Create and insert an empty code block component into this UI.
+     *
+     * <pre>{@code
+     * var code = ui.codeBlock().title("console.log").lineNumbers(true).text("Hello!");
+     * code.wh(240, 80);
+     * }</pre>
+     *
+     * @return created code block component
+     */
+    public UICodeBlockComponent codeBlock();
+
+    /**
+     * Create and insert a code block component with the given text.
+     *
+     * <pre>{@code ui.codeBlock("function main(c) {\n    c.send('Hi');\n}").lineNumbers(true);}</pre>
+     *
+     * @param text code or console text
+     * @return created code block component
+     */
+    public UICodeBlockComponent codeBlock(String text);
+
+    /**
+     * Create and insert an empty marquee component into this UI.
+     *
+     * <pre>{@code
+     * var ticker = ui.marquee().text("Добро пожаловать на сервер!").speed(50);
+     * ticker.wh(220, 20);
+     * }</pre>
+     *
+     * @return created marquee component
+     */
+    public UIMarqueeComponent marquee();
+
+    /**
+     * Create and insert a marquee ticker component with the given text.
+     *
+     * <pre>{@code ui.marquee("Сервер работает стабильно").wh(220, 20);}</pre>
+     *
+     * @param text scrolling text
+     * @return created marquee component
+     */
+    public UIMarqueeComponent marquee(String text);
+
+    /**
+     * Create and insert an empty timeline component into this UI.
+     *
+     * <pre>{@code
+     * var line = ui.timeline().items("Вход\n06:00", "Команда\n06:01").activeIndex(1);
+     * line.wh(220, 90);
+     * }</pre>
+     *
+     * @return created timeline component
+     */
+    public UITimelineComponent timeline();
+
+    /**
+     * Create and insert a timeline component with the given items.
+     *
+     * <pre>{@code ui.timeline("Событие 1\nОписание", "Событие 2").wh(200, 80);}</pre>
+     *
+     * @param items timeline item labels, optionally containing a newline with a description
+     * @return created timeline component
+     */
+    public UITimelineComponent timeline(String... items);
+
+    /**
+     * Create and insert a timeline component with the given items list.
+     *
+     * <pre>{@code ui.timeline(["Старт", "Финиш"]).markerColor(0xff22c55e);}</pre>
+     *
+     * @param items list of timeline item labels
+     * @return created timeline component
+     */
+    public UITimelineComponent timeline(List<String> items);
 }
