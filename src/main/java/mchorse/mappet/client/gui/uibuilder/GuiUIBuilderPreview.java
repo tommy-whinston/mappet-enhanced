@@ -152,11 +152,6 @@ public class GuiUIBuilderPreview extends GuiElement
             }
         }
 
-        if (draw != null && this.area.w > 0 && this.area.h > 0)
-        {
-            GuiUIUtils.drawRoundedOutline(draw, this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xff334155, 1, 0);
-        }
-
         if (!this.error.isEmpty() && this.area.w > 0)
         {
             GuiDraw.drawString(this.font, this.error, this.area.x + 4, this.area.y + 4, 0xffff5555, false);
