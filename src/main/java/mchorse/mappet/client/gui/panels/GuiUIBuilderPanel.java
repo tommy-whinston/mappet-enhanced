@@ -322,9 +322,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         this.editor.add(this.preview, this.layersPanel, this.rightPanel, this.addPanel, this.topBar, this.reopenLeft, this.reopenRight);
 
         this.settingsTab = true;
-        this.topBar.setVisible(false);
-        this.reopenLeft.setVisible(false);
-        this.reopenRight.setVisible(false);
+        this.fill(null);
     }
 
     private static void drawGlass(GuiContext context, mchorse.mclib.client.gui.utils.Area area, int fill, int border)
