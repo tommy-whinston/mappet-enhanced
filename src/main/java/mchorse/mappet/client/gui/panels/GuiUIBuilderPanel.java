@@ -5,10 +5,12 @@ import mchorse.mappet.api.ui.UIProject;
 import mchorse.mappet.api.ui.components.UIComponent;
 import mchorse.mappet.api.ui.components.UIComponentRegistry;
 import mchorse.mappet.api.ui.components.UIGraphicsComponent;
+import mchorse.mappet.api.ui.components.UIInfoCardComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIParentComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
 import mchorse.mappet.api.ui.utils.LayoutType;
+import mchorse.mappet.api.ui.utils.UIUnit;
 import mchorse.mappet.api.utils.ContentType;
 import mchorse.mappet.client.gui.GuiMappetDashboard;
 import mchorse.mappet.client.gui.GuiUserInterface;
@@ -1006,7 +1008,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         else if ("text".equals(kind))
         {
             TextGraphic g = new TextGraphic();
-            g.text = "Text";
+            g.text = I18n.translate("mappet.gui.ui_builder.default.text");
             g.primary = 0xffffffff;
             g.pixels.set(0, 0, 100, 20);
             return g;
@@ -1900,6 +1902,10 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         idRef[0] = id;
         this.addColumn(tr("id"), id);
 
+        /* Geometry: quick anchor grid plus pixel offsets and sizes. */
+        this.addHeader(tr("position_size"));
+        this.addGeometryControls(component);
+
         GuiTextElement tooltip = this.textControl(component.tooltip, 1000, value ->
         {
             component.tooltip = value;
@@ -1932,12 +1938,19 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         this.addColumn(tr("update_delay"), delay);
 
-        GuiTrackpadElement tooltipDir = this.numberControl(component.tooltipDirection, 0, 3, true, value ->
+        String[] directions = {"bottom", "top", "right", "left"};
+        GuiCirculateElement tooltipDir = new GuiCirculateElement(this.mc, c ->
         {
-            component.tooltipDirection = (int) Math.round(value);
+            component.tooltipDirection = Math.max(0, Math.min(3, c.getValue()));
             this.onPropertyChanged();
         });
 
+        for (String direction : directions)
+        {
+            tooltipDir.addLabel(key("option." + direction));
+        }
+
+        tooltipDir.setValue(Math.max(0, Math.min(3, component.tooltipDirection)));
         this.addColumn(tr("tooltip_direction"), tooltipDir);
 
         GuiTrackpadElement marginTop = this.numberControl(component.marginTop, -10000, 10000, true, value -> { component.marginTop = (int) Math.round(value); this.onPropertyChanged(); });
@@ -1947,19 +1960,6 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         this.addColumn(tr("margin_tb"), Elements.row(this.mc, 2, marginTop, marginBottom));
         this.addColumn(tr("margin_lr"), Elements.row(this.mc, 2, marginLeft, marginRight));
-
-        /* Geometry */
-        this.addHeader(tr("position_size"));
-
-        this.addAxisControls("X", component.x, true);
-        this.addAxisControls("Y", component.y, false);
-        this.addSizeControls("Width", component.w, true);
-        this.addSizeControls("Height", component.h, false);
-
-        GuiTrackpadElement anchorX = this.numberControl(component.x.anchor, -10, 10, false, value -> { component.x.anchor = (float) value; this.onPropertyChanged(); });
-        GuiTrackpadElement anchorY = this.numberControl(component.y.anchor, -10, 10, false, value -> { component.y.anchor = (float) value; this.onPropertyChanged(); });
-
-        this.addColumn(tr("anchor_xy"), Elements.row(this.mc, 2, anchorX, anchorY));
 
         /* Morph / stack special fields */
         if (component instanceof UIMorphComponent morph)
@@ -2066,38 +2066,191 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         this.addColumn(tr("js_callback"), callbackEditor);
     }
 
-    private void addAxisControls(String axis, mchorse.mappet.api.ui.utils.UIUnit unit, boolean horizontal)
+    private void addGeometryControls(UIComponent component)
     {
-        GuiTrackpadElement relative = this.numberControl(unit.value, -1000, 1000, false, value ->
+        GuiElement gridWrap = new GuiElement(this.mc);
+
+        gridWrap.flex().h(52);
+
+        GuiElement grid = this.anchorGrid(component);
+
+        grid.flex().relative(gridWrap).xy(0, 0).wh(52, 52);
+        gridWrap.add(grid);
+        this.addColumn(tr("anchor_grid"), gridWrap);
+
+        GuiTrackpadElement offsetX = this.numberControl(component.x.offset, -100000, 100000, true, value ->
         {
-            unit.value = (float) value;
+            component.x.offset = (int) Math.round(value);
+            this.onPropertyChanged();
+        });
+        GuiTrackpadElement offsetY = this.numberControl(component.y.offset, -100000, 100000, true, value ->
+        {
+            component.y.offset = (int) Math.round(value);
             this.onPropertyChanged();
         });
 
-        GuiTrackpadElement offset = this.numberControl(unit.offset, -100000, 100000, true, value ->
-        {
-            unit.offset = (int) Math.round(value);
-            this.onPropertyChanged();
-        });
+        this.addColumn(tr("offset_xy"), Elements.row(this.mc, 2, offsetX, offsetY));
 
-        this.addColumn(tr(axis.equalsIgnoreCase("X") ? "x_rel_px" : "y_rel_px"), Elements.row(this.mc, 2, relative, offset));
+        this.addColumn(fieldLabel("width"), this.unitControl(component.w));
+        this.addColumn(fieldLabel("height"), this.unitControl(component.h));
     }
 
-    private void addSizeControls(String name, mchorse.mappet.api.ui.utils.UIUnit unit, boolean horizontal)
+    private GuiElement anchorGrid(UIComponent component)
     {
-        GuiTrackpadElement relative = this.numberControl(unit.value, -1000, 1000, false, value ->
+        final int cell = 16;
+        final int gap = 2;
+
+        GuiElement grid = new GuiElement(this.mc)
         {
-            unit.value = (float) value;
+            @Override
+            public void draw(GuiContext context)
+            {
+                for (int row = 0; row < 3; row++)
+                {
+                    for (int col = 0; col < 3; col++)
+                    {
+                        int x = this.area.x + col * (cell + gap);
+                        int y = this.area.y + row * (cell + gap);
+                        boolean active = Math.abs(component.x.value - col / 2F) < 0.001F
+                            && Math.abs(component.y.value - row / 2F) < 0.001F
+                            && Math.abs(component.x.anchor - col / 2F) < 0.001F
+                            && Math.abs(component.y.anchor - row / 2F) < 0.001F;
+                        boolean hover = context.mouseX >= x && context.mouseX < x + cell
+                            && context.mouseY >= y && context.mouseY < y + cell;
+                        int fill = active ? 0xFF5EEAD4 : (hover ? 0xFF2B394A : 0xFF1A2430);
+                        int border = active ? 0xFF5EEAD4 : 0xFF3A4A5E;
+
+                        GuiDraw.drawRect(x, y, x + cell, y + cell, border);
+                        GuiDraw.drawRect(x + 1, y + 1, x + cell - 1, y + cell - 1, fill);
+                    }
+                }
+            }
+
+            @Override
+            public boolean mouseClicked(GuiContext context)
+            {
+                if (this.area.isInside(context))
+                {
+                    int col = (context.mouseX - this.area.x) / (cell + gap);
+                    int row = (context.mouseY - this.area.y) / (cell + gap);
+
+                    if (col >= 0 && col < 3 && row >= 0 && row < 3)
+                    {
+                        component.x.value = col / 2F;
+                        component.x.anchor = col / 2F;
+                        component.y.value = row / 2F;
+                        component.y.anchor = row / 2F;
+                        GuiUIBuilderPanel.this.onPropertyChanged();
+                        return true;
+                    }
+                }
+
+                return super.mouseClicked(context);
+            }
+        };
+
+        return grid;
+    }
+
+    private GuiElement unitControl(UIUnit unit)
+    {
+        final boolean[] percent = { unit.value != 0F };
+        final GuiTrackpadElement field = new GuiTrackpadElement(this.mc, value ->
+        {
+            if (percent[0])
+            {
+                unit.value = (float) (value / 100D);
+                unit.offset = 0;
+            }
+            else
+            {
+                unit.value = 0F;
+                unit.offset = (int) Math.round(value);
+            }
+
+            this.onPropertyChanged();
+        });
+        final GuiButtonElement mode = new GuiButtonElement(this.mc, IKey.str(percent[0] ? "%" : "px"), b ->
+        {
+            percent[0] = !percent[0];
+
+            if (percent[0])
+            {
+                unit.value = 0.5F;
+                unit.offset = 0;
+                field.limit(0, 100);
+                field.increment(1);
+                field.setValue(50);
+            }
+            else
+            {
+                unit.value = 0F;
+                unit.offset = 100;
+                field.limit(0, 100000);
+                field.integer();
+                field.setValue(100);
+            }
+
+            b.label = IKey.str(percent[0] ? "%" : "px");
             this.onPropertyChanged();
         });
 
-        GuiTrackpadElement offset = this.numberControl(unit.offset, -100000, 100000, true, value ->
+        if (percent[0])
         {
-            unit.offset = (int) Math.round(value);
-            this.onPropertyChanged();
-        });
+            field.limit(0, 100);
+            field.increment(1);
+            field.setValue(unit.value * 100D);
+        }
+        else
+        {
+            field.limit(0, 100000);
+            field.integer();
+            field.setValue(unit.offset);
+        }
 
-        this.addColumn(tr(name.equalsIgnoreCase("Width") ? "w_rel_px" : "h_rel_px"), Elements.row(this.mc, 2, relative, offset));
+        mode.color(0x334155);
+
+        GuiElement row = new GuiElement(this.mc);
+
+        row.flex().h(16);
+        field.flex().relative(row).x(0).y(0).w(1F, -24).h(16);
+        mode.flex().relative(row).x(1F, -22).y(0).w(22).h(16);
+        row.add(field, mode);
+
+        return row;
+    }
+
+    private static String[] fieldChoices(UIComponent component, String name)
+    {
+        if ("iconPosition".equals(name))
+        {
+            return component instanceof UIInfoCardComponent
+                ? new String[] {"left", "right", "top"}
+                : new String[] {"left", "right"};
+        }
+        else if ("textAlign".equals(name) || "align".equals(name) || "tabAlign".equals(name))
+        {
+            return new String[] {"left", "center", "right"};
+        }
+        else if ("labelPosition".equals(name))
+        {
+            return new String[] {"left", "right"};
+        }
+        else if ("variant".equals(name))
+        {
+            return new String[] {"info", "success", "warning", "danger", "neutral"};
+        }
+
+        return null;
+    }
+
+    private static IKey optionKey(String value)
+    {
+        String lower = value == null ? "" : value.toLowerCase();
+        String full = "mappet.gui.ui_builder.option." + lower;
+        String translated = I18n.translate(full);
+
+        return IKey.str(translated.equals(full) ? humanize(lower) : translated);
     }
 
     private boolean idExists(String id, UIComponent ignore)
@@ -2160,7 +2313,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
             for (Object constant : constants)
             {
-                cycle.addLabel(IKey.str(String.valueOf(constant)));
+                cycle.addLabel(optionKey(String.valueOf(constant)));
             }
 
             cycle.setValue(((Enum<?>) value).ordinal());
@@ -2175,6 +2328,36 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             });
 
             this.addColumn(caption, control);
+        }
+        else if (type == String.class && fieldChoices(component, label) != null)
+        {
+            String[] choices = fieldChoices(component, label);
+            int selected = 0;
+
+            for (int i = 0; i < choices.length; i++)
+            {
+                if (choices[i].equalsIgnoreCase(String.valueOf(value)))
+                {
+                    selected = i;
+                    break;
+                }
+            }
+
+            GuiCirculateElement cycle = new GuiCirculateElement(this.mc, c ->
+            {
+                String picked = choices[Math.max(0, Math.min(choices.length - 1, c.getValue()))];
+
+                UIBuilderCatalog.setFieldValue(field, component, picked);
+                this.onPropertyChanged();
+            });
+
+            for (String choice : choices)
+            {
+                cycle.addLabel(optionKey(choice));
+            }
+
+            cycle.setValue(selected);
+            this.addColumn(caption, cycle);
         }
         else if (type == String.class)
         {

@@ -139,6 +139,7 @@ public final class UIBuilderCatalog
             component.w.offset = def.defaultWidth;
             component.h.value = 0F;
             component.h.offset = def.defaultHeight;
+            UIBuilderDefaults.apply(component);
         }
 
         return component;
