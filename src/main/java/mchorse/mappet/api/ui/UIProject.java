@@ -18,6 +18,7 @@ public class UIProject extends AbstractData
     public UI ui = new UI();
     public String handlerScript = "";
     public String handlerFunction = "handler";
+    public boolean showGrid;
     public Map<String, String> callbacks = new LinkedHashMap<String, String>();
 
     public String getCallback(String id)
@@ -85,6 +86,7 @@ public class UIProject extends AbstractData
         tag.put("UI", this.createRuntimeUITag());
         tag.putString("HandlerScript", this.handlerScript == null ? "" : this.handlerScript);
         tag.putString("HandlerFunction", this.handlerFunction == null || this.handlerFunction.isEmpty() ? "handler" : this.handlerFunction);
+        tag.putBoolean("ShowGrid", this.showGrid);
 
         NbtCompound callbacks = new NbtCompound();
 
@@ -110,6 +112,7 @@ public class UIProject extends AbstractData
         this.ui = new UI();
         this.handlerScript = "";
         this.handlerFunction = "handler";
+        this.showGrid = false;
 
         if (tag.contains("UI"))
         {
@@ -129,6 +132,11 @@ public class UIProject extends AbstractData
             String function = tag.getString("HandlerFunction");
 
             this.handlerFunction = function.isEmpty() ? "handler" : function;
+        }
+
+        if (tag.contains("ShowGrid"))
+        {
+            this.showGrid = tag.getBoolean("ShowGrid");
         }
 
         this.callbacks.clear();

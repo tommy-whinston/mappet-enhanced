@@ -140,6 +140,19 @@ public class GuiUIBuilderPreview extends GuiElement
              * the world behind the dashboard is visible through it. */
         }
 
+        if (draw != null && this.project != null && this.project.showGrid && this.area.w > 0 && this.area.h > 0)
+        {
+            for (int x = 0; x < this.area.w; x += 20)
+            {
+                GuiDraw.drawRect(this.area.x + x, this.area.y, this.area.x + x + 1, this.area.ey(), 0x208CD2FF);
+            }
+
+            for (int y = 0; y < this.area.h; y += 20)
+            {
+                GuiDraw.drawRect(this.area.x, this.area.y + y, this.area.ex(), this.area.y + y + 1, 0x208CD2FF);
+            }
+        }
+
         super.draw(context);
 
         if (draw != null && this.project != null && this.selected != null && this.context != null && this.selected.id != null && !this.selected.id.isEmpty())

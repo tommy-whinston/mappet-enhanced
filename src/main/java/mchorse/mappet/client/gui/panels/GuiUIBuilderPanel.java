@@ -107,14 +107,18 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     private final GuiElement addPanel;
     private final GuiElement toolbar;
     private final GuiStringListElement tree;
+    private final GuiTextElement treeSearch;
     private final GuiScrollElement inspector;
     private final GuiUIBuilderPreview preview;
-    private final GuiIconElement componentsTabButton;
-    private final GuiIconElement settingsTabButton;
+    private final GuiButtonElement componentsTabButton;
+    private final GuiButtonElement settingsTabButton;
     private final GuiIconElement showButton;
 
     private final List<NodeEntry> entries = new ArrayList<NodeEntry>();
     private final Map<String, Object> addMap = new LinkedHashMap<String, Object>();
+    private final Map<GuiButtonElement, String> paletteButtons = new LinkedHashMap<GuiButtonElement, String>();
+    private GuiTextElement addSearch;
+    private String treeQuery = "";
     private Object selected;
     private NodeEntry selectedEntry;
     private boolean projectSelected = true;
@@ -145,11 +149,11 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
                 GuiDraw.drawRect(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0x88000000);
                 GuiDraw.drawRect(contentX, this.area.y, this.area.ex(), this.area.ey(), 0x88000000);
-                GuiDraw.drawRect(contentX, this.area.y, this.area.ex(), this.area.y + 52, 0x88222222);
+                GuiDraw.drawRect(contentX, this.area.y, this.area.ex(), this.area.y + 58, 0x88222222);
                 super.draw(context);
             }
         };
-        this.rightPanel.flex().relative(this.editor).x(1F, -236).y(0).w(236).h(1F);
+        this.rightPanel.flex().relative(this.editor).x(1F, -264).y(0).w(264).h(1F);
 
         GuiIconElement hideButton = new GuiIconElement(mc, Icons.RIGHTLOAD, b -> this.toggleSidebar());
         hideButton.tooltip(IKey.str("Hide config panel"));
@@ -176,18 +180,16 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         testButton.flex().relative(this.rightPanel).xy(2, 114).wh(18, 18);
 
         GuiElement configTitle = Elements.label(IKey.str("Config")).color(0xffffffff);
-        configTitle.flex().relative(this.rightPanel).x(30).y(9);
+        configTitle.flex().relative(this.rightPanel).x(30).y(8);
 
-        this.componentsTabButton = new GuiIconElement(mc, Icons.FOLDER, b -> this.setTab(false));
-        this.componentsTabButton.tooltip(IKey.str("Components"));
-        this.componentsTabButton.flex().relative(this.rightPanel).xy(30, 28).wh(16, 16);
+        this.componentsTabButton = new GuiButtonElement(mc, IKey.str("Components"), b -> this.setTab(false));
+        this.componentsTabButton.flex().relative(this.rightPanel).xy(30, 27).wh(104, 18);
 
-        this.settingsTabButton = new GuiIconElement(mc, Icons.GEAR, b -> this.setTab(true));
-        this.settingsTabButton.tooltip(IKey.str("Settings"));
-        this.settingsTabButton.flex().relative(this.rightPanel).xy(48, 28).wh(16, 16);
+        this.settingsTabButton = new GuiButtonElement(mc, IKey.str("Settings"), b -> this.setTab(true));
+        this.settingsTabButton.flex().relative(this.rightPanel).xy(138, 27).wh(104, 18);
 
         this.toolbar = new GuiElement(mc);
-        this.toolbar.flex().relative(this.rightPanel).xy(26, 54).w(1F, -30).h(16);
+        this.toolbar.flex().relative(this.rightPanel).xy(26, 63).w(1F, -30).h(16);
 
         GuiIconElement add = new GuiIconElement(mc, Icons.ADD, b -> this.openAddOverlay());
         add.tooltip(IKey.str("Add component"));
@@ -219,19 +221,34 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         this.toolbar.add(add, copy, paste, dupe, remove, up, down);
 
-        this.tree = new GuiStringListElement(mc, list -> this.onTreePicked());
-        this.tree.background(0x22000000);
-        this.tree.flex().relative(this.rightPanel).xy(26, 74).w(1F, -30).h(0.27F);
+        this.treeSearch = this.searchField("Search layers...", value ->
+        {
+            this.treeQuery = value.trim().toLowerCase();
+            this.refreshTree();
+        });
+        this.treeSearch.flex().relative(this.rightPanel).xy(26, 83).w(1F, -30).h(16);
 
-        this.inspector = new GuiScrollElement(mc);
-        this.inspector.flex().relative(this.rightPanel).xy(26, 74).w(1F, -30).h(0.27F).column(4).vertical().stretch().scroll().padding(4);
+        this.tree = new GuiStringListElement(mc, list -> this.onTreePicked());
+        this.tree.background(0x28000000);
+        this.tree.flex().relative(this.rightPanel).xy(26, 104).w(1F, -30).h(0.23F);
+
+        this.inspector = new GuiScrollElement(mc)
+        {
+            @Override
+            public void draw(GuiContext context)
+            {
+                GuiDraw.drawRect(this.area.x - 2, this.area.y - 2, this.area.ex() + 4, this.area.ey() + 4, 0x26000000);
+                super.draw(context);
+            }
+        };
+        this.inspector.flex().relative(this.rightPanel).xy(26, 104).w(1F, -30).h(0.23F).column(4).vertical().stretch().scroll().padding(4);
         this.inspector.scroll.scrollSpeed *= 2;
 
         this.rightPanel.add(hideButton, iconsButton, colorButton, codeButton, saveButton, testButton,
-            configTitle, this.componentsTabButton, this.settingsTabButton, this.toolbar, this.tree, this.inspector);
+            configTitle, this.componentsTabButton, this.settingsTabButton, this.toolbar, this.treeSearch, this.tree, this.inspector);
 
         this.addPanel = this.createAddPanel();
-        this.addPanel.flex().relative(this.editor).x(1F, -386).y(0.12F).w(142).h(0.7F);
+        this.addPanel.flex().relative(this.editor).x(1F, -456).y(0.12F).w(186).h(0.7F);
         this.addPanel.setVisible(false);
 
         this.showButton = new GuiIconElement(mc, Icons.LEFTLOAD, b -> this.toggleSidebar());
@@ -267,19 +284,43 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     {
         boolean components = !this.settingsTab;
 
-        this.componentsTabButton.setEnabled(components);
-        this.settingsTabButton.setEnabled(!components);
+        this.componentsTabButton.color(components ? 0x0e7490 : 0x334155);
+        this.settingsTabButton.color(components ? 0x334155 : 0x0e7490);
+        this.componentsTabButton.textColor(components ? 0xffffff : 0xa9b8c8, true);
+        this.settingsTabButton.textColor(components ? 0xa9b8c8 : 0xffffff, true);
         this.toolbar.setVisible(components);
+        this.treeSearch.setVisible(components);
         this.tree.setVisible(components);
 
         if (components)
         {
-            this.inspector.flex().relative(this.rightPanel).x(26).y(0.27F, 78).w(1F, -30).h(0.73F, -82);
+            this.inspector.flex().relative(this.rightPanel).x(26).y(0.23F, 108).w(1F, -30).h(0.77F, -112);
         }
         else
         {
-            this.inspector.flex().relative(this.rightPanel).x(26).y(56).w(1F, -30).h(1F, -60);
+            this.inspector.flex().relative(this.rightPanel).x(26).y(62).w(1F, -30).h(1F, -66);
         }
+    }
+
+    private GuiTextElement searchField(String hint, Consumer<String> callback)
+    {
+        GuiTextElement field = new GuiTextElement(this.mc, 100, callback)
+        {
+            @Override
+            public void draw(GuiContext context)
+            {
+                super.draw(context);
+
+                if (this.field.getText().isEmpty() && !this.isFocused())
+                {
+                    GuiDraw.drawString(this.font, hint, this.area.x + 4,
+                        this.area.y + (this.area.h - 8) / 2, 0x66788d, false);
+                }
+            }
+        };
+
+        field.tooltip(IKey.str(hint));
+        return field;
     }
 
     private void openColorPickerTool()
@@ -349,6 +390,8 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         this.selected = null;
         this.selectedEntry = null;
         this.projectSelected = data != null;
+        this.treeQuery = "";
+        this.treeSearch.setText("");
         this.settingsTab = false;
         this.applyTabState();
 
@@ -368,13 +411,28 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     private void refreshTree()
     {
         this.entries.clear();
-        this.entries.add(new NodeEntry(null, null, -1, 0, true));
 
         if (this.data != null)
         {
+            boolean filtering = this.treeQuery != null && !this.treeQuery.isEmpty();
+
+            if (!filtering)
+            {
+                this.entries.add(new NodeEntry(null, null, -1, 0, true));
+            }
+
             for (int i = 0; i < this.data.ui.root.getChildComponents().size(); i++)
             {
-                this.collectComponent(this.data.ui.root.getChildComponents().get(i), this.data.ui.root, i, 1);
+                UIComponent child = this.data.ui.root.getChildComponents().get(i);
+
+                if (filtering)
+                {
+                    this.collectFiltered(child, this.data.ui.root, i, 0, false);
+                }
+                else
+                {
+                    this.collectComponent(child, this.data.ui.root, i, 1);
+                }
             }
         }
 
@@ -434,6 +492,77 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             for (int i = 0; i < parentComponent.getChildComponents().size(); i++)
             {
                 this.collectComponent(parentComponent.getChildComponents().get(i), parentComponent, i, depth + 1);
+            }
+        }
+    }
+
+    private boolean matchesComponentQuery(UIComponent component)
+    {
+        String query = this.treeQuery;
+
+        if (component.id != null && component.id.toLowerCase().contains(query))
+        {
+            return true;
+        }
+
+        String type = UIBuilderCatalog.typeId(component);
+        String label = UIBuilderCatalog.typeDef(component).label;
+        String description = UIBuilderCatalog.describe(component);
+
+        return (type != null && type.toLowerCase().contains(query))
+            || (label != null && label.toLowerCase().contains(query))
+            || (description != null && description.toLowerCase().contains(query));
+    }
+
+    private boolean matchesGraphicQuery(Graphic graphic)
+    {
+        String query = this.treeQuery;
+
+        if (graphicName(graphic).toLowerCase().contains(query))
+        {
+            return true;
+        }
+
+        if (graphic instanceof TextGraphic text && text.text != null && text.text.toLowerCase().contains(query))
+        {
+            return true;
+        }
+
+        if (graphic instanceof IconGraphic icon && icon.id != null && icon.id.toLowerCase().contains(query))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private void collectFiltered(UIComponent component, Object parent, int index, int depth, boolean includeSubtree)
+    {
+        boolean matched = includeSubtree || this.matchesComponentQuery(component);
+
+        if (matched)
+        {
+            this.entries.add(new NodeEntry(component, parent, index, depth, false));
+        }
+
+        if (component instanceof UIGraphicsComponent graphics)
+        {
+            for (int i = 0; i < graphics.graphics.size(); i++)
+            {
+                Graphic graphic = graphics.graphics.get(i);
+
+                if (matched || this.matchesGraphicQuery(graphic))
+                {
+                    this.entries.add(new NodeEntry(graphic, graphics, i, depth + 1, false));
+                }
+            }
+        }
+
+        if (component instanceof UIParentComponent parentComponent)
+        {
+            for (int i = 0; i < parentComponent.getChildComponents().size(); i++)
+            {
+                this.collectFiltered(parentComponent.getChildComponents().get(i), parentComponent, i, depth + 1, matched);
             }
         }
     }
@@ -907,9 +1036,19 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             }
         };
 
+        GuiElement title = Elements.label(IKey.str("Add component")).color(0xffffffff);
+        title.flex().relative(panel).xy(6, 5);
+
+        GuiIconElement close = new GuiIconElement(this.mc, Icons.CLOSE, b -> panel.setVisible(false));
+        close.tooltip(IKey.str("Close"));
+        close.flex().relative(panel).x(1F, -18).y(3).wh(16, 16);
+
+        this.addSearch = this.searchField("Search components...", value -> this.applyPaletteFilter());
+        this.addSearch.flex().relative(panel).xy(4, 22).w(1F, -8).h(16);
+
         GuiScrollElement scroll = new GuiScrollElement(this.mc);
 
-        scroll.flex().relative(panel).xy(2, 3).w(1F, -4).h(1F, -6).column(2).vertical().stretch().scroll().padding(2);
+        scroll.flex().relative(panel).xy(3, 42).w(1F, -6).h(1F, -46).column(2).vertical().stretch().scroll().padding(2);
         scroll.scroll.scrollSpeed *= 2;
 
         for (UIBuilderCatalog.TypeDef def : UIBuilderCatalog.TYPES)
@@ -930,9 +1069,19 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             this.addPaletteButton(scroll, graphicLabels[i], "graphic:" + graphicIds[i]);
         }
 
-        panel.add(scroll);
+        panel.add(title, close, this.addSearch, scroll);
 
         return panel;
+    }
+
+    private void applyPaletteFilter()
+    {
+        String query = this.addSearch == null ? "" : this.addSearch.field.getText().trim().toLowerCase();
+
+        for (Map.Entry<GuiButtonElement, String> entry : this.paletteButtons.entrySet())
+        {
+            entry.getKey().setVisible(query.isEmpty() || entry.getValue().contains(query));
+        }
     }
 
     private void openAddOverlay()
@@ -955,6 +1104,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         button.color(paletteColor(id));
         button.flex().h(18);
+        this.paletteButtons.put(button, (label + " " + id).toLowerCase());
         scroll.add(button);
     }
 
@@ -1566,6 +1716,14 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         });
 
         this.inspector.add(background);
+
+        GuiToggleElement grid = new GuiToggleElement(this.mc, IKey.str("Show grid"), project.showGrid, b ->
+        {
+            project.showGrid = b.isToggled();
+            this.preview.rebuild();
+        });
+
+        this.inspector.add(grid);
 
         GuiElement top = this.colorControl(project.ui.backgroundTop, true, color ->
         {
