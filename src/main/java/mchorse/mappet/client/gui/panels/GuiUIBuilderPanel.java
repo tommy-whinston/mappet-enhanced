@@ -130,6 +130,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     private boolean settingsTab = true;
     private boolean layersHidden;
     private boolean inspectorHidden;
+    private boolean activePanel;
     private boolean dirty;
     private String inspectorGlyph = "?";
     private int inspectorGlyphColor = 0xFF334155;
@@ -145,9 +146,10 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         this.namesList.setFileIcon(Icons.CODE);
 
-        /* Full-screen live preview over the world. */
+        /* Full-screen live preview over the world, independent of the dashboard sidebar. */
         this.preview = new GuiUIBuilderPreview(mc);
-        this.preview.flex().relative(this.editor).xy(0, 0).wh(1F, 1F);
+        this.preview.flex().relative(this.dashboard.root).xy(0, 0).wh(1F, 1F);
+        this.dashboard.root.prepend(this.preview);
 
         /* Left floating panel: layers only, with a + button for the library. */
         this.layersPanel = new GuiElement(mc)
@@ -295,7 +297,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         this.reopenRight.tooltip(IKey.str("Show inspector"));
         this.reopenRight.flex().relative(this.editor).x(1F, -18).y(4).wh(16, 16);
 
-        this.editor.add(this.preview, this.layersPanel, this.rightPanel, this.addPanel, this.reopenLeft, this.reopenRight);
+        this.editor.add(this.layersPanel, this.rightPanel, this.addPanel, this.reopenLeft, this.reopenRight);
 
         this.settingsTab = true;
         this.fill(null);
@@ -415,16 +417,31 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     {
         boolean hasData = this.data != null;
 
-        this.preview.setVisible(hasData);
         this.layersPanel.setVisible(hasData && !this.layersHidden);
         this.rightPanel.setVisible(hasData && !this.inspectorHidden);
         this.reopenLeft.setVisible(hasData && this.layersHidden);
         this.reopenRight.setVisible(hasData && this.inspectorHidden);
 
+        this.preview.setVisible(hasData && this.activePanel);
+
         if (!hasData || this.layersHidden)
         {
             this.addPanel.setVisible(false);
         }
+    }
+
+    @Override
+    public void appear()
+    {
+        this.activePanel = true;
+        this.updatePanelVisibility();
+    }
+
+    @Override
+    public void disappear()
+    {
+        this.activePanel = false;
+        this.updatePanelVisibility();
     }
 
     private GuiTextElement searchField(String hint, Consumer<String> callback)
