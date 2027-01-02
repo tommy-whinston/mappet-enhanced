@@ -66,10 +66,13 @@ public class GuiMappetDashboardPanels extends GuiDashboardPanels
     {
         int visibleH = Math.max(0, h - BOTTOM_BAR_HEIGHT);
 
-        /* The UI builder draws its own translucent panels so the live preview
-         * can be seen over the actual game world, like a real Mappet UI. */
+        /* The UI builder keeps the preview transparent over the game world,
+         * but the dashboard section strip on the left stays opaque. */
         if (this.view.delegate instanceof GuiUIBuilderPanel)
         {
+            GuiDraw.drawRect(this.area.x, this.area.y, this.area.x + 20, this.area.y + visibleH, 0xFF111317);
+            GuiDraw.drawRect(this.area.x + 20, this.area.y, this.area.x + 21, this.area.y + visibleH, 0xFF2A2E35);
+
             return;
         }
 

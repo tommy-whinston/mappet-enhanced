@@ -148,7 +148,17 @@ public class GuiUIBuilderPreview extends GuiElement
 
             if (element != null && element.area.w > 0 && element.area.h > 0)
             {
-                GuiUIUtils.drawOutline(draw, element.area.x - 1, element.area.y - 1, element.area.ex() + 1, element.area.ey() + 1, 0xff38bdf8, 2);
+                /* Classic builder selection glow: cyan shadow fading outwards. */
+                for (int i = 1; i <= 5; i++)
+                {
+                    int alpha = (int) (0x66 * (6 - i) / 6F);
+                    int color = (alpha << 24) | 0x00ccff;
+
+                    GuiUIUtils.drawOutline(draw, element.area.x - i, element.area.y - i,
+                        element.area.ex() + i, element.area.ey() + i, color, 1);
+                }
+
+                GuiUIUtils.drawOutline(draw, element.area.x, element.area.y, element.area.ex(), element.area.ey(), 0xCC00CCFF, 1);
             }
         }
 

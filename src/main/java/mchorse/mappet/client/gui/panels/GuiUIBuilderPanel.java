@@ -104,6 +104,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     }
 
     private final GuiElement rightPanel;
+    private final GuiElement addPanel;
     private final GuiElement toolbar;
     private final GuiStringListElement tree;
     private final GuiScrollElement inspector;
@@ -144,11 +145,11 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
                 GuiDraw.drawRect(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0x88000000);
                 GuiDraw.drawRect(contentX, this.area.y, this.area.ex(), this.area.ey(), 0x88000000);
-                GuiDraw.drawRect(contentX, this.area.y, this.area.ex(), this.area.y + 46, 0x88222222);
+                GuiDraw.drawRect(contentX, this.area.y, this.area.ex(), this.area.y + 52, 0x88222222);
                 super.draw(context);
             }
         };
-        this.rightPanel.flex().relative(this.editor).x(1F, -250).y(0).w(250).h(1F);
+        this.rightPanel.flex().relative(this.editor).x(1F, -236).y(0).w(236).h(1F);
 
         GuiIconElement hideButton = new GuiIconElement(mc, Icons.RIGHTLOAD, b -> this.toggleSidebar());
         hideButton.tooltip(IKey.str("Hide config panel"));
@@ -175,18 +176,18 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         testButton.flex().relative(this.rightPanel).xy(2, 114).wh(18, 18);
 
         GuiElement configTitle = Elements.label(IKey.str("Config")).color(0xffffffff);
-        configTitle.flex().relative(this.rightPanel).x(30).y(6);
+        configTitle.flex().relative(this.rightPanel).x(30).y(9);
 
         this.componentsTabButton = new GuiIconElement(mc, Icons.FOLDER, b -> this.setTab(false));
         this.componentsTabButton.tooltip(IKey.str("Components"));
-        this.componentsTabButton.flex().relative(this.rightPanel).xy(30, 22).wh(16, 16);
+        this.componentsTabButton.flex().relative(this.rightPanel).xy(30, 28).wh(16, 16);
 
         this.settingsTabButton = new GuiIconElement(mc, Icons.GEAR, b -> this.setTab(true));
         this.settingsTabButton.tooltip(IKey.str("Settings"));
-        this.settingsTabButton.flex().relative(this.rightPanel).xy(48, 22).wh(16, 16);
+        this.settingsTabButton.flex().relative(this.rightPanel).xy(48, 28).wh(16, 16);
 
         this.toolbar = new GuiElement(mc);
-        this.toolbar.flex().relative(this.rightPanel).xy(26, 48).w(1F, -30).h(16);
+        this.toolbar.flex().relative(this.rightPanel).xy(26, 54).w(1F, -30).h(16);
 
         GuiIconElement add = new GuiIconElement(mc, Icons.ADD, b -> this.openAddOverlay());
         add.tooltip(IKey.str("Add component"));
@@ -220,20 +221,24 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         this.tree = new GuiStringListElement(mc, list -> this.onTreePicked());
         this.tree.background(0x22000000);
-        this.tree.flex().relative(this.rightPanel).xy(26, 68).w(1F, -30).h(0.22F);
+        this.tree.flex().relative(this.rightPanel).xy(26, 74).w(1F, -30).h(0.27F);
 
         this.inspector = new GuiScrollElement(mc);
-        this.inspector.flex().relative(this.rightPanel).xy(26, 68).w(1F, -30).h(0.22F).column(4).vertical().stretch().scroll().padding(4);
+        this.inspector.flex().relative(this.rightPanel).xy(26, 74).w(1F, -30).h(0.27F).column(4).vertical().stretch().scroll().padding(4);
         this.inspector.scroll.scrollSpeed *= 2;
 
         this.rightPanel.add(hideButton, iconsButton, colorButton, codeButton, saveButton, testButton,
             configTitle, this.componentsTabButton, this.settingsTabButton, this.toolbar, this.tree, this.inspector);
 
+        this.addPanel = this.createAddPanel();
+        this.addPanel.flex().relative(this.editor).x(1F, -386).y(0.12F).w(142).h(0.7F);
+        this.addPanel.setVisible(false);
+
         this.showButton = new GuiIconElement(mc, Icons.LEFTLOAD, b -> this.toggleSidebar());
         this.showButton.tooltip(IKey.str("Show config panel"));
         this.showButton.flex().relative(this.editor).x(1F, -20).y(4).wh(16, 16);
 
-        this.editor.add(this.preview, this.rightPanel, this.showButton);
+        this.editor.add(this.preview, this.rightPanel, this.addPanel, this.showButton);
 
         this.settingsTab = false;
         this.applyTabState();
@@ -269,11 +274,11 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         if (components)
         {
-            this.inspector.flex().relative(this.rightPanel).x(26).y(0.22F, 72).w(1F, -30).h(0.78F, -76);
+            this.inspector.flex().relative(this.rightPanel).x(26).y(0.27F, 78).w(1F, -30).h(0.73F, -82);
         }
         else
         {
-            this.inspector.flex().relative(this.rightPanel).x(26).y(50).w(1F, -30).h(1F, -54);
+            this.inspector.flex().relative(this.rightPanel).x(26).y(56).w(1F, -30).h(1F, -60);
         }
     }
 
@@ -305,6 +310,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         this.rightPanel.setVisible(visible && !this.sidebarHidden);
         this.showButton.setVisible(visible && this.sidebarHidden);
+        this.addPanel.setVisible(false);
     }
 
     @Override
@@ -349,6 +355,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         this.preview.setVisible(data != null);
         this.preview.setProject(data);
         this.preview.setSelected(null);
+        this.addPanel.setVisible(false);
         this.rightPanel.setVisible(data != null && !this.sidebarHidden);
         this.showButton.setVisible(data != null && this.sidebarHidden);
 
@@ -887,42 +894,27 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         this.refreshTree();
     }
 
-    private void openAddOverlay()
+    private GuiElement createAddPanel()
     {
-        if (this.data == null)
+        GuiElement panel = new GuiElement(this.mc)
         {
-            return;
-        }
+            @Override
+            public void draw(GuiContext context)
+            {
+                GuiDraw.drawRect(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xEE444444);
+                GuiDraw.drawRect(this.area.x, this.area.y, this.area.ex(), this.area.y + 1, 0xFF666666);
+                super.draw(context);
+            }
+        };
 
-        this.addMap.clear();
-
-        for (UIBuilderCatalog.TypeDef def : UIBuilderCatalog.TYPES)
-        {
-            this.addMap.put(def.label, def.id);
-        }
-
-        this.addMap.put("Graphic: Rect", "graphic:rect");
-        this.addMap.put("Graphic: Gradient", "graphic:gradient");
-        this.addMap.put("Graphic: Shadow", "graphic:shadow");
-        this.addMap.put("Graphic: Text", "graphic:text");
-        this.addMap.put("Graphic: Icon", "graphic:icon");
-        this.addMap.put("Graphic: Image", "graphic:image");
-        this.addMap.put("Graphic: Outline", "graphic:outline");
-        this.addMap.put("Graphic: Line", "graphic:line");
-        this.addMap.put("Graphic: Ellipse", "graphic:ellipse");
-        this.addMap.put("Graphic: Rounded Rect", "graphic:rounded_rect");
-        this.addMap.put("Graphic: Vignette", "graphic:vignette");
-
-        GuiOverlayPanel overlay = new GuiOverlayPanel(this.mc, IKey.str("Add component"));
-        final GuiOverlayPanel[] ref = new GuiOverlayPanel[] { overlay };
         GuiScrollElement scroll = new GuiScrollElement(this.mc);
 
-        scroll.flex().relative(overlay.content).wh(1F, 1F).column(2).vertical().stretch().scroll().padding(2);
+        scroll.flex().relative(panel).xy(2, 3).w(1F, -4).h(1F, -6).column(2).vertical().stretch().scroll().padding(2);
         scroll.scroll.scrollSpeed *= 2;
 
         for (UIBuilderCatalog.TypeDef def : UIBuilderCatalog.TYPES)
         {
-            this.addPaletteButton(scroll, ref, def.label, def.id);
+            this.addPaletteButton(scroll, def.label, def.id);
         }
 
         GuiElement graphicsTitle = this.sectionStrip("Graphics:");
@@ -935,18 +927,29 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         for (int i = 0; i < graphicIds.length; i++)
         {
-            this.addPaletteButton(scroll, ref, graphicLabels[i], "graphic:" + graphicIds[i]);
+            this.addPaletteButton(scroll, graphicLabels[i], "graphic:" + graphicIds[i]);
         }
 
-        overlay.content.add(scroll);
-        GuiOverlay.addOverlay(GuiBase.getCurrent(), overlay, 0.22F, 0.82F);
+        panel.add(scroll);
+
+        return panel;
     }
 
-    private void addPaletteButton(GuiScrollElement scroll, GuiOverlayPanel[] ref, String label, String id)
+    private void openAddOverlay()
+    {
+        if (this.data == null)
+        {
+            return;
+        }
+
+        this.addPanel.setVisible(!this.addPanel.isVisible());
+    }
+
+    private void addPaletteButton(GuiScrollElement scroll, String label, String id)
     {
         GuiButtonElement button = new GuiButtonElement(this.mc, IKey.str(label), b ->
         {
-            ref[0].close();
+            this.addPanel.setVisible(false);
             this.onAddPickedId(id);
         });
 
