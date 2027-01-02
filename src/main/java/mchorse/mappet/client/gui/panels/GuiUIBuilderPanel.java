@@ -161,7 +161,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 super.draw(context);
             }
         };
-        this.layersPanel.flex().relative(this.editor).x(4).y(28).w(172).h(1F, -32);
+        this.layersPanel.flex().relative(this.editor).x(0).y(20).w(172).h(1F, -20);
 
         this.treeTitle = Elements.label(IKey.str("Layers")).color(0xffffffff);
         this.treeTitle.flex().relative(this.layersPanel).xy(6, 6);
@@ -226,7 +226,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 super.draw(context);
             }
         };
-        this.rightPanel.flex().relative(this.editor).x(1F, -224).y(28).w(220).h(1F, -32);
+        this.rightPanel.flex().relative(this.editor).x(1F, -220).y(20).w(220).h(1F, -20);
 
         this.inspectorIcon = new GuiElement(mc)
         {
@@ -277,7 +277,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 super.draw(context);
             }
         };
-        this.topBar.flex().relative(this.editor).x(4).y(4).w(1F, -8).h(20);
+        this.topBar.flex().relative(this.editor).x(0).y(0).w(1F).h(20);
 
         GuiElement studioTitle = Elements.label(IKey.str("UI Studio")).color(0xffeafffb);
         studioTitle.flex().relative(this.topBar).xy(8, 6);
@@ -308,16 +308,16 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         /* Floating component library opened by the + button. */
         this.addPanel = this.createAddPanel();
-        this.addPanel.flex().relative(this.editor).x(180).y(28).w(180).h(0.62F);
+        this.addPanel.flex().relative(this.editor).x(172).y(20).w(180).h(0.62F);
         this.addPanel.setVisible(false);
 
         this.reopenLeft = new GuiIconElement(mc, Icons.RIGHTLOAD, b -> this.toggleLayers());
         this.reopenLeft.tooltip(IKey.str("Show layers"));
-        this.reopenLeft.flex().relative(this.editor).xy(4, 32).wh(16, 16);
+        this.reopenLeft.flex().relative(this.editor).xy(2, 22).wh(16, 16);
 
         this.reopenRight = new GuiIconElement(mc, Icons.LEFTLOAD, b -> this.toggleInspector());
         this.reopenRight.tooltip(IKey.str("Show inspector"));
-        this.reopenRight.flex().relative(this.editor).x(1F, -20).y(32).wh(16, 16);
+        this.reopenRight.flex().relative(this.editor).x(1F, -18).y(22).wh(16, 16);
 
         this.editor.add(this.preview, this.layersPanel, this.rightPanel, this.addPanel, this.topBar, this.reopenLeft, this.reopenRight);
 
