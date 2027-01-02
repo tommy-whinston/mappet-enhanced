@@ -107,13 +107,11 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
     private final GuiElement layersPanel;
     private final GuiElement rightPanel;
-    private final GuiElement topBar;
     private final GuiElement addPanel;
     private final GuiStringListElement tree;
     private final GuiTextElement treeSearch;
     private final GuiScrollElement inspector;
     private final GuiUIBuilderPreview preview;
-    private final GuiButtonElement projectButton;
     private final GuiIconElement reopenLeft;
     private final GuiIconElement reopenRight;
     private final GuiLabel treeTitle;
@@ -161,7 +159,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 super.draw(context);
             }
         };
-        this.layersPanel.flex().relative(this.editor).x(0).y(20).w(172).h(1F, -20);
+        this.layersPanel.flex().relative(this.editor).x(0).y(0).w(172).h(1F);
 
         this.treeTitle = Elements.label(IKey.str("Layers")).color(0xffffffff);
         this.treeTitle.flex().relative(this.layersPanel).xy(6, 6);
@@ -223,10 +221,11 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             public void draw(GuiContext context)
             {
                 drawGlass(context, this.area, 0xA80A0F15, 0x552E3A48);
+                GuiDraw.drawRect(this.area.ex() - 44, this.area.y + 10, this.area.ex() - 40, this.area.y + 14, dirty ? 0xFFFBBF24 : 0xFF5EEAD4);
                 super.draw(context);
             }
         };
-        this.rightPanel.flex().relative(this.editor).x(1F, -220).y(20).w(220).h(1F, -20);
+        this.rightPanel.flex().relative(this.editor).x(1F, -220).y(0).w(220).h(1F);
 
         this.inspectorIcon = new GuiElement(mc)
         {
@@ -252,48 +251,25 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         this.inspectorSubtitle = Elements.label(IKey.str("")).color(0xff8fa8b8);
         this.inspectorSubtitle.flex().relative(this.rightPanel).x(28).y(14);
 
+        GuiIconElement projectSettingsButton = new GuiIconElement(mc, Icons.GEAR, b -> this.openProjectSettings());
+        projectSettingsButton.tooltip(IKey.str("Project settings"));
+        projectSettingsButton.flex().relative(this.rightPanel).x(1F, -34).y(5).wh(14, 14);
+
         GuiIconElement collapseInspector = new GuiIconElement(mc, Icons.RIGHTLOAD, b -> this.toggleInspector());
         collapseInspector.tooltip(IKey.str("Hide inspector"));
-        collapseInspector.flex().relative(this.rightPanel).x(1F, -20).y(5).wh(14, 14);
+        collapseInspector.flex().relative(this.rightPanel).x(1F, -18).y(5).wh(14, 14);
 
         this.inspector = new GuiScrollElement(mc);
-        this.inspector.flex().relative(this.rightPanel).x(4).y(27).w(1F, -8).h(1F, -31).column(3).vertical().stretch().scroll().padding(3);
+        this.inspector.flex().relative(this.rightPanel).x(4).y(27).w(1F, -8).h(1F, -51).column(3).vertical().stretch().scroll().padding(3);
         this.inspector.scroll.scrollSpeed *= 2;
-
-        this.rightPanel.add(this.inspectorIcon, this.inspectorTitle, this.inspectorSubtitle, collapseInspector, this.inspector);
-
-        /* Top command bar. */
-        this.topBar = new GuiElement(mc)
-        {
-            @Override
-            public void draw(GuiContext context)
-            {
-                drawGlass(context, this.area, 0xCC0A0F15, 0x552E3A48);
-
-                int dotX = this.area.ex() - 156;
-                int dotY = this.area.y + 7;
-
-                GuiDraw.drawRect(dotX, dotY, dotX + 4, dotY + 5, dirty ? 0xFFFBBF24 : 0xFF5EEAD4);
-                super.draw(context);
-            }
-        };
-        this.topBar.flex().relative(this.editor).x(0).y(0).w(1F).h(20);
-
-        GuiElement studioTitle = Elements.label(IKey.str("UI Studio")).color(0xffeafffb);
-        studioTitle.flex().relative(this.topBar).xy(8, 6);
-
-        this.projectButton = new GuiButtonElement(mc, IKey.str("Project"), b -> this.openProjectSettings());
-        this.projectButton.color(0x334155);
-        this.projectButton.textColor(0xff9ee8dd, true);
-        this.projectButton.flex().relative(this.topBar).xy(64, 2).wh(100, 16);
 
         GuiButtonElement testButton = new GuiButtonElement(mc, IKey.str("Test"), b -> this.testOpen());
         testButton.color(0x334155);
-        testButton.flex().relative(this.topBar).x(1F, -146).y(2).wh(44, 16);
+        testButton.flex().relative(this.rightPanel).x(4).y(1F, -22).wh(66, 18);
 
         GuiButtonElement codeButton = new GuiButtonElement(mc, IKey.str("Code"), b -> this.showCode());
         codeButton.color(0x334155);
-        codeButton.flex().relative(this.topBar).x(1F, -100).y(2).wh(44, 16);
+        codeButton.flex().relative(this.rightPanel).x(74).y(1F, -22).wh(66, 18);
 
         GuiButtonElement saveButton = new GuiButtonElement(mc, IKey.str("Save"), b ->
         {
@@ -302,24 +278,24 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         });
         saveButton.color(0x0d9488);
         saveButton.textColor(0xffffffff, true);
-        saveButton.flex().relative(this.topBar).x(1F, -54).y(2).wh(50, 16);
+        saveButton.flex().relative(this.rightPanel).x(144).y(1F, -22).wh(72, 18);
 
-        this.topBar.add(studioTitle, this.projectButton, testButton, codeButton, saveButton);
+        this.rightPanel.add(this.inspectorIcon, this.inspectorTitle, this.inspectorSubtitle, projectSettingsButton, collapseInspector, this.inspector, testButton, codeButton, saveButton);
 
         /* Floating component library opened by the + button. */
         this.addPanel = this.createAddPanel();
-        this.addPanel.flex().relative(this.editor).x(172).y(20).w(180).h(0.62F);
+        this.addPanel.flex().relative(this.editor).x(172).y(0).w(180).h(0.62F);
         this.addPanel.setVisible(false);
 
         this.reopenLeft = new GuiIconElement(mc, Icons.RIGHTLOAD, b -> this.toggleLayers());
         this.reopenLeft.tooltip(IKey.str("Show layers"));
-        this.reopenLeft.flex().relative(this.editor).xy(2, 22).wh(16, 16);
+        this.reopenLeft.flex().relative(this.editor).xy(2, 4).wh(16, 16);
 
         this.reopenRight = new GuiIconElement(mc, Icons.LEFTLOAD, b -> this.toggleInspector());
         this.reopenRight.tooltip(IKey.str("Show inspector"));
-        this.reopenRight.flex().relative(this.editor).x(1F, -18).y(22).wh(16, 16);
+        this.reopenRight.flex().relative(this.editor).x(1F, -18).y(4).wh(16, 16);
 
-        this.editor.add(this.preview, this.layersPanel, this.rightPanel, this.addPanel, this.topBar, this.reopenLeft, this.reopenRight);
+        this.editor.add(this.preview, this.layersPanel, this.rightPanel, this.addPanel, this.reopenLeft, this.reopenRight);
 
         this.settingsTab = true;
         this.fill(null);
@@ -440,7 +416,6 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         boolean hasData = this.data != null;
 
         this.preview.setVisible(hasData);
-        this.topBar.setVisible(hasData);
         this.layersPanel.setVisible(hasData && !this.layersHidden);
         this.rightPanel.setVisible(hasData && !this.inspectorHidden);
         this.reopenLeft.setVisible(hasData && this.layersHidden);
@@ -533,7 +508,6 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         this.dirty = false;
         this.treeQuery = "";
         this.treeSearch.setText("");
-        this.projectButton.label = IKey.str(data == null ? "Project" : UIBuilderCatalog.shorten(data.getId(), 15));
 
         this.preview.setProject(data);
         this.preview.setSelected(null);
