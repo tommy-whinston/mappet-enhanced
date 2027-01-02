@@ -54,6 +54,7 @@ import mchorse.mclib.client.gui.utils.Icon;
 import mchorse.mclib.client.gui.utils.IconRegistry;
 import mchorse.mclib.client.gui.utils.Icons;
 import mchorse.mclib.client.gui.utils.keys.IKey;
+import mchorse.mclib.utils.Direction;
 import mchorse.mclib.utils.resources.RLUtils;
 import mchorse.mclib.utils.resources.ResourceLocation;
 import net.minecraft.client.MinecraftClient;
@@ -112,6 +113,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     private final GuiTextElement treeSearch;
     private final GuiScrollElement inspector;
     private final GuiUIBuilderPreview preview;
+    private final GuiIconElement testButton;
     private final GuiIconElement reopenLeft;
     private final GuiIconElement reopenRight;
     private final GuiLabel treeTitle;
@@ -235,24 +237,15 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         collapseInspector.tooltip(IKey.str("Hide inspector"));
         collapseInspector.flex().relative(this.rightPanel).x(20).y(1F, -21).wh(16, 16);
 
-        GuiButtonElement testButton = new GuiButtonElement(mc, IKey.str("Test"), b -> this.testOpen());
-        testButton.color(0x334155);
-        testButton.flex().relative(this.rightPanel).x(40).y(1F, -22).wh(52, 18);
-
         GuiButtonElement codeButton = new GuiButtonElement(mc, IKey.str("Code"), b -> this.showCode());
         codeButton.color(0x334155);
-        codeButton.flex().relative(this.rightPanel).x(96).y(1F, -22).wh(52, 18);
+        codeButton.flex().relative(this.rightPanel).x(1F, -60).y(1F, -22).wh(56, 18);
 
-        GuiButtonElement saveButton = new GuiButtonElement(mc, IKey.str("Save"), b ->
-        {
-            this.save();
-            this.dirty = false;
-        });
-        saveButton.color(0x0d9488);
-        saveButton.textColor(0xffffffff, true);
-        saveButton.flex().relative(this.rightPanel).x(152).y(1F, -22).wh(64, 18);
+        this.rightPanel.add(this.inspector, projectSettingsButton, collapseInspector, codeButton);
 
-        this.rightPanel.add(this.inspector, projectSettingsButton, collapseInspector, testButton, codeButton, saveButton);
+        this.testButton = new GuiIconElement(mc, Icons.PLAY, b -> this.testOpen());
+        this.testButton.tooltip(IKey.str("Test UI"), Direction.LEFT);
+        this.iconBar.add(this.testButton);
 
         /* Floating component library opened by the + button. */
         this.addPanel = this.createAddPanel();
@@ -349,6 +342,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         this.rightPanel.setVisible(hasData && !this.inspectorHidden);
         this.reopenLeft.setVisible(hasData && this.layersHidden);
         this.reopenRight.setVisible(hasData && this.inspectorHidden);
+        this.testButton.setVisible(hasData);
 
         this.preview.setVisible(hasData && this.activePanel);
 
