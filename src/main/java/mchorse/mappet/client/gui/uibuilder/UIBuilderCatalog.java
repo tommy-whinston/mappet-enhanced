@@ -7,6 +7,7 @@ import mchorse.mappet.api.ui.components.UILayoutComponent;
 import mchorse.mappet.api.ui.components.UIMorphComponent;
 import mchorse.mappet.api.ui.components.UIStackComponent;
 import mchorse.mappet.api.ui.components.UITabsComponent;
+import net.minecraft.client.resource.language.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 
@@ -161,10 +162,23 @@ public final class UIBuilderCatalog
         return def;
     }
 
+    public static String localizedLabel(TypeDef def)
+    {
+        if (def == null)
+        {
+            return "";
+        }
+
+        String key = "mappet.gui.ui_builder.type." + def.id;
+        String translated = I18n.translate(key);
+
+        return translated.equals(key) ? def.label : translated;
+    }
+
     public static String describe(UIComponent component)
     {
         TypeDef def = typeDef(component);
-        String label = def.label;
+        String label = localizedLabel(def);
         String extra = component.id == null ? "" : component.id;
 
         if (extra.isEmpty())

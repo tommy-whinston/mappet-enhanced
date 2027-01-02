@@ -58,6 +58,7 @@ import mchorse.mclib.utils.Direction;
 import mchorse.mclib.utils.resources.RLUtils;
 import mchorse.mclib.utils.resources.ResourceLocation;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.resource.language.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
@@ -137,6 +138,29 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     private String clipboardGraphicType = "";
     private final Map<String, String> clipboardCallbacks = new HashMap<String, String>();
 
+    private static String tr(String key)
+    {
+        return I18n.translate("mappet.gui.ui_builder." + key);
+    }
+
+    private static IKey key(String key)
+    {
+        return IKey.lang("mappet.gui.ui_builder." + key);
+    }
+
+    private static String fieldLabel(String name)
+    {
+        if (name == null || name.isEmpty())
+        {
+            return "";
+        }
+
+        String full = "mappet.gui.ui_builder.field." + name;
+        String translated = I18n.translate(full);
+
+        return translated.equals(full) ? humanize(name) : translated;
+    }
+
     public GuiUIBuilderPanel(MinecraftClient mc, GuiMappetDashboard dashboard)
     {
         super(mc, dashboard);
@@ -160,18 +184,18 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         };
         this.layersPanel.flex().relative(this.editor).x(0).y(0).w(172).h(1F);
 
-        this.treeTitle = Elements.label(IKey.str("Layers")).color(0xffffffff);
+        this.treeTitle = Elements.label(key("layers")).color(0xffffffff);
         this.treeTitle.flex().relative(this.layersPanel).xy(6, 6);
 
         GuiIconElement add = new GuiIconElement(mc, Icons.ADD, b -> this.openAddOverlay());
-        add.tooltip(IKey.str("Add component"));
+        add.tooltip(key("add_component"));
         add.flex().relative(this.layersPanel).x(1F, -36).y(3).wh(14, 14);
 
         GuiIconElement collapseLayers = new GuiIconElement(mc, Icons.LEFTLOAD, b -> this.toggleLayers());
-        collapseLayers.tooltip(IKey.str("Hide layers"));
+        collapseLayers.tooltip(key("hide_layers"));
         collapseLayers.flex().relative(this.layersPanel).x(1F, -18).y(3).wh(14, 14);
 
-        this.treeSearch = this.searchField("Search layers...", value ->
+        this.treeSearch = this.searchField(tr("search_layers"), value ->
         {
             this.treeQuery = value.trim().toLowerCase();
             this.refreshTree();
@@ -182,27 +206,27 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         tools.flex().relative(this.layersPanel).xy(4, 41).w(1F, -8).h(16);
 
         GuiIconElement up = new GuiIconElement(mc, Icons.MOVE_UP, b -> this.moveSelected(-1));
-        up.tooltip(IKey.str("Move up"));
+        up.tooltip(key("move_up"));
         up.flex().relative(tools).x(0).y(0).wh(16, 16);
 
         GuiIconElement down = new GuiIconElement(mc, Icons.MOVE_DOWN, b -> this.moveSelected(1));
-        down.tooltip(IKey.str("Move down"));
+        down.tooltip(key("move_down"));
         down.flex().relative(tools).x(16).y(0).wh(16, 16);
 
         GuiIconElement copy = new GuiIconElement(mc, Icons.COPY, b -> this.copySelected());
-        copy.tooltip(IKey.str("Copy"));
+        copy.tooltip(key("copy"));
         copy.flex().relative(tools).x(32).y(0).wh(16, 16);
 
         GuiIconElement paste = new GuiIconElement(mc, Icons.PASTE, b -> this.pasteClipboard());
-        paste.tooltip(IKey.str("Paste"));
+        paste.tooltip(key("paste"));
         paste.flex().relative(tools).x(48).y(0).wh(16, 16);
 
         GuiIconElement dupe = new GuiIconElement(mc, Icons.DUPE, b -> this.duplicateSelected());
-        dupe.tooltip(IKey.str("Duplicate"));
+        dupe.tooltip(key("duplicate"));
         dupe.flex().relative(tools).x(64).y(0).wh(16, 16);
 
         GuiIconElement remove = new GuiIconElement(mc, Icons.REMOVE, b -> this.removeSelected());
-        remove.tooltip(IKey.str("Remove"));
+        remove.tooltip(key("remove"));
         remove.flex().relative(tools).x(80).y(0).wh(16, 16);
 
         tools.add(up, down, copy, paste, dupe, remove);
@@ -226,25 +250,25 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         this.rightPanel.flex().relative(this.editor).x(1F, -220).y(0).w(220).h(1F);
 
         this.inspector = new GuiScrollElement(mc);
-        this.inspector.flex().relative(this.rightPanel).x(4).y(3).w(1F, -8).h(1F, -26).column(3).vertical().stretch().scroll().padding(3);
+        this.inspector.flex().relative(this.rightPanel).x(4).y(18).w(1F, -8).h(1F, -40).column(3).vertical().stretch().scroll().padding(3);
         this.inspector.scroll.scrollSpeed *= 2;
 
         GuiIconElement projectSettingsButton = new GuiIconElement(mc, Icons.GEAR, b -> this.openProjectSettings());
-        projectSettingsButton.tooltip(IKey.str("Project settings"));
+        projectSettingsButton.tooltip(key("project_settings"));
         projectSettingsButton.flex().relative(this.rightPanel).x(4).y(1F, -21).wh(16, 16);
 
         GuiIconElement collapseInspector = new GuiIconElement(mc, Icons.RIGHTLOAD, b -> this.toggleInspector());
-        collapseInspector.tooltip(IKey.str("Hide inspector"));
-        collapseInspector.flex().relative(this.rightPanel).x(20).y(1F, -21).wh(16, 16);
+        collapseInspector.tooltip(key("hide_inspector"));
+        collapseInspector.flex().relative(this.rightPanel).x(1F, -18).y(2).wh(14, 14);
 
-        GuiButtonElement codeButton = new GuiButtonElement(mc, IKey.str("Code"), b -> this.showCode());
+        GuiButtonElement codeButton = new GuiButtonElement(mc, key("code"), b -> this.showCode());
         codeButton.color(0x334155);
         codeButton.flex().relative(this.rightPanel).x(1F, -60).y(1F, -22).wh(56, 18);
 
         this.rightPanel.add(this.inspector, projectSettingsButton, collapseInspector, codeButton);
 
         this.testButton = new GuiIconElement(mc, Icons.PLAY, b -> this.testOpen());
-        this.testButton.tooltip(IKey.str("Test UI"), Direction.LEFT);
+        this.testButton.tooltip(key("test_ui"), Direction.LEFT);
         this.iconBar.add(this.testButton);
 
         /* Floating component library opened by the + button. */
@@ -253,11 +277,11 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         this.addPanel.setVisible(false);
 
         this.reopenLeft = new GuiIconElement(mc, Icons.RIGHTLOAD, b -> this.toggleLayers());
-        this.reopenLeft.tooltip(IKey.str("Show layers"));
+        this.reopenLeft.tooltip(key("show_layers"));
         this.reopenLeft.flex().relative(this.editor).xy(2, 4).wh(16, 16);
 
         this.reopenRight = new GuiIconElement(mc, Icons.LEFTLOAD, b -> this.toggleInspector());
-        this.reopenRight.tooltip(IKey.str("Show inspector"));
+        this.reopenRight.tooltip(key("show_inspector"));
         this.reopenRight.flex().relative(this.editor).x(1F, -18).y(4).wh(16, 16);
 
         this.editor.add(this.layersPanel, this.rightPanel, this.addPanel, this.reopenLeft, this.reopenRight);
@@ -389,13 +413,13 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
     private void openColorPickerTool()
     {
-        GuiOverlayPanel overlay = new GuiOverlayPanel(this.mc, IKey.str("Color picker"));
+        GuiOverlayPanel overlay = new GuiOverlayPanel(this.mc, key("color_picker"));
         GuiColorPicker picker = new GuiColorPicker(this.mc, color -> {});
 
         picker.editAlpha();
         picker.flex().relative(overlay.content).xy(0.5F, 0).anchor(0.5F, 0).wh(200, 85).bounds(overlay.content, 2);
 
-        GuiButtonElement copy = new GuiButtonElement(this.mc, IKey.str("Copy hex"), b ->
+        GuiButtonElement copy = new GuiButtonElement(this.mc, key("copy_hex"), b ->
         {
             GuiUtils.setClipboardString(UIBuilderCatalog.colorToHex(picker.color.getRGBAColor()));
         });
@@ -482,7 +506,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             }
         }
 
-        this.treeTitle.label = IKey.str("Layers  " + this.entries.size());
+        this.treeTitle.label = IKey.str(tr("layers") + "  " + this.entries.size());
 
         List<String> labels = new ArrayList<String>();
         int selectedIndex = 0;
@@ -553,12 +577,15 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             return true;
         }
 
+        UIBuilderCatalog.TypeDef def = UIBuilderCatalog.typeDef(component);
         String type = UIBuilderCatalog.typeId(component);
-        String label = UIBuilderCatalog.typeDef(component).label;
+        String label = UIBuilderCatalog.localizedLabel(def);
+        String rawLabel = def.label;
         String description = UIBuilderCatalog.describe(component);
 
         return (type != null && type.toLowerCase().contains(query))
             || (label != null && label.toLowerCase().contains(query))
+            || (rawLabel != null && rawLabel.toLowerCase().contains(query))
             || (description != null && description.toLowerCase().contains(query));
     }
 
@@ -626,7 +653,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         if (entry.project)
         {
-            return "Project: " + (this.data == null ? "-" : this.data.getId());
+            return tr("project_prefix") + " " + (this.data == null ? "-" : this.data.getId());
         }
 
         if (entry.target instanceof Graphic graphic)
@@ -656,19 +683,19 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
     private static String graphicName(Graphic graphic)
     {
-        if (graphic instanceof GradientGraphic) return "Gradient";
-        if (graphic instanceof ShadowGraphic) return "Shadow";
-        if (graphic instanceof TextGraphic) return "Text";
-        if (graphic instanceof IconGraphic) return "Icon";
-        if (graphic instanceof ImageGraphic) return "Image";
-        if (graphic instanceof OutlineGraphic) return "Outline";
-        if (graphic instanceof LineGraphic) return "Line";
-        if (graphic instanceof EllipseGraphic) return "Ellipse";
-        if (graphic instanceof RoundedRectGraphic) return "Rounded Rect";
-        if (graphic instanceof VignetteGraphic) return "Vignette";
-        if (graphic instanceof RectGraphic) return "Rect";
+        if (graphic instanceof GradientGraphic) return tr("graphic_gradient");
+        if (graphic instanceof ShadowGraphic) return tr("graphic_shadow");
+        if (graphic instanceof TextGraphic) return tr("graphic_text");
+        if (graphic instanceof IconGraphic) return tr("graphic_icon");
+        if (graphic instanceof ImageGraphic) return tr("graphic_image");
+        if (graphic instanceof OutlineGraphic) return tr("graphic_outline");
+        if (graphic instanceof LineGraphic) return tr("graphic_line");
+        if (graphic instanceof EllipseGraphic) return tr("graphic_ellipse");
+        if (graphic instanceof RoundedRectGraphic) return tr("graphic_rounded_rect");
+        if (graphic instanceof VignetteGraphic) return tr("graphic_vignette");
+        if (graphic instanceof RectGraphic) return tr("graphic_rect");
 
-        return "Graphic";
+        return tr("graphic_props");
     }
 
     private void rebuildTree()
@@ -1081,14 +1108,14 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             }
         };
 
-        GuiElement title = Elements.label(IKey.str("Add component")).color(0xffffffff);
+        GuiElement title = Elements.label(key("add_component")).color(0xffffffff);
         title.flex().relative(panel).xy(5, 5);
 
         GuiIconElement close = new GuiIconElement(this.mc, Icons.CLOSE, b -> panel.setVisible(false));
-        close.tooltip(IKey.str("Close"));
+        close.tooltip(key("close"));
         close.flex().relative(panel).x(1F, -17).y(2).wh(14, 14);
 
-        this.addSearch = this.searchField("Search components...", value -> this.applyPaletteFilter());
+        this.addSearch = this.searchField(tr("search_components"), value -> this.applyPaletteFilter());
         this.addSearch.flex().relative(panel).xy(3, 20).w(1F, -6).h(16);
 
         GuiScrollElement scroll = new GuiScrollElement(this.mc);
@@ -1098,16 +1125,16 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         for (UIBuilderCatalog.TypeDef def : UIBuilderCatalog.TYPES)
         {
-            this.addPaletteButton(scroll, def.label, def.id);
+            this.addPaletteButton(scroll, UIBuilderCatalog.localizedLabel(def), def.id);
         }
 
-        GuiElement graphicsTitle = this.sectionStrip("Graphics:");
+        GuiElement graphicsTitle = this.sectionStrip(tr("graphics_group"));
 
         graphicsTitle.marginTop(4);
         scroll.add(graphicsTitle);
 
         String[] graphicIds = {"rect", "gradient", "shadow", "text", "icon", "image", "outline", "line", "ellipse", "rounded_rect", "vignette"};
-        String[] graphicLabels = {"Rect", "Gradient", "Shadow", "Text", "Icon", "Image", "Outline", "Line", "Ellipse", "Rounded Rect", "Vignette"};
+        String[] graphicLabels = {tr("graphic_rect"), tr("graphic_gradient"), tr("graphic_shadow"), tr("graphic_text"), tr("graphic_icon"), tr("graphic_image"), tr("graphic_outline"), tr("graphic_line"), tr("graphic_ellipse"), tr("graphic_rounded_rect"), tr("graphic_vignette")};
 
         for (int i = 0; i < graphicIds.length; i++)
         {
@@ -1439,18 +1466,18 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         String code = UIBuilderCodeGenerator.generate(this.data);
         GuiUtils.setClipboardString(code);
 
-        GuiOverlayPanel overlay = new GuiOverlayPanel(this.mc, IKey.str("Generated code"));
+        GuiOverlayPanel overlay = new GuiOverlayPanel(this.mc, key("generated_code"));
         GuiTextEditor editor = new GuiTextEditor(this.mc, null);
 
         editor.setText(code);
         editor.background().flex().relative(overlay.content).xy(0, 0).w(1F, -110).h(1F);
 
-        GuiButtonElement copy = new GuiButtonElement(this.mc, IKey.str("Copy"), b -> GuiUtils.setClipboardString(editor.getText()));
+        GuiButtonElement copy = new GuiButtonElement(this.mc, key("copy"), b -> GuiUtils.setClipboardString(editor.getText()));
         copy.flex().relative(overlay.content).x(1F, -104).y(0).wh(104, 20);
 
-        var hint = Elements.label(IKey.str("Code copied to clipboard")).color(0x99a4b2);
+        var hint = Elements.label(key("code_copied")).color(0x99a4b2);
 
-        GuiButtonElement save = new GuiButtonElement(this.mc, IKey.str("Save .js"), b -> hint.label = IKey.str(this.saveGeneratedCode(editor.getText())));
+        GuiButtonElement save = new GuiButtonElement(this.mc, key("save_js"), b -> hint.label = IKey.str(this.saveGeneratedCode(editor.getText())));
         save.flex().relative(overlay.content).x(1F, -104).y(24).wh(104, 20);
 
         hint.flex().relative(overlay.content).x(1F, -104).y(50).w(104);
@@ -1463,7 +1490,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     {
         if (this.data == null)
         {
-            return "No layout";
+            return tr("save_no_layout");
         }
 
         try
@@ -1472,7 +1499,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
             if (base == null)
             {
-                return "Server only";
+                return tr("save_server_only");
             }
 
             File folder = Mappet.scripts != null ? base : new File(base, "ui");
@@ -1488,13 +1515,13 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 writer.write(code);
             }
 
-            return "Saved: " + file.getName();
+            return tr("saved_prefix") + " " + file.getName();
         }
         catch (Exception e)
         {
             e.printStackTrace();
 
-            return "Save failed";
+            return tr("save_failed");
         }
     }
 
@@ -1550,7 +1577,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         }
         else
         {
-            this.inspector.add(Elements.label(IKey.str("Select a layer or press + to add a component.")).color(0xff8fa8b8));
+            this.inspector.add(Elements.label(key("select_hint")).color(0xff8fa8b8));
         }
 
         this.inspector.resize();
@@ -1626,7 +1653,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         swatch.picker.editAlpha();
         swatch.picker.setColor(color == null ? 0 : color);
-        swatch.tooltip(IKey.str("Click to open color picker"));
+        swatch.tooltip(key("click_color"));
 
         if (!nullable)
         {
@@ -1640,7 +1667,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             this.onPropertyChanged();
         });
 
-        reset.tooltip(IKey.str("Reset to default"));
+        reset.tooltip(key("reset_default"));
         reset.color(0x475569);
         reset.flex().w(20);
         swatch.flex().w(1F, -22);
@@ -1663,7 +1690,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
     private void openIconPicker(Consumer<String> callback)
     {
-        GuiOverlayPanel overlay = new GuiOverlayPanel(this.mc, IKey.str("Pick icon"));
+        GuiOverlayPanel overlay = new GuiOverlayPanel(this.mc, key("pick_icon"));
         final GuiOverlayPanel[] ref = new GuiOverlayPanel[] { overlay };
         GuiScrollElement scroll = new GuiScrollElement(this.mc);
 
@@ -1742,7 +1769,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             this.onPropertyChanged();
         });
 
-        this.addColumn("Handler script", handlerScript);
+        this.addColumn(tr("handler_script"), handlerScript);
 
         GuiTextElement handlerFunction = this.textControl(project.handlerFunction, 1000, value ->
         {
@@ -1750,9 +1777,9 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             this.onPropertyChanged();
         });
 
-        this.addColumn("Handler function", handlerFunction);
+        this.addColumn(tr("handler_function"), handlerFunction);
 
-        GuiToggleElement background = new GuiToggleElement(this.mc, IKey.str("Background"), project.ui.background, b ->
+        GuiToggleElement background = new GuiToggleElement(this.mc, key("background"), project.ui.background, b ->
         {
             project.ui.background = b.isToggled();
             this.onPropertyChanged();
@@ -1760,7 +1787,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         this.inspector.add(background);
 
-        GuiToggleElement grid = new GuiToggleElement(this.mc, IKey.str("Show grid"), project.showGrid, b ->
+        GuiToggleElement grid = new GuiToggleElement(this.mc, key("show_grid"), project.showGrid, b ->
         {
             project.showGrid = b.isToggled();
             this.dirty = true;
@@ -1774,14 +1801,14 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             project.ui.backgroundTop = color;
         });
 
-        this.addColumn("Background top color", top);
+        this.addColumn(tr("background_top"), top);
 
         GuiElement bottom = this.colorControl(project.ui.backgroundBottom, true, color ->
         {
             project.ui.backgroundBottom = color;
         });
 
-        this.addColumn("Background bottom color", bottom);
+        this.addColumn(tr("background_bottom"), bottom);
 
         GuiTextElement image = this.textControl(project.ui.backgroundImage, 1000, value ->
         {
@@ -1789,7 +1816,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             this.onPropertyChanged();
         });
 
-        this.addColumn("Background image", image);
+        this.addColumn(tr("background_image"), image);
 
         GuiTrackpadElement imageWidth = this.numberControl(project.ui.backgroundImageWidth, 1, 100000, true, value ->
         {
@@ -1797,7 +1824,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             this.onPropertyChanged();
         });
 
-        this.addColumn("Image width", imageWidth);
+        this.addColumn(tr("image_width"), imageWidth);
 
         GuiTrackpadElement imageHeight = this.numberControl(project.ui.backgroundImageHeight, 1, 100000, true, value ->
         {
@@ -1805,9 +1832,9 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             this.onPropertyChanged();
         });
 
-        this.addColumn("Image height", imageHeight);
+        this.addColumn(tr("image_height"), imageHeight);
 
-        GuiToggleElement closable = new GuiToggleElement(this.mc, IKey.str("Closable"), project.ui.closable, b ->
+        GuiToggleElement closable = new GuiToggleElement(this.mc, key("closable"), project.ui.closable, b ->
         {
             project.ui.closable = b.isToggled();
             this.onPropertyChanged();
@@ -1815,7 +1842,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         this.inspector.add(closable);
 
-        GuiToggleElement paused = new GuiToggleElement(this.mc, IKey.str("Paused"), project.ui.paused, b ->
+        GuiToggleElement paused = new GuiToggleElement(this.mc, key("paused"), project.ui.paused, b ->
         {
             project.ui.paused = b.isToggled();
             this.onPropertyChanged();
@@ -1871,7 +1898,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         });
 
         idRef[0] = id;
-        this.addColumn("ID", id);
+        this.addColumn(tr("id"), id);
 
         GuiTextElement tooltip = this.textControl(component.tooltip, 1000, value ->
         {
@@ -1879,9 +1906,9 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             this.onPropertyChanged();
         });
 
-        this.addColumn("Tooltip", tooltip);
+        this.addColumn(tr("tooltip"), tooltip);
 
-        GuiToggleElement visible = new GuiToggleElement(this.mc, IKey.str("Visible"), component.visible, b ->
+        GuiToggleElement visible = new GuiToggleElement(this.mc, key("visible"), component.visible, b ->
         {
             component.visible = b.isToggled();
             this.onPropertyChanged();
@@ -1889,7 +1916,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         this.inspector.add(visible);
 
-        GuiToggleElement enabled = new GuiToggleElement(this.mc, IKey.str("Enabled"), component.enabled, b ->
+        GuiToggleElement enabled = new GuiToggleElement(this.mc, key("enabled"), component.enabled, b ->
         {
             component.enabled = b.isToggled();
             this.onPropertyChanged();
@@ -1903,7 +1930,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             this.onPropertyChanged();
         });
 
-        this.addColumn("Update delay", delay);
+        this.addColumn(tr("update_delay"), delay);
 
         GuiTrackpadElement tooltipDir = this.numberControl(component.tooltipDirection, 0, 3, true, value ->
         {
@@ -1911,18 +1938,18 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             this.onPropertyChanged();
         });
 
-        this.addColumn("Tooltip direction (0-3)", tooltipDir);
+        this.addColumn(tr("tooltip_direction"), tooltipDir);
 
         GuiTrackpadElement marginTop = this.numberControl(component.marginTop, -10000, 10000, true, value -> { component.marginTop = (int) Math.round(value); this.onPropertyChanged(); });
         GuiTrackpadElement marginBottom = this.numberControl(component.marginBottom, -10000, 10000, true, value -> { component.marginBottom = (int) Math.round(value); this.onPropertyChanged(); });
         GuiTrackpadElement marginLeft = this.numberControl(component.marginLeft, -10000, 10000, true, value -> { component.marginLeft = (int) Math.round(value); this.onPropertyChanged(); });
         GuiTrackpadElement marginRight = this.numberControl(component.marginRight, -10000, 10000, true, value -> { component.marginRight = (int) Math.round(value); this.onPropertyChanged(); });
 
-        this.addColumn("Margin top / bottom", Elements.row(this.mc, 2, marginTop, marginBottom));
-        this.addColumn("Margin left / right", Elements.row(this.mc, 2, marginLeft, marginRight));
+        this.addColumn(tr("margin_tb"), Elements.row(this.mc, 2, marginTop, marginBottom));
+        this.addColumn(tr("margin_lr"), Elements.row(this.mc, 2, marginLeft, marginRight));
 
         /* Geometry */
-        this.addHeader("Position & Size");
+        this.addHeader(tr("position_size"));
 
         this.addAxisControls("X", component.x, true);
         this.addAxisControls("Y", component.y, false);
@@ -1932,7 +1959,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         GuiTrackpadElement anchorX = this.numberControl(component.x.anchor, -10, 10, false, value -> { component.x.anchor = (float) value; this.onPropertyChanged(); });
         GuiTrackpadElement anchorY = this.numberControl(component.y.anchor, -10, 10, false, value -> { component.y.anchor = (float) value; this.onPropertyChanged(); });
 
-        this.addColumn("Anchor X / Y", Elements.row(this.mc, 2, anchorX, anchorY));
+        this.addColumn(tr("anchor_xy"), Elements.row(this.mc, 2, anchorX, anchorY));
 
         /* Morph / stack special fields */
         if (component instanceof UIMorphComponent morph)
@@ -1960,18 +1987,18 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 this.onPropertyChanged();
             });
 
-            this.addColumn("Morph (SNBT)", morphField);
+            this.addColumn(tr("morph_snbt"), morphField);
 
             GuiTrackpadElement posX = this.numberControl(morph.pos == null ? 0 : morph.pos.x, -10000, 10000, false, value -> { if (morph.pos == null) morph.pos = new javax.vecmath.Vector3f(); morph.pos.x = (float) value; this.onPropertyChanged(); });
             GuiTrackpadElement posY = this.numberControl(morph.pos == null ? 0 : morph.pos.y, -10000, 10000, false, value -> { if (morph.pos == null) morph.pos = new javax.vecmath.Vector3f(); morph.pos.y = (float) value; this.onPropertyChanged(); });
             GuiTrackpadElement posZ = this.numberControl(morph.pos == null ? 0 : morph.pos.z, -10000, 10000, false, value -> { if (morph.pos == null) morph.pos = new javax.vecmath.Vector3f(); morph.pos.z = (float) value; this.onPropertyChanged(); });
 
-            this.addColumn("Position X / Y / Z", Elements.row(this.mc, 2, posX, posY, posZ));
+            this.addColumn(tr("position_xyz"), Elements.row(this.mc, 2, posX, posY, posZ));
 
             GuiTrackpadElement rotX = this.numberControl(morph.rot == null ? 0 : morph.rot.x, -360, 360, false, value -> { if (morph.rot == null) morph.rot = new javax.vecmath.Vector2f(); morph.rot.x = (float) value; this.onPropertyChanged(); });
             GuiTrackpadElement rotY = this.numberControl(morph.rot == null ? 0 : morph.rot.y, -360, 360, false, value -> { if (morph.rot == null) morph.rot = new javax.vecmath.Vector2f(); morph.rot.y = (float) value; this.onPropertyChanged(); });
 
-            this.addColumn("Rotation pitch / yaw", Elements.row(this.mc, 2, rotX, rotY));
+            this.addColumn(tr("rotation_pitch_yaw"), Elements.row(this.mc, 2, rotX, rotY));
         }
         else if (component instanceof UIStackComponent stack)
         {
@@ -1998,9 +2025,9 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 this.onPropertyChanged();
             });
 
-            this.addColumn("Item stack (SNBT)", stackField);
+            this.addColumn(tr("item_snbt"), stackField);
 
-            GuiButtonElement pick = new GuiButtonElement(this.mc, IKey.str("Pick item..."), b ->
+            GuiButtonElement pick = new GuiButtonElement(this.mc, key("pick_item"), b ->
             {
                 MappetItemPicker.open(this.mc, stack.stack, picked ->
                 {
@@ -2014,7 +2041,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         }
 
         /* Reflected component fields */
-        this.addHeader("Component");
+        this.addHeader(tr("component"));
 
         for (Field field : UIBuilderCatalog.editableFields(component))
         {
@@ -2022,7 +2049,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
         }
 
         /* Callback code */
-        this.addHeader("Callback");
+        this.addHeader(tr("callback"));
 
         String callback = this.data == null || component.id.isEmpty() ? "" : this.data.getCallback(component.id);
         GuiTextEditor callbackEditor = new GuiTextEditor(this.mc, text ->
@@ -2036,7 +2063,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         callbackEditor.setText(callback);
         callbackEditor.background().flex().h(84);
-        this.addColumn("JS callback code", callbackEditor);
+        this.addColumn(tr("js_callback"), callbackEditor);
     }
 
     private void addAxisControls(String axis, mchorse.mappet.api.ui.utils.UIUnit unit, boolean horizontal)
@@ -2053,7 +2080,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             this.onPropertyChanged();
         });
 
-        this.addColumn(axis + " relative / pixels", Elements.row(this.mc, 2, relative, offset));
+        this.addColumn(tr(axis.equalsIgnoreCase("X") ? "x_rel_px" : "y_rel_px"), Elements.row(this.mc, 2, relative, offset));
     }
 
     private void addSizeControls(String name, mchorse.mappet.api.ui.utils.UIUnit unit, boolean horizontal)
@@ -2070,7 +2097,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             this.onPropertyChanged();
         });
 
-        this.addColumn(name + " relative / pixels", Elements.row(this.mc, 2, relative, offset));
+        this.addColumn(tr(name.equalsIgnoreCase("Width") ? "w_rel_px" : "h_rel_px"), Elements.row(this.mc, 2, relative, offset));
     }
 
     private boolean idExists(String id, UIComponent ignore)
@@ -2103,7 +2130,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     {
         Class<?> type = field.getType();
         Object value = UIBuilderCatalog.getFieldValue(field, component);
-        String caption = humanize(label);
+        String caption = fieldLabel(label);
 
         if (type == boolean.class || type == Boolean.class)
         {
@@ -2166,7 +2193,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                     this.onPropertyChanged();
                 }));
 
-                pick.tooltip(IKey.str("Pick icon..."));
+                pick.tooltip(key("pick_icon_ellipsis"));
                 pick.flex().w(18);
                 control.flex().w(1F, -20);
                 this.addColumn(caption, Elements.row(this.mc, 2, control, pick));
@@ -2288,7 +2315,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
             rowsEditor.setText(sb.toString());
             rowsEditor.background().flex().h(96);
-            this.addColumn(caption + " (lines, cells with |)", rowsEditor);
+            this.addColumn(caption + " (" + tr("rows_hint") + ")", rowsEditor);
         }
         else if (type == List.class)
         {
@@ -2354,7 +2381,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 this.onPropertyChanged();
             });
 
-            control.tooltip(IKey.str("Comma-separated values"));
+            control.tooltip(key("comma_values"));
             this.addColumn(caption, control);
         }
     }
@@ -2387,26 +2414,26 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
     private void buildGraphicInspector(Graphic graphic)
     {
-        this.addHeader("Graphic geometry");
+        this.addHeader(tr("graphic_geometry"));
 
         GuiTrackpadElement px = this.numberControl(graphic.pixels.x, -100000, 100000, true, value -> { graphic.pixels.x = (int) Math.round(value); this.graphicChanged(graphic); });
         GuiTrackpadElement py = this.numberControl(graphic.pixels.y, -100000, 100000, true, value -> { graphic.pixels.y = (int) Math.round(value); this.graphicChanged(graphic); });
         GuiTrackpadElement pw = this.numberControl(graphic.pixels.w, -100000, 100000, true, value -> { graphic.pixels.w = (int) Math.round(value); this.graphicChanged(graphic); });
         GuiTrackpadElement ph = this.numberControl(graphic.pixels.h, -100000, 100000, true, value -> { graphic.pixels.h = (int) Math.round(value); this.graphicChanged(graphic); });
 
-        this.addColumn("Pixels X / Y / W / H", Elements.row(this.mc, 2, px, py, pw, ph));
+        this.addColumn(tr("pixels_xywh"), Elements.row(this.mc, 2, px, py, pw, ph));
 
         GuiTrackpadElement rx = this.numberControl(graphic.relativeX, -1000, 1000, false, value -> { graphic.relativeX = (float) value; this.graphicChanged(graphic); });
         GuiTrackpadElement ry = this.numberControl(graphic.relativeY, -1000, 1000, false, value -> { graphic.relativeY = (float) value; this.graphicChanged(graphic); });
         GuiTrackpadElement rw = this.numberControl(graphic.relativeW, -1000, 1000, false, value -> { graphic.relativeW = (float) value; this.graphicChanged(graphic); });
         GuiTrackpadElement rh = this.numberControl(graphic.relativeH, -1000, 1000, false, value -> { graphic.relativeH = (float) value; this.graphicChanged(graphic); });
 
-        this.addColumn("Relative X / Y / W / H", Elements.row(this.mc, 2, rx, ry, rw, rh));
+        this.addColumn(tr("relative_xywh"), Elements.row(this.mc, 2, rx, ry, rw, rh));
 
         GuiTrackpadElement ax = this.numberControl(graphic.anchorX, -10, 10, false, value -> { graphic.anchorX = (float) value; this.graphicChanged(graphic); });
         GuiTrackpadElement ay = this.numberControl(graphic.anchorY, -10, 10, false, value -> { graphic.anchorY = (float) value; this.graphicChanged(graphic); });
 
-        this.addColumn("Anchor X / Y", Elements.row(this.mc, 2, ax, ay));
+        this.addColumn(tr("anchor_xy"), Elements.row(this.mc, 2, ax, ay));
 
         GuiElement primary = this.colorControl(graphic.primary, false, color ->
         {
@@ -2416,9 +2443,9 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
             }
         });
 
-        this.addColumn("Primary color", primary);
+        this.addColumn(tr("primary_color"), primary);
 
-        GuiToggleElement hover = new GuiToggleElement(this.mc, IKey.str("Hover only"), graphic.hover, b ->
+        GuiToggleElement hover = new GuiToggleElement(this.mc, key("hover_only"), graphic.hover, b ->
         {
             graphic.hover = b.isToggled();
             this.graphicChanged(graphic);
@@ -2426,7 +2453,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
 
         this.inspector.add(hover);
 
-        this.addHeader("Graphic properties");
+        this.addHeader(tr("graphic_props"));
 
         Class<?> cls = graphic.getClass();
 
@@ -2455,7 +2482,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
     {
         Class<?> type = field.getType();
         Object value = UIBuilderCatalog.getFieldValue(field, owner);
-        String caption = humanize(label);
+        String caption = fieldLabel(label);
 
         if (type == boolean.class || type == Boolean.class)
         {
@@ -2533,7 +2560,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                     this.graphicChanged(owner);
                 }));
 
-                pick.tooltip(IKey.str("Pick icon..."));
+                pick.tooltip(key("pick_icon_ellipsis"));
                 pick.flex().w(18);
                 control.flex().w(1F, -20);
                 this.addColumn(caption, Elements.row(this.mc, 2, control, pick));
@@ -2555,7 +2582,7 @@ public class GuiUIBuilderPanel extends GuiMappetDashboardPanel<UIProject>
                 this.graphicChanged(owner);
             });
 
-            this.addColumn(caption + " (texture id)", control);
+            this.addColumn(caption + " (" + tr("texture_id_hint") + ")", control);
 
             return true;
         }
